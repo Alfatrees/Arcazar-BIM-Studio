@@ -5,10 +5,10 @@ type: plan
 section: 6
 status: approved
 owner: Prakash
-updated: 2026-12-12
+updated: 2026-12-23
 summary: "How quantities, bills of quantities, estimates and cost come from the model, what a tender BOQ carries, with a worked wall take-off"
 read_when: "Building the composition schema, measurement rules, the area-rate estimate (B1) or the bill of quantities (B2 onward)"
-source: "Arcazar BIM Studio - Core Development Plan.html, section 06; revised 2026-12-12 to the adopted plan (D-103)"
+source: "Arcazar BIM Studio - Core Development Plan.html, section 06; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
 editable_by_agent: false
 ---
 # 06 Quantities and estimation
@@ -76,7 +76,7 @@ A tender BOQ is more than a take-off of what is modelled.
 | --- | --- | --- |
 | **Rough estimate** | Layout options (P3), B1 | Core areas × office area rates by use, shown as a range with the rates named |
 | **Preliminary estimate** | Plans (P4), B1, part of the preliminary design set | As above, on the plan areas |
-| **Purchasable-FAR charge** | Wherever an option uses purchasable FAR | A rule result with a money unit, shown as its own line |
+| **Purchasable-FAR charge** | Wherever an option uses purchasable FAR | A rule result with a money unit, shown as its own line. Above the share that can be bought no charge is shown, and the reason is (D-173 item 16) |
 | **Tender BOQ** | B2b for a house or small building; B3 for a consultant-led building | 6.3 |
 | **Cost plan, cash flow and cost over time** | B5 | BOQ × rates with contingencies and escalation; rates carry their dates; cash flow against the 4D programme |
 

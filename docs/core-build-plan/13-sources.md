@@ -5,10 +5,10 @@ type: plan
 section: 13
 status: approved
 owner: Prakash
-updated: 2026-12-12
+updated: 2026-12-23
 summary: "Every source opened for the plan and what it supports; the points not yet verified (U-01 to U-42) and the matters not yet reconciled, each with what would settle it"
 read_when: "Checking where a fact in the plan came from, or whether a fact the plan rests on has been verified"
-source: "Arcazar BIM Studio - Core Development Plan.html, section 13; revised 2026-12-12 to the adopted plan (D-103)"
+source: "Arcazar BIM Studio - Core Development Plan.html, section 13; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
 editable_by_agent: false
 ---
 # 13 Sources
@@ -82,7 +82,7 @@ Added 2026-12-12 with the adopted plan (D-103). No unverified point carries a de
 | U-17 | Whether a Cloud SQL failover changes the PostgreSQL timeline | Vendor documentation or a failover test |
 | U-18 | WebAuthn limits (no display of signed content) | The WebAuthn specification; a short prototype |
 | U-19 | What the DBOS licence requires of production use ("connect to DBOS Conductor"), and the terms and price of Conductor and the Enterprise Extensions | Read the licence and the vendor's terms at source before go-live |
-| U-20 | DBOS on the owner's Windows machine | The one-week trial that opens B0.7 |
+| U-20 | DBOS on the owner's Windows machine | **Settled 2026-12-22 (D-166):** the trial was run; DBOS recovers from every kill, and is not taken for other reasons |
 | U-21 | How consultants serving small UP practices send information (IFC, DWG, PDF) | The field study |
 | U-22 | Whether architects draw their own electrical and plumbing layouts on small jobs; other practice claims marked as the domain reviewer's knowledge (the contractor prepares the BBS; the share of load-bearing masonry; detail scales) | The field study; two contractors and two engineers |
 | U-23 | Hardware, screen sizes and authenticators in small UP offices; how common shared logins are | Measure five real office machines; ask in the field study |
@@ -90,12 +90,12 @@ Added 2026-12-12 with the adopted plan (D-103). No unverified point carries a de
 | U-25 | Indian prices of Revit, AutoCAD LT and Snaptrude; ArchitectAI's and BRIXX's capability | Reseller quotes; hands-on tests |
 | U-26 | Limitation period and liability position for a drawing an agent produced; whether a sole practitioner is a "consumer"; any Council of Architecture position on AI | A lawyer; the Council |
 | U-27 | GST and card-mandate rules for subscriptions | An accountant |
-| U-28 | Which UP authorities have adopted the 2025 bye-laws and the 2026 industrial regulations, and from when; the full text of the 21 November 2025 amendment | Board resolutions and notifications |
+| U-28 | Which UP authorities have adopted the 2025 bye-laws and the 2026 industrial regulations, and from when. The orders of 2025 and 2026 that amend the bye-laws, that of 21 November 2025 among them, were read page by page on 2026-12-22 and are in the sheets (D-162) | Board resolutions and notifications |
 | U-29 | Current editions of IS 13920, IS 1893, IS 875, IS 2502 and SP 34; the hook-length figure in the worked example; the current schedule of rates | BIS and CPWD sources |
 | U-30 | Council of Architecture conditions of engagement: current official text and fee stages | The Council's document |
 | U-31 | Energy code adoption in UP | State notifications |
 | U-32 | Licences of pg_textsearch, SeaweedFS, RustFS, and of libraries named from general knowledge (salsa, Loro, Yjs and others) | Read each licence before any use; `docs/libraries.md` is the gate |
-| U-33 | Betterleaks as the successor to gitleaks; krilla and harfrust as PDF and shaping candidates | Read each project's own pages and licence |
+| U-33 | Betterleaks as the successor to gitleaks; krilla and harfrust as PDF and shaping candidates (the core already writes PDF with pdf-writer, ttf-parser and subsetter, whose licences were read, D-159) | Read each project's own pages and licence |
 | U-34 | Whether rulesets and the listed protections are available on the free plan for public repositories | **Settled 2026-12-12 (D-113):** the ruleset and protections are on; two scanning options need a paid plan |
 | U-35 | Whether the credentials recorded under D-086 are still valid or in history | **Settled:** the passwords were changed (D-086); secret scanning and push protection are on (D-113) |
 | U-36 | Whether Chrome's removal of software WebGL is complete on Windows; current WebGPU coverage | Chrome Platform Status; a test machine |
@@ -112,9 +112,9 @@ An earlier list of unverified points, kept with its state as of 2026-12-12. Open
 
 | # | Item | State | Note |
 | --- | --- | --- | --- |
-| UV-1 | Pydantic AI licence and its DBOS integration | **Closed** | MIT; `DBOSDurability` is the integration; the deprecated `DBOSAgent` is not used. Confirmed at the vendor's documents |
-| UV-2 | DBOS Transact Python: licence, versioning, queue limits, custom serialiser | **Closed as a trial question: DBOS chosen (D-103).** Open parts carried as U-12, U-19, U-20 | Version pinning and own-executor recovery confirmed |
-| UV-3 | MCP Python SDK licence; Tasks extension status | Open, not urgent | The tool server is off until an outside user asks |
+| UV-1 | Pydantic AI licence and its DBOS integration | **Closed** | MIT; `DBOSDurability` is the integration; the deprecated `DBOSAgent` is not used. Confirmed at the vendor's documents. Not used by the product (D-166) |
+| UV-2 | DBOS Transact Python: licence, versioning, queue limits, custom serialiser | **Closed: tried on 2026-12-22 and not taken (D-166).** U-12 and U-19 matter only if DBOS comes back | Version pinning and own-executor recovery confirmed |
+| UV-3 | MCP Python SDK licence; Tasks extension status | **Closed for the licence** (MIT, read; `mcp` is in use since B0.7, D-170). Tasks extension: open, not urgent | The tool server is reached from this computer only until go-live |
 | UV-4 | `pg_textsearch` licence, readiness, availability on managed services | **Closed for availability.** Licence still unread (U-32) | Available on Cloud SQL from PostgreSQL 17 (vendor documentation). `tsvector` stays the default. The database is PostgreSQL 18 |
 | UV-5 | Cedar crate licence and stability | Closed as moot | Cedar is dropped from the plan |
 | UV-6 | A text shaper for Indic scripts | Open | Candidates harfrust and krilla are unverified (U-33). Devanagari tested in PDF and in DXF text at B1 |
@@ -122,20 +122,20 @@ An earlier list of unverified points, kept with its state as of 2026-12-12. Open
 | UV-8 | Local object storage server licence | **Closed** | MinIO archived 12 February 2026; Garage is AGPL-3.0 and forbidden. Cloud Storage at go-live; the file system locally |
 | UV-9 | OWASP agentic list, exact titles | **Closed** | The published titles ASI01 to ASI10 are used (`docs/core-build-plan/15-architecture.md` section 19) |
 | UV-10 | UP portal layer and colour manual | Open; carried as U-03 and U-04 | The portal trial at B2 entry settles it |
-| UV-11 | UP 2025 bye-law clause numbers for every packed value; the 21 November 2025 amendment | Open; carried as U-28 | The two worked rules use only clauses the domain review read |
+| UV-11 | UP 2025 bye-law clause numbers for every packed value; the 21 November 2025 amendment | **Closed for the text:** every value of the 55 sheets carries its clause, and the amendments are read (D-147, D-162). The values wait for a person's reading (D-172 item 4) | — |
 | UV-12 | NBCS 2026 clause mapping for NBC-cited minimums | Open, reworded | A rule cites the edition the adopting law cites; the NBCS value is guidance (D-103) |
 | UV-13 | DPDP Rules dates; breach-report details | Open; carried as U-09 | Main duties from about 13 May 2027 (from law-firm summaries; Gazette to be read) |
 | UV-14 | OR-Tools CP-SAT binaries' licences | Open | Before the solver trial (FO-13) |
 | UV-15 | Cost targets and service-level numbers | Open; carried as U-16, U-41 | No service level is promised at first go-live |
 | UV-16 | Snaptrude agent facts | Closed in the Snaptrude report | One chat agent documented (release 3.56.0, 29 October 2026); about 100 parallel copies claimed (8 December 2026); 14 agents, 13 named |
 | UV-17 | MPL web-ifc isolation satisfies the licence rule | Open | B3 |
-| UV-18 | LangGraph resume behaviour | **Closed: DBOS chosen (D-103).** LangGraph is removed | — |
+| UV-18 | LangGraph resume behaviour | **Closed.** LangGraph is removed (D-103); our own queue runs the agents (D-166) | — |
 | UV-19 | UP Fire and Emergency Services Act 2022 and Rules 2024: the adopting clause | Open | Sets the severity of fire rules |
-| UV-20 | A CEL implementation in Rust with an allowed licence, or our own | Open | B0.6 |
+| UV-20 | A CEL implementation in Rust with an allowed licence, or our own | **Closed: our own small rule language, built in B0.6 (D-147 item 6)** | — |
 | UV-21 | Tantivy licence and fit | Closed as moot | Full-text search in PostgreSQL first |
 | UV-22 | `im` / `rpds` persistent collections (MPL-2.0) | Open | Branch overlays, B0.14 |
 | UV-23 | IS 2502, SP 34, IS 456 current editions | Open; carried as U-29, with IS 13920, IS 1893 and IS 875 added | The BBS draft group |
-| UV-24 | Temporal's LangGraph integration | **Closed: DBOS chosen (D-103).** The upgrade path is Temporal through Pydantic AI's Temporal integration | — |
+| UV-24 | Temporal's LangGraph integration | **Closed.** Our own queue is in use and DBOS is the way back (D-166); Temporal only if DBOS is then outgrown | — |
 | UV-25 | Synchronous-standby commit latency | Closed as moot for the first form | The managed HA instance at go-live |
 | UV-26 | Manifold licence and determinism with libm | **Replaced by U-06** | The C++ library is not linked into the core; `manifold-rust` is to be tried in B3. |
 | UV-27 | IS 1200 parts and amendments per trade | Open | B2b |
@@ -150,17 +150,17 @@ Known open risks of the adopted plan, not hidden ones. Each says what would sett
 | 1 | **Field evidence.** Several accepted changes rest on practice claims no one has checked with practitioners (U-21 to U-24) | Accepted as proposals. The first paid product and the order of the consultant import paths could change | The field study with five practising architects |
 | 2 | **The portal.** The scope of the sanction set (B2a) cannot be fixed until the portal is tried | If the portal needs a prepared DWG that no permitted library can write, B2a changes shape | The portal trial at B2 entry (U-03, U-04) |
 | 3 | **The geometry fallback.** `manifold-rust` is a candidate only (D-109) | If its trial fails, the four fallback cases (non-convex roofs, wall-to-roof trims, openings in curved or sloped walls, skewed junctions) need hand-written special cases or a server-side route | The B3 trial (U-06) |
-| 4 | **The DBOS licence.** What it requires of production use is unread at source (U-19) | DBOS stands as the owner's choice | Reading the licence and terms at source before go-live |
-| 5 | **Costs.** No figure is measured; the cost estimates were merged from two models and not validated | All cost figures in the plan are estimates | The first built agent stage, measured (B0.7) |
+| 4 | **The DBOS licence.** What it requires of production use is unread at source (U-19) | DBOS is not used (D-166); the question matters only if it comes back | Reading the licence and terms at source before any use |
+| 5 | **Costs.** No figure is measured; the cost estimates were merged from two models and not validated | All cost figures in the plan are estimates | The first built agent stage, measured with a real model: B0.7 is built and waits for the owner's key (D-148, D-166) |
 | 6 | **Counts of the code.** Production code was counted as 37,181 lines by one count and about 39,500 by another | Stated as "about 37,000 to 40,000". The rewrite share used by the plan is 61% of the Rust core's source lines (11,899 of 19,539, D-112) | A count with the method shown, when a figure is next needed |
-| 7 | **Work packages after B0.14.** Most are provisional, named so that every improvement has a destination | Provisional until each phase is planned | `/phase-plan` at the start of each phase (`docs/core-build-plan/12-phases-and-packages.md`) |
+| 7 | **Work packages after B0.23.** Most are provisional, named so that every improvement has a destination | Provisional until each phase is planned | `/phase-plan` at the start of each phase (`docs/core-build-plan/12-phases-and-packages.md`) |
 | 8 | **Timing.** No date is promised; estimates of what 3, 6 and 12 months could deliver rest on two unverified assumptions (U-38) | An estimate, not a promise | Re-planning from measured speed at each phase end (D-013, D-039) |
-| 9 | **Where B0.15 sits.** | **Settled (D-104):** after B0.8 and before B0.7, because the agent's second stage uses its parser | — |
+| 9 | **Where B0.15 sits.** | **Settled (D-166 item 3, D-172):** after B0.7 and B0.23. The agent task that needs its parser waits for it | — |
 | 10 | **Where the old pipeline register lives.** Stale marking and the generator register in `core.graph`; the stage template and its `advance()` step in `agents.runtime` | A proposal | Checking it against `docs/core-build-plan/14-modules.md` when the B1 pipeline packages are specified |
-| 11 | **The change to `web.state` with B0.14.** The browser's core worker already exists and is changed, not rebuilt; the fault is the whole-model re-read on every change (D-112) | A proposal for the content of B0.14 | Specification B0.14, written in B0.13, with `docs/core-build-plan/15-architecture.md` section 24 |
+| 11 | **The change to `web.state` with B0.14.** The browser's core worker already exists and is changed, not rebuilt; the fault is the whole-model re-read on every change (D-112) | **Settled:** B0.14 is built and closed (D-141 to D-143) | — |
 | 12 | **Gate modes and `server.approvals`.** The module map had `server.approvals` in B2; the adopted plan uses it from B0.13 and places gate modes with B1.11 | Recorded in `docs/core-build-plan/14-modules.md` | The module's contract card, approved with the specification that first builds it |
-| 13 | **Checks of specification B0.7 that no longer apply to agent form 1** (for example those on the tool server for outside assistants, moved to B1 by D-108) | Never dropped silently | A decision record listing them, for the owner's approval, when B0.7 is revised at its start |
-| 14 | **The cap on packages waiting for the owner's try-out** ("at most two") | Proposed, waiting for the owner (O-13 of the decision log, D-107) | The owner's decision |
+| 13 | **Checks of specification B0.7 that no longer apply to agent form 1** (for example those on the tool server for outside assistants, moved to B1 by D-108) | Never dropped silently | **Settled (D-166 item 10):** the record lists how each check reads now. The tool server is back in B0.7 (D-148) |
+| 14 | **The cap on packages waiting for the owner's try-out** ("at most two") | **Settled (D-121 item 2):** no cap | — |
 
 ## 13.3 Sources of the adopted plan
 
@@ -181,7 +181,7 @@ Main sources read on 12 December 2026 for the agent, technology and interface pa
 | Source | Label | Supports |
 | --- | --- | --- |
 | DBOS Transact documentation and licence page | Vendor claim | Durable workflows in PostgreSQL, version pinning, recovery by executor, custom serialiser; licence MIT, with production terms still to read (U-19) |
-| Pydantic AI documentation, its DBOS and Temporal integrations | Vendor claim | Pydantic AI under MIT; the DBOS integration used by agent form 1; Temporal as the upgrade path |
+| Pydantic AI documentation, its DBOS and Temporal integrations | Vendor claim | Pydantic AI under MIT; the DBOS integration considered for agent form 1 and not taken (D-166); Temporal as the upgrade path |
 | The `manifold-rust` registry page | Measured on its page | Apache-2.0; version 0.19.8 on 9 December 2026; one maintainer |
 | Anthropic Engineering, 25 March 2026, and its August 2026 announcement | Vendor claim | 93% (then 97%) of permission prompts accepted in coding tools; used only as an analogy for approval fatigue |
 | Trade press on Qonic's tool server for outside AI clients (5 November 2026) and Revit 2027 | Trade press | An open tool server is expected in this market, not an advantage |

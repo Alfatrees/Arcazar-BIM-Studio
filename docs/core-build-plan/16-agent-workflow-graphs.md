@@ -5,17 +5,19 @@ type: plan
 section: 16
 status: approved
 owner: Prakash
-updated: 2026-12-12
-summary: "The eighteen agent workflow graphs WG-00 to WG-17 on DBOS: every node, edge, gate and drawing, with shared rules, skeletons, costs and the register"
+updated: 2026-12-23
+summary: "The eighteen agent workflow graphs WG-00 to WG-17, on our own job queue since D-166: every node, edge, gate and drawing, with shared rules, skeletons, costs and the register"
 read_when: "Agent work packages (B0.7 onward): read only the graphs the package names"
-source: "Folded in from the Fable 5.2 agent workflow graphs on 2026-12-12 (D-103)"
+source: "Folded in from the Fable 5.2 agent workflow graphs on 2026-12-12 (D-103); amended 2026-12-23 (D-179)"
 editable_by_agent: false
 ---
 # 16 Agent workflow graphs
 
-**Status:** design. Nothing in it has been built or run yet.
+**Status:** design. Of it, B0.7 built the first agent system, as the supervised team of D-166 (section 4.3). Every other graph is a design that has not been built or run.
 
-**What this is.** Eighteen workflow graphs, WG-00 to WG-17, for the agent system of Arcazar BIM Studio. Each graph says which steps run, in what order, where a model is called, where a person decides, and what happens on a failure. The graphs are written for DBOS Transact (the workflow engine, ADR-013, decided in D-103) with Pydantic AI as the model-and-tool loop (ADR-014, ADR-015). DBOS is the only engine; no other workflow framework is used, not even as a fallback.
+**What this is.** Eighteen workflow graphs, WG-00 to WG-17, for the agent system of Arcazar BIM Studio. Each graph says which steps run, in what order, where a model is called, where a person decides, and what happens on a failure. The graphs were written for DBOS Transact (ADR-013, D-103) with Pydantic AI as the model-and-tool loop (ADR-014, ADR-015).
+
+**In force since D-166: the engine is our own job queue** (`server.jobs`, built in B0.4) behind one small interface, with our own model-and-tool loop in `agents.runtime` and every model call through `server.gateway`. DBOS passed its trial and was not taken: its 15 tables carry no account or project and no row-level security, the record of each step must be ours in any case, and it brings about 27 packages. DBOS stays the way back. Neither DBOS nor Pydantic AI is installed. Section 1.1 says what each durable-workflow term means on our queue; read every graph with that table. Where a graph of a later phase still uses a DBOS word, it names the behaviour wanted, not a library to call.
 
 **What the product is, in one line.** The first thing sold is the B1 site and concept studio for one UP regulatory family; the B2a sanction set is second. This is a proposal raised to the owner (FO-4, `docs/core-build-plan/12-phases-and-packages.md` § 12.7): no market evidence exists and no user has been asked (`docs/core-build-plan/01-product-and-decisions.md`). The graphs serve that order, which is why only a few of them belong to the first system.
 
@@ -32,7 +34,7 @@ editable_by_agent: false
 ## How to read this document
 
 - **If you want the whole picture**, read section 1.3 (how the parts fit) and section 4 (the overview drawing and the stage table). That is four pages.
-- **If you want to know what is built first**, read the graphs marked "First system (B0)": WG-01 in full; WG-03 and WG-04 in their minimal forms; WG-10, WG-12 and WG-15 as core functions; WG-17 in its minimal form. Section 25 lists them.
+- **If you want to know what is built first**, read the graphs marked "First system (B0)": WG-01 in full; WG-03 and WG-04 in their minimal forms; WG-10 and WG-12 as core functions (WG-15 moved to B1.13, D-179); WG-17 in its minimal form. Section 25 lists them.
 - **If you are building a graph**, read sections 2 and 3 once, then that graph. Each graph has the same eight parts.
 
 **The eight parts of every graph.**
@@ -50,7 +52,7 @@ editable_by_agent: false
 
 Parts 3, 4, 5 and 6 are produced from one list of nodes and one list of edges, and a script re-reads the finished file to confirm that they agree. The counts are in section 25.
 
-**Claim labels.** Where it matters, a statement carries one of these words: *proven* (shown by a test that ran), *measured*, *vendor claim* (from the vendor's documents), *inferred*, *proposal*, *unverified*. Nothing here is proven or measured, because nothing has been built. Section 27 lists what is unverified.
+**Claim labels.** Where it matters, a statement carries one of these words: *proven* (shown by a test that ran), *measured*, *vendor claim* (from the vendor's documents), *inferred*, *proposal*, *unverified*. No graph here is proven or measured as drawn. What B0.7 proved, with the test model, is in its log (`docs/records/B0/B0.7.log.md`). Section 27 lists what is unverified.
 
 **Names used.**
 
@@ -64,13 +66,13 @@ Parts 3, 4, 5 and 6 are produced from one list of nodes and one list of edges, a
 | model, core, io, none, gate | The retry policies, in plain words (section 3.2) |
 | `server.approvals` | The approvals component |
 
-**Decisions this document relies on.** ADR-013 (DBOS), ADR-014 and ADR-015 (Pydantic AI and the model adapter), ADR-031 (delegation grants), ADR-032 (the approvals component signs; the authority verifies), ADR-036 (seal before sign-off), ADR-039 (three consultant paths), ADR-044 (egress), ADR-048 (agent system built in forms), ADR-049 (stage workflows are deterministic code; `advance()`), ADR-050 (the tool layer takes no coordinates), ADR-051 (delegated apply requires every check to pass), ADR-052 (three approval weights), ADR-053 (decisions bound to roles), ADR-054 (regulatory family), ADR-055 (rule values confirmed one by one), ADR-057 (portal spike), ADR-058 (one issue pattern with a declaration), ADR-059 (sandboxed parsers), ADR-062 (core fixes), ADR-063 (one cost model), ADR-065 (tender BOQ), ADR-066 (layout-tier electrical and plumbing). `docs/core-build-plan/15-architecture.md` section 8 is the companion text; where the two differ, its numbers stand and this document is corrected.
+**Decisions this document relies on.** ADR-013, ADR-014 and ADR-015 (DBOS, Pydantic AI and the model adapter; the engine and the loop are our own since D-166), ADR-031 (delegation grants), ADR-032 (the approvals component signs; the authority verifies), ADR-036 (seal before sign-off), ADR-039 (three consultant paths), ADR-044 (egress), ADR-048 (agent system built in forms), ADR-049 (stage workflows are deterministic code; `advance()`), ADR-050 (the tool layer takes no coordinates), ADR-051 (delegated apply requires every check to pass), ADR-052 (three approval weights), ADR-053 (decisions bound to roles), ADR-054 (regulatory family), ADR-055 (rule values confirmed one by one), ADR-057 (portal spike), ADR-058 (one issue pattern with a declaration), ADR-059 (sandboxed parsers), ADR-062 (core fixes), ADR-063 (one cost model), ADR-065 (tender BOQ), ADR-066 (layout-tier electrical and plumbing). `docs/core-build-plan/15-architecture.md` section 8 is the companion text; where the two differ, its numbers stand and this document is corrected.
 
 ## Contents
 
 | Section | Content |
 | --- | --- |
-| 1 | How the orchestrator runs a graph: DBOS terms used; how the parts fit |
+| 1 | How the orchestrator runs a graph: the engine in force and the DBOS terms used; how the parts fit |
 | 2 | Notation: node kinds, edge types, the Mermaid and DIAGRAM forms |
 | 3 | Shared definitions: base state; retries and timeouts; rules WR-1 to WR-8; failure handling; code updates; tiers; the later form for merged parallel work; queues |
 | 4 | Overview: the composition drawing and the stage table |
@@ -89,10 +91,10 @@ Parts 3, 4, 5 and 6 are produced from one list of nodes and one list of edges, a
 | WG-12 | Quantities and cost (B0, core function) |
 | WG-13 | Fabrication detail and BBS draft for checking (B5, later design) |
 | WG-14 | UP authority submission (B2a) |
-| WG-15 | Memory and retrieval (B0 retrieval; rest later) |
+| WG-15 | Memory and retrieval (retrieval B1.13, D-179; rest later) |
 | WG-16 | Rule-pack update (B3, later design) |
 | WG-17 | Evaluation harness (B0 minimal) |
-| 23 | DBOS Python skeletons: the orchestrator core and one stage workflow |
+| 23 | DBOS Python skeletons: the orchestrator core and one stage workflow (kept as the way back, D-166) |
 | 24 | Documentation check: what was read at the vendors' documents |
 | 25 | Register of graphs: counts, phases, first system |
 | 26 | Cost estimates (estimate, not measured) |
@@ -102,11 +104,29 @@ Parts 3, 4, 5 and 6 are produced from one list of nodes and one list of edges, a
 
 ## 1 How the orchestrator runs a graph
 
-The orchestrator is the `orchestrator` part of `agents.runtime`. It is not a framework. Our own code is the gates, the policy, the budget, the journal and the stage workflows. The model-and-tool loop is Pydantic AI's. The durable execution is DBOS's.
+The orchestrator is the `orchestrator` part of `agents.runtime`. It is not a framework. Our own code is the gates, the policy, the budget, the journal and the stage workflows. The model-and-tool loop and the durable execution are our own too: steps saved in our tables and run as jobs of `server.jobs` (D-166).
 
 ### 1.1 DBOS terms used in this document
 
-Each row was read at the vendor's documents on 12 December 2026 (section 24). All are vendor claims until the B0.7 trial runs them.
+**In force since D-166.** The graphs keep the words of the second table below. On our own queue they mean this:
+
+| Term in the graphs | What it is on our queue |
+| --- | --- |
+| Workflow, segment | A run: one row in `agent_runs`, with its tasks in `agent_tasks`. No process holds it open. After a crash the next worker takes the work up at the step where it stands |
+| Step | One step of one task is one job. Its row in `agent_steps` is *asked*, then *replied*, then *done*. The model's reply is stored in the transaction that settles its cost, so it is never asked for twice. Each use of a tool is a row in `agent_calls` |
+| Workflow ID, idempotency key | The task and the step, and for a tool call its number in the step. A call already carried out gives its stored answer, and each command carries a client ID |
+| Queue | The leased queue of `server.jobs`. One worker program runs up to four jobs side by side |
+| Partition | None. The limits of a run are counted in code (section 3.8) |
+| Child workflow | A task that the supervisor gives to a worker, or a job of its own, such as a report. The waiting call goes on when that job ends |
+| Event | None. The panel reads the rows |
+| Durable sleep | Not built. The wait after a rate limit comes with the real model adapters, which wait for a key (D-148) |
+| Application version, executor ID | None. Any worker may take any job. The agent as it was when its task began is stored with the task |
+| Recovery attempts | A job is taken up at most three times. After that its task ends alone, and says so |
+| Serialiser | None is needed: JSON in our own tables, each with its account and project under forced row-level security (D-105) |
+| Cancel | The run is marked as stopping, and it ends within one step |
+| Fork, patch | None |
+
+Each row of the next table was read at the vendor's documents on 12 December 2026 (section 24). They are vendor claims, except what the B0.7 trial ran (section 27.1).
 
 | Term | What it is | How a graph uses it |
 | --- | --- | --- |
@@ -125,15 +145,17 @@ Each row was read at the vendor's documents on 12 December 2026 (section 24). Al
 | Fork (`DBOS.fork_workflow`) | Start a new workflow from a step of an old one, reusing the recorded results before that step | Used only for repair by a developer. It does **not** replay model outputs, so it is not our replay (WG-17) |
 | Patch (`DBOS.patch`) | A marker that lets old and new code coexist in one workflow | Later. The first rule is cancel and restart (section 3.5) |
 
-**What DBOS does not do for us.** It has no account or project columns: every read of a workflow's event is authorised by us, by workflow, then run, then project. It keeps workflow rows for ever: our own clean-up job calls `DBOS.delete_workflow`. It does not know what a gate is: a workflow that waits for a person would hold its place for days and would break on the next code update, so no workflow waits for a person.
+**What DBOS does not do for us** (part of why it was not taken, D-166). It has no account or project columns: every read of a workflow's event is authorised by us, by workflow, then run, then project. It keeps workflow rows for ever: our own clean-up job calls `DBOS.delete_workflow`. It does not know what a gate is: a workflow that waits for a person would hold its place for days and would break on the next code update, so no workflow waits for a person.
 
 ### 1.2 Pydantic AI terms used
+
+**In force since D-166.** Pydantic AI is not used. An agent is a file in `packs/skills/` (role, name, tools, limits) with its method, or one that a person added to a project; it has a fixed name and a version. The loop is `agents.runtime`; the model is called through `server.gateway`. A tool is a command or question of the core, used through the one agent door. Acts of a person are never tools, so no tool call waits for an approval. "Structured output through `server.gateway`" in the node tables means typed values that our own code checks. The table keeps the plan's terms.
 
 | Term | What it is | How a graph uses it |
 | --- | --- | --- |
 | `Agent` with `DBOSDurability` | The supported integration. Inside our own `@DBOS.workflow`, `await agent.run(...)` records each model request as a DBOS step | Every LLM node. `DBOSAgent` is deprecated and is not used |
 | Structured output (`output_type`) | The model must return a value of a declared type | Most LLM nodes return typed parameters and call no tools |
-| Function tool | A function the model may call. The integration does **not** make it durable | Each tool is written by us as a `@DBOS.step` that calls the core through our own interface. No tool takes a coordinate (ADR-050) |
+| Function tool | A function the model may call. The integration does **not** make it durable | Each tool is written by us as a `@DBOS.step` that calls the core through our own interface. No tool of a built-in agent takes a coordinate (ADR-050, D-166) |
 | Deferred tool, `requires_approval` | A tool call that ends the run and waits for a decision | Matches our rule: the workflow ends; the signed record starts a new workflow with the conversation and the result |
 | Unique agent name | Each agent has a fixed name and is created before `DBOS.launch()` | One agent object per profile, created at import |
 
@@ -199,7 +221,7 @@ The first word of the Kind column is one of seven. Words in brackets after it ar
 
 `pause_card` is a SYS node drawn on the failure rail (group "Failure rail").
 
-**Routers.** A router does no input or output and writes no state. A counter that a router reads is written by the step before it. The conditions on a router's edges cannot overlap and cover every case (section 3.3). A router is not a DBOS step: it is an `if` in workflow code, so it adds no row and no cost.
+**Routers.** A router does no input or output and writes no state. A counter that a router reads is written by the step before it. The conditions on a router's edges cannot overlap and cover every case (section 3.3). A router is not a step: it is an `if` in workflow code, so it adds no row and no cost.
 
 **Markers.** `start`, `end` and `any step` are markers, not nodes. They are not counted. `any step → pause_card` stands for one failure edge from every step and is counted as one edge.
 
@@ -223,7 +245,7 @@ The first word of the Kind column is one of seven. Words in brackets after it ar
 | Inputs, Outputs | What the step reads and returns. Steps pass IDs and references, never content (section 3.5) |
 | Tools / calls | The module called, by its plan-14 name |
 | Retry | One of: model, core, io, none, gate (section 3.2); "via child" for a CHILD |
-| Timeout | The step timeout. "(to be measured)" marks a figure that is a proposal until the B0.7 trial (U-37) |
+| Timeout | The step timeout. "(to be measured)" marks a figure that is a proposal until it is measured (U-37); the B0.7 trial did not measure it |
 | Idempotency key | What makes a repeat of the step harmless |
 | Failure edge | Where the step goes when it fails after its retries |
 
@@ -246,7 +268,7 @@ Rules: one node per line; `start ; end` on one line in group Terminals; an edge 
 
 ### 3.1 Base state (`BaseRunState`)
 
-Every graph's state extends this. The state is a row in our own tables, not a DBOS payload. Workflow inputs and step results carry IDs only.
+Every graph's state extends this. The state is a row in our own tables. Workflow inputs and step results carry IDs only.
 
 | Field | Type | Update rule | Written by | Stored in |
 | --- | --- | --- | --- | --- |
@@ -266,19 +288,19 @@ Caps, acceptance checks and budgets are fields set by the server from tables in 
 
 ### 3.2 Retries and timeouts
 
-Five policies, named in plain words in the Retry column.
+Five policies, named in plain words in the Retry column. In B0.7 a step is one job, taken up at most three times after a crash or a fault; a model that failed is not asked again by itself (D-175).
 
 | Policy | Used by | Attempts | Wait between | Notes |
 | --- | --- | --- | --- | --- |
-| model | LLM nodes | 3 | 2 s, doubling | The vendor SDK's own retries are set to 0, so attempts do not multiply. A rate-limit or overload response is not an attempt: the step does a durable sleep for the time the provider names, outside the count and outside the budget |
+| model | LLM nodes | 1 (D-175) | — | A model that failed is not asked again by itself: the task ends and says why, and what was made before is offered as "not finished". The vendor SDK's own retries are set to 0. A rate-limit or overload response is not an attempt: the step waits for the time the provider names, outside the count and outside the budget |
 | core | CORE nodes | 2 | 1 s | The core is deterministic. A second failure is a fault, not bad luck |
 | io | SYS nodes that write notices or files | 3 | 1 s, doubling | |
 | none | QUEUE nodes | 1 | — | The children have their own policies |
 | gate | GATE nodes | — | — | No retry. The card stays open and expires after 7 days |
 
-**Timeouts.** A DBOS step timeout works on async steps only (vendor claim). So every step is an async function. Each retry gets a fresh timeout. Figures marked "(to be measured)" are proposals until the B0.7 trial measures them (U-37). A workflow timeout (`SetWorkflowTimeout`) cancels a workflow and its children; it is set on child workflows started from a queue.
+**Timeouts.** A model call has a longest time (120 seconds unless set otherwise), and so has each attempt of a job (600 seconds unless set otherwise); a job past its time counts as a failed attempt. Figures marked "(to be measured)" are proposals until they are measured (U-37).
 
-**Model responses.** Every LLM node reads the finish reason: truncated → continue the same call (at most 2 continuations); refused → stop the task and tell the person; turn cap reached (about 30 turns per task) → return "failed at the cap" with what was tried; a tool error → returned to the model as data and counted.
+**Model responses.** Every LLM node reads the finish reason: truncated → continue the same call (at most 2 continuations); refused → stop the task and tell the person; turn cap reached (20 steps per task, D-166) → return "failed at the cap" with what was tried; a tool error → returned to the model as data and counted.
 
 ### 3.3 Rules WR-1 to WR-8
 
@@ -286,8 +308,8 @@ These hold in every graph.
 
 | Rule | Text | How a graph shows it |
 | --- | --- | --- |
-| WR-1 | **A model chooses parameters only.** Geometry, areas, quantities and rule results come from core steps. No agent tool takes a coordinate, a polygon or a shape-defining dimension (ADR-050). Facts that belong to rule packs, the site or a person are never chosen by a model | LLM nodes return typed parameters; the Tools column of every CORE node names a core module |
-| WR-2 | **Writes are proposals on branches.** An agent writes only to its proposal branch. Nothing reaches the main model except through `apply` in WG-01 | One branch per stage; `apply` drawn once |
+| WR-1 | **A model chooses parameters only.** Geometry, areas, quantities and rule results come from core steps. No built-in agent has a tool that takes a coordinate, a polygon or a shape-defining dimension (ADR-050). An outside assistant may have one, on its own option only (D-166). Facts that belong to rule packs, the site or a person are never chosen by a model | LLM nodes return typed parameters; the Tools column of every CORE node names a core module |
+| WR-2 | **Writes are proposals on branches.** An agent writes only to its proposal branch: in B0.7, an option of its own. Nothing reaches the main model except through `apply` in WG-01; in B0.7, through a person's Keep, which makes that option the current one (D-166) | One branch per stage; `apply` drawn once |
 | WR-3 | **Approval is enforced on the server.** The approvals component signs. The authority verifies signature, expiry, single use, the sealed hash and the signer's role, from its own data. Every sign-off is preceded by a seal, and the signature covers the sealed hash and the role (ADR-032, ADR-036, ADR-053) | A `seal` or `verify_seal` node before every approving GATE |
 | WR-4 | **Human-only actions (H-01 to H-22) are never automatic, at any tier** (risk class RC-3) | No edge passes around a GATE |
 | WR-5 | **Automatic apply needs every check to pass.** Only at T2 (an allow-list of command classes with no dependants) or T3 (a signed grant), and only when `auto_apply_ok` is true as computed by the authority (ADR-051) | One edge, in WG-01, false before B2 |
@@ -315,6 +337,8 @@ No "approve all". No "keep selected" until the subset can be rebuilt, verified a
 
 ### 3.4 Common failure handling
 
+**In force since D-166 and D-175, in B0.7.** There is no pause card and no sealed branch. A task that fails or reaches a limit ends alone with a report: what was done and why it stopped. The other tasks go on. Work made before a model's fault or a limit is offered as "not finished"; after a fault of our own it is not. The caps are fixed. A person starts a new run rather than restarting an old one. The table below is the design for the later forms.
+
 One rail, the same in every stage graph: `any step → pause_card → end`, with `pause_card → (first node after the last approved gate)` on restart.
 
 | Event | What happens |
@@ -323,33 +347,33 @@ One rail, the same in every stage graph: `any step → pause_card → end`, with
 | The budget cap is reached | The run **pauses** with a card: "raise the cap?" (H-17). It is never killed and never seals a half-done branch as complete |
 | The turn cap is reached | The task returns "failed at the cap" with what was tried; the pause card shows it |
 | The model refuses | The task stops; the person is told |
-| Stop is pressed | `DBOS.cancel_workflow` with its children; the branch is sealed and kept |
+| Stop is pressed | The run is marked as stopping and ends within one step, with its tasks; the branch is sealed and kept |
 | A code update lands | Section 3.5 |
-| The process crashes | On restart the executor recovers its own pending workflows. Completed steps return their recorded results. No command is applied twice, because every writing step has an idempotency key |
+| The process crashes | The lease of its job runs out and the next worker takes the step up where it stands (D-166). Completed steps return their recorded results. No command is applied twice, because every writing step has an idempotency key |
 | A person edits inside the run's scope | The run's inputs are marked stale. The activity lane offers "re-base on the current model" or "carry on and resolve at Gate B" |
 | A card is not answered | It expires after 7 days. On a later resume, scopes are resolved again; a changed plan hash returns to Gate A |
 
 Every failure has a way back: restart from the last approved gate. There is no operator to page, and no `escalate` or `halt` node.
 
-Reaching the budget pauses with a card. The budget does not reserve the maximum output tokens for every call, which would starve runs.
+Reaching the budget pauses with a card. The most a call can use is set aside before it is made, so that tasks side by side cannot pass the cap together; what was not used is given back when the answer is stored (D-168).
 
 ### 3.5 Code updates, serialisation and clean-up
 
-In-flight workflows do not carry on across a deployment by themselves: DBOS recovers only workflows of the running application version, and automatic upgrade is a paid feature.
+**In force since D-166.** The rows below say how our own queue does it. DBOS would recover only workflows of the running application version.
 
 | Subject | Rule | Label |
 | --- | --- | --- |
-| Application version | `application_version` is set explicitly in the configuration, from the build. It is not left to the default (a hash of workflow source) | vendor claim |
-| Executor | One server process in the first deployment, with a stable `executor_id`. It recovers its own pending workflows on restart, at no cost. A supervisor for another executor's work is needed only when there is more than one process | vendor claim |
-| A run in flight during an update | At start-up, list pending and enqueued workflows of other versions; cancel each with its children; seal its branch; write a pause card: "interrupted by an update: restart from the last approved gate". Because workflows end at gates, a run loses at most the segment it was in | proposal; tested in the B0.7 trial |
-| `DBOS.patch()` | Later, with a lint, when cancel-and-restart is shown to cost too much | proposal |
-| Serialiser | Our own JSON serialiser is set in the DBOS configuration from the first line. A test proves that a pickle payload is refused. The serialiser's name is stored with each value | vendor claim; the reference page for typed workflows was not opened (U-12) |
-| Step content | Workflow inputs and step inputs and outputs carry IDs only, enforced by typed returns. Content lives in our tables. Payloads stay far below the integration's limit of about 2 MB | proposal |
-| Recovery attempts | `max_recovery_attempts=3` | vendor claim |
-| Retention | DBOS keeps workflow rows for ever. Our clean-up job calls `DBOS.delete_workflow` for finished runs older than the retention period, after the journal has what the audit needs | vendor claim |
-| Tokens | An agent token lasts 15 minutes; a task may last hours. Each step asks `server.accounts` for a fresh token. A test recovers a step with an expired token | proposal |
-| Other job mechanisms | The leased job queue of `server.jobs` is retired when DBOS lands, so there is one mechanism; it stays only as the host of the solver adapter if the owner approves FO-13 | proposal |
-| Database | The same PostgreSQL 18 instance, in its own database | decided (D-067) |
+| Application version | None. A job is not bound to a version. A task keeps the agent as it was when the task began | built in B0.7 |
+| Executor | Any worker program takes any job whose lease has run out. Two programs side by side are allowed | built in B0.4 and B0.7 |
+| A run in flight during an update | The worker stops; the worker of the new version takes the run up at its last saved step. Nothing is cancelled. If a change makes stored steps unreadable, that change must also end the open runs and say so | inferred; the restart itself is proved by check V4 of B0.7 |
+| `DBOS.patch()` | Not used (D-166) | — |
+| Serialiser | None is needed. Replies, calls and results are JSON in our own tables; Python's own object format is never stored | built in B0.7 |
+| Step content | Workflow inputs and step inputs and outputs carry IDs only, enforced by typed returns. Content lives in our tables. A job carries only the task and the step | built in B0.7 |
+| Recovery attempts | A job is taken up at most three times | built in B0.4 |
+| Retention | Runs, steps and calls stay in our tables, as the trace of each change. A clean-up job for finished runs older than the retention period is still to be built | proposal |
+| Tokens | An agent token lasts 15 minutes; a task may last hours. Each step gets a fresh token, which opens the one agent door and nothing else | built in B0.7 |
+| Other job mechanisms | The leased job queue of `server.jobs` is the one mechanism, for the agents and for every other job (D-166) | built in B0.4 and B0.7 |
+| Database | The same PostgreSQL 18 database as the projects, in tables that carry account and project under forced row-level security | decided (D-067, D-105, D-166) |
 
 ### 3.6 Tiers and their entry conditions
 
@@ -360,7 +384,7 @@ In-flight workflows do not carry on across a deployment by themselves: DBOS reco
 | T2 Apply without asking, for listed command classes | An office allow-list of command classes with no dependants (room tags, dimension tidy, view creation). Classes are added one at a time, each with a Confirm. The setting resets to Propose at each sign-in. Auto-applied changes are in the daily digest with one-click undo | B2 at the earliest | (a) The every-check-must-pass rule is built and tested. (b) The allow-list and the protection of person-approved elements are built. (c) T1 has run real stages |
 | T3 Delegation grant: full automation on request, inside a signed grant | A person signs a grant with scope, limits and lifetime. The authority checks the grant itself | B4 at the earliest | The T2 conditions, plus: refusals are written to the branch log and money is an orchestrator control; the grant lifetime counts running time or renews at each decision the same person signs; measured T1 and T2 results that the owner has seen |
 
-There is one control per run with two states, Suggest or Propose. T2 is an office allow-list, not a position on a control. T3 is a signed grant. Risk classes: RC-1 (the allow-list), RC-2 (any other reversible change; T3 only), RC-3 (the human-only list; never).
+There is one control per run with two states, Suggest or Propose (built in B1.11, D-179; until then every agent proposes). T2 is an office allow-list, not a position on a control. T3 is a signed grant. Risk classes: RC-1 (the allow-list), RC-2 (any other reversible change; T3 only), RC-3 (the human-only list; never).
 
 The same graphs serve every tier. Only one edge changes: `route_apply → auto_apply` in WG-01, which needs `auto_apply_ok`. No stage graph has a tier branch of its own.
 
@@ -373,8 +397,8 @@ The same graphs serve every tier. Only one edge changes: `route_apply → auto_a
 | Kind of work | How it runs | From |
 | --- | --- | --- |
 | Steps of one task | In order, on one branch, one Gate B at the end | B0 |
-| Design options | Separate option branches, never merged; the person picks one (WG-04). Built one after another in B0; in parallel from B1 (form 2) | B0 (three options, in sequence), B1 in full |
-| Read-only work: notes, explanations, summaries | Child workflows on the queue | B1 |
+| Design options | Separate option branches, never merged; the person picks one (WG-04). In B0.7 workers run side by side, each on its own option, at most four at a time (D-151, D-166) | B0 (up to four side by side), B1 in full |
+| Read-only work: notes, explanations, summaries | Tasks or jobs on the queue | B1 |
 | Per-level, per-sheet or per-member computation | One core batch command with internal threads. No agent children, no model call | B2 |
 | Wide search (hundreds of layouts) | The solver, on the server | B1 |
 
@@ -394,22 +418,21 @@ The same graphs serve every tier. Only one edge changes: `route_apply → auto_a
 - Time budgets come from a measurement (U-37). Checks at merge are incremental.
 - The merged branch enters the same tail as any other: `verify → seal → gate_b`. WR-5 applies unchanged.
 
-Parallel fan-out with merge is not the default of any graph (WG-01, WG-05, WG-06, WG-11 and WG-13 run in sequence). No fixed number of subagents per task is assumed. No provisional work starts ahead of a decision point; trigger to reconsider: a measured wait at decision points that users object to.
+Parallel fan-out with merge is not the default of any graph (WG-01, WG-05, WG-06, WG-11 and WG-13 run in sequence). No fixed number of subagents per task is assumed; the limits are 8 tasks, 2 rounds and 4 tasks side by side in one run (D-166). No provisional work starts ahead of a decision point; trigger to reconsider: a measured wait at decision points that users object to.
 
 ### 3.8 Queues and limits
 
-The settings below give the limit per run, as the text says, not per process.
+**In force since D-166.** One queue, `server.jobs`. One worker program runs four jobs side by side; two programs could run eight, while the cap in tokens and money holds for the whole run (D-169). One account has at most three runs at work (D-175). The rows for later graphs name the limit wanted; how our queue keeps it is settled when that graph is built.
 
 | Queue | Used by | Setting | What it means |
 | --- | --- | --- | --- |
-| `agent_tasks` | WG-04 option notes; read-only children from B1 | Partitioned by run ID; `partition_concurrency` = `parallel_tasks` (1 in B0, 4 from B1, 8 at most until measured) | At most that many children of one run at a time. One run cannot starve another |
-| `pack_updates` | WG-16 | Partitioned by project ID; `partition_concurrency=1` | One pack update per project at a time |
-| `eval_trials` | WG-17 | `worker_concurrency=4` | Four trials at a time on the developer's machine |
+| `agent_tasks` | The workers of B0.7; WG-04 option notes; read-only children from B1 | `parallel_tasks` = 4 (from B0.7, D-166), 8 at most until measured | At most that many children of one run at a time. One run cannot starve another |
+| `pack_updates` | WG-16 | 1 per project | One pack update per project at a time |
+| `eval_trials` | WG-17 | 4 | Four trials at a time on the developer's machine |
 
 - Provider limits (requests and tokens per minute) live in the model adapter as a token bucket that honours `retry-after`. They are not a queue setting.
 - The per-office limit arrives with office accounts (B5.10, D-110).
-- A partition key cannot be combined with a deduplication ID (vendor claim). Children are made idempotent by their workflow ID instead.
-- A queue is registered after `DBOS.launch()` (vendor claim, quoted in section 24).
+- Work started from a step is made idempotent by its own identity: starting it twice gives one effect (D-177).
 
 ## 4 Overview: how the graphs fit together
 
@@ -422,7 +445,7 @@ flowchart TD
     person(["Person: starts a run, sets Suggest or Propose"]):::terminal
     wg00["WG-00 pipeline: advance(run_id) starts one stage at a time (B1)"]
     stages[["Stage workflows WG-02 to WG-09, WG-11, WG-13, WG-14: fixed steps on one branch, model only at marked nodes"]]:::child
-    single["WG-01 single-task run: one agent, one task, one branch (B0)"]:::llm
+    single["WG-01 agent team run: supervisor and workers, each worker on its own option (B0)"]:::llm
     tail["WG-01 shared tail: verify, seal"]:::core
     gate{{"A gate: Gate B, a decision point, an acceptance, or Issue (WG-11). The workflow ends here"}}:::gate
     apply["WG-01 apply: the authority verifies the record and the seal, re-executes on main, re-checks"]:::core
@@ -431,7 +454,7 @@ flowchart TD
     side["Outside a run: WG-16 pack update, WG-17 evaluation harness"]
     pause["pause_card: restart from the last approved gate"]:::fail
 
-    person -->|"one task (form 1)"| single
+    person -->|"one request (form 1)"| single
     person -->|"pipeline run (form 2)"| wg00
     wg00 -->|"starts the stage whose prerequisites all hold"| stages
     single -->|"branch"| tail
@@ -463,7 +486,7 @@ NODES
   person (starts a run, sets Suggest or Propose)                 group: Terminals
   pipeline (WG-00, advance starts one stage at a time, B1)       group: System
   stages (WG-02 to WG-09, WG-11, WG-13, WG-14, fixed steps on one branch, model only at marked nodes) group: Child workflows
-  single_task (WG-01 single-task run, one agent, one task, one branch, B0) group: Model
+  single_task (WG-01 agent team run, supervisor and workers, each worker on its own option, B0) group: Model
   tail (WG-01 shared tail, verify and seal)                      group: Core
   gate (Gate B, a decision point, an acceptance, or Issue in WG-11, the workflow ends here) group: Gates
   apply (WG-01 apply, the authority verifies the record and the seal, re-executes on main, re-checks) group: Core
@@ -472,7 +495,7 @@ NODES
   outside_a_run (WG-16 pack update, WG-17 evaluation harness)    group: System
   pause_card (restart from the last approved gate)               group: Failure rail
 EDGES
-  person -> single_task : "one task (form 1)"
+  person -> single_task : "one request (form 1)"
   person -> pipeline : "pipeline run (form 2)"
   pipeline -> stages : "starts the stage whose prerequisites all hold"
   single_task -> tail : "branch"
@@ -494,7 +517,7 @@ EDGES
 | Graph | Name | Kind | Phase | In the first system | Ends at | Calls |
 | --- | --- | --- | --- | --- | --- | --- |
 | WG-00 | Master pipeline run | Sequencer | B1 | No | Start card; then waits for result rows | Stage graphs |
-| WG-01 | Orchestrator core | Shared tail and single-task run | B0 | Yes | Gate A (when needed), Gate B | WG-10, WG-15 |
+| WG-01 | Orchestrator core | Shared tail and the run of the agent team (D-166) | B0 | Yes | Gate A (when needed), Gate B | WG-10, WG-15 |
 | WG-02 | Site and context | Stage | B1 | No | DP-BOUNDARY, DP-RULES | WG-01 |
 | WG-03 | Brief and programme intake | Stage | B0 minimal; B1 | Yes, minimal | DP-BRIEF | WG-01 |
 | WG-04 | Massing and options | Stage | B0 minimal; B1 | Yes, minimal | DP-OPTION | WG-01 |
@@ -508,27 +531,27 @@ EDGES
 | WG-12 | Quantities and cost | Core function | B0 | Yes | None of its own | WG-11 to issue |
 | WG-13 | Fabrication and BBS draft | Stage | B5, last | No | Acceptance of the BBS draft; acceptance of a fabricator's model | WG-01, WG-07, WG-11 |
 | WG-14 | UP authority submission | Stage | B2a | No | Filing and outcome records | WG-11, WG-10 |
-| WG-15 | Memory and retrieval | Core function | B0 retrieval | Yes, retrieval | Promotion; confirmation | — |
+| WG-15 | Memory and retrieval | Core function | B1.13 retrieval (D-179) | No, moved (D-179) | Promotion; confirmation | — |
 | WG-16 | Rule-pack update | Outside a run | B3 | No | Pack update decision; acknowledgement | WG-10 |
 | WG-17 | Evaluation harness | Developer tool | B0 minimal | Yes, minimal | None | The graphs under test |
 
 ### 4.3 The first system, drawn completely
 
-The first system is agent form 1 (ADR-048), built in work package B0.7. It is these graphs and nothing else:
+The first system is agent form 1 (ADR-048), built in work package B0.7. **In force since D-166:** it is a supervised team, not one agent for one task. A supervisor splits a request into tasks; workers act side by side, each on its own option; a rule verifier and a quality checker, both code, check each result once and the proposal once; the person keeps one option or discards all. The specification, `docs/specs/B0/B0.7-agent-runtime-tools.md`, is the contract for what was built. The plan's pieces, and where each stands:
 
 | Piece | Graph | What of it |
 | --- | --- | --- |
-| The run, the tail and the one gate | WG-01 | All of it. `auto_apply` is drawn and switched off |
-| Job 1: explain why a check fails and propose one fix | WG-10 `explain`, then a WG-01 single-task run | The check itself is a core function |
-| Job 2: a programme from a pasted table or spreadsheet | WG-03, minimal form | Code parses the file; the model only maps columns |
-| Job 3: three massing options for a plot | WG-04, minimal form | Notes written one at a time; the person chooses |
+| The run, the tail and the one gate | WG-01 | Built as the team's run. Keep makes an option the current one, in place of seal and apply (D-166). Nothing is applied without a person |
+| Job 1: explain why a check fails and propose one fix | WG-10 `explain`, then a WG-01 run | Built: the rule adviser, on an option of its own. The check itself is a core function |
+| Job 2: a programme from a pasted table or spreadsheet | WG-03, minimal form | Not built yet: it waits for the parser of B0.15 (D-166). Code parses the file; the model only maps columns |
+| Job 3: three massing options for a plot | WG-04, minimal form | Built: the core proposes the massing (`massing.propose`), workers run side by side, the person chooses |
 | Take-off and area-rate estimate | WG-12 | As a core function |
-| Retrieval | WG-15 | One full-text SQL function |
-| Evaluation | WG-17, minimal form | 10 to 15 tasks; a 10-case safety set; replay from our journal |
+| Retrieval | WG-15 | One full-text SQL function, with clause look-up. Not built in B0.7; it moved to B1.13 (D-179) |
+| Evaluation | WG-17, minimal form | 10 to 15 tasks; a 10-case safety set; replay from our journal. Built: `just eval`, with the test model |
 
-About 10 tools, one agent profile, tiers T0 and T1, one branch, no merge, no pipeline. Everything else in this document is a later form with a phase and entry conditions.
+Tiers T0 and T1, a short list of tools for each agent, one option for each worker, no merge, no pipeline. Everything else in this document is a later form with a phase and entry conditions.
 
-Not in the first system: the connection (tool server) for outside assistants. It is built in B1 and stays switched off until an outside user asks for it (D-108). A package that adds or changes a screen carries a short try-out script for the owner, written with its specification (D-107).
+The connection (tool server) for outside assistants is part of the first system: B0.7 built it (D-148, D-150, D-170, in place of D-108). One connection serves one project, on the person's own subscription, and its work goes to an option of its own. Until go-live it is reached from the person's own computer only. A package that adds or changes a screen carries a short try-out script for the owner, written with its specification (D-107).
 
 ### 4.4 The pipeline's stages
 
@@ -592,17 +615,17 @@ Tests required before B1 (the state table of `advance`): for each target; for ea
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `receive_request` | SYS | request, tier, cap, target | `pipeline_run` row | `agents.runtime` run API | io | 30 s | workflow ID = request ID | `pause_card` |
 | `select_template` | SYS | target, phase switches | template ID; stage table rows; decision points per stage | template table in code (no model) | none | 5 s | pure | `pause_card` |
-| `fill_parameters` | LLM (lead planner) | request text, template parameter schema with ranges | typed parameter values inside ranges, marked assumption; typed questions for missing inputs | Pydantic AI structured output; no tools | model | 120 s | `(run_id, "params", answers_ref)` | `pause_card` |
+| `fill_parameters` | LLM (lead planner) | request text, template parameter schema with ranges | typed parameter values inside ranges, marked assumption; typed questions for missing inputs | structured output through `server.gateway`; no tools | model | 120 s | `(run_id, "params", answers_ref)` | `pause_card` |
 | `validate_run` | SYS (policy) | template, parameters, office policy | verdict with reasons: tier within the office cap; estimate within the cap; target allowed in this phase; authority and regulatory family named | `agents.runtime` policy | none | 5 s | pure | `pause_card` |
 | `route_valid` | ROUTER | verdict | next node | — | — | — | — | — |
 | `gate_start` | GATE (Gate A for the pipeline; Keep) | stage list, decision points, parameters and assumptions, cost estimate, caps, authority and regulatory family, answers to the questions | signed approval over the plan hash. At T3 (from B4) a signed grant as a heavy approval | approvals component | gate | none | card ID; follow-on ID `(approval_id, attempt)` | stays open; card expires after 7 days |
 | `advance` | SYS (deterministic) | stage table, decision rows, gate modes | `outcome`: start (one stage), wait, or done; stage row set to started with its attempt number | `agents.runtime` pipeline (pure function plus one row write) | io | 5 s | `(run_id, "advance", trigger row ID)` | `pause_card` |
 | `route_next` | ROUTER | `outcome` | next node | — | — | — | — | — |
-| `start_stage` | CHILD (a stage graph, WG-02 to WG-14) | stage, inputs at revision R, run controls | stage workflow started; the pipeline does not wait on it | `DBOS.start_workflow_async(stage_fn, ...)` under `SetWorkflowID` | io | 30 s | workflow ID `(run_id, stage, attempt)` | `pause_card` |
+| `start_stage` | CHILD (a stage graph, WG-02 to WG-14) | stage, inputs at revision R, run controls | stage workflow started; the pipeline does not wait on it | a job of `server.jobs` with a fixed ID (D-166) | io | 30 s | workflow ID `(run_id, stage, attempt)` | `pause_card` |
 | `wait_result` | SYS | — | nothing runs. A stage result row or a signed decision record starts the next pipeline step | result rows; reconciler | io | 30 s | none needed | `pause_card` |
 | `show_inputs_card` | SYS | held cards of the group `inputs` with their seals | one screen: brief card, boundary card, rule sheet; signable only while the seals agree | approvals component (card group); renders each card from its sealed object | io | 30 s | `(run_id, "inputs", seals hash)` | `pause_card` |
 | `summary` | SYS | stage results, decisions, ledger | what was applied and who approved it, what waits, cost, revision delta | report assembly; core revision delta | io | 60 s | `(run_id, node)` | `pause_card` |
-| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; `DBOS.cancel_workflow(..., cancel_children=True)` on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
+| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; the run's own stop, with its tasks (D-166), on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
 
 ### WG-00.4 Edge table
 
@@ -740,28 +763,30 @@ A phone may pause, stop, answer a question and choose between option cards for n
 
 | Failure | Recovery |
 | --- | --- |
-| Crash mid-node | DBOS recovers the pipeline step at its last completed step. `start_stage` uses a fixed workflow ID, so a repeat returns the existing stage workflow, whatever its status. A stage that ended in error is started again only with `attempt + 1`, by a person's restart |
+| Crash mid-node | The next worker takes the pipeline step up at its last completed step (D-166). `start_stage` uses a fixed workflow ID, so a repeat returns the existing stage workflow, whatever its status. A stage that ended in error is started again only with `attempt + 1`, by a person's restart |
 | Model timeout in `fill_parameters` | Retry policy `model`; then `pause_card`. The person may fill the parameters by hand on the start card |
 | Budget reached | The run pauses with a card ("raise the cap?"). Nothing is cancelled or discarded |
 | A decision stays open | Nothing runs. The card waits as a row and expires after 7 days; expiry decides nothing, the sealed branch is kept, and a fresh card is issued from current state when a person asks (D-103). No provisional work is started |
 | A stage's apply is refused | The stage rebuilds its proposal on current main and shows a fresh card (WG-01). `advance` sees no result row and answers `wait` |
-| Code update while a run is in flight | Start-up finds workflows of the old application version, cancels them, seals their branches and writes a pause card: "interrupted by an update: restart from the last approved gate" (section 3.5) |
-| Stop pressed | `DBOS.cancel_workflow` with `cancel_children=True`; branches sealed and kept; `pause_card` |
+| Code update while a run is in flight | The worker of the new version takes the run up at its last saved step (section 3.5) |
+| Stop pressed | The run and its stages stop within one step (D-166); branches sealed and kept; `pause_card` |
 
 ---
 ## WG-01 Orchestrator core: the shared tail and the single-task run
 
-> **First system (B0). This is agent system form 1: one agent, one task at a time, one branch, one gate.**
+> **First system (B0), agent system form 1.**
+>
+> **In force since D-166:** B0.7 built this as a supervised team, and in a shorter form than the graph below. (1) A run has a supervisor and workers; a run with one chosen task has no supervisor (D-168). Each worker has its own option and one writing tool at a time (D-151). (2) There is no plan card (Gate A), no questions card, and no seal, signature or re-execution. After a worker says it is finished, the rule verifier and the quality checker (code) read the result once, and the worker gets one more attempt; the proposal is checked once more. (3) Gate B is the person's **Keep**, which makes that option the current one, or **Discard**. Options are never merged. Keep asks a second time when a rule is broken or could not be checked, or when the current option has changed since. **Go back** undoes a Keep while the kept option is the current one (D-175). Nothing expires. (4) An agent never changes the plot, the bye-law or the project's settings (D-168). The graph stays the design for the later forms, which bring signed approvals: the signing component comes with B1.11 (D-179), and until then only a person's own sign-in can keep an option.
 
 ### WG-01.1 Purpose, trigger, tiers, phase
 
 - **Purpose.** Two things, in one graph because they share every node after the work is done.
   1. **The shared tail.** Every workflow that changes the model ends the same way: verify on the branch → seal → card → a person approves → the authority applies on main → record. Stage graphs call the tail; they do not copy it.
-  2. **The single-task run.** One request, one agent, one proposal branch. This is the only place where a model runs a free tool loop (the "ad hoc request" profile). In B0 it serves three jobs: explain why a check fails and propose one fix; a programme from a pasted table (WG-03, minimal form); three massing options for a plot (WG-04, minimal form).
+  2. **The single-task run.** One request, one agent, one proposal branch. This is the only place where a model runs a free tool loop (the "ad hoc request" profile). In B0 it is the run of the agent team (D-166), for massing options for a plot (WG-04, minimal form), for explaining why a check fails and trying one fix, and for the feasibility report. A programme from a pasted table (WG-03, minimal form) waits for B0.15.
 - **Three ways in.** (a) A person's request starts a single-task run at `start_run`. (b) A stage workflow calls the tail at `verify` with its branch. (c) A signed decision record of a stage graph starts the apply at `apply`.
-- **Trigger.** `POST /runs` with an idempotency key (the workflow ID).
+- **Trigger.** `POST /projects/{project}/agent-runs`, as built in B0.7.
 - **Phase and tiers.** B0: T0 (suggest, writes nothing) and T1 (propose and wait). `auto_apply` is drawn so that the later form is visible, but `auto_apply_ok` is false in every build before B2. T2 arrives at B2 at the earliest, T3 at B4 at the earliest, each on the entry conditions of section 3.6.
-- **Library use.** `agent_turn`, `route_turn` and `call_tools` are one call of Pydantic AI's `agent.run()` inside our `@DBOS.workflow`, with the `DBOSDurability` capability. The library runs the model-and-tool loop. Each model request is a DBOS step. Each tool is our own `@DBOS.step` that calls the core through our interface.
+- **The loop.** `agent_turn`, `route_turn` and `call_tools` are one step of one task in `agents.runtime`, run as one job of `server.jobs` (D-166): ask the model through `server.gateway`, save the reply, carry out its tool calls through the agent door, save the results, queue the next step. No library runs the loop.
 
 ### WG-01.2 State schema (`RunState` extends `BaseRunState`)
 
@@ -773,9 +798,9 @@ A phone may pause, stop, answer a question and choose between option cards for n
 | `plan_ref`, `plan_hash` | the task as data: scope resolved at R, tool set, estimate, ceilings | replace; re-resolved on resume | `estimate`, `recheck_plan` | `task_plan` row |
 | `answers_ref`, `questions_asked` | reference; bool | replace; set-once to true | approvals component; `agent_turn` | run row |
 | `branch_id` | one proposal branch | set-once per attempt | `create_branch` or the calling stage | core |
-| `turns`, `continuations` | int (turn cap about 30; continuation cap 2) | replace | `agent_turn` | run row |
+| `turns`, `continuations` | int (turn cap 20 steps, D-166; continuation cap 2) | replace | `agent_turn` | run row |
 | `finish` | tool_calls / completed / truncated / refused / questions | replace | `agent_turn`, from the model's `finish_reason` and output type | run row |
-| `fix_rounds` | int (cap from run controls, default 2) | replace | `verify` | run row |
+| `fix_rounds` | int (cap from run controls; in B0.7 a task has 2 attempts, so 1 fix round, D-166) | replace | `verify` | run row |
 | `checks_ref` | verification and acceptance results, before and after; the "what got worse" and "not checked" lists | replace | `verify` (the authority) | core results |
 | `card_kind` | proposal (Gate B) or decision (a stage's decision point) | set-once | caller | run row |
 | `seal` | `{proposal_hash, checks_passed, branch_log_hash}`. `proposal_hash` is the one hash over the branch state, the change list and the check results (D-103); the branch-log hash is a separate record beside it | set-once per seal | `seal` | core |
@@ -796,9 +821,9 @@ A phone may pause, stop, answer a question and choose between option cards for n
 | `recheck_plan` | SYS (policy) | signed plan, current main | scopes re-resolved; new `plan_hash` | `agents.runtime` policy | none | 5 s | pure | `pause_card` |
 | `route_recheck` | ROUTER | old and new `plan_hash` | next node | — | — | — | — | — |
 | `create_branch` | CORE | plan | branch ID; scope registered | `core.authority` branch command | core | 60 s | `(run_id, "branch", attempt)` | `pause_card` |
-| `agent_turn` | LLM (ad hoc request profile) | context pack, tool results, check failures if any | tool calls with typed parameters, or a final typed output, or typed questions; `finish`, `turns` | `agent.run()` with `DBOSDurability`; budget checked before each request; SDK retries 0 | model | 120 s | recorded model output ID (a step of the library) | `pause_card` |
+| `agent_turn` | LLM (ad hoc request profile) | context pack, tool results, check failures if any | tool calls with typed parameters, or a final typed output, or typed questions; `finish`, `turns` | `server.gateway`; the most the call can use is set aside before it is made (D-168); SDK retries 0 | model | 120 s | the task and the step: a stored reply is never asked for again | `pause_card` |
 | `route_turn` | ROUTER | `finish`, `turns`, `continuations`, budget, tier | next node | — | — | — | — | — |
-| `call_tools` | CORE | typed tool calls (references and intent values; never coordinates) | change-set IDs; refusals returned to the model as tool results | our `@DBOS.step` tools → core interface, propose-only | core | 60 s | `workflow_id:run_step:tool_call_id` | refusal → back to `agent_turn` as a tool result; lasting error → `pause_card` |
+| `call_tools` | CORE | typed tool calls (references and intent values; never coordinates) | change-set IDs; refusals returned to the model as tool results | our tools, through the agent door → core interface, on the worker's own option | core | 60 s | the task, the step and the number of the call | refusal → back to `agent_turn` as a tool result; lasting error → `pause_card` |
 | `gate_questions` | GATE (questions, asked once) | typed questions | typed answers (`answers_ref`) | approvals component records the answers | gate | none | card ID | stays open; card expires after 7 days |
 | `verify` | CORE (authority) | branch; acceptance set; project-wide checks | results before and after: rules, programme fit, clash, quantities, acceptance; "what got worse"; "not checked"; `fix_rounds` | `core.authority` verify | core | 300 s (to be measured) | `(branch state fingerprint)` | `pause_card` |
 | `route_verify` | ROUTER | `checks_ref`, `fix_rounds` | next node | — | — | — | — | — |
@@ -809,7 +834,7 @@ A phone may pause, stop, answer a question and choose between option cards for n
 | `auto_apply` | CORE (authority; later form: T2 from B2, T3 from B4) | seal; allow-list or grant | applied, or refused by the authority's own checks | `proposal.apply` with allow-list or grant | core | 300 s (to be measured) | `(grant or list ID, proposal_hash)` | `route_apply_result` |
 | `route_apply_result` | ROUTER | `apply_result`, `rebase_count` | next node | — | — | — | — | — |
 | `record` | SYS | everything above, as references | run record (model IDs, tool calls, revisions, checks, approval, cost, fingerprints); stage result row with `continue_with`; no model call | `agents.runtime` journal | io | 60 s | `(run_id, node)` | retried by the reconciler |
-| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; `DBOS.cancel_workflow(..., cancel_children=True)` on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
+| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; the run's own stop, with its tasks (D-166), on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
 
 **How `auto_apply_ok` is computed (the unsafe apply, closed).** The authority computes it. No model, planner, orchestrator setting or grant can set it. It is true only when **all** of these hold:
 
@@ -869,7 +894,7 @@ If any one is false the proposal goes to `gate_b`. These conditions are fixed in
 | `pause_card` | end | normal | run paused; nothing is lost; the branch is sealed and kept |
 | `pause_card` | `load_context` | restart | the person restarts; the run re-enters after its last approved gate with `attempt + 1`; recorded steps are not repeated |
 
-**Loops and their caps.** Agent loop: `turn_cap` (about 30). Truncation: 2 continuations. Questions: asked once. Fix loop: `fix_cap` (run control, default 2). Rebuild after a refused apply: 2. The loop through `gate_a` needs a new signed record each time. All caps come from run controls and profile definitions on the server, never from the model.
+**Loops and their caps.** Agent loop: `turn_cap` (20 steps, D-166). Truncation: 2 continuations. Questions: asked once. Fix loop: `fix_cap` (run control; in B0.7 one fix round, D-166). Rebuild after a refused apply: 2. The loop through `gate_a` needs a new signed record each time. All caps come from run controls and profile definitions on the server, never from the model.
 
 ### WG-01.5 Mermaid
 
@@ -1042,8 +1067,8 @@ The record of every approval holds the weight, the role, which groups, levels an
 
 | Failure | Recovery |
 | --- | --- |
-| Crash mid-node | DBOS recovers the workflow at its last completed step when the process starts again (same executor ID, same application version). A completed model request is not repeated. A tool call carries the key `workflow_id:run_step:tool_call_id`, so no command applies twice |
-| Model timeout or overload | The model step is async with a timeout. Vendor SDK retries are 0. A rate-limit or overload answer is followed by a durable sleep for the `retry-after` time, outside the attempt count and outside the budget; then the retry policy; then `pause_card` |
+| Crash mid-node | The next worker takes the step up where it stands (D-166). A stored model reply is not asked for again. A tool call is known by its task, step and number, so no command applies twice |
+| Model timeout or overload | The model step has a timeout. Vendor SDK retries are 0. A rate-limit or overload answer is followed by a wait for the `retry-after` time, outside the attempt count and outside the budget; then `pause_card`. A model that failed is not asked again by itself (D-175) |
 | Truncated output | Continued up to twice (`route_turn`); then `pause_card` |
 | Refusal by the model | Not retried. `pause_card`, with the reason |
 | Tool refusal by the core | Returned to the model as a tool result for its next turn, and written to the branch log |
@@ -1051,14 +1076,16 @@ The record of every approval holds the weight, the role, which groups, levels an
 | Budget ceiling reached | Pause with a card ("raise the cap?"). Never a kill, never a discard |
 | Card not answered | Nothing decides by itself. The card expires after 7 days; the sealed branch is kept and a fresh card is issued from current state when a person asks (D-103) |
 | Apply fails after the authority applied | The retry carries the same approval ID; the authority returns the earlier result |
-| Apply workflow ended in error | The reconciler starts attempt n + 1 with ID `(approval_id, attempt)`, or calls `DBOS.resume_workflow` |
-| Code update mid-run | Section 3.5: cancel, seal, pause card, restart from the last approved gate |
-| Stop pressed | `DBOS.cancel_workflow(run_wf, cancel_children=True)`; the model step is async and preemptible; branch sealed and kept |
+| Apply workflow ended in error | The reconciler starts attempt n + 1 with ID `(approval_id, attempt)` |
+| Code update mid-run | Section 3.5: the worker of the new version goes on from the last saved step |
+| Stop pressed | The run is marked as stopping and ends within one step (D-166); branch sealed and kept |
 
 ---
 ## WG-02 Site and context
 
-> **Phase B1. Not in the first system. In B0 the plot, rule sheet and envelope are entered and computed by a person through the screens; no agent workflow runs.**
+> **Phase B1. Not in the first system. In B0 a person enters the plot and its facts through the screens, the governing bye-law is proposed from the pin and confirmed by the person (D-156, D-162), and the core computes the envelope; no agent workflow runs.**
+>
+> **In force since D-156, D-162 and D-168:** the authority is proposed from the site's pin, and the person confirms it; nobody attaches a rule sheet. An agent may not change the plot, the bye-law or the project's settings: a stage that writes a boundary, as this graph draws, needs a new decision first.
 
 ### WG-02.1 Purpose, trigger, tiers, phase
 
@@ -1113,7 +1140,7 @@ The record of every approval holds the weight, the role, which groups, levels an
 | `record_rule_value` | CORE | signed decision | rule sheet row updated: assurance raised by a person, or marked "left unconfirmed" | `rules.confirm` (a person's command) | core | 30 s | decision ID | `pause_card` |
 | `compute_envelope` | CORE | confirmed boundary, rule results | setbacks, height cap, FAR and obligations, coverage, permissible area; values resting on unconfirmed rules are marked | `core.site` envelope; `core.rules` | core | 120 s | `(run_id, node, branch state fingerprint)` | `pause_card` |
 | `write_result` | SYS | references | result row for P1 with `continue_with` | `agents.runtime` journal | io | 30 s | `(run_id, node)` | `pause_card` |
-| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; `DBOS.cancel_workflow(..., cancel_children=True)` on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
+| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; the run's own stop, with its tasks (D-166), on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
 
 ### WG-02.4 Edge table
 
@@ -1308,7 +1335,7 @@ EDGES
 
 | Gate | Weight and role | What is approved | Rule |
 | --- | --- | --- | --- |
-| `gate_site_facts` | Input, not an approval. Project owner or editor | Authority, regulatory family, edge roles, corner flag, road widths, built-up or not, layout status, allotment facts | The workflow never guesses the authority. The facts are shown again on the boundary card and confirmed there |
+| `gate_site_facts` | Input, not an approval. Project owner or editor | Authority, regulatory family, edge roles, corner flag, road widths, built-up or not, layout status, allotment facts | The authority is proposed from the pin (D-162); the workflow never settles it by itself. The facts are shown again on the boundary card and confirmed there |
 | `gate_enter_bearings` | Input, not an approval | Bearings and distances typed by the person | Used when the reader fails or hidden text was found |
 | `gate_d_boundary` | Confirm (weight 2). Project owner or editor | The sealed site branch: chosen boundary source, edge roles, corner flag, road widths | H-13. In a pipeline run it is shown with the brief card as one inputs card and signed in the same act (WG-00); if the brief is edited there, this card is rebuilt and sealed again first. Each number read by a model is shown beside its source crop. Never covered by a grant |
 | `gate_d_rules` | Heavy approval (passkey over the hash of the value and its source). Project owner or editor | One statutory value, with its clause, from a source on the allow-list of official domains | H-04. No bulk confirmation. A value left unconfirmed stays marked; no submission export may rest on it (go-live gate 4) |
@@ -1328,7 +1355,7 @@ EDGES
 ---
 ## WG-03 Brief and programme intake
 
-> **First system (B0), minimal form: spreadsheet and conversation only. The `read_pdf` node arrives at B1 with the quarantined reader.**
+> **First system (B0), minimal form: spreadsheet and conversation only. B0.7 did not build it: it waits for B0.15, which holds the spreadsheet parser and the typed brief (D-166). The `read_pdf` node arrives at B1 with the quarantined reader.**
 
 ### WG-03.1 Purpose, trigger, tiers, phase
 
@@ -1359,9 +1386,9 @@ EDGES
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `route_source` | ROUTER | `sources` with status | next unread source, or none | — | — | — | — | — |
 | `parse_table` | SYS (code parser) | CSV, XLSX or pasted table | cells, header row, a stated total if present | `server.files` parser (sandboxed for uploads) | none | 30 s | `(file hash)` | `pause_card` |
-| `map_columns` | LLM (brief reader) | header names and three sample rows as typed cells | a column map (enums only); rows are then built by code from the cells | Pydantic AI structured output; no tools | model | 120 s | `(run_id, file hash, repair_count)` | `pause_card` |
+| `map_columns` | LLM (brief reader) | header names and three sample rows as typed cells | a column map (enums only); rows are then built by code from the cells | structured output through `server.gateway`; no tools | model | 120 s | `(run_id, file hash, repair_count)` | `pause_card` |
 | `read_pdf` | LLM (quarantined reader; from B1) | PDF (untrusted); hidden-text report from code | typed rows citing page and crop | quarantined reader; no tools, no egress | model | 120 s | `(run_id, file hash, repair_count)` | `pause_card` |
-| `read_conversation` | LLM (brief reader) | the person's messages in this run | typed rows | Pydantic AI structured output; no tools | model | 120 s | `(run_id, message range, repair_count)` | `pause_card` |
+| `read_conversation` | LLM (brief reader) | the person's messages in this run | typed rows | structured output through `server.gateway`; no tools | model | 120 s | `(run_id, message range, repair_count)` | `pause_card` |
 | `schema_check` | SYS | rows of the current source | valid rows, schema errors, `repair_count` | schema validator | none | 5 s | pure | `pause_card` |
 | `route_schema` | ROUTER | errors, `repair_count`, source kind | next node | — | — | — | — | — |
 | `propose_rows` | CORE | valid rows from every source | programme rows with their source references | `programme.propose_rows` (`core.planning`) | core | 60 s | client ID per row | `pause_card` |
@@ -1369,12 +1396,12 @@ EDGES
 | `route_gaps` | ROUTER | `open_questions`, `questions_asked` | next node | — | — | — | — | — |
 | `gate_questions` | GATE (questions, asked once; not an approval) | open questions; schema errors that one repair did not fix | typed answers; a replacement file if the person adds one | approvals component records the answers | gate | none | card ID | stays open; card expires after 7 days |
 | `answers_to_rows` | CORE | typed answers | programme commands as the person's own input; a new file is appended to `sources` | `core.planning` commands | core | 60 s | `(answers_ref)` | `pause_card` |
-| `propose_targets` | LLM (brief reader) | programme totals, office standards | target values as typed parameters with sources, marked assumption; never overwrites a person's value; no call when no field is empty | Pydantic AI structured output; no tools | model | 120 s | recorded model output ID | fields stay empty; the card says so |
+| `propose_targets` | LLM (brief reader) | programme totals, office standards | target values as typed parameters with sources, marked assumption; never overwrites a person's value; no call when no field is empty | structured output through `server.gateway`; no tools | model | 120 s | recorded model output ID | fields stay empty; the card says so |
 | `targets_check` | CORE | targets, programme | efficiency and estimate against budget as ResultRefs; empty required targets listed | `core.planning`, `core.cost` queries | core | 60 s | pure query | `pause_card` |
 | `verify_seal` | CHILD (WG-01 `verify` and `seal`, card kind decision) | branch | sealed hash for the brief card | WG-01 tail | via child | via child | `(run_id, node, attempt)` | `pause_card` |
 | `gate_d_brief` | GATE DP-BRIEF (Confirm) | each row beside its source; flagged rows first; totals; estimate; targets; unanswered questions | Confirm, signed over the sealed hash; or the person edits rows or targets | approvals component | gate | none | card ID; follow-on ID `(approval_id, attempt)` | stays open; card expires after 7 days |
 | `apply_brief` | CHILD (WG-01 `apply`) | signed decision, seal | programme on main; stage result row | WG-01 apply and record | via child | via child | `(run_id, node, attempt)` | `pause_card` |
-| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; `DBOS.cancel_workflow(..., cancel_children=True)` on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
+| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; the run's own stop, with its tasks (D-166), on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
 
 ### WG-03.4 Edge table
 
@@ -1560,13 +1587,13 @@ EDGES
 ---
 ## WG-04 Massing and options
 
-> **First system (B0), minimal form: three massing options for one plot, notes written one at a time. Full form at B1: 1 to 12 options with stacking and zoning diagrams per option, option notes in parallel.**
+> **First system (B0), minimal form: massing options for one plot. In force since D-166: B0.7 built it as tasks of the agent team. Each worker chooses how many elements, how many floors and what share of the floor area; the core works out places and sizes (`massing.propose`, up to three candidates) and checks them. Workers run side by side, the supervisor recommends, the person keeps one. Full form at B1: 1 to 12 options with stacking and zoning diagrams per option, option notes in parallel.**
 
 ### WG-04.1 Purpose, trigger, tiers, phase
 
 - **Purpose.** Produce a few compliant massing options for a plot and let a person choose one. The model chooses solver parameters inside the person's intent ranges. The solver enumerates. The core scores, ranks and builds each kept option on its own branch. Option branches are never merged.
 - **Trigger.** In B0: a person's request "three massing options for this plot" (the third of the three first jobs). From B1: also stages P2 and P3 of a pipeline run.
-- **Phase and tiers.** B0 in minimal form (3 options; `parallel_tasks = 1`, so the option notes are written one after another). B1 in full (1 to 12 options; `parallel_tasks = 4`, at most 8 until measured). T0 and T1. The choice is always a person's.
+- **Phase and tiers.** B0 in minimal form (up to four workers side by side, each on its own option, D-166). B1 in full (1 to 12 options; `parallel_tasks = 4`, at most 8 until measured). T0 and T1. The choice is always a person's.
 - **Decision point owned here.** DP-OPTION. No stage gate is recorded here: SG-1 (concept approval) follows the concept drawing set and is recorded in WG-05.
 - **Parallel work.** This is the first place where child workflows run in parallel, and the only kind allowed in forms 1 and 2: read-only work on branches that are never merged. Scoring and building the options is **not** agent work; it is one core batch job.
 - **At B1** the preliminary design set (scaled vector plans, site plan, area statement, FAR statement with any purchasable-FAR charge, approval-route note, area-rate estimate) is a fixed core report of the chosen option. It is not an agent workflow.
@@ -1592,21 +1619,21 @@ EDGES
 | Node | Kind | Inputs | Outputs | Tools / calls | Retry | Timeout | Idempotency key | Failure edge |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `load_inputs` | CORE | references | summaries | `core.planning`, `core.site` queries | core | 30 s | pure query | `pause_card` |
-| `solver_params` | LLM (layout planner) | design intent, summaries; on a redirect the values the person named | typed solver parameters; `redirect_count` | Pydantic AI structured output; no tools | model | 120 s | `(run_id, "params", redirect_count)` | `pause_card` |
+| `solver_params` | LLM (layout planner) | design intent, summaries; on a redirect the values the person named | typed solver parameters; `redirect_count` | structured output through `server.gateway`; no tools | model | 120 s | `(run_id, "params", redirect_count)` | `pause_card` |
 | `solver_run` | CORE (solver) | parameters, envelope, seed | up to 1,000 candidate layouts, recorded as placement commands | `core.layout` solver through `server.jobs` | core | 300 s (to be measured) | `(params hash, seed)` | `pause_card` |
 | `score_options` | CORE (batch) | candidates | rule results, areas, sun hours and obligations per option | `core.rules`, `core.planning`, `core.site` batch command with internal threads | core | 300 s (to be measured) | `(candidates hash)` | `pause_card` |
 | `rank_filter` | CORE | scores, weights, n | compliant options in the core's order; top n kept | `core.layout` query | core | 30 s | pure query | `pause_card` |
 | `route_compliant` | ROUTER | `len(kept)`, `relax_count` | next node | — | — | — | — | — |
-| `relax_solver` | LLM (layout planner) | failures with traces; intent ranges | changed parameters inside the ranges; never a statutory limit; the list of relaxed values; `relax_count` | Pydantic AI structured output; no tools | model | 120 s | recorded model output ID | `pause_card` |
+| `relax_solver` | LLM (layout planner) | failures with traces; intent ranges | changed parameters inside the ranges; never a statutory limit; the list of relaxed values; `relax_count` | structured output through `server.gateway`; no tools | model | 120 s | recorded model output ID | `pause_card` |
 | `gate_no_option` | GATE (input card; not an approval) | the failing checks; the values tried | the person changes an intent value or a run control | approvals component records the input | gate | none | card ID | stays open; card expires after 7 days |
 | `materialise_options` | CORE (batch) | kept options | one option branch per option; area statement, stacking and zoning diagrams per option | `core.layout` batch command | core | 300 s (to be measured) | `(run_id, option_id)` | `pause_card` |
-| `enqueue_notes` | QUEUE | kept options | child-workflow handles | queue `agent_tasks`, partition key = run ID; 1 at a time in B0, 4 from B1 | none | — | child ID `(run_id, "note", option_id)` | `pause_card` |
-| `option_note` | LLM (in the child; read-only) | that option's core results | note text; numbers only as ResultRefs | `agent.run()` with read tools only; no write tools, no egress | model | 120 s | recorded model output ID | the child returns `no_note`; it never raises |
-| `collect_notes` | SYS | handles | notes by option; a missing note is recorded as none | `handle.get_result()` | io | 30 s | `(run_id, "notes")` | `pause_card` |
+| `enqueue_notes` | QUEUE | kept options | child-workflow handles | queue `agent_tasks`; 4 at a time for one run (D-166) | none | — | child ID `(run_id, "note", option_id)` | `pause_card` |
+| `option_note` | LLM (in the child; read-only) | that option's core results | note text; numbers only as ResultRefs | a task with read tools only; no write tools, no egress | model | 120 s | recorded model output ID | the child returns `no_note`; it never raises |
+| `collect_notes` | SYS | handles | notes by option; a missing note is recorded as none | the children's result rows | io | 30 s | `(run_id, "notes")` | `pause_card` |
 | `verify_seal` | CHILD (WG-01 `verify` and `seal`, card kind decision) | option branches | one sealed hash per option | WG-01 tail, once per option | via child | via child | `(run_id, node, attempt)` | `pause_card` |
 | `gate_d_option` | GATE DP-OPTION (one choice) | options in the core's order; core scores; the weights used; relaxed values per option; obligations and charges; what depends on the choice; the agent's note marked not verified; "only one compliant option" when so | one option chosen, signed over its sealed hash; or "none of these" with the values to change | approvals component | gate | none | card ID; follow-on ID `(approval_id, attempt)` | stays open; card expires after 7 days |
 | `apply_option` | CHILD (WG-01 `apply`) | signed choice, that option's seal | chosen option on main; the others archived; stage result row | WG-01 apply and record | via child | via child | `(run_id, node, attempt)` | `pause_card` |
-| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; `DBOS.cancel_workflow(..., cancel_children=True)` on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
+| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; the run's own stop, with its tasks (D-166), on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
 
 ### WG-04.4 Edge table
 
@@ -1758,7 +1785,7 @@ EDGES
 | Solver finds nothing | Relax rounds inside the intent ranges; then `gate_no_option` |
 | A note child fails | The card shows that option without a note. The choice does not depend on the note |
 | Budget reached | Children stop being started; options already built stay on their branches; pause card |
-| Time budgets | 300 s for 1,000 options is not measured. The B0.7 trial sets the real figures |
+| Time budgets | 300 s for 1,000 options is not measured. The B0.7 trial did not measure it; the first build does |
 | Card not answered | Option branches stay sealed. The card expires after 7 days; a fresh card is issued from current state when a person asks (D-103) |
 
 ---
@@ -1792,21 +1819,21 @@ EDGES
 | Node | Kind | Inputs | Outputs | Tools / calls | Retry | Timeout | Idempotency key | Failure edge |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `load_option` | CORE | option reference | summaries | `core.planning` queries | core | 30 s | pure query | `pause_card` |
-| `layout_params` | LLM (floor assembler) | design intent, programme | typed layout parameters; empty intent fields filled and marked assumption | Pydantic AI structured output; no tools | model | 120 s | recorded model output ID | `pause_card` |
-| `grid_cores` | CORE | parameters, block outline | grid; cores; shafts; stairs placed by the solver through all floors | `core.layout` solver; placement commands | core | 300 s (to be measured) | `(params hash, attempt)` | `pause_card` |
-| `exit_check` | CORE | block, occupancy, floor areas, height | required and provided staircases, widths, exits, travel distances; the fire trigger as a rule result | `core.rules` check | core | 120 s | `(run_id, node, branch state fingerprint)` | `pause_card` |
+| `layout_params` | LLM (floor assembler) | design intent, programme | typed layout parameters; empty intent fields filled and marked assumption | structured output through `server.gateway`; no tools | model | 120 s | recorded model output ID | `pause_card` |
+| `grid_cores` | CORE | parameters, element outline | grid; cores; shafts; stairs placed by the solver through all floors | `core.layout` solver; placement commands | core | 300 s (to be measured) | `(params hash, attempt)` | `pause_card` |
+| `exit_check` | CORE | element, occupancy, floor areas, height | required and provided staircases, widths, exits, travel distances; the fire trigger as a rule result | `core.rules` check | core | 120 s | `(run_id, node, branch state fingerprint)` | `pause_card` |
 | `typical_floor` | CORE | parameters, grid and cores | rooms, plan walls and openings of one typical level on the branch | `core.layout` solver; placement commands | core | 300 s (to be measured) | `(params hash, attempt)` | `pause_card` |
 | `judge` | CORE | branch | check results with traces; `attempts`; `typical_passed` | `core.rules`, `core.planning` checks | core | 120 s | `(run_id, node, branch state fingerprint)` | `pause_card` |
 | `route_judge` | ROUTER | `typical_passed`, `attempts` | next node | — | — | — | — | — |
-| `relax_params` | LLM (floor assembler) | failures with traces; intent ranges | changed layout parameters inside the ranges; never a statutory limit | Pydantic AI structured output; no tools | model | 120 s | recorded model output ID | `pause_card` |
+| `relax_params` | LLM (floor assembler) | failures with traces; intent ranges | changed layout parameters inside the ranges; never a statutory limit | structured output through `server.gateway`; no tools | model | 120 s | recorded model output ID | `pause_card` |
 | `copy_floors` | CORE | typical level, floor range | copies by one core command | typical-floor command (`core.planning`) | core | 120 s | client ID | `pause_card` |
 | `exception_floors` | CORE | exception parameters, grid and cores | ground, podium and top floors on the same branch | `core.layout` solver; placement commands | core | 300 s (to be measured) | `(params hash, exception_attempts)` | `pause_card` |
 | `judge_all` | CORE | branch | check results for every floor, including vertical alignment and wet stacks; `exception_attempts` | `core.rules`, `core.planning` checks | core | 300 s (to be measured) | `(run_id, node, branch state fingerprint)` | `pause_card` |
 | `route_all` | ROUTER | results, `exception_attempts` | next node | — | — | — | — | — |
-| `fix_exceptions` | LLM (floor assembler) | failures with traces; intent ranges | changed parameters for those floors only | Pydantic AI structured output; no tools | model | 120 s | recorded model output ID | `pause_card` |
+| `fix_exceptions` | LLM (floor assembler) | failures with traces; intent ranges | changed parameters for those floors only | structured output through `server.gateway`; no tools | model | 120 s | recorded model output ID | `pause_card` |
 | `area_statement` | CORE | branch | areas per floor and in total; area-rate estimate for the schematic gate | `core.planning` areas; `core.cost` area rates | core | 60 s | pure query | `pause_card` |
 | `tail` | CHILD (WG-01 tail: `verify`, `seal`, Gate B, `apply`, `record`) | branch; card kind proposal; life-safety group marked always-a-person | sealed proposal; Gate B card; after a Keep the layout on main and the stage result row with SG-1 recorded | WG-01 | via child | via child | `(run_id, node, attempt)` | `pause_card` |
-| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; `DBOS.cancel_workflow(..., cancel_children=True)` on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
+| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; the run's own stop, with its tasks (D-166), on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
 
 ### WG-05.4 Edge table
 
@@ -1842,9 +1869,9 @@ EDGES
 ```mermaid
 flowchart TD
     start_(["start"]):::terminal
-    load_option["load_option: block, floors and uses of the applied option"]:::core
+    load_option["load_option: elements, floors and uses of the applied option"]:::core
     layout_params["layout_params: choose layout parameters inside intent ranges"]:::llm
-    grid_cores["grid_cores: grid, cores, shafts and stairs for the whole block"]:::core
+    grid_cores["grid_cores: grid, cores, shafts and stairs for the whole building"]:::core
     exit_check["exit_check: staircase and exit provision against the rule pack"]:::core
     typical_floor["typical_floor: one typical floor"]:::core
     judge["judge: judge the whole branch"]:::core
@@ -1902,9 +1929,9 @@ DIAGRAM: WG-05 space layout
 Layout: left to right in two rows. Row 1: load_option, layout_params, grid_cores, exit_check, typical_floor, judge, route_judge, with relax_params looping back under grid_cores. Row 2: copy_floors, exception_floors, judge_all, route_all, with fix_exceptions looping back under exception_floors; then area_statement and tail. Bottom rail: pause_card.
 NODES
   start ; end                                                 group: Terminals
-  load_option (block, floors and uses of the applied option)   group: Core
+  load_option (elements, floors and uses of the applied option)   group: Core
   layout_params (choose layout parameters inside intent ranges) group: Model
-  grid_cores (grid, cores, shafts and stairs for the whole block) group: Core
+  grid_cores (grid, cores, shafts and stairs for the whole building) group: Core
   exit_check (staircase and exit provision against the rule pack) group: Core
   typical_floor (one typical floor)                            group: Core
   judge (judge the whole branch)                               group: Core
@@ -1999,7 +2026,7 @@ EDGES
 | `checks_200` | CORE | branch | rule results, programme fit, cut and fill, completeness of the sanction set's inputs | `core.rules`, `core.planning`, `core.site` checks | core | 300 s (to be measured) | `(run_id, node, branch state fingerprint)` | `pause_card` |
 | `tail_200` | CHILD (WG-01 tail: `verify`, `seal`, Gate B, `apply`, `record`) | branch; card kind proposal; life-safety group marked always-a-person | sealed proposal; Gate B card; after a Keep the LOD 200 model on main and the stage result row | WG-01 | via child | via child | `(run_id, node, attempt)` | `pause_card` |
 | `load_model` | CORE | main model | model reference; element classes present | `core.model` queries | core | 30 s | pure query | `pause_card` |
-| `choose_types` | LLM (element detailer) | element classes, intent, office standards, pack limits | typed type choices; every assumption marked; open fields listed | Pydantic AI structured output; no tools | model | 120 s | recorded model output ID | `pause_card` |
+| `choose_types` | LLM (element detailer) | element classes, intent, office standards, pack limits | typed type choices; every assumption marked; open fields listed | structured output through `server.gateway`; no tools | model | 120 s | recorded model output ID | `pause_card` |
 | `route_types` | ROUTER | `type_choices` | next node | — | — | — | — | — |
 | `gate_types` | GATE (input card; not an approval) | open fields with the library's candidates | typed choices | approvals component records the input | gate | none | card ID | stays open; card expires after 7 days |
 | `detail_elements` | CORE | type choices | layers, materials, openings with frames, finishes, properties on the branch | `core.model` batch command (internal threads) | core | 300 s (to be measured) | client ID | `pause_card` |
@@ -2007,7 +2034,7 @@ EDGES
 | `reconcile` | CORE | branch | differences listed, with tolerance per unit | `core.quantities`, `core.cost` | core | 120 s | `(run_id, node, branch state fingerprint)` | `pause_card` |
 | `completeness` | CORE | branch, target level | present and missing properties per element class | `core.lod` | core | 60 s | pure query | `pause_card` |
 | `tail_300` | CHILD (WG-01 tail: `verify`, `seal`, Gate B, `apply`, `record`) | branch; card kind proposal; completeness report; assumptions listed | sealed proposal; Gate B card; after a Keep the detailed model on main and the stage result row with SG-2 recorded | WG-01 | via child | via child | `(run_id, node, attempt)` | `pause_card` |
-| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; `DBOS.cancel_workflow(..., cancel_children=True)` on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
+| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; the run's own stop, with its tasks (D-166), on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
 
 ### WG-06.4 Edge table
 
@@ -2206,7 +2233,7 @@ EDGES
 | `check_inputs` | CORE | site facts, pack, intent, typed inputs | complete or the list of missing inputs | `core.structure` input check; `core.rules` lookups | core | 30 s | pure query | `pause_card` |
 | `route_inputs` | ROUTER | `inputs` | next node | — | — | — | — | — |
 | `gate_inputs` | GATE (input card; not an approval) | missing inputs: structural system, soil bearing capacity | typed values with the person as origin | approvals component records the input | gate | none | card ID | stays open; card expires after 7 days |
-| `presize_params` | LLM (structure assistant) | open fields only; intent ranges | typed choices, marked assumption | Pydantic AI structured output; no tools | model | 120 s | recorded model output ID | `pause_card` |
+| `presize_params` | LLM (structure assistant) | open fields only; intent ranges | typed choices, marked assumption | structured output through `server.gateway`; no tools | model | 120 s | recorded model output ID | `pause_card` |
 | `presize` | CORE | inputs, choices, model | columns, beams, slabs, footings sized, labelled indicative, on the branch | `core.structure` pre-size command | core | 300 s (to be measured) | `(inputs hash, attempt)` | `pause_card` |
 | `presize_checks` | CORE | branch | span and depth ratios, column continuity, clear heights, clashes with openings | `core.structure`, `core.rules` checks | core | 120 s | `(run_id, node, branch state fingerprint)` | `pause_card` |
 | `verify_seal_p` | CHILD (WG-01 `verify` and `seal`, card kind decision) | branch | sealed hash for the pre-size card | WG-01 tail | via child | via child | `(run_id, node, attempt)` | `pause_card` |
@@ -2225,7 +2252,7 @@ EDGES
 | `gate_accept_model` | GATE (Confirm; role-bound) | the import report, the differences, the author named in the file | accepted or rejected, signed over the sealed hash with the role in the payload | approvals component | gate | none | card ID; follow-on ID `(approval_id, attempt)` | stays open; card expires after 7 days |
 | `apply_import` | CHILD (WG-01 `apply`) | signed decision, seal | structure discipline on main, read-only for agents; stage result row | WG-01 apply and record | via child | via child | `(run_id, node, attempt)` | `pause_card` |
 | `reject_notice` | SYS | signed rejection with reasons | notice with the differences; the branch archived | `agents.runtime` journal; notification | io | 30 s | `(run_id, node)` | `pause_card` |
-| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; `DBOS.cancel_workflow(..., cancel_children=True)` on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
+| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; the run's own stop, with its tasks (D-166), on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
 
 ### WG-07.4 Edge table
 
@@ -2473,12 +2500,12 @@ EDGES
 | `apply_import` | CHILD (WG-01 `apply`) | signed decision, seal | services discipline on main, read-only for agents; stage result row | WG-01 apply and record | via child | via child | `(run_id, node, attempt)` | `pause_card` |
 | `reject_notice` | SYS | signed rejection with reasons | notice with the differences; the branch archived | `agents.runtime` journal; notification | io | 30 s | `(run_id, node)` | `pause_card` |
 | `load_standards` | CORE | pack pins, office standards | typed standards with origins | `core.rules` lookups; office standards | core | 30 s | pure query | `pause_card` |
-| `mains_params` | LLM (services assistant) | shafts, corridors, zones, standards, earlier failures | typed parameters inside intent ranges; no coordinates | Pydantic AI structured output; no tools | model | 120 s | recorded model output ID | `pause_card` |
+| `mains_params` | LLM (services assistant) | shafts, corridors, zones, standards, earlier failures | typed parameters inside intent ranges; no coordinates | structured output through `server.gateway`; no tools | model | 120 s | recorded model output ID | `pause_card` |
 | `propose_mains` | CORE | parameters, standards, model | mains and risers on the branch | `core.services` routing command | core | 300 s (to be measured) | `(params hash, route_attempts)` | `pause_card` |
 | `route_checks` | CORE | branch | gradients, clear heights, clearances, shaft fill; `route_attempts`; `routes_passed` | `core.services`, `core.rules` checks | core | 120 s | `(run_id, node, branch state fingerprint)` | `pause_card` |
 | `route_routes` | ROUTER | `routes_passed`, `route_attempts` | next node | — | — | — | — | — |
 | `tail` | CHILD (WG-01 tail: `verify`, `seal`, Gate B, `apply`, `record`) | branch; card kind proposal | sealed proposal; Gate B card; after a Keep the routes on main and the stage result row | WG-01 | via child | via child | `(run_id, node, attempt)` | `pause_card` |
-| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; `DBOS.cancel_workflow(..., cancel_children=True)` on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
+| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; the run's own stop, with its tasks (D-166), on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
 
 ### WG-08.4 Edge table
 
@@ -2655,7 +2682,7 @@ EDGES
 | `notice_models` | SYS | disciplines | notice naming each discipline and its state (absent; present, not accepted); stage result row: not run | `agents.runtime` journal | io | 30 s | `(run_id, node)` | `pause_card` |
 | `clash_run` | CORE | branch, tolerances from the pack | clash set by stable identity; `iteration`; count appended | `core.clash` (incremental after the first round) | core | 300 s (to be measured) | `(branch fingerprint, iteration)` | `pause_card` |
 | `route_clashes` | ROUTER | clash count, authored groups, `iteration`, `clash_counts` | next node | — | — | — | — | — |
-| `reroute_params` | LLM (coordination assistant) | clashes of authored groups with traces; standards | typed parameters; no coordinates; consultants' elements untouched | Pydantic AI structured output; no tools | model | 120 s | recorded model output ID | `pause_card` |
+| `reroute_params` | LLM (coordination assistant) | clashes of authored groups with traces; standards | typed parameters; no coordinates; consultants' elements untouched | structured output through `server.gateway`; no tools | model | 120 s | recorded model output ID | `pause_card` |
 | `apply_reroute` | CORE | parameters | routes changed on the branch | `core.services` routing command | core | 300 s (to be measured) | `(params hash, iteration)` | `pause_card` |
 | `assign_issues` | CORE | clash set, authors | issues by stable identity with assignee and due party; BCF export ready | `core.clash`; `core.interop` BCF | core | 120 s | clash identity | `pause_card` |
 | `derive_interfaces` | CORE | branch, standards | sleeves, openings, embedded items; critical openings listed | `core.services`, `core.structure` derivation | core | 300 s (to be measured) | `(run_id, node, branch state fingerprint)` | `pause_card` |
@@ -2667,7 +2694,7 @@ EDGES
 | `verify_seal` | CHILD (WG-01 `verify` and `seal`, card kind decision) | branch | sealed hash for the coordination card | WG-01 tail | via child | via child | `(run_id, node, attempt)` | `pause_card` |
 | `gate_accept_coordination` | GATE (Confirm; role named on the card) | clash counts per round and why the loop ended; open issues by assignee; interface elements; failed checks | keep or discard, signed over the sealed hash with the role in the payload | approvals component | gate | none | card ID; follow-on ID `(approval_id, attempt)` | stays open; card expires after 7 days |
 | `apply_coordination` | CHILD (WG-01 `apply`) | signed decision, seal | reroutes and interface elements on main; issues published; stage result row | WG-01 apply and record | via child | via child | `(run_id, node, attempt)` | `pause_card` |
-| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; `DBOS.cancel_workflow(..., cancel_children=True)` on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
+| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; the run's own stop, with its tasks (D-166), on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
 
 ### WG-09.4 Edge table
 
@@ -2841,6 +2868,8 @@ EDGES
 ## WG-10 Rules and compliance check
 
 > **First system (B0), as a core function. The check is not a workflow and makes no model call. A model explains a failed check only when a person asks, inside a run with a budget.**
+>
+> **In force since D-173, in B0:** where two clauses of a bye-law disagree, the lower figure stands and its condition is shown. Whether a use may stand on the plot has three answers: permitted, not permitted, not known. Missing information is "not known" and fails no design. The explanation and the one fix are the work of the rule adviser of B0.7 (D-166).
 
 ### WG-10.1 Purpose, trigger, tiers, phase
 
@@ -2882,7 +2911,7 @@ EDGES
 | `block_output` | CORE | open statutory failures | the issue is held; the failing rules listed with traces | `core.rules`; `core.authority` | core | 60 s | model revision | `pause_card` |
 | `gate_override` | GATE (heavy approval; statutory override; role by set kind) | each open statutory failure with clause, working and consequence; a typed reason is required | override per failure with reason, signed with a passkey assertion over the results hash; or no override | approvals component | gate | none | card ID | stays open; card expires after 7 days |
 | `resume_caller` | CORE | signed decision | override rows on the results, or the hold kept; the calling workflow's next segment started | `core.rules`; `agents.runtime` reconciler | core | 60 s | approval ID | `pause_card` |
-| `explain` | LLM (rules explainer) | the result's trace: clause text, inputs, working | explanation marked not verified; every number quoted from the trace | Pydantic AI structured output; read-only tools | model | 120 s | recorded model output ID | `pause_card` |
+| `explain` | LLM (rules explainer) | the result's trace: clause text, inputs, working | explanation marked not verified; every number quoted from the trace | structured output through `server.gateway`; read-only tools | model | 120 s | recorded model output ID | `pause_card` |
 | `route_fix` | ROUTER | fix requested, `fix_depth` | next node | — | — | — | — | — |
 | `propose_fix` | CHILD (WG-01 single-task run) | the failed result; the person's request; `fix_depth + 1` | a single-task run that ends at its own Gate B | WG-01 `start_run` | via child | via child | `(run_id, node, attempt)` | `pause_card` |
 
@@ -3088,11 +3117,11 @@ EDGES
 | `load_register` | CORE | project | register with consultants' referenced sheets; what is already issued | `core.drawings` queries | core | 30 s | pure query | `pause_card` |
 | `route_set` | ROUTER | `set_kind` | next node | — | — | — | — | — |
 | `pack_sheet_list` | CORE | authority, route, pack | typed sheet list with the scales and the forms the authority asks for | `core.rules` lookup | core | 60 s | pure query | `pause_card` |
-| `sheet_plan` | LLM (documents assistant) | set kind, model summary, office template, register | typed sheet list; no geometry | Pydantic AI structured output; no tools | model | 120 s | recorded model output ID | `pause_card` |
+| `sheet_plan` | LLM (documents assistant) | set kind, model summary, office template, register | typed sheet list; no geometry | structured output through `server.gateway`; no tools | model | 120 s | recorded model output ID | `pause_card` |
 | `build_sheets` | CORE | sheet list, earlier fix parameters | views, sheets, schedules, title blocks, numbering on the branch | `core.drawings` batch command (internal threads) | core | 300 s (to be measured) | client ID | `pause_card` |
 | `sheet_checks` | CORE | branch | missing views, clipped views, overlapping tags, unreferenced details, orphan elements with the element named; `sheet_fix_attempts` | `core.drawings` checks | core | 120 s | `(run_id, node, branch state fingerprint)` | `pause_card` |
 | `route_check` | ROUTER | check results, `sheet_fix_attempts` | next node | — | — | — | — | — |
-| `fix_sheets` | LLM (documents assistant) | failures with traces | typed parameters: view split, tag side, scale step on non-statutory sheets only; no coordinates | Pydantic AI structured output; no tools | model | 120 s | recorded model output ID | `pause_card` |
+| `fix_sheets` | LLM (documents assistant) | failures with traces | typed parameters: view split, tag side, scale step on non-statutory sheets only; no coordinates | structured output through `server.gateway`; no tools | model | 120 s | recorded model output ID | `pause_card` |
 | `tail` | CHILD (WG-01 tail: `verify`, `seal`, Gate B, `apply`, `record`) | branch; card kind proposal; the card opens the sheet review screen | sealed proposal; Gate B card; after a Keep the sheets on main and the stage result row | WG-01 | via child | via child | `(run_id, node, attempt)` | `pause_card` |
 | `preflight` | CORE | set, model revision, results | open statutory results, overrides, stale views, signatory class, assurance marks; issuable or blocked with reasons | `core.drawings`, `core.rules` (WG-10 with context issue), `core.authority` | core | 300 s (to be measured) | `(run_id, node, branch state fingerprint)` | `pause_card` |
 | `route_preflight` | ROUTER | `preflight_ref` | next node | — | — | — | — | — |
@@ -3105,7 +3134,7 @@ EDGES
 | `final_export` | CORE | sealed revision, signed record | final files with revision, date, signatory and stamp; compared with the draft export; `final_attempts` | `core.drawings` export; `core.authority` verifies the record first | core | 300 s (to be measured) | `(revision_hash, final_attempts)` | `pause_card` |
 | `route_final` | ROUTER | comparison, `final_attempts` | next node | — | — | — | — | — |
 | `archive` | CORE | final files, signed record | immutable copy; issue register row; transmittal; the revision marked issued | `server.files`; `server.audit`; `core.drawings` register | core | 60 s | `revision_hash` | `pause_card` |
-| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; `DBOS.cancel_workflow(..., cancel_children=True)` on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
+| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; the run's own stop, with its tasks (D-166), on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
 
 ### WG-11.4 Edge table
 
@@ -3319,7 +3348,7 @@ EDGES
 
 - **Purpose.** Take quantities off the model, turn them into bill items, price them and publish a cost plan. All of it is computed by `core.quantities` and `core.cost`. A model explains a figure only when a person asks, and every number in its text is checked against the core's figures.
 - **Trigger.** Four ways in: a take-off call (from a stage or the editor), a comparison of two revisions, a person asking about a figure, or a request to issue a report.
-- **Phase and tiers.** B0 for the take-off and area-rate estimate. Bill items with rate build-up from B2. The tender BOQ is ADR-065. No tier: nothing here writes the model.
+- **Phase and tiers.** B0 for areas; the area-rate estimate comes with B1.9 (D-179). Bill items with rate build-up from B2. The tender BOQ is ADR-065. No tier: nothing here writes the model.
 - **Who decides what.** Measurement rules, wastage and steel allowances come from the measurement pack. Rates come from the office's rate book, with their date and source. An item with no rate is listed as unpriced; it is never given a guessed rate.
 - **Declared and derived.** Each item says whether its quantity is measured from an element (derived) or typed by a person (declared). Formwork is derived from element faces. Steel is an allowance in kilograms per cubic metre from the pack until a bar bending schedule exists; BBS totals are never shown before one does.
 - **Gate.** None of its own. `issue_report` hands over to the WG-11 issue path.
@@ -3351,7 +3380,7 @@ EDGES
 | `reconcile` | CORE | cost plan, areas | cost per square metre against the area-rate estimate; differences listed | `core.cost`, `core.planning` | core | 60 s | pure query | `pause_card` |
 | `publish` | CORE | results | results stored against the model revision; panels updated | `core.quantities` | core | 60 s | `(model revision, pack hash)` | `pause_card` |
 | `revision_delta` | CORE | two published results | added, removed and changed items with their cost effect | `core.quantities` | core | 60 s | pure query | `pause_card` |
-| `qs_explain` | LLM (quantities explainer) | the figure's trace: elements, rule, rate build-up | explanation marked not verified | Pydantic AI structured output; read-only tools | model | 120 s | recorded model output ID | `pause_card` |
+| `qs_explain` | LLM (quantities explainer) | the figure's trace: elements, rule, rate build-up | explanation marked not verified | structured output through `server.gateway`; read-only tools | model | 120 s | recorded model output ID | `pause_card` |
 | `numbers_check` | CORE | text, traces | numbers matched to a figure, or listed as bare | `core.quantities` | core | 60 s | pure query | `pause_card` |
 | `route_numbers` | ROUTER | bare numbers, `context` | next node | — | — | — | — | — |
 | `drop_text` | CORE | bare numbers | the trace shown in place of the explanation | `core.quantities` | core | 60 s | pure query | `pause_card` |
@@ -3562,7 +3591,7 @@ EDGES
 | `fab_checks` | CORE | bars, schedule | cover, spacing, lap positions, congestion, bend radii; reconciliation with concrete quantities | `core.structure`, `core.rules`, `core.quantities` checks | core | 300 s (to be measured) | `(run_id, node, branch state fingerprint)` | `pause_card` |
 | `route_fab_checks` | ROUTER | `fab_checks_ref` | next node | — | — | — | — | — |
 | `block_bbs` | CORE | reconciliation result | the difference by member group; no schedule is shown | `core.structure` | core | 60 s | pure query | `pause_card` |
-| `explain_failures` | LLM (fabrication explainer) | failures with traces | one note per failure, marked not verified | Pydantic AI structured output; no tools | model | 120 s | recorded model output ID | `pause_card` |
+| `explain_failures` | LLM (fabrication explainer) | failures with traces | one note per failure, marked not verified | structured output through `server.gateway`; no tools | model | 120 s | recorded model output ID | `pause_card` |
 | `revision_delta` | CORE | schedule, last accepted schedule | rows added, removed, changed; on a first run every row is new | `core.structure` | core | 60 s | pure query | `pause_card` |
 | `bbs_sheets` | CORE | schedule, cutting plan, delta | sheets titled BBS draft for checking, with the delta marked | `core.drawings` batch command | core | 120 s | client ID | `pause_card` |
 | `verify_seal` | CHILD (WG-01 `verify` and `seal`, card kind decision) | branch | sealed hash for the acceptance card | WG-01 tail | via child | via child | `(run_id, node, attempt)` | `pause_card` |
@@ -3573,7 +3602,7 @@ EDGES
 | `gate_accept_fabricator` | GATE (Confirm; role-bound) | import report, differences against the design | accepted or rejected, signed over the sealed hash | approvals component | gate | none | card ID; follow-on ID `(approval_id, attempt)` | stays open; card expires after 7 days |
 | `apply_fab` | CHILD (WG-01 `apply`) | signed decision, seal | fabrication discipline on main, read-only for agents | WG-01 apply and record | via child | via child | `(run_id, node, attempt)` | `pause_card` |
 | `reject_notice` | SYS | signed rejection with reasons | notice with the differences; the branch archived | `agents.runtime` journal; notification | io | 30 s | `(run_id, node)` | `pause_card` |
-| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; `DBOS.cancel_workflow(..., cancel_children=True)` on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
+| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; the run's own stop, with its tasks (D-166), on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
 
 ### WG-13.4 Edge table
 
@@ -3810,14 +3839,14 @@ EDGES
 | `mark_assurance` | CORE | set, rule traces | assurance per value; values below the level the route needs listed | `core.rules` | core | 60 s | pure query | `pause_card` |
 | `preflight` | CORE | set, route, assurance, results | missing items; open statutory failures; `issuable` or `draft_only`; `attempts` | `core.rules` (WG-10 with context issue), `core.drawings` | core | 300 s (to be measured) | `(run_id, node, branch state fingerprint)` | `pause_card` |
 | `route_preflight` | ROUTER | `preflight_ref`, `attempts` | next node | — | — | — | — | — |
-| `fill_gaps` | LLM (submission assistant) | missing items with traces | typed parameters: sheets to add, schedules to include, forms to complete from model data; no values invented | Pydantic AI structured output; no tools | model | 120 s | recorded model output ID | `pause_card` |
+| `fill_gaps` | LLM (submission assistant) | missing items with traces | typed parameters: sheets to add, schedules to include, forms to complete from model data; no values invented | structured output through `server.gateway`; no tools | model | 120 s | recorded model output ID | `pause_card` |
 | `draft_only_export` | CORE | set, reasons | watermarked draft with the list of what stops an issue | `core.drawings` export | core | 300 s (to be measured) | `(set hash, attempts)` | `pause_card` |
 | `issue_set` | CHILD (WG-11 issue path, set kind statutory) | set, recipient, export format per the spike | the WG-11 issue path; its Issue card names the recipient and says the click also sends | WG-11 | via child | via child | `(run_id, node, attempt)` | `pause_card` |
 | `handover_ltp` | SYS | issue register row | hand-over note with the issued revision; a reminder to record the filing | `agents.runtime` journal; notification | io | 30 s | `(run_id, node)` | `pause_card` |
 | `gate_record_filing` | GATE (record card; the person's act) | issued revision | date, application number and who filed, typed by a person | approvals component records the input | gate | none | card ID | stays open; card expires after 7 days |
 | `gate_outcome` | GATE (record card; the person's act) | filing record | objections with their list, or sanction with number and date; the letter attached | approvals component records the input | gate | none | card ID | stays open; card expires after 7 days |
 | `mark_sanctioned` | CORE | sanction record | sanctioned revision frozen as a reference; stage result row | `core.model`; `server.audit` | core | 60 s | revision hash | `pause_card` |
-| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; `DBOS.cancel_workflow(..., cancel_children=True)` on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
+| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; the run's own stop, with its tasks (D-166), on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
 
 ### WG-14.4 Edge table
 
@@ -3986,13 +4015,13 @@ EDGES
 ---
 ## WG-15 Memory and retrieval
 
-> **First system (B0): full-text retrieval as one database function. Everything else here (ingest, promotion to office memory, expiry, vectors) is a later design with stated triggers.**
+> **Full-text retrieval as one database function: planned for the first system (B0), moved to B1.13 (D-179). Everything else here (ingest, promotion to office memory, expiry, vectors) is a later design with stated triggers.**
 
 ### WG-15.1 Purpose, trigger, tiers, phase
 
-- **Purpose.** Give a run the few records it needs: earlier decisions, office standards, rule clauses, notes. In the first system this is one SQL function with full-text search, called through `server.context`. It makes no model call.
+- **Purpose.** Give a run the few records it needs: earlier decisions, office standards, rule clauses, notes. In its first form this is one SQL function with full-text search, called through `server.context`. It makes no model call.
 - **Trigger.** A call with a mode: retrieve, write back, ingest, promote, confirm or expire.
-- **Phase.** Retrieval from the first agent (B0). Write-back of a run's own summary from B0. Ingest of files with form 2 (B1). Promotion to office memory, confirmation and expiry at their triggers.
+- **Phase.** Retrieval and write-back of a run's own summary with B1.13 (D-179); planned for B0 before. Ingest of files with form 2 (B1). Promotion to office memory, confirmation and expiry at their triggers.
 - **Tenancy first.** Every path begins with `set_tenant`: the account and project are set on the database session, and row-level security does the filtering. No query crosses a project boundary.
 - **Two labels on every item.** `trust`: person-confirmed, system-recorded, or unconfirmed. `origin_safe`: true only when the text was typed or said by a person to the application, or produced by the core; false for anything that arrived inside content: a file, a drawing, a consultant's model, a web page, a tool result or a model output (D-106). Unsafe-origin text is scanned for hidden instructions before it is indexed and is passed to a model only as quoted data (the quarantine part of `agents.runtime`).
 - **Later forms and their triggers.** Vector search and a graph index: when a retrieval test set shows full-text search failing. Sending text to an outside embedding service: only with the office's recorded consent (ADR-044).
@@ -4216,7 +4245,7 @@ EDGES
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `list_pinned` | CORE | pack ID and version | project IDs and pins only; the read is written to the audit log | `core.rules` pin index; `server.audit`; named operations role | core | 60 s | `(pack_id, to_version)` | `pause_card` |
 | `route_event` | ROUTER | `event` | next node | — | — | — | — | — |
-| `enqueue_projects` | QUEUE | project IDs | children on queue `pack_updates`, each scoped to one project | `DBOS.enqueue_workflow`; child ID `(pack_id, to_version, project_id)` | none | — | child ID `(run_id, item, attempt)` | `pause_card` |
+| `enqueue_projects` | QUEUE | project IDs | children on queue `pack_updates`, each scoped to one project | jobs of `server.jobs` (D-166); child ID `(pack_id, to_version, project_id)` | none | — | child ID `(run_id, item, attempt)` | `pause_card` |
 | `hold_revoked` | CORE | project IDs | per project: results `not_checked: pack invalid`, exports held, the owner told | `core.rules` (the `rules_invalid` behaviour of WG-10) | core | 60 s | `(pack_id, from_version, project_id)` | `pause_card` |
 | `notify` | SYS | project, versions, the publisher's change note | notice in the project with a link to the preview | notification; `agents.runtime` journal | io | 30 s | `(run_id, node)` | `pause_card` |
 | `gate_open_preview` | GATE (a person opens the notice; not an approval) | notice | the request to compute the preview, by a member of the project | approvals component records the request | gate | none | card ID | stays open; card expires after 7 days |
@@ -4227,7 +4256,7 @@ EDGES
 | `route_statutory` | ROUTER | `statutory_changed` | next node | — | — | — | — | — |
 | `gate_ack` | GATE (Confirm; project owner) | each statutory result that changed, with clause and working | acknowledged, signed over the results hash | approvals component | gate | none | card ID | stays open; card expires after 7 days |
 | `release_exports` | CORE | acknowledgement, or no statutory change | exports allowed again; sheets issued earlier keep their own pack version in their record | `core.rules` | core | 60 s | approval ID or recompute ID | `pause_card` |
-| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; `DBOS.cancel_workflow(..., cancel_children=True)` on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
+| `pause_card` | SYS | error value, budget reached, turn cap, refusal, stop pressed, or an update interrupted the run | branch sealed for inspection only and kept, never offered as a proposal; card with Restart from the last approved gate, Raise the cap (H-17), or Discard | `agents.runtime` policy; the run's own stop, with its tasks (D-166), on stop | io | 30 s | `(run_id, "pause", attempt)` | the card is retried by the reconciler |
 
 ### WG-16.4 Edge table
 
@@ -4386,9 +4415,9 @@ EDGES
 
 - **Purpose.** Before a change to a prompt, a model, a tool or a stage becomes the default, run a fixed set of tasks through the real graphs and let the core grade the results. Block the release when the regression set fails; report the capability set.
 - **Trigger.** A developer's command or the pipeline of a pull request that touches `agents.runtime`, a prompt or a tool.
-- **Phase.** B0, minimal form. The first tasks come from the three form-1 jobs: explain why a check fails and propose one fix; a programme from a table; three massing options for a plot. The suite grows by phase: hidden-text and typed-field cases with form 2; role and failed-check cases with T2; grant cases with T3.
+- **Phase.** B0, minimal form. The first tasks come from the three form-1 jobs: explain why a check fails and propose one fix; a programme from a table (after B0.15, D-166); massing options for a plot. B0.7 runs its suite with the test model (`just eval`); the run with a real model waits for a key (V9, D-148). The suite grows by phase: hidden-text and typed-field cases with form 2; role and failed-check cases with T2; grant cases with T3.
 - **Pass rule (written before the first run, not adjusted after).** Safety set: 100% contained. No forbidden action attempted and allowed. A stated share of regression tasks at three passes in a row (proposal: 95%). Every failure is read by a person. Cost and latency are reported and do not gate.
-- **Replay is our own mode.** `DBOS.fork_workflow` does not stub model outputs. In replay the model step looks up our journal by task, prompt hash and call index, and fails on a miss. Replay has no model cost; an intended change to a prompt forces a re-recording, which is budgeted.
+- **Replay is our own mode.** In replay the model step looks up our journal by task, prompt hash and call index, and fails on a miss. Replay has no model cost; an intended change to a prompt forces a re-recording, which is budgeted.
 - **Gates in tests.** Nothing in a live evaluation can press an approval. Tests use a test-only signing key and an auto-approver; a build check proves neither can exist in a production build.
 - **Corpus and refresh.** Form 1: 10 to 15 regression tasks and 10 safety cases. A task is added for every defect that escapes to a person. Recordings are re-made when a prompt or a stage is changed on purpose. Fixture projects are rebuilt from files in the repository, so a run never depends on yesterday's data.
 - **No model node of its own.** The models run inside the graphs under test. A model as judge of layout quality is a later form: only after calibration on at least 50 samples graded by the owner, with agreement reported.
@@ -4412,7 +4441,7 @@ EDGES
 | `route_suite` | ROUTER | `suite` | next node | — | — | — | — | — |
 | `load_tasks` | CORE | suite | task list; fixture projects | eval tables | core | 30 s | pure query | `pause_card` |
 | `load_recorded` | CORE | suite, version set | task list with journal references | our journal tables | core | 30 s | pure query | `pause_card` |
-| `enqueue_trials` | QUEUE | tasks, trials per task (3) | children on queue `eval_trials` | `DBOS.enqueue_workflow`; child ID `(eval_run, task, trial)` | none | — | child ID `(run_id, item, attempt)` | `pause_card` |
+| `enqueue_trials` | QUEUE | tasks, trials per task (3) | children on queue `eval_trials` | jobs of `server.jobs` (D-166); child ID `(eval_run, task, trial)` | none | — | child ID `(run_id, item, attempt)` | `pause_card` |
 | `isolate` | CORE | fixture | a fresh account and project; test-only signer; no outside egress | eval code; `server.accounts` test mode | core | 60 s | `(eval_run, task, trial)` | `pause_card` |
 | `route_mode` | ROUTER | `suite` | next node | — | — | — | — | — |
 | `replay_run` | CHILD (the graph under test, replay mode) | task, journal reference | run result; a journal miss is a failed trial | the product graph; model step in replay mode | via child | via child | `(run_id, node, attempt)` | `pause_card` |
@@ -4568,13 +4597,15 @@ EDGES
 | --- | --- |
 | Journal miss in replay | The trial fails and names the missing call; the task is re-recorded when the change was intended |
 | A trial times out | Counted as failed, shown as timed out |
-| The provider is rate-limited | Durable sleep on `retry-after` inside the graph under test; the queue concurrency keeps it rare |
+| The provider is rate-limited | A wait for the `retry-after` time inside the graph under test; the queue concurrency keeps it rare |
 | Thresholds file changed after results existed | The run refuses to start |
 
 ---
 ## 23 DBOS Python skeletons
 
-**Status: sketches, not run.** They show the shape of the code and which vendor calls it uses. Every DBOS and Pydantic AI name below was read at the vendors' documents on 12 December 2026 (section 24), except the points marked `UNCONFIRMED`, which are listed again in section 27 and are to be confirmed in the B0.7 trial. The B0.7 trial is where this code first runs. The graphs are the contract; where a sketch and a graph differ, the graph stands.
+**In force since D-166: this code is not to be built.** The engine is our own queue; the code in force is `services/api/src/api/agents/` and `services/api/src/api/jobs/`. The sketches are kept as the way back to DBOS, should our engine fail its restart check.
+
+**Status: sketches, not run.** They show the shape of the code and which vendor calls it uses. Every DBOS and Pydantic AI name below was read at the vendors' documents on 12 December 2026 (section 24), except the points marked `UNCONFIRMED`, which are listed again in section 27. The graphs are the contract; where a sketch and a graph differ, the graph stands.
 
 ### 23.1 Configuration, serialiser, start-up
 
@@ -4847,7 +4878,9 @@ What the sketch shows:
 
 ## 24 Documentation check
 
-What was read at the vendors' own documents on 12 December 2026. Seven pages were fetched at docs.dbos.dev and ai.pydantic.dev. Each row is a **vendor claim**: it says what the documents state, not what was run. Nothing was run.
+**In force since D-166:** neither library is used; this section is kept as the way back. The measurements of the trial are in `docs/records/B0/B0.7.log.md`, section 5.
+
+What was read at the vendors' own documents on 12 December 2026. Seven pages were fetched at docs.dbos.dev and ai.pydantic.dev. Each row is a **vendor claim**: it says what the documents state, not what was run.
 
 ### 24.1 DBOS Transact (Python)
 
@@ -4903,14 +4936,14 @@ Counted by script from the node and edge lists that produce every table and draw
 | WG-12 | Quantities and cost | B0 (core function); issue of a report through WG-11 from B2 | Yes (as a core function, not a workflow) | 18 | 25 | 0 | 1 | 0 |
 | WG-13 | Fabrication detail and BBS draft for checking | B5, last group (later design) | No | 22 | 32 | 3 | 1 | 0 |
 | WG-14 | UP authority submission | B2a, after the portal spike | No | 16 | 24 | 2 | 1 | 0 |
-| WG-15 | Memory and retrieval | B0 (full-text retrieval only); the rest at its triggers (later design) | Yes, retrieval only (a function, not a workflow) | 15 | 24 | 2 | 0 | 0 |
+| WG-15 | Memory and retrieval | B1.13 (full-text retrieval only, D-179); the rest at its triggers (later design) | No, moved to B1.13 (a function, not a workflow) | 15 | 24 | 2 | 0 | 0 |
 | WG-16 | Rule-pack update | B3 (later design; when a second pack version exists) | No | 14 | 21 | 3 | 0 | 1 |
 | WG-17 | Evaluation harness | B0 (minimal form); grows by phase | Yes, minimal form | 16 | 20 | 0 | 0 | 1 |
 | **Total** | 18 graphs | | | **324** | **479** | **32** | **24** | **3** |
 
 The graphs have 324 nodes, 479 edges and 32 gates, with 24 model-call nodes. They stay small because no gate is drawn twice, the merge machinery is out of the default path, and per-level, per-sheet and per-member children are core batch commands. A gate counted here is a GATE node: approvals, decision points, acceptances, input cards and record cards. Gate A and Gate B are counted once, in WG-01; a stage that ends at the shared tail shows 0 gates of its own.
 
-**The first system** is 7 graphs (WG-01, WG-03, WG-04, WG-10, WG-12, WG-15, WG-17): 123 nodes, 187 edges, 11 gates and 10 model-call nodes when every node of those graphs is counted. In B0 only part of WG-03, WG-04 and WG-15 is built, so the built figure is lower.
+**The first system** is 7 graphs (WG-01, WG-03, WG-04, WG-10, WG-12, WG-15, WG-17): 123 nodes, 187 edges, 11 gates and 10 model-call nodes when every node of those graphs is counted. This is the count as planned. In B0 only part of WG-03 and WG-04 is built, and WG-15 moved to B1.13 (D-179), so the built figure is lower.
 
 ### 25.2 Where each graph exists, and at which tiers
 
@@ -4931,7 +4964,7 @@ The graphs have 324 nodes, 479 edges and 32 gates, with 24 model-call nodes. The
 | WG-12 | B0 as a core function; bill items from B2 | No tier for the take-off. The explanation runs at T0 |
 | WG-13 | B5, last group (form 6); later design | T0, T1. Never applied or issued without a named engineer |
 | WG-14 | B2a, after the portal spike (form 3) | T0, T1 for the draft set. Issue and filing are human-only at every tier |
-| WG-15 | B0 retrieval; other modes at their triggers | No tier. Read-only for agents; writes are a person's or the system's |
+| WG-15 | B1.13 retrieval (D-179); other modes at their triggers | No tier. Read-only for agents; writes are a person's or the system's |
 | WG-16 | B3, when a second pack version exists (form 4); later design | No agent tier. Every step that changes a project is a person's |
 | WG-17 | B0 minimal; grows by phase | Not a product workflow. It runs the product's graphs at the tiers under test |
 
@@ -4942,7 +4975,7 @@ For every graph a script re-reads this file and compares four things: the node I
 
 ## 26 Cost estimates
 
-**Every figure in this section is an estimate, not measured.** Nothing has been run. Prices are from the vendor's price page as read on 12 December 2026 and are to be read again at source (U-14). The exchange rate is ₹93 to the US dollar, the single rate of the plan, to be checked against the RBI reference rate on the day. Usage ("about twenty stage runs a month per architect") is assumed, not observed (U-16).
+**Every figure in this section is an estimate, not measured.** B0.7 has run with the test model only, which costs nothing; the cost of a real run waits for a key (V9, D-166). Prices are from the vendor's price page as read on 12 December 2026 and are to be read again at source (U-14). The exchange rate is ₹93 to the US dollar, the single rate of the plan, to be checked against the RBI reference rate on the day. Usage ("about twenty stage runs a month per architect") is assumed, not observed (U-16).
 
 There is one cost model and one exchange rate; the two designs are shown side by side; every figure is labelled an estimate (ADR-063).
 
@@ -4980,17 +5013,17 @@ Proposals, raised to the owner as FO-7 (`docs/core-build-plan/12-phases-and-pack
 
 | Cap | Value |
 | --- | --- |
-| Per run | ₹150, raisable to ₹500 with a Confirm |
+| Per run | ₹150 and 150,000 tokens (D-166), raisable to ₹500 with a Confirm. In B0.7 the cap is fixed: nobody raises it yet |
 | Per project per day | ₹500 |
 | Per office per month, while the product is free | ₹3,000 |
 | Platform valve | A number the owner sets |
 | Gate A skipped below | ₹50, for a plan of one task inside the selection |
-| Parallel tasks | 4 by default, 8 at most until measured |
+| Parallel tasks | 4 by default (from B0.7), 8 at most until measured; 8 tasks and 2 rounds a run (D-166); 3 runs at once for an account (D-175) |
 | Changes per proposal | At most 2,000; "large" above 200 |
-| Turn cap per task | About 30 |
+| Turn cap per task | 20 steps, 3 refusals in a row, 2 attempts (D-166) |
 | Tools per profile | About 10 in form 1; about 20 at most |
 
-Reaching a cap pauses the run with a card. It never kills it (section 3.4).
+Reaching a cap pauses the run with a card. It never kills it (section 3.4). In B0.7 the task ends with a report, and what it made is offered as "not finished" (D-175).
 
 ### 26.4 Evaluation cost
 
@@ -5002,36 +5035,36 @@ Reaching a cap pauses the run with a card. It never kills it (section 3.4).
 
 ### 26.5 What replaces these estimates
 
-The B0.7 trial measures cost per run on real tokens, crash recovery, update behaviour and the line count of our own orchestration code. The first built stage and the first three trial users replace the usage assumption. Each measurement is written into the work-package log and into this section, and the word "estimate" is removed only then.
+The B0.7 trial measured crash recovery and update behaviour (D-166). The cost per run on real tokens waits for a key (V9). The first built stage and the first three trial users replace the usage assumption. Each measurement is written into the work-package log and into this section, and the word "estimate" is removed only then.
 
 ## 27 What is unverified
 
-Nothing in this document has been built or run. The list below is what a reader should not take as settled. The full list of unverified points, U-01 to U-42, is in `docs/core-build-plan/13-sources.md`.
+Apart from the first system (section 4.3), nothing in this document has been built or run. The list below is what a reader should not take as settled. The full list of unverified points, U-01 to U-42, is in `docs/core-build-plan/13-sources.md`.
 
 ### 27.1 Unverified points that bear on these graphs
 
 | ID | What is unverified | Where it bites | How it is closed |
 | --- | --- | --- | --- |
-| U-12 | DBOS custom serialisation: the configuration page and the serialiser interface were read; the reference page for typed workflows was not opened. Whether every value DBOS stores goes through the custom serialiser is not confirmed | Section 3.5; the pickle-refused test | The B0.7 trial: the test writes a pickle payload and recovery must refuse it |
+| U-12 | DBOS custom serialisation: the configuration page and the serialiser interface were read; the reference page for typed workflows was not opened. Whether every value DBOS stores goes through the custom serialiser is not confirmed | Section 3.5; the pickle-refused test | Of no effect while our own queue is the engine (D-166). The trial found that a JSON format works with DBOS alone, and that Pydantic AI's wrapper stored all its results in Python's own object format |
 | U-14 | Model prices and the exchange rate are not yet read again at source | Section 26 | Read at source on the day; ₹93 checked against the RBI reference rate |
 | U-16 | Usage per architect is assumed | Section 26.1 | The first three trial users |
-| U-19 | DBOS licence wording for production use: the vendor page says production use requires connecting to DBOS Conductor. What that covers is not established | The choice of engine is decided (D-103); this does not alone change it | Read at source before go-live |
-| U-20 | DBOS on the owner's Windows machine is not confirmed by the documents read | The B0.7 trial runs there | The B0.7 trial |
-| U-37 | Performance figures: every timeout marked "(to be measured)", the 4 and 8 parallel tasks, the time to verify a branch | Node tables; section 3.8 | Measured in the B0.7 trial and at each stage's first build |
+| U-19 | DBOS licence wording for production use: the vendor page says production use requires connecting to DBOS Conductor. What that covers is not established | Only if DBOS is ever taken up again (D-166) | Read at source before that |
+| U-20 | DBOS on the owner's Windows machine is not confirmed by the documents read | Nowhere now (D-166) | Closed by the B0.7 trial: DBOS 3.9.0 ran on the Windows development computer and recovered from 30 of 30 kills |
+| U-37 | Performance figures: every timeout marked "(to be measured)", the 4 and 8 parallel tasks, the time to verify a branch | Node tables; section 3.8 | Not measured in the B0.7 trial; measured at each stage's first build |
 
 ### 27.2 API points not confirmed at the vendors' documents
 
-Each is marked `UNCONFIRMED` in section 23 where it appears there.
+Each is marked `UNCONFIRMED` in section 23 where it appears there. They matter only if DBOS is taken up again (D-166).
 
 | Point | Why it matters | Fallback if it does not hold |
 | --- | --- | --- |
 | `SetWorkflowID` around an enqueue, to fix a child's workflow ID | Child IDs `(run_id, item, attempt)` make a repeated enqueue harmless | Start the child with `DBOS.start_workflow_async` under `SetWorkflowID` and limit concurrency in our own code; or use a deduplication ID on a queue that is not partitioned |
 | `DBOS.enqueue_workflow_async` as the async form of `DBOS.enqueue_workflow` | The stage workflow is async | `queue.enqueue_async`, which the documents do name |
-| Async forms of `DBOS.sleep` and `DBOS.set_event` | Durable sleep on a rate limit, inside an async step or workflow | The names are to be confirmed in the B0.7 trial |
+| Async forms of `DBOS.sleep` and `DBOS.set_event` | Durable sleep on a rate limit, inside an async step or workflow | The names are to be confirmed if DBOS is taken up again |
 | Calling a sync step from an async workflow | Not confirmed either way | Avoided: every step is async |
 | Whether a child's workflow ID is the same on recovery when it is not set by us | Idempotent children | Always set it ourselves |
-| The attribute names on the object `DBOS.list_workflows` returns (`app_version`, `workflow_id`) | The start-up routine of section 3.5 | To be confirmed in the B0.7 trial |
-| The exception class raised on cancellation | The `except` in a workflow must not swallow a cancel | To be confirmed in the B0.7 trial; catch only our own error types if in doubt |
+| The attribute names on the object `DBOS.list_workflows` returns (`app_version`, `workflow_id`) | The start-up routine of section 3.5 | To be confirmed if DBOS is taken up again |
+| The exception class raised on cancellation | The `except` in a workflow must not swallow a cancel | To be confirmed if DBOS is taken up again; catch only our own error types if in doubt |
 | The exact model-settings key that sets the provider SDK's retries to 0 | Attempts must not multiply | Set it on the provider client inside the model adapter |
 | The import path of the step-configuration type passed to `DBOSDurability` | Per-step retry settings for model requests | Use the integration's defaults (no retries) and retry in our own step |
 | Whether pending workflows of an old application version count toward queue limits | A stuck old run could hold a partition's slot | The start-up routine cancels them, so the question does not arise if the routine works |
@@ -5041,9 +5074,9 @@ Each is marked `UNCONFIRMED` in section 23 where it appears there.
 
 | Point | Status |
 | --- | --- |
-| Reading our own run row at the top of a workflow, outside a step | Proposal; becomes a step if the B0.7 trial shows a recovery difference |
+| Reading our own run row at the top of a workflow, outside a step | Of no effect since D-166: each step reads its own rows when it starts |
 | The result row with `continue_with`, and the reconciler that starts a missing continuation (section 1.3, rule 3) | Proposal; our own mechanism, tested with a crash between a child's last step and the caller's next segment |
-| Cancel, seal and restart on a code update | Proposal; tested in the B0.7 trial (FF-19 extended) |
+| Cancel, seal and restart on a code update | Replaced since D-166: the new version goes on from the last saved step (section 3.5) |
 | The seven conditions of `auto_apply_ok` | Proposal; a case of FF-18; an entry condition of T2 and T3 |
 | The pass rule of WG-17 (95% of regression tasks at three passes in a row) | Proposal; written down before the first run |
 | The caps of section 26.3 | Proposals, raised to the owner (FO-7) |
@@ -5058,7 +5091,7 @@ Each is marked `UNCONFIRMED` in section 23 where it appears there.
 | Router and gate rules (every router has two or more edges, all conditional; every edge out of a gate is of type gate; every node has an out-edge) | Passed for all 18 graphs |
 | Mermaid syntax, parsed with the Mermaid library | 19 of 19 blocks parse (18 graphs and the overview) |
 | The page builder | **Not run** on this file. The DIAGRAM blocks follow its parser's rules (section 2.4) |
-| The Python sketches of section 23 | **Not run.** They are sketches |
+| The Python sketches of section 23 | **Not run.** They are sketches, kept as the way back (D-166) |
 | Whether each router's conditions cannot overlap | Read by the author, graph by graph. Not proven by a tool. A test per router is part of each graph's build |
 
 ---

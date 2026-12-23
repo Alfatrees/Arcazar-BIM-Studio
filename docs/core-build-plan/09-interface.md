@@ -5,10 +5,10 @@ type: plan
 section: 9
 status: approved
 owner: Prakash
-updated: 2026-12-14
+updated: 2026-12-23
 summary: "Screen layout, windows, levels and layers on screen, canvas actions, input methods and the visual language; the layout proposal for the field study, what is built whatever the layout, and the agent panel"
 read_when: "Building any screen, the design system (B0.5), the agent panel and approval cards (B0.7, B1.11) or touch layouts (B6)"
-source: "Arcazar BIM Studio - Core Development Plan.html, section 09; revised 2026-12-12 to the adopted plan (D-103)"
+source: "Arcazar BIM Studio - Core Development Plan.html, section 09; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
 editable_by_agent: false
 ---
 # 09 Interface
@@ -19,33 +19,36 @@ The model gets the screen. The approved workspace (D-040) has a top bar, a ribbo
 
 > **Amended 2026-12-13 (D-121).** Properties moves from the right dock into the left dock, as a third tab beside Project browser and Layers; the right dock keeps only Arcazar AI, so nothing floats over the model on the right. Figures is hidden by default and opens in the same place when asked for. The 3D window's view cube is made small, sits clear of the model and highlights the face of the current view. These are repairs of built screens, made in B0.18 (`docs/specs/B0/B0.18-tryout-repairs-and-sitting.md`).
 
+> **In force since 2026-12-23 (D-171, D-172, D-176, D-178).** One fixed layout is decided. The page is always whole and still, and no panel covers another. Left, 280 px: Browser, Layers and Properties in one panel (or the open site tool in its place), above Figures. Right, 320 px: Rules and Reports in one panel, above Arcazar AI. On a window narrower than 1,200 px, one side is open at a time. Tools not built yet are hidden behind "Show planned tools". The approved drawings are in `docs/design/screens/`; a screen is done when it matches its drawing. B0.23 builds this layout. Where a dated note on this page says otherwise, this note holds.
+
 ## 9.1 Screen layout
 
 Changed by D-040 (2026-12-10). The screen was settled with the owner over three rounds of a working design canvas. The approved screens are kept in `docs/design/workspace-reference/`.
 
-From top to bottom, the screen has a top bar, a ribbon of tabs and tools, the windows on the model and a status bar. Panels are docked at the two sides over the windows. Every panel has a solid heading bar and a glass body through which the drawing shows.
+From top to bottom, the screen has a top bar, a ribbon of tabs and tools, the windows on the model and a status bar. Panels are docked at the two sides, and none covers another (D-176). Every panel has a solid heading bar and a glass body through which the drawing shows.
 
 | Part | How it behaves |
 | --- | --- |
 | **Top bar** | One row, 40 px. The Arcazar brand, the project with a menu to switch project and its save state, command search, undo and redo, Issues, Share, theme, help and the account menu. Share works only when share links arrive in B5.11 (D-110). |
 | **Ribbon tabs** | One row, 32 px. File, Home, Site, Concept, Architecture, Structure, Annotate, Analyze, Render, View and Manage, then Mechanical, Electrical, and Plumbing and Fire at the end (D-041). A Modify tab for the selected element appears while something is selected. The panel buttons sit at the right end. |
 | **Ribbon tools** | One band, 64 px. Tools are icons only, in two rows per group, with the name on hover. A small diagonal arrow at the bottom right of each group opens every tool of the group with names and phases. Section 9.9 lists them all. |
-| **Panel buttons** | Project browser, Layers, Properties, Figures and Arcazar AI. A button is lit, with an underline, while its panel is open. Project browser, Layers and Properties open their tab in the left dock; Figures opens in the same place (D-121). |
-| **Windows** | One, two or four windows on the same model (section 9.2). Each window has a control bar at its foot: scale, level, visual style, snap, and later detail and section box. |
-| **Left dock** | Project browser, Layers and Properties as three tabs of one panel. Properties shows the selection as a compact list of editable values. Figures is hidden by default and opens in the same place when asked for (its panel button or the Analyze tab), so it does not cover the left dock (D-121). |
-| **Right dock** | Arcazar AI only; Properties has moved to the left dock, so nothing else floats over the model on the right (D-121). Tool panels opened on request (the Programme panel, the planning checks while rooms are drawn) keep their places. |
+| **Panel buttons** | Browser, Layers, Properties, Figures, Rules, Reports and Arcazar AI. A button is lit, with an underline, while its panel is open. Browser, Layers and Properties open their tab in the left dock, with Figures below; Rules and Reports open their tab in the right dock, above Arcazar AI (D-172, D-176). |
+| **Windows** | One, two or four windows on the same model (section 9.2). A project opens on the plan alone; the 3D view waits in its tab, and "Two windows side by side" shows both (D-171). Each window has a control bar at its foot: scale, level, visual style, snap, and later detail and section box. |
+| **Left dock** | 280 px. Browser, Layers and Properties as three tabs of one panel. An open site tool takes the place of that panel. Properties shows the selection as a compact list of editable values. Figures stands below, when asked for (its panel button or the Analyze tab), and covers nothing (D-121, D-176). |
+| **Right dock** | 320 px. Rules and Reports as two tabs of one panel, above Arcazar AI (D-172 item 5, D-176; before that, D-121 kept Arcazar AI alone here). The Rules panel answers first: permitted or not, then each limit with its figure, a bar and its clause, a broken one first; then the rest. The Programme is a view, not a panel (B0.18). |
+| **Narrow windows** | Under 1,200 px wide, one side is open at a time, so that the model keeps at least half of the width (D-176 item 3). |
 | **Panels** | Every panel can be minimised to its heading, closed, and resized by its corner. A closed panel comes back from its button. |
-| **Project browser** | Views grouped as in Revit: plans by level, elevations (four by default, more added), sections (named, any number), 3D views, sheets, schedules, types and materials, and linked files. A view opens as a tab in the status bar. |
+| **Project browser** (its tab reads "Browser", D-176) | Views grouped as in Revit: plans by level, elevations (four by default, more added), sections (named, any number), 3D views, sheets, schedules, types and materials, and linked files. A view opens as a tab in the status bar. |
 | **Command line** | A panel docked at the bottom above the status bar, opened from its button or with one key. It lists every action by people and agents, with author, time, plain words, exact form and result, filtered by person, agent or run. Typing commands comes in B1 (D-045). |
-| **Status bar** | One row, 28 px. Messages and prompts, the active level, snap and units, the open views as tabs, and the one, two or four window switch. |
-| **Arcazar AI** | The assistant, at the bottom right, the only panel of the right dock (D-121). It grows upwards to half the screen and then scrolls, and shrinks to a single line for typing. Its settings open from its heading. |
+| **Status bar** | One row, 28 px. Messages and prompts, the unfinished work and the tool that waits for it (D-152), the active level, snap and units, the open views as tabs, and the one, two or four window switch. |
+| **Arcazar AI** | The assistant, at the bottom right, below Rules and Reports (D-176). It grows upwards to half the screen and then scrolls, and shrinks to a single line for typing. Its settings open from its heading. |
 | **Issues** | A badge in the top bar counts the open issues from the self-audit. Each opens with its evidence and a Fix and report button. See Self-audit, issues and repair. |
-| **Later tools** | Tools of later phases are shown greyed. They say on hover when they arrive and do nothing when used (D-040). |
+| **Later tools** | Tools of later phases are hidden until the person switches on "Show planned tools" (D-172 item 6, which amends D-040). Shown, they are greyed, say on hover or when pressed when they arrive, and do nothing (D-176 item 6). |
 | **Three states** | Open: panels showing. Collapsed: only the bars and the windows, with one key. View only: nothing but the model, for studying and presenting. |
 | **Fit to what is visible** | Zoom-to-fit keeps the drawing clear of whatever panels are open, so nothing sits hidden behind one. |
-| **Settings** | A settings page for the application (account, appearance, units, shortcuts, language, notifications, privacy, billing, help), for Arcazar AI (model, payment, connections, limits) and for the office (templates, team). |
+| **Settings** | A settings page for the application (account, appearance with each person's own annotation settings (D-165), units, shortcuts, language, notifications, privacy, billing, help), for Arcazar AI (model, payment, connections, limits) and for the office (templates, team). |
 
-> **One caution from another tool.** Figma tried floating panels in the test version of its 2024 redesign and went back to fixed panels. Here panels are docked, keep clear of the fitted view, and can be minimised to their headings. Nothing floats over the canvas except ghosts, rule halos, grips and the selection bar. The layout as a whole is tried with five practising architects in the field study (§9.10).
+> **One caution from another tool.** Figma tried floating panels in the test version of its 2024 redesign and went back to fixed panels. Here panels are docked, keep clear of the fitted view, and can be minimised to their headings. Nothing floats over the canvas except ghosts, rule halos, grips, annotations when they are switched on (D-165) and the selection bar. The layout as a whole is tried with five practising architects in the field study (§9.10).
 
 ## 9.2 Windows and moving through the model
 
@@ -78,7 +81,7 @@ From top to bottom, the screen has a top bar, a ribbon of tabs and tools, the wi
 
 | Action | What you do | What happens |
 | --- | --- | --- |
-| **Direct manipulation** | Drag a block, a wall, a handle or an edge | Live dimensions follow the pointer. Type a number to be exact. Rules re-check as you move. |
+| **Direct manipulation** | Drag an element, a wall, a handle or an edge | Live dimensions follow the pointer. Type a number to be exact. Rules re-check as you move. |
 | **Draw** | Lines, polylines, arcs, rectangles and freehand strokes | A stroke becomes whatever the active tool makes: a boundary, a wall, a road, a zone. |
 | **Split and merge** | Draw a line across a zone, room or slab. Hold a key to cut several times. | The area divides into parts that keep their properties. Selected parts can become pads, rooms or zones. |
 | **Define a surface** | Click a face, or draw a region on one | The region becomes a surface with its own finish, such as a tiled dado or a feature wall, and it measures itself. |
@@ -87,6 +90,8 @@ From top to bottom, the screen has a top bar, a ribbon of tabs and tools, the wi
 | **Point and speak** | Hover or select, then talk: "make this 230 brick", "move these two metres north" | "This" means what you are pointing at. The change appears as a ghost for you to accept. |
 | **Chat** | Type a request or a question | Answers refer to elements you can click. Changes arrive as proposals on the canvas. |
 | **Scrub time** | Drag the history bar | The model rewinds. Branch a new option from any earlier moment. |
+| **Unfinished work** | Choose another tool, or press Escape, with an outline, a room or typed sides still open | The work is kept and the tool asked for waits in a queue. Escape pressed twice, or Discard, drops the open piece (D-151, D-152, B0.19). |
+| **Annotate the plan** | One switch beside Snap in the plan's bar | Names and figures of elements, rooms and plot sides show, never one over another. Off by default; what shows and how large is each person's own setting (D-165, B0.21). |
 
 ## 9.5 Mouse, touch and pen
 
@@ -103,17 +108,17 @@ From top to bottom, the screen has a top bar, a ribbon of tabs and tools, the wi
 | **Walk through** | W, A, S, D keys and mouse look | A thumb pad to move, drag to look | Thumb pad |
 | **Speak** | Hold a key | Hold the microphone button | Hold the microphone button |
 
-The web application is built on one input system for mouse, touch and pen from the start, so pan, zoom and select already work in a tablet browser. Full touch and pen layouts, with controls no smaller than 44 pixels, are phase B6. The touch-and-hold picker, two-finger tap and double-tap follow what Onshape already uses on phones and tablets. The exact mapping is tested with users before it is fixed.
+The web application is built on one input system for mouse, touch and pen from the start, so pan, zoom and select already work in a tablet browser. On a touch screen the controls already grow to 44 pixels (D-178 item 3, B0.23). Full touch and pen layouts are phase B6. The touch-and-hold picker, two-finger tap and double-tap follow what Onshape already uses on phones and tablets. The exact mapping is tested with users before it is fixed.
 
 ## 9.6 Visual language and design method
 
 - **Neutral and quiet**: A charcoal dark theme and a paper-light theme, with no tinted backgrounds. The model is the only colourful thing on the screen.
 - **Translucent, borderless panels**: Soft blur and a soft shadow instead of lines. Panels fade further while you are drawing somewhere else.
 - **Three themes**: Dark (the default), off-white light, and wireframe, which is the dark interface with the model see-through and every edge drawn (D-040).
-- **One accent colour, green**: Solid green for the active tool, light see-through green for whatever is chosen in a list or panel, and a green outline on the selected object. Dark `#3CCB8F`, light `#1A7F56` (D-040). Orange is kept for rule warnings and nothing else.
+- **One accent colour, green**: Solid green for the active tool, light see-through green for whatever is chosen in a list or panel, and a green outline on the selected object. Dark `#3CCB8F`, light `#1A7F56` (D-040). Orange is kept for rule warnings and nothing else; in the light theme it is `#a04d00` (D-176 item 8).
 - **Solid headings, glass bodies**: Every panel has a solid heading bar and a 50% glass body with a light blur, so the drawing shows through.
 - **Compact controls**: Icon tools with names on hover, small editable value boxes, pop-ups and a command palette instead of standing lists. Everything can be reached by keyboard and by voice.
-- **A design system first**: Colours, type, spacing, panels and controls are defined once in phase B0. Every screen is built from those parts, so the application stays consistent as it grows.
+- **A design system first**: Colours, type, spacing, panels and controls are defined once in phase B0. Every screen is built from those parts, so the application stays consistent as it grows. The parts are our own, in `apps/web/src/design/`, and a lint rule refuses a screen that writes its own. Base UI (MIT) may still come, inside `web.design` only, for dialogs, pop-ups, search lists and messages (D-172 item 7, D-178).
 - **Design skills in every interface session**: Before any screen is written, the session loads a design skill: Anthropic's frontend-design skill and the community UI UX Pro Max skill, a searchable library of styles, palettes, type pairings and interface guidelines under the MIT licence. Our own design system file overrides both.
 - **Tested, not assumed**: The workspace and its one alternative are tried with five practising architects in the field study (§9.10). Window layouts and touch gestures are tried with working architects in every phase (plan 12).
 
@@ -123,7 +128,7 @@ The web application is built on one input system for mouse, touch and pen from t
 - **Rule halos**: A failing rule glows on the element that breaks it, with the clause and, where the core can compute one, a fix one tap away (a core fix, §9.11).
 - **Synced 2D and 3D**: Plan and model side by side. Select or edit in either and the other follows instantly.
 - **Option cards with differences**: Each alternative is a card showing what differs from the current design: area, cost, rules, sunlight.
-- **Agent lanes**: See what an agent is doing, pause it, redirect it or take over its branch, without leaving the canvas. The first agent does one task at a time (B0.7); several tasks run side by side from B1, for options and read-only work only (`docs/core-build-plan/08-agents-context-and-audit.md` §8.8).
+- **Agent lanes**: See what an agent is doing, pause it, redirect it or take over its branch, without leaving the canvas. The agent team of B0.7 runs up to four tasks side by side, each on its own option; two options are never merged (D-166; `docs/core-build-plan/08-agents-context-and-audit.md` §8.8).
 - **Ask the element**: Tap anything and ask about it: why it is this size, what it costs, what depends on it.
 - **Explain the proposal**: Every agent proposal comes with its reasoning and the rules it satisfied, in plain language.
 - **Extensions**: Third parties add tools, skills and rule packs through the same interface the built-in agents use.
@@ -139,7 +144,7 @@ The web application is built on one input system for mouse, touch and pen from t
 
 ## 9.9 Every tool, by tab, with the phase it arrives in
 
-Added by D-042 (2026-12-10). This is the single list that later specifications take their controls from. Every control is bound to a core command, a named query or a named screen action, and each of those is an agent tool (D-045). Each tool appears on screen from B0.5. Until its phase, it is greyed, says when it arrives, and does nothing (D-040). "Now" means B0.5. The order inside a group is the order on screen. The first two rows of each group show without opening it.
+Added by D-042 (2026-12-10). This is the single list that later specifications take their controls from. Every control is bound to a core command, a named query or a named screen action, and each of those is an agent tool (D-045). Each tool appears on screen from B0.5. Until its phase, it is hidden behind "Show planned tools"; shown, it is greyed, says when it arrives, and does nothing (D-040, D-172 item 6). "Now" means B0.5. The order inside a group is the order on screen. The first two rows of each group show without opening it.
 
 **Top bar and File**
 
@@ -235,17 +240,19 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 | Arcazar AI | Model and keys, limits and usage: B0.7. Payment by credits or own key: B1 (an open owner decision in 12.7). Autonomy and agents: B1. Knowledge sources: B1. Connections to outside assistants through their own subscriptions: B1 (D-046), switched off until an outside user asks (D-108). Image models for renders: B1 (D-047). |
 | Office | Templates: B2. Office team and roles: B5.10. |
 
-Tools the adopted plan adds, each entered in this table (and in the ribbon registry) by the package that builds it, so the table always matches the screen: **Suggest or Propose for each run** under Settings > Arcazar AI (B0.7); **Clash check and review of consultants' models** as the new name of Clash check and review (B4); **Comments and review by others** under Analyze (B5.12, D-110). Two phases moved by D-110 and were changed in the table and the registry together in B0.18 (D-114 item 10, D-125 item 3): File > share > Read-only link and the top bar's Share are B5.11; Team and roles under File > share and under Settings > Office are B5.10, as "Office team and roles". Two more rows of the table will change when their packages are built: command search and keyboard shortcuts move to B1 (B1.14, IMP-142) from B2; "Languages other than English" is deferred to a trigger (`docs/core-build-plan/12-phases-and-packages.md` § 12.8), although the table says B5. Each changes in the table and the registry together, when its package is built.
+*Note 2026-12-23 (D-179).* Connections to outside assistants were built in B0.7 and stand in the Team tab of Arcazar AI, reachable from this computer only until go-live (D-148, D-170). The row above keeps its phase, B1, until the table and the ribbon registry are changed together, in B0.23 step 4. The same holds for chat threads (B1.14), attached files (B1.12) and voice (B1.14, after go-live), which the table gives to B0.7 (D-150, D-179). The panel named "Project browser" above has the tab "Browser" (D-176).
+
+Tools the adopted plan adds, each entered in this table (and in the ribbon registry) by the package that builds it, so the table always matches the screen: **Suggest or Propose for each run** under Settings > Arcazar AI (B1.11, D-179); **Clash check and review of consultants' models** as the new name of Clash check and review (B4); **Comments and review by others** under Analyze (B5.12, D-110). Two phases moved by D-110 and were changed in the table and the registry together in B0.18 (D-114 item 10, D-125 item 3): File > share > Read-only link and the top bar's Share are B5.11; Team and roles under File > share and under Settings > Office are B5.10, as "Office team and roles". Two more rows of the table will change when their packages are built: command search and keyboard shortcuts move to B1 (B1.14, IMP-142) from B2; "Languages other than English" is deferred to a trigger (`docs/core-build-plan/12-phases-and-packages.md` § 12.8), although the table says B5. Each changes in the table and the registry together, when its package is built.
 
 ## 9.10 The one layout proposal, for the field study
 
-The workspace approved in D-040 is the current layout: a 40 px top bar, ribbon tabs with icon-only tools, docked panels left and right (since D-121: Project browser, Layers and Properties as tabs on the left, Figures on demand in the same place, Arcazar AI alone on the right), one, two or four linked windows and a 28 px status bar. It was approved after three rounds of review, and it is built. Nothing else has evidence from use.
+The workspace approved in D-040 is the current layout: a 40 px top bar, ribbon tabs with icon-only tools, docked panels left and right (since D-176: Browser, Layers and Properties as tabs on the left above Figures; Rules and Reports as tabs on the right above Arcazar AI), one, two or four linked windows and a 28 px status bar. It was approved after three rounds of review, and it is built; B0.23 is moving the panels to the places of D-176. Nothing else has evidence from use.
 
-One alternative is shown to **five practising architects from small UP offices**, as a paper or clickable prototype beside the built D-040 workspace. The owner decides after the study, with D-040 as the baseline (FO-8, `docs/core-build-plan/12-phases-and-packages.md` § 12.7). Until then `web.shell` stays as D-040 approved it, with the dock and view cube changes of D-121.
+One alternative is shown to **five practising architects from small UP offices**, as a paper or clickable prototype beside the built D-040 workspace. The owner decides after the study, with D-040 as the baseline (FO-8, `docs/core-build-plan/12-phases-and-packages.md` § 12.7). Until then `web.shell` stays as D-040 approved it, with the view cube change of D-121 and the one layout of D-172 and D-176.
 
 | Part | The proposal |
 | --- | --- |
-| Frame, sized for screens of 1280 × 720, 1536 × 864 and 1920 × 1080 CSS pixels | 48 px mode rail, 40 px top bar, 36 px tool strip, 240 px left panel, one 320 px right column with tabs (Properties, Agent, Parameters, History), 28 px status bar holding the counters. The baseline it is compared with has Properties in the left dock and only Arcazar AI on the right (D-121) |
+| Frame, sized for screens of 1280 × 720, 1536 × 864 and 1920 × 1080 CSS pixels | 48 px mode rail, 40 px top bar, 36 px tool strip, 240 px left panel, one 320 px right column with tabs (Properties, Agent, Parameters, History), 28 px status bar holding the counters. The baseline it is compared with is the layout of D-176 (left 280 px, right 320 px) |
 | Modes | A mode is what the person is doing; it changes the tools and the panel contents. Modes appear by phase, up to nine by B4; a mode shows only tools that work, never greyed icons |
 | Lens | A saved view template (visibility, graphics overrides and a counter set) on top of plan 07's layer model, which stays. Changing mode never changes the lens |
 | Panels | Docked only. Nothing floats over the canvas |
@@ -262,10 +269,10 @@ These do not wait for the layout decision. Each arrives in B1.14 unless stated.
 | --- | --- |
 | Impact popover | After any direct edit: areas changed, checks changed, sheets affected, and the quantity and cost difference for the last group of changes |
 | Core fixes | Where a failed check has a remedy the core can compute (move to the setback line, widen a door to the minimum), the marker offers it as your own previewed command: no agent, no approval, ordinary undo |
-| Approval in three weights | **Keep** (a model change with no statutory result made worse: one click, undo as a group). **Confirm** (an input the checks rest on, or a Keep that makes a statutory result worse: the card restates the value and its consequence). **Issue** (anything that leaves the office: a declaration; desktop only; a new revision supersedes). Heavy approvals carry a passkey, with an authenticator-app code as the weaker fallback. A passkey proves presence, not understanding. B1.11; the first proposal card arrives with the first agent in B0.7 |
+| Approval in three weights | **Keep** (a model change with no statutory result made worse: one click, undo as a group). **Confirm** (an input the checks rest on, or a Keep that makes a statutory result worse: the card restates the value and its consequence). **Issue** (anything that leaves the office: a declaration; desktop only; a new revision supersedes). Heavy approvals carry a passkey, with an authenticator-app code as the weaker fallback. A passkey proves presence, not understanding. B1.11; the first option cards arrived with the agent team in B0.7 (§9.12) |
 | The proposal card | Top to bottom: what got worse (computed by the core); what was not checked; what changed; the visual; the grouped change list, statutory groups first; the agent's note, marked "not verified"; buttons Discard, Review later, Keep. No "approve all". A card expires after 7 days without deciding anything: nothing is applied, the sealed branch is kept, and a fresh card is issued on request |
 | Words | Never "compliant", "approved" or a bare "pass". The screen says "no breach found in N checks of pack X (assurance A2)", with a link to what was not checked |
-| Feet-and-inches entry | Length entry accepts feet and inches (for example `12'6"` or `12-6`) and converts on entry; stored values stay metric. Units are chosen once: the projects page and Project information offer one drop-down of unit systems (metres, centimetres, millimetres, feet and inches; no separate Feet), and areas and plot areas follow it, square metres for the metric ones and square feet for feet and inches (D-122 item 3, built in B0.18) |
+| Feet-and-inches entry | Length entry accepts feet and inches (for example `12'6"` or `12-6`) and converts on entry; stored values stay metric. Units are chosen once: the projects page and Project information offer one drop-down of unit systems (metres, centimetres, millimetres, feet and inches; no separate Feet), and areas and plot areas follow it, square metres for the metric ones and square feet for feet and inches (D-122 item 3, D-125, built in B0.18). In a project in feet, the plot is typed in feet and inches too, read by the core (D-176 item 7) |
 | Hindi and mixed input to the agent | Typed and spoken requests in Hindi and mixed Hindi and English; Devanagari on sheets tested in PDF and DXF. Translating the interface waits for the first paying office that asks; all interface strings are kept translatable from now |
 | No-graphics page | On start, the application tests for a hardware WebGL2 context; if there is none, a plain page says so |
 | Phone limits | A phone may pause, stop, answer a question and choose between option cards for non-statutory decisions. It never Keeps a proposal with statutory changes, never Confirms a rule value, never Issues (B6) |
@@ -274,9 +281,11 @@ These do not wait for the layout decision. Each arrives in B1.14 unless stated.
 
 ## 9.12 The agent panel
 
-The Agent panel (`web.chat`) holds, top to bottom: the run header (task, state, Suggest or Propose, cost so far against the cap), the cards, and the input. The full design is in `docs/core-build-plan/15-architecture.md` section 18.3; the agent rules behind it are in `docs/core-build-plan/08-agents-context-and-audit.md` §8.8 to §8.12.
+**In force since D-166 and D-175.** B0.7 built the first form of this panel, with three tabs: Work, Team and Log. A supervised team works on options; each option is a card with its figures and what it breaks. Keep makes that option the current one, and asks a second time when the option breaks a rule or when the current option changed since the run began. Go back undoes a Keep until another option is current. Discard drops an option. At a limit the task ends with a report, and the work so far is offered as "not finished". B0.23 adds the comparison of options side by side. What follows is the full design; the parts not named here come with B1.11, B1.13 and B1.14.
 
-- **One control: Suggest or Propose.** Suggest (T0): the agent explains and writes nothing. Propose (T1, the default): the agent works on a branch and a person decides. No slider. Applying without asking (T2) is an allow-list in settings, from B2 at the earliest; a signed delegation grant (T3) arrives in B4 at the earliest.
+The Agent panel (`web.chat`) holds, top to bottom: the run header (task, state, Suggest or Propose from B1.11, cost so far against the cap), the cards, and the input. The full design is in `docs/core-build-plan/15-architecture.md` section 18.3; the agent rules behind it are in `docs/core-build-plan/08-agents-context-and-audit.md` §8.8 to §8.12.
+
+- **One control: Suggest or Propose** (B1.11, D-179). Suggest (T0): the agent explains and writes nothing. Propose (T1, the default): the agent works on a branch and a person decides. No slider. Applying without asking (T2) is an allow-list in settings, from B2 at the earliest; a signed delegation grant (T3) arrives in B4 at the earliest.
 - **Fewer interruptions.** Core fixes need no approval. The plan card is skipped when the plan is one task inside the selection and the estimate is under ₹50. In a pipeline run (from B1) the brief, boundary and rule values are confirmed once, together, at the start. Content a person has just decided is not approved again.
 - **Other cards.** A plan card (goal, design-intent values, steps, the estimate in rupees); a decision card (from B1: candidates side by side in the core's order, with the weights shown); a budget card (reaching the cap pauses the run and asks "raise the cap?"; it never kills it).
 - **A running task** has Pause, Redirect (a message to the run) and Take over (open the task's branch). A stale badge shows when a person has edited inside the task's scope.

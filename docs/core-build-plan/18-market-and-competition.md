@@ -5,10 +5,10 @@ type: plan
 section: 18
 status: approved
 owner: Prakash
-updated: 2026-12-13
+updated: 2026-12-23
 summary: "Snaptrude and the wider field of design tools in India and abroad, compared with Arcazar area by area; the positioning, the first paid product and what not to copy"
 read_when: "When a choice depends on what competitors do or what buyers want"
-source: "Folded in from the Fable 5.2 Snaptrude analysis on 2026-12-12 (D-103)"
+source: "Folded in from the Fable 5.2 Snaptrude analysis on 2026-12-12 (D-103); amended 2026-12-23 (D-179)"
 editable_by_agent: false
 ---
 # 18 Market and competition
@@ -203,6 +203,8 @@ Other signals:
 
 ## 18.4 Arcazar today: a deep plan, a small part built, nothing tried hands-on
 
+**This section is the state of 12 December 2026.** Since then the rules of the Uttar Pradesh bye-laws, the feasibility report and the agent team were built and tried by Claude in the browser (D-121, D-144, D-147, D-159, D-166). The state today is in `docs/status/B0.md`. The comparisons of 18.5 and 18.6 also stand as of that date; only their roadmap lines were brought up to date (D-179).
+
 **The plan.** The plan files in `docs/core-build-plan/` describe a design workflow in stages worked in three modes (`02`); a nested parametric model from Project down to Material (`05`); an element catalogue staged by LOD; IS 1200 and RICS NRM measurement from component formulas (`06`); discipline layers with ISO 19650 review states (`07`); one agent runtime with several profiles, deterministic referees, a context pack and self-audit (`08`); a workspace with one, two or four linked windows (`09`, D-040); renders guided by the 3D view (`10`, D-047); a Rust core compiled to WebAssembly, a Python server and PostgreSQL 18 (`11`, D-067); seven build phases B0 to B6 with the first paid product after B1 (`12`); and modules with contract cards (`14`). The plan names Snaptrude as a competitor and chooses to compete "where they are thin: Indian codes and rates, component-level quantities, open AI choice, price" (`12` §12.6). Section 18.8 re-examines that sentence.
 
 **What is built** (measured, 12 December 2026):
@@ -262,7 +264,7 @@ Each area gives: what Snaptrude has (with its label); what Arcazar plans; the ga
 
 **Where the plan differs.** The space-type library gives the programme meaning that labels do not have. The D-102 circulation rule is a real check.
 
-**Roadmap.** B0.15: programme import from CSV and XLSX and the brief panel (D-104). B0, in the single-task agent (B0.7): "programme from a pasted table or spreadsheet". Code parses the sheet; the model only maps columns. B1: PDF and deed intake through the quarantined reader, with extracted values shown beside their source.
+**Roadmap.** B0.15: programme import from CSV and XLSX and the brief panel (D-104). B0.15 also turns a typed brief into a programme and holds the agents' task for it, moved from B0.7 (D-166 item 3, D-172). Code parses the sheet; the model only maps columns. B1: PDF and deed intake through the quarantined reader, with extracted values shown beside their source.
 
 ### SF-04 Sketching and concept
 
@@ -286,7 +288,7 @@ Each area gives: what Snaptrude has (with its label); what Arcazar plans; the ga
 
 **Where the plan differs.** The model picks solver parameters; the solver and the core do the rest; the core's numbers appear on every option card; the person chooses.
 
-**Roadmap.** B0, in the single-task agent: "three massing options for this plot". B1: options compared, on separate option branches that are never merged. Option scoring is a core batch job, not a set of agent copies. The solver on the server waits for the owner (FO-13).
+**Roadmap.** B0.7, built: the agent team makes massing options for a plot, side by side, each on its own option, and never merges them (D-166). B0.23: those options compared side by side. B1: options compared in full. Option scoring is a core batch job, not a set of agent copies. The solver on the server waits for the owner (FO-13).
 
 ### SF-06 Space planning, stacking and blocking
 
@@ -384,7 +386,7 @@ Each area gives: what Snaptrude has (with its label); what Arcazar plans; the ga
 
 **A caution on Snaptrude in India.** Snaptrude uses Indian area terms and rupee costing. The one Indian customer story it publishes, Brigade Group, is dated 16 August 2022 and is about sales staff making office test-fits ([Brigade story](https://snaptrude.com/customers/commercial-testfits-delivered-in-90mins-brigade-group); vendor claim). It is not evidence of Indian architects using the 2026 product. No Indian logo is on the home page.
 
-**Roadmap.** B0.6 "Rules for one authority" comes after the try-out package (B0.18) and the model core (B0.14). It is done when five hand calculations match and the owner has read the rule sheet for one of his own sites. Results are worded "no breach found in N checks of pack X (assurance A2)", with a link to what was not checked.
+**Roadmap.** B0.6, B0.20 and B0.22 are built: one database with 55 sheets of the Uttar Pradesh 2025 bye-laws, chosen by the site (D-147, D-156, D-173). The five reference sites agree with the core. What waits is a person's reading of the values and the owner's reading of the sheet for one of his own sites. Results are worded "no breach found in N checks of pack X (assurance A2)", with a link to what was not checked.
 
 ### SF-14 Rendering and presentation
 
@@ -432,7 +434,7 @@ Each area gives: what Snaptrude has (with its label); what Arcazar plans; the ga
 
 **What is not a difference.** "Open to any AI model through an open tool server." Snaptrude's listed MCP server serves plugin development only (not verified), but Qonic shipped an MCP server for outside assistants on 5 November 2026 and Revit 2027 has MCP access. An open tool server is expected, not an advantage. What is left is what the tools return: figures computed and stamped by the core.
 
-**Roadmap.** B0.7: one agent, one task at a time, on one branch (form 1), starting with a one-week spike on the owner's machine. B1: a pipeline of stages. Later forms and autonomy tiers arrive on entry conditions (section 18.9.3).
+**Roadmap.** B0.7, built: a supervised team, up to four tasks side by side, each on its own option, of which a person keeps one (D-166). How well a real model designs is not known yet. B1: a pipeline of stages. Later forms and autonomy tiers arrive on entry conditions (section 18.9.3).
 
 ### SF-18 Interface, technology, business
 
@@ -532,12 +534,12 @@ Everything in the "AI story" and "Depth" columns is the vendor's own description
 
 | Difference | Against Snaptrude | Against the field (section 18.6) | Status in Arcazar |
 | --- | --- | --- | --- |
-| **Indian rules on a rule sheet**, each value with clause, source, adoption status and assurance, computed by the core | A real difference. Snaptrude has typed-in limits and AI look-up | ArchitectAI offers a free look-up for 8 cities, none in UP. The authority's own system is the final judge | Not built. B0.6 is next but two |
+| **Indian rules on a rule sheet**, each value with clause, source, adoption status and assurance, computed by the core | A real difference. Snaptrude has typed-in limits and AI look-up | ArchitectAI offers a free look-up for 8 cities, none in UP. The authority's own system is the final judge | Built in B0.6, B0.20 and B0.22; the values wait for a person's reading (D-172, D-173) |
 | **IS 1200 quantities**, component by component, each BOQ line traceable to elements | A real difference. Snaptrude has one figure per type | Not found in any tool in the field table. BRIXX claims a BOQ; method unknown | Not built. B2b |
 | **Authority drawings**: a sanction set in the form the authority accepts | A real difference. Snaptrude documents no door or window schedules, tags or detail views, and nothing for Indian authorities | The AutoCAD habit already produces these drawings, by hand. The portal's file rules are not yet known to this project | Not built. B2a, after the portal spike |
 | **Every figure traceable**; command log; replay; proposals sealed before a person looks | A difference in degree. Snaptrude publishes no record format | **Contested.** Motif sells plan-first agents, restorable history, role limits and conflict handling | Command log and branches exist. The rest is design |
 | **No dependence on Autodesk's service for export** | A real difference | Not examined for others | DXF built; IFC at B3 |
-| **Open tool server for any AI model** | A difference against Snaptrude only | **Not a difference.** Qonic has it; Revit 2027 has it | Built in B1, off until an outside user asks (D-108) |
+| **Open tool server for any AI model** | A difference against Snaptrude only | **Not a difference.** Qonic has it; Revit 2027 has it | Built in B0.7; reached from this computer only until go-live (D-148, D-170) |
 | **Version history and branches** | Snaptrude claims history; restore not documented | **Not a difference.** Motif sells restore | Branches exist in the core |
 | **Schedules** | **Not a difference for rooms.** Snaptrude has Custom Program Sheets. A difference for doors and windows | — | Not built. B2b |
 
@@ -583,7 +585,7 @@ Snaptrude stays in this analysis as the **technology yardstick** for early desig
 
 1. The benchmark for the first product is not Snaptrude's feature list. It is: does a UP architect get a feasibility report and a preliminary design set for a real plot faster and with fewer errors than with AutoCAD and Excel?
 2. The benchmark for the second is: does the sanction set go through the authority's scrutiny with fewer returns?
-3. Snaptrude's agent count is not a target. Arcazar's first agent is one agent doing one task on one branch.
+3. Snaptrude's agent count is not a target. Arcazar's first agents are a small team, at most four tasks at once, each on its own option (D-166).
 4. Public claims follow tests. No LOD level is marketed until a reference project passes a published audit. Evaluation scores are published when they exist; they are not the sales message.
 
 **Money, stated once** (all figures are estimates, not measured, at ₹93 to the US dollar; usage is assumed):
@@ -680,7 +682,9 @@ Precision and speed both come from knowing what depends on what.
 
 Anthropic's own guidance is to use the simplest pattern that works. Its multi-agent write-up says "multi-agent systems use about 15× more tokens than chats" and that domains needing shared context or with many dependencies between agents are not a good fit ([Anthropic Engineering](https://www.anthropic.com/engineering/multi-agent-research-system), 13 June 2025; quotations checked on 12 December 2026). A building model is such a domain. So the first form is small.
 
-**Form 1 (B0, work package B0.7): one agent, one task at a time, one branch.** It offers three stages: explain why a check fails and propose one fix; a programme from a pasted table or spreadsheet; three massing options for a plot. It writes only proposals, with about 10 tools. One gate: the proposal is sealed, a card shows the core's numbers, a person approves, and the core re-executes on the main line, re-checks, and applies or refuses. One spending cap per run; reaching it pauses with a card and never kills the run. It runs on DBOS and Pydantic AI (D-103), starting with a one-week spike on the owner's machine. Evaluation: 10 to 15 tasks graded by the core and a 10-case safety set, with thresholds written before the first run.
+**In force since D-166: form 1 was built as a supervised team.** A supervisor, workers side by side each on its own option, and checkers that are code, on our own queue and not on DBOS and Pydantic AI. Keeping an option makes it the current one. At a limit the task ends with a report, and the work so far is offered as "not finished" (D-175). It makes massing options, explains a failed check and tries one fix, and makes the feasibility report; the programme task waits for B0.15. The next paragraph is the form first planned.
+
+**Form 1 (B0, work package B0.7): a supervised team, up to four tasks side by side, each on its own option (D-166).** It offers three stages: explain why a check fails and propose one fix; a programme from a pasted table or spreadsheet; three massing options for a plot. It writes only proposals, with about 10 tools. One gate: the proposal is sealed, a card shows the core's numbers, a person approves, and the core re-executes on the main line, re-checks, and applies or refuses. One spending cap per run; reaching it pauses with a card and never kills the run. It runs on DBOS and Pydantic AI (D-103), starting with a one-week spike on the owner's machine. Evaluation: 10 to 15 tasks graded by the core and a 10-case safety set, with thresholds written before the first run.
 
 **Later forms, each on an entry condition:**
 
@@ -694,7 +698,7 @@ Anthropic's own guidance is to use the simplest pattern that works. Its multi-ag
 
 **Autonomy tiers.** T0 Suggest and T1 Propose-and-wait from B0. T2 (apply without asking, for a short account allow-list of command classes with no dependants) at B2 at the earliest. T3 (full automation on request, inside a signed grant) at B4 at the earliest. Each has entry conditions in `docs/core-build-plan/15-architecture.md`. Full automation is phased, not cut.
 
-**Against Snaptrude.** Form 1 matches what Snaptrude *documents*: plan, show, wait, run. Form 2 matches Snaptrude's 14-agent chain, which is also sequential with approval at every step. Parallel copies are matched only where they are cheap and safe: options and read-only work.
+**Against Snaptrude.** Form 1 as first planned matches what Snaptrude *documents*: plan, show, wait, run; as built it also works on options side by side (D-166). Form 2 matches Snaptrude's 14-agent chain, which is also sequential with approval at every step. Parallel copies are matched only where they are cheap and safe: options and read-only work.
 
 ### 18.9.4 The layout solver: proposer outside, judge inside
 
@@ -706,7 +710,7 @@ This is an exception to D-003 and to D-102's "No solver". It is **pending the ow
 
 No public source, Snaptrude included, publishes a deterministic merge of parallel agent work in BIM. Motif describes detecting conflicts and showing them for resolution, without a mechanism. A merge is not part of the first agent forms.
 
-- **From B1:** options run in parallel on separate option branches and are never merged. Read-only work runs in parallel. Default 4 parallel tasks, 8 at most until measured.
+- **From B0.7 (D-166):** options run in parallel on separate option branches and are never merged, at most 4 tasks at once. **From B1:** read-only work runs in parallel too. Default 4 parallel tasks, 8 at most until measured.
 - **From B2, and only on a measured gain:** merge by re-execution for provably disjoint tasks, with a deterministic order key, all contributors shown on a breach, and no unchecked partial keep.
 - **Sequential by default** everywhere else (owner item FO-6).
 
@@ -733,7 +737,7 @@ The technology list is held in `docs/core-build-plan/15-architecture.md` (sectio
 | Neo4j Community | Never |
 | topologicpy | Never as a dependency |
 | web-ifc; IfcOpenShell | B3; MPL-2.0 unmodified and isolated; LGPL server-side only, unmodified |
-| DBOS Transact; Pydantic AI | At B0.7; MIT. The DBOS licence terms for production use are to be read at source before go-live (U-19) |
+| DBOS Transact; Pydantic AI | Not taken (D-166); both MIT. DBOS is the way back if our own queue fails its restart check; its licence terms for production use are then read at source first (U-19) |
 | petgraph, NetworkX, Speckle objects, bimifc-parser | Not on the technology list and not proposed. Any use passes through `docs/libraries.md` first |
 | Classification tables (Uniclass, OmniClass) | Flagged: the terms are checked before any table is bundled (package B0.16) |
 
@@ -747,7 +751,7 @@ The roadmap is `docs/core-build-plan/12-phases-and-packages.md`; each improvemen
 
 | Phase | What the user can do at the end | What it answers in the field |
 | --- | --- | --- |
-| **B0** Foundations and first working slice | Enter a plot in one UP authority; see the rule sheet with clauses; see the envelope and permissible area; fit a programme; plan rooms; get a feasibility report in which every number can be traced; ask one agent to do one task and keep or discard the result. Not for outside users | Nothing in the market yet. It is internal proof, tried by the owner |
+| **B0** Foundations and first working slice | Enter a plot in one UP authority; see the rule sheet with clauses; see the envelope and permissible area; fit a programme; plan rooms; get a feasibility report in which every number can be traced; ask the agent team for options and keep or discard them (D-166). Not for outside users | Nothing in the market yet. It is internal proof, tried by the owner |
 | **B1** Site and concept studio: first paid product | Site context, sun and shadow, options compared, feasibility report, preliminary design set, client presentation | Snaptrude's early-design chain (SF-02 to SF-07, SF-13, SF-14), for one UP regulatory family, with the rule sheet Snaptrude lacks. Against the status quo: the same job as AutoCAD and Excel, faster |
 | **B2a** Sanction set | A sanction set for buildings up to 15 m and four storeys that are not special buildings, as vector PDF and the format the portal spike proves | The authority scrutiny systems. No vendor in the field table documents this for UP |
 | **B2b** Working drawings and tender BOQ | Architectural working drawings and a tender BOQ for a house or small building | SF-08, SF-11, SF-12: where Snaptrude hands off to Revit |
@@ -761,6 +765,8 @@ Each phase ends with a complete job an architect can use, tried hands-on by the 
 ### 18.10.2 The first work packages
 
 In this order (`docs/core-build-plan/12-phases-and-packages.md`, D-104):
+
+**In force since D-172 (2026-12-23).** Items 1 to 4 are built, with B0.19 unfinished work, B0.20 governing bye-laws, B0.21 annotations and B0.22 bye-law accuracy after them, and B0.7. The order of the rest: B0.23 screen foundation, B0.15, B0.9, with B0.16 beside them, then B0.17. The order after B0 is that of D-150. The list below is the order of D-104.
 
 1. **B0.13 "Isolation and project data", then B0.18 "Try-out repairs and the owner's sitting" (D-120).** Fixes to built work first, starting with row-level security forced on every table (D-105) and the cheap confirmed audit fixes (B0.13); then the faults found on screen are repaired, the owner sits with B0.5, B0.11 and B0.12 using short scripts, and faults are fixed (B0.18). The repository protections are already on (D-113).
 2. **B0.14 "Model core, once".** The model and core-API crates rebuilt beside the old; the first slice of the design graph.
@@ -782,12 +788,12 @@ By theme only. Row by row, each item is a row of `docs/core-build-plan/17-improv
 | Theme | Where it sits now |
 | --- | --- |
 | Decision records before any change | Kept; first step of B0.13 |
-| Programme import from CSV or XLSX; brief-against-design panel; classification fields | Checked against what B0.12 already built. What remains is B0.15 (D-104). Programme-from-spreadsheet is also a stage of the first agent |
+| Programme import from CSV or XLSX; brief-against-design panel; classification fields | Checked against what B0.12 already built. What remains is B0.15 (D-104), with the agents' task for a programme from a spreadsheet (D-166 item 3) |
 | First slice of the design graph | B0.14 |
-| Re-scope of B0.7 to plan, approve, run, show the difference | B0.7, agent form 1 |
+| Re-scope of B0.7 to plan, approve, run, show the difference | B0.7, built as a supervised team (D-166) |
 | Interface prototype and stopwatch trial | The field study; D-040 stays current (FO-8) |
 | Layout solver | Solver trial, then the owner's decision (FO-13) |
-| Option fan-out and scoreboard | B1: option branches in parallel, never merged; scoring as a core batch job |
+| Option fan-out and scoreboard | B0.7: option branches in parallel, never merged (D-166). B1: scoring as a core batch job |
 | Value engine with provenance; salsa spike | Memo tables in B0.14; salsa at trigger |
 | Orchestrator with parallel workers and merge | Form 2 at B1 is a sequential pipeline. Merge is form 3 at B2, on a measured gain |
 | Present boards; share link | B1 client presentation; share links in B5.11 (D-110) |
@@ -802,7 +808,7 @@ By theme only. Row by row, each item is a row of `docs/core-build-plan/17-improv
 
 ### 18.10.4 Why this order
 
-- **The owner tries what exists first.** Nothing built has been tried hands-on. A cap on packages waiting for his try-out is proposed, waiting for the owner (O-13).
+- **The owner tries what exists first.** Nothing built has been tried hands-on. A cap on packages waiting for a try-out was proposed (O-13); the answer is no cap, and Claude may run a try-out (D-121).
 - **The model core is rebuilt once and first**, because 61% of the source lines of the model and core-api crates are marked "rewrite" and everything later stands on it.
 - **Rules, then the report, then the agent.** The rule sheet and the feasibility report are the first paid product's substance. The agent works beside them.
 - **A foundation change enters only with a confirmed fault or a measured need.**
@@ -916,7 +922,7 @@ What Snaptrude does or does not do is set out in sections 18.2 to 18.5. Statemen
 | 13 | Hiding the cost of agent runs | The estimate before approval; caps on by default |
 | 14 | Silent defaults on import | A note for every blank |
 | 15 | Mandatory updates in the middle of a project | A project stays on its core version until the person moves it |
-| 16 | A marketplace or application builder now | Saved recipes. An open tool server is expected of any product and gives no edge; ours is built in B1 and stays off until an outside user asks (D-108) |
+| 16 | A marketplace or application builder now | Saved recipes. An open tool server is expected of any product and gives no edge; ours is built in B0.7 and reached from this computer only until go-live (D-148, D-170) |
 | 17 | GPL code, including LibreDWG, Neo4j and topologicpy | The licence rule |
-| 18 | Sizing the first agent to a competitor's claim of about 100 parallel copies (claimed in a press interview, 8 December 2026) | One agent, one task, one approval first |
+| 18 | Sizing the first agent to a competitor's claim of about 100 parallel copies (claimed in a press interview, 8 December 2026) | A small team first: at most four tasks at once, each on its own option, and a person keeps one (D-166) |
 | 19 | A single global rule set | The rule sheet for any city; verified packs per regulatory family |

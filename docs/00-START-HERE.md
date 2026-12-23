@@ -4,7 +4,7 @@ title: "Start here: map of the development pack"
 type: index
 status: living
 owner: Prakash
-updated: 2026-12-14
+updated: 2026-12-23
 summary: "Every document in the pack, the order to read them, and the front matter every file carries."
 read_when: "First session, and whenever you are unsure where something is."
 ---
@@ -37,7 +37,7 @@ docs/
 ├─ 00-START-HERE.md                    this file
 ├─ glossary.md                         terms used in the pack
 ├─ libraries.md                        register of third-party libraries
-├─ core-build-plan/                    the approved plan, one file per section (reference, not edited by agents)
+├─ core-build-plan/                    the approved plan, one file per section; kept in line with the decisions (D-179)
 │  ├─ 00-core-build-plan.md            the front page: the order of work, the phases and the phase gate
 │  ├─ 01-product-and-decisions.md
 │  ├─ 02-design-workflow.md
@@ -131,9 +131,9 @@ Skills in `.claude/skills/` use the front matter keys Claude Code defines for sk
 
 | The plan says | The pack carries it as |
 | --- | --- |
-| What the product is, and why | `docs/core-build-plan/`, unchanged, read in parts |
+| What the product is, and why | `docs/core-build-plan/`, kept in line with the decisions (D-179), read in parts |
 | Seven build phases with exit tests | `docs/phases/B0.md` to `B6.md` |
-| Nine work packages for B0, each with a validation check | `docs/specs/B0/`, each expanded into requirements, checks with exact pass criteria, test data and steps |
+| The work packages of B0, each with a validation check | `docs/specs/B0/`, each expanded into requirements, checks with exact pass criteria, test data and steps |
 | Engineering rules fixed from the first day | `docs/process/engineering-rules.md` and `.claude/rules/` |
 | Method and tools | `docs/process/`, `.claude/skills/` and `CLAUDE.md` |
 | Library register and licence rules | `docs/libraries.md`, enforced by the pipeline from B0.1 |

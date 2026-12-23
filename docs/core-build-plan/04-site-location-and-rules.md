@@ -5,10 +5,10 @@ type: plan
 section: 4
 status: approved
 owner: Prakash
-updated: 2026-12-12
+updated: 2026-12-23
 summary: "Locating a site on a map, getting the plot in, site facts, the AI rule sheet and verified packs, the national code and the legal adoption chain, community rule sheets"
 read_when: "Building the map, plot entry, site facts, rule sheets, rule packs or the rule engine (B0.5, B0.6, B1)"
-source: "Arcazar BIM Studio - Core Development Plan.html, section 04; revised 2026-12-12 to the adopted plan (D-103)"
+source: "Arcazar BIM Studio - Core Development Plan.html, section 04; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
 editable_by_agent: false
 ---
 # 04 Site and location
@@ -17,7 +17,7 @@ Every project has a place. The application finds it on a map, brings in what sur
 
 ## 4.1 Locating the site
 
-1. **Locate**: Search an address, enter coordinates, or drop a pin. Country and state follow from it. The authority and its regulatory family are asked of you (4.10); the pin only suggests.
+1. **Locate**: Search an address, enter coordinates, or drop a pin. Country and state follow from it. The authority is proposed from the pin and you confirm it (4.10; D-156, D-162).
 2. **Frame**: Draw the extent of surroundings to bring in, from one plot to a whole neighbourhood.
 3. **Choose layers**: Terrain, roads, buildings, water, trees and imagery. Each shows its source and licence before you accept it.
 4. **Context model**: Neighbours become simple white massing on real terrain. Roads carry their widths. All of it is editable. Framing, choosing layers and fetching are one action: "Bring in context".
@@ -27,23 +27,25 @@ Every project has a place. The application finds it on a map, brings in what sur
 
 | Input | How it is entered | What to know |
 | --- | --- | --- |
-| **Plot boundary** | Trace it on the map, type each side and angle, type survey bearings and distances, sketch it to scale, or import a DXF and pick the boundary. From B1, bearings can also be read from a deed, each value shown beside its source crop | Any number of sides, with curved edges. The legal boundary always comes from the title document or survey, never from a map. Where several sources exist, the core shows each area and the closure error, and you confirm one (4.10). Several plots can be entered and merged into one site. Areas show in m², ft² and square yards; stored values stay metric. |
+| **Plot boundary** | Trace it on the map, type each side and angle, type survey bearings and distances, sketch it to scale, or import a DXF and pick the boundary. From B1, bearings can also be read from a deed, each value shown beside its source crop | Any number of sides, with curved edges. The legal boundary always comes from the title document or survey, never from a map. Where several sources exist, the core shows each area and the closure error, and you confirm one (4.10). Several plots can be entered and merged into one site. Areas follow the project's unit system, m² or ft², with no separate land unit for now (D-125); stored values stay metric. |
 | **Road widths** | Read from the map as a starting value, then typed or confirmed for each edge: the existing width and the master-plan width | They drive setbacks, height, FAR and purchasable FAR, so they are confirmed against the master plan. Land surrendered for widening changes the plot area used. |
-| **Edge roles** | Front, side or rear for each edge, and whether the plot is a corner plot | Setbacks differ by edge, and corner plots have their own rules |
+| **Edge roles** | Front, side or rear for each edge, and whether the plot is a corner plot. You name the front; the core proposes the other roles and you accept or change them (D-172, B0.22) | Setbacks differ by edge, and corner plots have their own rules: a side on a road takes the front setback. Without a front there is no envelope |
 | **North** | Set by the map, or read from the survey drawing | Needed for sun and shadow |
-| **Levels** | From the terrain layer, corrected with spot levels | Global terrain data is coarse. Survey levels replace it where they exist. Cut and fill is computed by the core only once blocks exist. The datum and coordinate frame of the project are recorded with the site. |
+| **Levels** | From the terrain layer, corrected with spot levels | Global terrain data is coarse. Survey levels replace it where they exist. Cut and fill is computed by the core only once elements exist. The datum and coordinate frame of the project are recorded with the site. |
 | **Surroundings** | Imported with the map as a context model, then corrected or added to by hand | They appear in every view and cast shadows |
 | **Existing features** | Trees, structures, utilities and easements, drawn or imported with the survey | Marked to keep or remove |
 | **Plot facts** | Built-up or non-built-up area, layout approval status, allotment date and allotment conditions, nearby constraints (electric lines, protected monuments, riverbanks) | The rules select their governing base from these facts (4.7). Entered and confirmed by you; context data is never treated as survey. |
 
 ## 4.3 The AI rule sheet
 
+**In force since D-156 (with D-147, D-162 to D-164 and D-173).** The governing bye-laws are one database in our own store, never fetched from the web. The site chooses the sheet; nobody attaches one. The database has its own page, `/bye-laws`, opened from the projects page and from the Rules panel. It holds Uttar Pradesh today: 55 sheets of the 2025 bye-laws, one for each use type, at version 3. The person chooses the use. Research and "Use a sheet of your own", described below, serve a place the database does not hold, or a project with no pin. A newer version applies only after a person approves it, and says what the older one had wrong.
+
 A rule sheet is a short table of the values that decide what can be built on a plot. The application does not need a hand-built rule pack for every city before it is useful there. The AI researches the bye-laws for the location and fills the sheet, and a person confirms it.
 
 1. **Research**: The agent finds the bye-laws in force for the authority, from official sources
 2. **Fill**: Each value is entered with its clause, a link to its source, its adoption status, its assurance, the edition and date of the instrument, and a recheck date
 3. **Confirm**: You check each value and confirm or correct it, with the clause beside it, in the working it affects (for example, the FAR sum for your own plot area). There is no "confirm all" for statutory values
-4. **Compute**: The rule engine applies the sheet with a fixed set of built-in formulas (envelope, telescopic FAR, coverage, height, parking). The sheet holds values, not expressions. The AI does no arithmetic.
+4. **Compute**: The rule engine applies the sheet with a fixed set of built-in formulas (envelope, telescopic FAR, coverage, height, parking). The sheet holds values, not expressions; a value may carry a condition in words (D-173). The AI does no arithmetic.
 5. **Reuse**: A confirmed sheet is saved to your library for the next project there
 
 | Status of a value | What it means | How it shows |
@@ -55,11 +57,13 @@ A rule sheet is a short table of the values that decide what can be built on a p
 
 ### Verified at the first release
 
-- **Ten cities in Uttar Pradesh, and Delhi** (Places): The ten cities and their authorities are fixed at the start of B1, and their sheets, with Delhi's, are built in B1 (D-008, D-108). One authority and one building category are verified in B0 (B0.6) to prove the engine.
+- **Ten cities in Uttar Pradesh, and Delhi** (Places): The ten cities and their authorities are fixed at the start of B1, and their sheets, with Delhi's, are built in B1 (D-008, D-108). B0 holds the Uttar Pradesh bye-laws only, 55 sheets by use type for the development authorities (D-147). Every value in them is still `Unverified`: a person confirms them use by use, plotted houses first, then small shops (D-172 item 4).
 - **Five** (Building categories): Residential, commercial, industrial, healthcare, and institutional and educational.
 - **Added by users** (Everywhere else): Any user can add the bye-laws of any city in any state. Once shared, the sheet is there for every other user.
 
 ### Adding a city yourself
+
+These steps are for a place the database does not hold (D-164). Sharing with other users arrives in B1.3.
 
 1. **Name the place**: State, city, authority and building category
 2. **Research**: The AI fills the sheet from the bye-laws, or you upload the bye-law document
@@ -74,13 +78,13 @@ A rule sheet is a short table of the values that decide what can be built on a p
 
 | What a rule sheet holds | Detail |
 | --- | --- |
-| **Use and building type** | Land use zone and the category of building the rules apply to |
-| **Setbacks** | Front, rear and sides, including where they vary with plot size, road width or building height |
-| **FAR** | Base, purchasable and premium, and what is excluded from the count |
+| **Use and building type** | Land use zone and the category of building the rules apply to, with the least and greatest plot and the least road. The answer is permitted, not permitted or not known (D-173) |
+| **Setbacks** | Front, rear and sides, including where they vary with plot size, road width or building height. Where two apply, the larger is taken and its clause named (D-173 item 4) |
+| **FAR** | Base, purchasable and premium, the share that can be bought, and what is excluded from the count. No charge is shown above that share (D-173 item 16) |
 | **Ground coverage** | The maximum share of the plot that may be built on |
 | **Height** | The limit, how it follows road width, and a flag where an airport or monument zone needs your own check |
 | **Parking** | The norm by use and built-up area |
-| **Other limits** | Basement, stilt, open space, and the thresholds at which fire tender access applies |
+| **Other limits** | Basement, stilt, open space, and the thresholds at which fire tender access applies. B0 does not check parking, basements, the distance between buildings, the fire certificate or the open space of group housing; the panel and the report say so (B0.22) |
 
 > **The AI fills the sheet. It is not the authority.** Bye-laws are amended, and an AI can misread or invent a clause. That is why every value shows its source, nothing counts as checked until a person confirms it, and the engine does every calculation. The architect remains responsible for the figures that go into a report.
 
@@ -90,7 +94,7 @@ A rule sheet is a short table of the values that decide what can be built on a p
 | --- | --- | --- |
 | **Map display** | MapLibre GL JS, an open-source map renderer | No fee for each map view, and no terms that stop us storing and editing what we bring in |
 | **Map tiles** | OpenFreeMap's public tiles while developing. For production, a Protomaps tile file on our own storage, with OpenFreeMap as the fallback. | Both are built on OpenStreetMap data. OpenFreeMap needs no key and allows commercial use. A self-hosted Protomaps file has no usage fees beyond storage and traffic. |
-| **Address search** | A search service chosen in the B0 specification. Coordinates can always be typed instead. | The free public OpenStreetMap search is not meant for commercial volumes, and Indian addresses need testing before a service is chosen |
+| **Address search** | Photon, on OpenStreetMap data, behind our own interface for now (D-044). Coordinates can always be typed instead. | The free public OpenStreetMap search is not meant for commercial volumes, and Indian addresses need testing before a service is chosen |
 | **Roads and buildings** | OpenStreetMap and Overture data | Open data can be turned into an editable context model |
 | **Terrain** | Open global elevation data, replaced by survey levels where they exist | Good for context, not for cut and fill on a small plot |
 | **Satellite backdrop** | An optional paid layer | For display only |
@@ -137,10 +141,10 @@ The severity of a failed rule comes from the legal force of its source in this j
 
 - **The national document** of 2026 is called **NBCS 2026** (National Building Construction Standards 2026, SP 7:2026), cited by lettered part. By its own words it is voluntary, and its use depends on adoption. NBC 2016 was withdrawn on 30 April 2026.
 - **A rule with legal force cites the edition the adopting law cites.** The Uttar Pradesh bye-laws cite NBC 2016 by name, so a UP rule cites NBC 2016 until UP amends the reference. The NBCS 2026 value is shown beside it as voluntary guidance. Where the two differ, both are on the result.
-- **Example, the high-rise line.** It is 15 m in UP law (bye-laws §10.1.3, citing NBC 2016) and 24 m in NBCS 2026 Part F. A 20 m block shows "high-rise under UP law (15 m)" and, beside it, "not high-rise under NBCS 2026 Part F (24 m), guidance only".
+- **Example, the high-rise line.** It is 15 m in UP law (bye-laws §10.1.3, citing NBC 2016) and 24 m in NBCS 2026 Part F. A 20 m building shows "high-rise under UP law (15 m)" and, beside it, "not high-rise under NBCS 2026 Part F (24 m), guidance only".
 - **Static or ambulatory.** Each citation records whether the law names an edition or says "as amended from time to time". An ambulatory reference to a withdrawn code raises a conflict for a person, with both values shown; the engine does not choose.
 - **Every citation declares its adoption status.** A rule that cites a national code or an IS code without a declared adoption status for its regulatory family is refused by the pack check, so a statutory rule cannot drift to a note by default.
-- **Regulatory family, not state.** The chain is national, then the regulatory family (in UP, development authorities under the Building Construction and Development Bye-laws 2025, or industrial development authorities under their 2026 regulations), then the authority, the zone, overlays (heritage, airport height, riverfront) and project orders entered by a person with the document.
+- **Regulatory family, not state.** The chain is national, then the regulatory family (in UP, development authorities under the Building Construction and Development Bye-laws 2025, or industrial development authorities under their October 2026 regulations; for those the application holds no sheet, says so and applies nothing, D-162 item 6), then the authority, the zone, overlays (heritage, airport height, riverfront) and project orders entered by a person with the document.
 - **Governing base by plot facts.** For a plot allotted or auctioned earlier, the base FAR and coverage of the allotment document apply, or failing that the 2008 bye-laws, with a charge on the difference. The trace names the fact and the clause that decided. "A later date wins" is not the rule.
 - **Conflicts** that remain after this are shown to the person with both candidates and clauses, never silently chosen.
 
@@ -155,7 +159,7 @@ Whether UP has adopted NBCS 2026 for any purpose, and which authority has adopte
 | Professional | Standards or guidance not adopted into law here, including NBCS 2026 where not adopted, and office standards | Amber note |
 | Info | Information, missing data | Grey |
 
-Results never say "compliant", "approved" or a bare "pass". They say, for example, "no breach found in 14 checks of pack X (assurance A2)", with a link to what was not checked. The rules check is one core function, not an agent workflow. An agent may read packs, run checks and propose a rule-sheet value with its clause and source; only a person confirms a value, raises assurance, overrides, enters a project order or names the governing authority. The checker proposes no fixes; a fix with a computable remedy is offered by the core as your own previewed command.
+The first answer is whether the use is permitted, not permitted or not known; a design where the use is not permitted never passes (D-173). Results never say "compliant", "approved" or a bare "pass". They say, for example, "no breach found in 14 checks of pack X (assurance A2)", with a link to what was not checked. The rules check is one core function, not an agent workflow. An agent may read packs, run checks and propose a rule-sheet value with its clause and source; only a person confirms a value, raises assurance, overrides, enters a project order or names the governing authority. The checker proposes no fixes; a fix with a computable remedy is offered by the core as your own previewed command.
 
 ## 4.9 How a statutory value is confirmed, and where packs live
 
@@ -171,7 +175,7 @@ Results never say "compliant", "approved" or a bare "pass". They say, for exampl
 
 The detail is in `docs/core-build-plan/15-architecture.md` section 12.
 
-1. **The authority.** The site step asks which authority governs the plot and which regulatory family it belongs to. The pin may suggest an answer, shown as a suggestion. Until you answer, no rule sheet is selected and the envelope is not computed. No model decides which packs apply.
+1. **The authority.** The state is found from the pin; within 3.5 km of the state's edge you say which state it is. The nearest authority is proposed, and you confirm it and choose the use. Until you do, no rule sheet governs and the envelope is not computed. The authority or the use can be changed later in one step, by a person only (`rules.govern`). No model decides which packs apply (D-156, D-162, D-163).
 2. **Site facts.** Edge roles, corner flag, roads with existing and master-plan widths, built-up or non-built-up area, layout approval status, allotment date and conditions, the seismic zone (looked up by the core) and nearby constraints. You confirm them with the boundary.
 3. **The boundary.** The deed, the survey and a trace are compared; the core computes each area and the closure error, for example "Deed 1,204.6 m²; trace 1,199.8 m² (−0.4%); closure 0.03 m". You confirm one source. The authority, the site facts and the boundary are one Confirm (DP-BOUNDARY). Until then, envelope and FAR results are marked provisional.
 4. **Uploaded site files.** A DXF survey, a deed PDF or an image is read on the server in a separate short-lived process with no network, no credentials and limits on memory and time. It returns typed data only, and its text is information, never instruction (D-106).

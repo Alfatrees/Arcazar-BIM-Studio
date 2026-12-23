@@ -176,3 +176,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-176 | 2026-12-23 | The drawings of the screens, and what they settle |  |
 | D-177 | 2026-12-23 | What an agent may say, and what Discard asks |  |
 | D-178 | 2026-12-23 | The standard parts are our own; Base UI waits |  |
+| D-179 | 2026-12-23 | The core build plan is brought in line with the decisions, and is kept so |  |

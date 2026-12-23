@@ -5,10 +5,10 @@ type: plan
 section: 5
 status: approved
 owner: Prakash
-updated: 2026-12-12
+updated: 2026-12-23
 summary: "The project model hierarchy, the design graph, compositions, level of development and information completeness, units, the shared component library, and project data with the pinned template library (D-117)"
 read_when: "Building the project model (B0.3, B0.14), project data and pins (B0.13, B0.14), the design graph, compositions and quantities (B2) or the shared library (B3)"
-source: "Arcazar BIM Studio - Core Development Plan.html, section 05; revised 2026-12-12 to the adopted plan (D-103)"
+source: "Arcazar BIM Studio - Core Development Plan.html, section 05; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
 editable_by_agent: false
 ---
 # 05 Model and element library
@@ -26,7 +26,7 @@ Every level of the model has properties, and every property can be read back out
 | Level | What it is | Key properties | Repeats as |
 | --- | --- | --- | --- |
 | **Project** | The charter and its rules | Project type, client, units, rule sheet, targets, gate modes; pins of the catalogue, rule sheets and packs and rate book it uses | Template |
-| **Location** | Where it is | Coordinates, address, the authority and regulatory family named by a person, climate data, the rule sheet, context layers and their sources | None |
+| **Location** | Where it is | Coordinates, address, the authority, proposed from the pin and confirmed by a person (D-162), and its regulatory family, climate data, the rule sheet, context layers and their sources | None |
 | **Site** | The land | Boundary, edges each with a role, an abutting road (existing and master-plan widths) and a corner flag, plot facts (allotment, layout approval), seismic zone, levels and pads, north, datum, existing features, buildable envelope | None |
 | **Zone** | A part of the site with one use or phase | Boundary, use, phase, target areas | None |
 | **Block** | One building | Footprint, typology, levels, grid, cores, structural system | Block type, placed many times |
@@ -58,7 +58,7 @@ Repetition works at three scales: unit, floor and block. Edit a typical flat and
 | **Schedules** | Live tables of any element kind and any properties: doors, windows, finishes, rooms, reinforcement. |
 | **Quantities and cost** | Bill of quantities by trade, level, block or phase, linked back to elements. |
 | **Files** | IFC for other BIM tools, DXF and PDF for drawings, spreadsheets for tables, glTF and USD for rendering. |
-| **Tool interface** | The same commands the agents use, available to outside assistants and scripts in Python. The connection for outside assistants is built in B1 and stays switched off until an outside user asks for it (D-108). |
+| **Tool interface** | The same commands the agents use, available to outside assistants and scripts in Python. The connection for outside assistants was built in B0.7; until go-live it is reached from this computer only (D-148, D-170). |
 | **History** | Every change with its author, person or agent, the time and the reason. |
 
 ## 5.2 Element library
@@ -478,10 +478,10 @@ Every element carries a fixed set of properties for its kind. Each property is r
   - Each has a zone, a colour on plans, whether it is a wet room, its daylight need, whether columns must be kept out of it, small, medium and large sizes, and the reference minimum it must meet.
   - Usual relationships say which spaces sit next to each other, near each other or apart. The authority's rule sheet governs the legal minimums.
 - **Units**:
-  - Chosen when a project is created: metric or imperial, and the plot's area unit.
+  - Chosen once, when a project is created, as one unit system: metric (metres, centimetres or millimetres) or imperial (feet and inches). Areas and plot areas follow it, in m² or ft²; there is no separate land unit for now (D-122, D-125).
   - Everything is stored in SI.
-  - Drawings show metres to two decimals, and feet and inches with their marks.
-  - Lengths can be typed in feet and inches (for example 12'6") whatever the project's units. Plot areas also show in ft² and square yards.
+  - Drawings show metres to two decimals, and feet and inches with their marks, to 1/8 inch (D-125).
+  - Lengths can be typed in feet and inches (for example 12'6") whatever the project's units.
 - **Layers across projects**:
   - What a project uses comes from three layers: the standard shelf, your own shelf (your office's sizes, colours and rules, 5.4), and changes for one project. The project wins, then yours, then the standard.
   - Each project pins the standard catalogue and your office layer at the versions in force when it is created, and keeps them until a person approves an upgrade after a preview. A change for one project is written to that project's own layer only (5.9).
