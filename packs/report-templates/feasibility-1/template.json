@@ -27,6 +27,7 @@
   "drawing_words": {"drawing.plot": "Plot", "drawing.envelope": "Buildable envelope", "north": "N", "key": "Key"},
   "label_line_mm": 3.2,
   "no_items": "No items yet",
+  "no_letter": "? stands for a letter that the report's font does not have. The spreadsheet has the name as it is.",
   "clause_heading": "Clause",
   "pages": [
     ["title", 1, 2, "plan"],

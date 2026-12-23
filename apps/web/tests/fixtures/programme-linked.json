@@ -1,0 +1,117 @@
+{
+  "name": "Programme with linked rooms",
+  "about": "B0.15 V5: a bedroom and a store of 3 by 3 m drawn on one floor, each linked to its row of the programme (Guest 9 m², Pantry 4 m²). Written by hand.",
+  "commands": [
+    {
+      "args": {
+        "id": "0193c000000070008000000000000010",
+        "parent": "site",
+        "name": "House",
+        "footprint": {
+          "box": {
+            "centre": [0, 0],
+            "width": 20,
+            "depth": 20,
+            "rotation": 0
+          }
+        },
+        "floors": 1,
+        "floor_height": 3,
+        "base_level": 0
+      },
+      "name": "block.add",
+      "version": 1
+    },
+    {
+      "args": {
+        "id": "0193c000000070008000000000000011",
+        "parent": "0193c000000070008000000000000010",
+        "name": "Ground",
+        "elevation": 0
+      },
+      "name": "level.add",
+      "version": 1
+    },
+    {
+      "args": {
+        "programme": {
+          "circulation": 0,
+          "rows": [
+            {
+              "name": "Guest",
+              "type": "bedroom",
+              "count": 1,
+              "size": {
+                "area": 9
+              }
+            },
+            {
+              "name": "Pantry",
+              "type": "store",
+              "count": 1,
+              "size": {
+                "area": 4
+              }
+            }
+          ]
+        }
+      },
+      "name": "programme.set",
+      "version": 2
+    },
+    {
+      "args": {
+        "id": "0193c000000070008000000000000012",
+        "level": "0193c000000070008000000000000011",
+        "name": "Room for guests",
+        "type": "bedroom",
+        "outline": [
+          [-5, 0, 0],
+          [-2, 0, 0],
+          [-2, 3, 0],
+          [-5, 3, 0]
+        ]
+      },
+      "name": "space.place",
+      "version": 1
+    },
+    {
+      "args": {
+        "id": "0193c000000070008000000000000012",
+        "fulfils": {
+          "row": 0,
+          "type": "bedroom"
+        }
+      },
+      "name": "space.link",
+      "version": 1
+    },
+    {
+      "args": {
+        "id": "0193c000000070008000000000000013",
+        "level": "0193c000000070008000000000000011",
+        "name": "Room for food",
+        "type": "store",
+        "outline": [
+          [2, 0, 0],
+          [5, 0, 0],
+          [5, 3, 0],
+          [2, 3, 0]
+        ]
+      },
+      "name": "space.place",
+      "version": 1
+    },
+    {
+      "args": {
+        "id": "0193c000000070008000000000000013",
+        "fulfils": {
+          "row": 1,
+          "type": "store"
+        }
+      },
+      "name": "space.link",
+      "version": 1
+    }
+  ]
+}

@@ -23,8 +23,11 @@ interface Props {
 
 export function RoomDetails({ name, row, figures, spaceTypes, units, onChange, onRefused }: Props) {
   // Chosen here before a figure is typed: an area is asked for, never worked out.
-  const [asArea, setAsArea] = useState(false);
-  const by = asArea ? "area" : sizeBy(row.size);
+  // It holds for the size it was chosen beside: another size, by an edit or an Undo, ends it.
+  const [asArea, setAsArea] = useState<string | null>(null);
+  const size = JSON.stringify(row.size);
+  if (asArea !== null && asArea !== size) setAsArea(null);
+  const by = asArea === size ? "area" : sizeBy(row.size);
   const measured = (text: string, quantity: "area" | "length", then: (v: number) => void) => {
     try {
       then(parseQuantity(text, quantity, units));
@@ -110,7 +113,7 @@ export function RoomDetails({ name, row, figures, spaceTypes, units, onChange, o
           value={by}
           onChange={(e) => {
             const next = e.currentTarget.value as SizeBy;
-            setAsArea(next === "area");
+            setAsArea(next === "area" ? size : null);
             if (next === sizeBy(row.size)) return;
             if (next === "library") onChange({ size: "M" });
             if (next === "sides") onChange({ size: [figures.width, figures.depth] });

@@ -19,7 +19,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { Entry } from "../../src/state/generated/core-api.js";
-import { apply, ask, blockOnScreen, clickAt, openPlan, selected } from "../canvas.js";
+import { ask, blockOnScreen, clickAt, openPlan, openPrepared, selected } from "../canvas.js";
 import { createProject, inStep, linkReady, signIn, signInPage } from "../session.js";
 import { bothWindows, chooseTheme, SCREENS, showPlanned } from "../workspace.js";
 
@@ -916,42 +916,12 @@ test("B0.15 V5: two linked rooms keep their rows through an import in another or
   page,
 }) => {
   test.setTimeout(120_000);
-  await open(page, "Programme B0.15 links");
-  const id = (n: number) => `0193c0000000700080000000000000${String(n)}`;
-  const command = (name: string, version: number, args: unknown) =>
-    apply(page, { name, version, args });
-  const row = (name: string, type: string, area: number) => ({
-    name,
-    type,
-    count: 1,
-    size: { area },
-  });
-  const old = [row("Guest", "bedroom", 9), row("Pantry", "store", 4)];
-  await command("block.add", 1, {
-    id: id(10),
-    parent: "site",
-    name: "House",
-    footprint: { box: { centre: [0, 0], width: 20, depth: 20, rotation: 0 } },
-    floors: 1,
-    floor_height: 3,
-    base_level: 0,
-  });
-  await command("level.add", 1, { id: id(11), parent: id(10), name: "Ground", elevation: 0 });
-  await command("programme.set", 2, { programme: { circulation: 0, rows: old } });
-  for (const [n, name, type, x] of [
-    [12, "Room for guests", "bedroom", -5],
-    [13, "Room for food", "store", 2],
-  ] as const) {
-    const outline = [
-      [x, 0, 0],
-      [x + 3, 0, 0],
-      [x + 3, 3, 0],
-      [x, 3, 0],
-    ];
-    await command("space.place", 1, { id: id(n), level: id(11), name, type, outline });
-    await command("space.link", 1, { id: id(n), fulfils: { row: n - 12, type } });
-  }
-  await inStep(page);
+  await openPrepared(page, "programme-linked");
+  const old = await programmeRows(page);
+  expect(old.map((r) => [r.name, r.size])).toEqual([
+    ["Guest", { area: 9 }],
+    ["Pantry", { area: 4 }],
+  ]);
   /** The drawn rooms of a row: those let go when that row alone is taken out. */
   const roomsOf = async (rows: Record<string, unknown>[], at: number) => {
     const programme = { circulation: 0, rows: rows.filter((_, i) => i !== at) };
@@ -989,13 +959,7 @@ test("B0.15 V15: in a project in feet a list, a row's sizes and the targets are 
   page,
 }) => {
   test.setTimeout(90_000);
-  await open(page, "Programme B0.15 feet");
-  const info = await ask<{ name: string; number_format: unknown }>(page, "project");
-  await apply(page, {
-    name: "project.set_info",
-    version: 1,
-    args: { name: info.name, number_format: info.number_format, units: "ft_in" },
-  });
+  await openPrepared(page, "feet-block");
   const p = panel(page);
   await programTool(page, "Room list");
   // No unit is given: the project's feet hold, and the report says so. 12.5 ft by 10 ft is 125 ft².
@@ -1036,4 +1000,181 @@ test("B0.15 V15: by touch every control of the import is 44 px or more", async (
     );
   expect(await small()).toEqual([]);
   await context.close();
+});
+
+// The review of the panel (B0.15 step 4) --------------------------------------------------
+// The prepared model "programme": Pantry 4 m² (Service, ground), Larder 5 m² (Kitchen, first) and
+// Shaft 6 m² (Service, in gross only), 30% circulation; a plot of 200 m², 120 m² built on it.
+
+/** Presses buttons of the page one after another, with no moment between them for the screen to
+ * follow, and without moving the keyboard's place. */
+const press = (page: Page, names: string[]) =>
+  page.evaluate((names) => {
+    for (const name of names)
+      [...document.querySelectorAll<HTMLButtonElement>("button")]
+        .find((b) => (b.getAttribute("aria-label") ?? b.textContent).startsWith(name))
+        ?.click();
+  }, names);
+
+test("B0.15 review: an import says that the circulation changes", async ({ page }) => {
+  test.setTimeout(90_000);
+  await openPrepared(page, "programme");
+  const p = panel(page);
+  await programTool(page, "Room list");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    p.getByRole("button", { name: "Save as Excel" }).click(),
+  ]);
+  const path = await download.path();
+  await startEmpty(page);
+  await inStep(page);
+  await programTool(page, "Room list");
+  await p.getByRole("button", { name: "Import a list" }).click();
+  const { readFile } = await import("node:fs/promises");
+  const mimeType = "application/octet-stream";
+  const buffer = await readFile(path);
+  await p.locator('input[type="file"]').setInputFiles({ name: "p.xlsx", mimeType, buffer });
+  await expect(p.locator('[data-change="added"]')).toContainText("3 rows added");
+  await expect(p.locator('[data-change="circulation"]')).toHaveText("Circulation 0% becomes 30%");
+});
+
+test("B0.15 review: a list read before the project changed is not applied unseen", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await openPrepared(page, "programme");
+  const p = panel(page);
+  await programTool(page, "Room list");
+  await p.getByRole("button", { name: "Remove Larder" }).click();
+  await expect(p.locator("[data-room-row]")).toHaveCount(2);
+  await inStep(page);
+  await paste(page, "Room,Space type,Nos,Area\nPantry,Store,1,6");
+  await expect(p.locator('[data-change="removed"]')).toHaveText("1 row removed: Shaft, Service");
+  const names = await commandNames(page);
+  await press(page, ["Undo", "Apply"]);
+  await expect(page.locator('[data-bar="status"]')).toContainText("The project has changed");
+  await expect(p.locator('[data-change="removed"]')).toContainText("Larder");
+  expect(await commandNames(page)).toEqual(names);
+  await p.getByRole("button", { name: "Apply 1 row" }).click();
+  await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+});
+
+test("B0.15 review: a note half typed follows its room when a row above it goes", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await openPrepared(page, "programme");
+  const p = panel(page);
+  await programTool(page, "Room list");
+  await p.getByRole("button", { name: "Details of Larder" }).click();
+  await p.getByLabel("Larder: notes").fill("Faces north");
+  await press(page, ["Remove Pantry"]);
+  await expect(p.locator("[data-room-row]")).toHaveCount(2);
+  await inStep(page);
+  await expect(p.getByLabel("Larder: notes")).toHaveValue("Faces north");
+  await p.getByLabel("Larder: notes").press("Enter");
+  await expect
+    .poll(async () => (await programmeRows(page)).map((r) => [r.name, r.notes ?? null]))
+    .toEqual([
+      ["Larder", "Faces north"],
+      ["Shaft", null],
+    ]);
+  await inStep(page);
+  // An area chosen, then undone: the row says again what it is.
+  const by = p.getByLabel("Larder: size by");
+  await by.selectOption("library");
+  await expect.poll(async () => (await programmeRows(page))[0]?.size).toBe("M");
+  await inStep(page);
+  await by.selectOption("area");
+  await p.getByLabel("Larder: area of one").fill("9");
+  await p.getByLabel("Larder: area of one").press("Enter");
+  await expect.poll(async () => (await programmeRows(page))[0]?.size).toEqual({ area: 9 });
+  await inStep(page);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(by).toHaveValue("library");
+  await inStep(page);
+  // Its room gone, the details close: they do not open for the room that takes its place.
+  await p.getByRole("button", { name: "Remove Larder" }).click();
+  await expect(p.locator("[data-room-row]")).toHaveCount(1);
+  await expect(p.locator(".programme-details")).toHaveCount(0);
+});
+
+test("B0.15 review: a long list is shown a hundred rows at a time", async ({ page }) => {
+  test.setTimeout(90_000);
+  await open(page, "Programme B0.15 long");
+  const p = panel(page);
+  await programTool(page, "Room list");
+  const rows = Array.from({ length: 250 }, (_, i) => `Room ${String(i + 1)},Store,1,4`);
+  await paste(page, ["Room,Space type,Nos,Area", ...rows].join("\n"));
+  await p.getByRole("button", { name: "Apply 250 rows" }).click();
+  await expect(p.locator("[data-room-row]")).toHaveCount(100);
+  await expect(p.locator("[data-pages]")).toContainText("Rows 1 to 100 of 250");
+  await inStep(page);
+  await p.getByRole("button", { name: "Rows after" }).click();
+  await expect(p.locator('[data-own-row="Room 101"]')).toHaveCount(1);
+  await p.getByRole("button", { name: "Rows before" }).click();
+  await expect(p.locator('[data-own-row="Room 1"]')).toHaveCount(1);
+  // A room that is added is on the page that is shown.
+  await addRoom(page, "Attic", "store", "7", "1");
+  await expect(p.locator('[data-own-row="Attic"]')).toHaveCount(1);
+  await expect(p.locator("[data-pages]")).toContainText("Rows 201 to 251 of 251");
+});
+
+test("B0.15 V10: the ratio used, each filter, a tolerance refused, and a filter whose department goes", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await openPrepared(page, "programme");
+  const p = panel(page);
+  await programTool(page, "Area targets");
+  // By hand: net 4 + 5 = 9; circulation 0.3 × 9 = 2.7; gross 9 + 6 + 2.7 = 17.7; 9 / 17.7 = 0.51.
+  await expect(p.locator("[data-efficiency]")).toHaveText("0.51");
+  // 120 m² built on 200 m²: 0.60. No bye-law is chosen, so none is allowed.
+  await expect(p.locator('[data-ratio="used"]')).toHaveText("0.60");
+  await expect(p.locator('[data-ratio="allowed"]')).toHaveText("Not done");
+  const all = p.locator("[data-target-all] [data-target]");
+  for (const [label, value, area] of [
+    ["Storey", "first", "5.00 m²"],
+    ["Department", "Service", "10.00 m²"],
+    ["Counts as", "gross", "6.00 m²"],
+  ] as const) {
+    await p.getByLabel(label, { exact: true }).selectOption(value);
+    await expect(all).toHaveText(area);
+    await p.getByLabel(label, { exact: true }).selectOption("");
+    await expect(all).toHaveText("15.00 m²");
+  }
+  // A tolerance the core refuses leaves the box and the figures as they were.
+  await p.getByLabel("Met within, %").fill("150");
+  await p.getByLabel("Met within, %").press("Enter");
+  await expect(p.getByRole("alert")).toBeVisible();
+  await expect(p.getByLabel("Met within, %")).toHaveValue("5");
+  await p.getByLabel("Department", { exact: true }).selectOption("Service");
+  await expect(all).toHaveText("10.00 m²");
+  await expect(p.getByRole("alert")).toHaveCount(0);
+  // The department goes with an Undo: the filter is All, and so is the table.
+  await programTool(page, "Room list");
+  await p.getByRole("button", { name: "Details of Larder" }).click();
+  await p.getByLabel("Larder: department").fill("Stores");
+  await p.getByLabel("Larder: department").press("Enter");
+  await expect(p.locator('[data-department="Stores"]')).toHaveCount(1);
+  await inStep(page);
+  await programTool(page, "Area targets");
+  await p.getByLabel("Department", { exact: true }).selectOption("Stores");
+  await expect(all).toHaveText("5.00 m²");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(p.getByLabel("Department", { exact: true })).toHaveValue("");
+  await expect(p.locator("[data-target-row]")).toHaveCount(3);
+  await expect(all).toHaveText("15.00 m²");
+});
+
+test("B0.15 V15: a project without a programme says so in the list and the targets", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await openPrepared(page, "empty");
+  for (const tool of ["Room list", "Area targets"]) {
+    await programTool(page, tool);
+    await expect(panel(page).locator("[data-programme-empty]")).toBeVisible();
+    await expect(panel(page).locator("table")).toHaveCount(0);
+  }
 });

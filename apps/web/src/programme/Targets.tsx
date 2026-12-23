@@ -3,16 +3,19 @@
  * room, department and storey, each row's drawn area on its own storey (D-130). Every figure and
  * every judgement comes from the core (`programme.comparison`).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Said } from "../agents/Said.js";
 import { SegmentedControl } from "../design/controls.js";
 import { FormRow, Notice, Select, Table } from "../design/parts.js";
 import type {
   AreaType,
   Compared,
+  ComparedGroup,
   ComparisonAnswer,
   ComparisonArgs,
   Stands,
 } from "../state/generated/core-api.js";
+import { formatNumber } from "../format.js";
 import type { ModelTools } from "../state/modelContext.js";
 import { formatQuantity, type ProjectUnits } from "../state/units.js";
 import { CellInput } from "./CellInput.js";
@@ -25,6 +28,27 @@ const STANDS: Record<Stands, string> = {
   over: "Over",
 };
 const NOT_DONE = "Not done";
+
+const tagsOf = (read: Read) => [
+  ...new Set(
+    (read.programme?.rows ?? []).flatMap((r) => (r.tags ?? []).map((t) => JSON.stringify(t))),
+  ),
+];
+const names = (groups: ComparedGroup[]) =>
+  groups.flatMap((g) => (g.name == null ? [] : [[g.name, g.name] as const]));
+
+/** The filters that still name something: one whose department, storey or tag is gone is All. */
+function live(asked: ComparisonArgs, read: Read): ComparisonArgs {
+  const all = read.compared?.comparison;
+  const among = (groups: ComparedGroup[] | undefined, x: string | null | undefined) =>
+    groups?.some((g) => g.name === x) ? x : null;
+  return {
+    ...asked,
+    level: among(all?.storeys, asked.level),
+    department: among(all?.departments, asked.department),
+    tag: asked.tag != null && tagsOf(read).includes(JSON.stringify(asked.tag)) ? asked.tag : null,
+  };
+}
 
 type By = "rooms" | "departments" | "storeys";
 
@@ -39,7 +63,8 @@ export function Targets({
 }) {
   const [by, setBy] = useState<By>("rooms");
   const [within, setWithin] = useState("5");
-  const [args, setArgs] = useState<ComparisonArgs>({});
+  const [asked, setArgs] = useState<ComparisonArgs>({});
+  const args = useMemo(() => live(asked, read), [asked, read]);
   const [answer, setAnswer] = useState<ComparisonAnswer | null>(read.compared);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -64,11 +89,7 @@ export function Targets({
   if (read.programme === null || all === undefined || answer === null || totals === undefined)
     return <Empty />;
   const { comparison } = answer;
-  const tags = [
-    ...new Set(read.programme.rows.flatMap((r) => (r.tags ?? []).map((t) => JSON.stringify(t)))),
-  ];
-  const names = (groups: typeof all.departments) =>
-    groups.flatMap((g) => (g.name == null ? [] : [[g.name, g.name] as const]));
+  const tags = tagsOf(read);
   const choice = (
     label: string,
     value: string | null | undefined,
@@ -106,10 +127,7 @@ export function Targets({
     </>
   );
   const groups = by === "departments" ? comparison.departments : comparison.storeys;
-  const ratio = (v: number | null | undefined) =>
-    v == null
-      ? NOT_DONE
-      : v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const ratio = (v: number | null | undefined) => (v == null ? NOT_DONE : formatNumber(v, 2));
   return (
     <div className="programme">
       <SegmentedControl
@@ -154,14 +172,28 @@ export function Targets({
               if (text.trim() === "" || !Number.isFinite(percent))
                 setError("Give a tolerance from 0% to 100%");
               else {
-                setWithin(String(percent));
-                setArgs({ ...args, tolerance: percent / 100 });
+                // The core says whether it holds; the box and the figures change together, or not.
+                const tolerance = percent / 100;
+                tools.query("programme.comparison", { ...args, tolerance }).then(
+                  () => {
+                    setError(null);
+                    setWithin(String(percent));
+                    setArgs((now) => ({ ...now, tolerance }));
+                  },
+                  (e: unknown) => {
+                    setError(words(e));
+                  },
+                );
               }
             }}
           />
         </FormRow>
       </div>
-      {error !== null && <Notice role="alert">{error}</Notice>}
+      {error !== null && (
+        <Notice role="alert">
+          <Said>{error}</Said>
+        </Notice>
+      )}
       <Table className="programme-table programme-targets">
         <thead>
           <tr>

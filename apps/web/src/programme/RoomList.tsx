@@ -4,6 +4,7 @@
  * their totals, and every value of a row under its arrow.
  */
 import { Fragment, useState } from "react";
+import { Said } from "../agents/Said.js";
 import { Button, IconButton } from "../design/controls.js";
 import { Notice, Select, Table, TextInput } from "../design/parts.js";
 import type {
@@ -19,10 +20,27 @@ import { formatQuantity, parseQuantity, type ProjectUnits } from "../state/units
 import { CellInput } from "./CellInput.js";
 import { readCount } from "./count.js";
 import { ImportList } from "./ImportList.js";
+import { keptRows } from "./kept.js";
 import { Empty, rowName, tell, words, type Read, type SetProgramme } from "./read.js";
 import { RoomDetails } from "./RoomDetails.js";
 
 const PRESETS = ["S", "M", "L"];
+/** Rows drawn at once: a list of thousands, each with its choices, would hold the page up. */
+const PAGE = 100;
+
+/** A key for each row that stays with its room while rows come and go around it: what is open or
+ * half typed never lands on another room. */
+function useRowKeys(p: Programme | null): number[] {
+  const rows = p?.rows ?? [];
+  const [held, setHeld] = useState({ p, keys: rows.map((_, i) => i), next: rows.length });
+  if (held.p === p) return held.keys;
+  let { next } = held;
+  const keys = keptRows(held.p?.rows ?? [], rows).map((i) =>
+    i === null ? next++ : (held.keys[i] ?? next++),
+  );
+  setHeld({ p, keys, next });
+  return keys;
+}
 
 /** The programme as a file, written on this computer. */
 async function saveProgramme(tools: ModelTools, kind: TableFile): Promise<void> {
@@ -143,7 +161,7 @@ function AddRoom({
       </Button>
       {error !== null && (
         <Notice role="alert" data-room-error="new">
-          {error}
+          <Said>{error}</Said>
         </Notice>
       )}
     </div>
@@ -168,9 +186,13 @@ export function RoomList({
     message: string;
     of: Programme | null;
   } | null>(null);
+  /** The key of the row whose details are open. */
   const [open, setOpen] = useState<number | null>(null);
+  /** A row on the page that is shown. */
+  const [at, setAt] = useState(0);
   const [importing, setImporting] = useState(false);
   const p = read.programme;
+  const keys = useRowKeys(p);
   const rows = read.totals?.totals.rows;
   if (importing)
     return (
@@ -213,7 +235,17 @@ export function RoomList({
       )}
     </div>
   );
-  const form = <AddRoom read={read} units={units} onChange={onChange} />;
+  const form = (
+    <AddRoom
+      read={read}
+      units={units}
+      onChange={(programme, continues) =>
+        onChange(programme, continues).then(() => {
+          setAt(programme.rows.length - 1);
+        })
+      }
+    />
+  );
   if (p === null || rows === undefined)
     return (
       <div className="programme">
@@ -240,8 +272,9 @@ export function RoomList({
     const size = p.rows[i]?.size;
     const name = rowName(r);
     const own = r.name != null;
+    const key = keys[i] ?? i;
     return (
-      <Fragment key={i}>
+      <Fragment key={key}>
         <tr data-room-row={i} data-own-row={own ? name : undefined}>
           <th scope="row">
             {own ? (
@@ -329,11 +362,11 @@ export function RoomList({
             <IconButton
               kind="head"
               size="sm"
-              icon={open === i ? "chevronDown" : "chevronRight"}
+              icon={open === key ? "chevronDown" : "chevronRight"}
               label={`Details of ${name}`}
-              pressed={open === i}
+              pressed={open === key}
               onClick={() => {
-                setOpen(open === i ? null : i);
+                setOpen(open === key ? null : key);
               }}
             />
             <IconButton
@@ -343,13 +376,12 @@ export function RoomList({
               label={`Remove ${name}`}
               onClick={() => {
                 const others = (_: unknown, j: number) => j !== i;
-                setOpen(null);
                 send(i, { ...p, rows: p.rows.filter(others) }, same(p).filter(others));
               }}
             />
           </td>
         </tr>
-        {open === i && p.rows[i] !== undefined && (
+        {open === key && p.rows[i] !== undefined && (
           <tr>
             <td colSpan={5}>
               <RoomDetails
@@ -372,7 +404,7 @@ export function RoomList({
           <tr>
             <td colSpan={5}>
               <Notice role="alert" data-room-error={i}>
-                {refused.message}
+                <Said>{refused.message}</Said>
               </Notice>
             </td>
           </tr>
@@ -384,6 +416,18 @@ export function RoomList({
   // Rows of one department stand together under its name and total, wherever they were added.
   const departments = read.compared?.comparison.departments ?? [];
   const grouped = departments.some((d) => d.name != null);
+  const groups = grouped
+    ? departments.map((d) => ({
+        d,
+        rows: list.filter(([r]) => department(r.unit) === (d.name ?? null)),
+      }))
+    : [{ d: null, rows: list }];
+  const order = groups.flatMap((g) => g.rows.map(([, i]) => i));
+  const first = Math.floor(Math.max(0, order.indexOf(at)) / PAGE) * PAGE;
+  const shown = new Set(order.slice(first, first + PAGE));
+  const move = (to: number) => () => {
+    setAt(order[to] ?? 0);
+  };
   return (
     <div className="programme">
       {bar}
@@ -398,24 +442,35 @@ export function RoomList({
           </tr>
         </thead>
         <tbody>
-          {grouped
-            ? departments.map((d) => (
-                <Fragment key={d.name ?? ""}>
-                  <tr className="programme-department" data-department={d.name ?? ""}>
-                    <th colSpan={3} scope="rowgroup" data-depth={d.depth}>
-                      {d.name ?? "No department"}
-                    </th>
-                    <td data-department-total>{formatQuantity(d.area.target, "area", units)}</td>
-                    <td />
-                  </tr>
-                  {list
-                    .filter(([r]) => department(r.unit) === (d.name ?? null))
-                    .map(([r, i]) => drawRow(r, i))}
-                </Fragment>
-              ))
-            : list.map(([r, i]) => drawRow(r, i))}
+          {groups.map(({ d, rows }) => {
+            const here = rows.filter(([, i]) => shown.has(i));
+            if (d === null) return here.map(([r, i]) => drawRow(r, i));
+            // A department of others only stands where they do; on one page all are shown.
+            if (here.length === 0 && order.length > PAGE) return null;
+            return (
+              <Fragment key={d.name ?? ""}>
+                <tr className="programme-department" data-department={d.name ?? ""}>
+                  <th colSpan={3} scope="rowgroup" data-depth={d.depth}>
+                    {d.name ?? "No department"}
+                  </th>
+                  <td data-department-total>{formatQuantity(d.area.target, "area", units)}</td>
+                  <td />
+                </tr>
+                {here.map(([r, i]) => drawRow(r, i))}
+              </Fragment>
+            );
+          })}
         </tbody>
       </Table>
+      {order.length > PAGE && (
+        <div className="actions" data-pages>
+          <span className="programme-quiet">
+            Rows {first + 1} to {Math.min(first + PAGE, order.length)} of {order.length}
+          </span>
+          {first > 0 && <Button onClick={move(first - PAGE)}>Rows before</Button>}
+          {first + PAGE < order.length && <Button onClick={move(first + PAGE)}>Rows after</Button>}
+        </div>
+      )}
       {form}
     </div>
   );

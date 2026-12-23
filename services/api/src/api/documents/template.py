@@ -42,6 +42,7 @@ REQUIRED = (
     "drawing_words",
     "label_line_mm",
     "no_items",
+    "no_letter",
     "clause_heading",
 )
 TITLE_BLOCK = ("project", "sheet", "date", "scale", "number", "no_scale", "record")
@@ -108,6 +109,7 @@ PLACEHOLDERS: dict[str, set[str]] = {
     "id": set(),
     "version": set(),
     "no_items": set(),
+    "no_letter": set(),
     "clause_heading": set(),
 }
 SHEET_TITLE_BAD = set("[]:*?/\\")

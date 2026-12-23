@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 from api import core, documents
+from api.documents.build import Layout, _fonts, _table
 from openpyxl import load_workbook
 from pypdf import PdfReader
 from reports.report_kit import (
@@ -615,4 +616,49 @@ def test_b015_v9_a_long_programme_runs_on_and_reads_back_whole():
     assert len(pages) > 1
     for page in pages:
         assert re.search(r"Room\s*Space type\s*Department", page), page
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+
+
+def test_b015_review_a_long_word_of_the_programme_keeps_to_its_column():
+    # The review of step 5: long words printed over the next column. Every line of the section
+    # ends before the next column's line begins, or stands on another height.
+    rows = [
+        {
+            **{"name": "W" * 80, "type": "store", "count": 1, "size": {"area": 5}},
+            **{"unit": "Administration/Correspondence", "level": "UpperMezzanineOfTheEastSide"},
+        }
+    ]
+    data, drawings, report = _make(_with_programme(rows))
+    template = _template()
+    lay = Layout(template, _fonts(template))
+    lay.new_page()
+    _table(lay, data["sections"][7], "u")
+    lines: dict[float, list[tuple[float, float, str]]] = {}
+    for page in lay.pages:
+        for mark in page:
+            if mark["kind"] != "text":
+                continue
+            width = lay.measure(mark["text"], "body")
+            x, y = mark["at"]
+            x = x - width if mark["align"] == "end" else x
+            lines.setdefault(round(y, 3), []).append((x, x + width, mark["text"]))
+    for found in lines.values():
+        found.sort()
+        for a, b in zip(found, found[1:], strict=False):
+            if "Room" not in a[2]:
+                assert a[1] <= b[0], (a, b)
+    printed = "".join(t for found in lines.values() for _, _, t in found)
+    assert printed.count("W") == 80, "the whole name is printed"
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+
+
+def test_b015_review_a_name_the_font_cannot_print_does_not_stop_the_report():
+    # "शयनकक्ष" is 7 characters the report's font does not have.
+    rows = [{"name": "Room शयनकक्ष", "type": "bedroom", "count": 1, "size": {"area": 12}}]
+    _, _, report = _make(_with_programme(rows))
+    text = "\n".join(_pages(report.pdf))
+    assert re.search(r"(?m)^\s*Room \?+\s*Bedroom\s*1\s*12\.00 m²", text), text
+    assert "? stands for a letter that the report's font does not have" in " ".join(text.split())
+    book = load_workbook(io.BytesIO(report.xlsx))
+    assert book["Programme"]["A2"].value == "Room शयनकक्ष", "the spreadsheet keeps the name"
     assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []

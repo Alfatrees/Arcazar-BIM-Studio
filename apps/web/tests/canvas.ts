@@ -61,7 +61,14 @@ export async function openPlan(page: Page, plot = true): Promise<void> {
 
 /** The prepared models of `tests/fixtures/` (D-131 item 5); each file says how it was made. */
 export type Prepared =
-  "empty" | "plot" | "block" | "block-three-floors" | "grid-rooms" | "feet-block";
+  | "empty"
+  | "plot"
+  | "block"
+  | "block-three-floors"
+  | "grid-rooms"
+  | "feet-block"
+  | "programme"
+  | "programme-linked";
 
 /**
  * Opens a prepared model at 1440 by 900 with the plan drawn: a new test person's project, made by

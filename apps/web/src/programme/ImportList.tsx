@@ -3,7 +3,7 @@
  * on this computer (`readTable`, `programme.read_table`); no file is sent. What the core is not
  * sure of waits here with its question, and nothing changes before Apply, which is one command.
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Said } from "../agents/Said.js";
 import { Button } from "../design/controls.js";
 import {
@@ -68,6 +68,9 @@ const WHY: Record<Why, string> = {
 const MOST_BYTES = 5 * 1024 * 1024 + 1;
 /** Rows drawn at first: a list of thousands would hold the page up. */
 const SHOWN = 200;
+
+/** A share as it is read: 0.125 is 12.5%. */
+const share = (v: number) => `${String(Number((v * 100).toFixed(2)))}%`;
 
 /** A column's letter, as a spreadsheet names it: 0 is A, 26 is AA. */
 const letter = (i: number): string =>
@@ -197,15 +200,15 @@ function Look({ tools, read, units, source, onSheet, onAnother, onApply, onClose
   const [all, setAll] = useState(false);
   const waitingList = useRef<HTMLUListElement>(null);
   const { query } = tools;
+  const look = useCallback(async () => {
+    const args: ReadTableArgs = { table, settings: settings ?? null, ...choices };
+    const list = await query<ReadTable>("programme.read_table", args);
+    const { programme } = list;
+    const changes = await query<Difference>("programme.difference", { programme });
+    return { list, changes, of: choices };
+  }, [query, table, settings, choices]);
   useEffect(() => {
     let live = true;
-    const look = async () => {
-      const args: ReadTableArgs = { table, settings: settings ?? null, ...choices };
-      const list = await query<ReadTable>("programme.read_table", args);
-      const { programme } = list;
-      const changes = await query<Difference>("programme.difference", { programme });
-      return { list, changes, of: choices };
-    };
     look().then(
       (f) => {
         if (!live) return;
@@ -221,7 +224,7 @@ function Look({ tools, read, units, source, onSheet, onAnother, onApply, onClose
     return () => {
       live = false;
     };
-  }, [query, table, settings, choices, revision]);
+  }, [look, revision]);
 
   const list = found?.list;
   const answers = choices.answers ?? [];
@@ -262,15 +265,24 @@ function Look({ tools, read, units, source, onSheet, onAnother, onApply, onClose
         .setStatus(`${plural(waiting.length, "row")} still to answer or leave out.`);
       return;
     }
-    onApply(found.list.programme, found.changes.continues).then(
-      () => {
-        shellStore.getState().setStatus(`${plural(rows, "row")} applied from ${source.name}.`);
-        onClose();
-      },
-      (e: unknown) => {
-        setError(words(e));
-      },
-    );
+    const send = async () => {
+      // The project may have changed since this was read, here or by another person: what is
+      // applied is what the screen says, on the programme as it stands.
+      const now = await look();
+      if (JSON.stringify(now) !== JSON.stringify(found)) {
+        setFound(now);
+        shellStore
+          .getState()
+          .setStatus("The project has changed. Look at what changes now, then apply.");
+        return;
+      }
+      await onApply(found.list.programme, found.changes.continues);
+      shellStore.getState().setStatus(`${plural(rows, "row")} applied from ${source.name}.`);
+      onClose();
+    };
+    send().catch((e: unknown) => {
+      setError(words(e));
+    });
   };
   return (
     <>
@@ -288,7 +300,7 @@ function Look({ tools, read, units, source, onSheet, onAnother, onApply, onClose
       </div>
       {error !== null && (
         <Notice role="alert" data-import-error>
-          {error}
+          <Said>{error}</Said>
         </Notice>
       )}
       <div className="programme-grid">
@@ -623,6 +635,10 @@ function Changes({
   };
   const of = (r: Row2) => `${String(r.count)} of ${sizeWords(r.size, units)}`;
   const rows = list.programme.rows;
+  const { circulation, template } = list.programme;
+  const before = read.programme;
+  const templateName = (id: string | null | undefined) =>
+    id == null ? "none" : (read.templates.find((t) => t.template === id)?.label ?? id);
   const { added, changed, removed, same, rooms_let_go, rooms_kept } = changes;
   return (
     <ul className="programme-plain" data-changes>
@@ -641,6 +657,19 @@ function Changes({
           </li>
         );
       })}
+      {changed.length > SHOWN && (
+        <li data-change="more">And {plural(changed.length - SHOWN, "more row")} changed</li>
+      )}
+      {circulation !== (before?.circulation ?? 0) && (
+        <li data-change="circulation">
+          Circulation {share(before?.circulation ?? 0)} becomes {share(circulation)}
+        </li>
+      )}
+      {(template ?? null) !== (before?.template ?? null) && (
+        <li data-change="template">
+          Template {templateName(before?.template)} becomes {templateName(template)}
+        </li>
+      )}
       {removed.length > 0 && (
         <li data-change="removed">
           {plural(removed.length, "row")} removed: {names(removed)}
