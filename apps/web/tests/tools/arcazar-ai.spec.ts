@@ -203,3 +203,129 @@ test("V12: a person adds an agent, switches it off, and changes it", async ({ pa
   await expect(agents).toContainText("Floor teller");
   await page.screenshot({ path: `${SCREENS}/arcazar-ai-team.png` });
 });
+
+/** B0.23 V15 (R15): the options side by side, with equal rows, the core's figures, and Keep. */
+test("V15: options are compared side by side, and one is kept from there", async ({ page }) => {
+  test.setTimeout(240_000);
+  await openPrepared(page, "plot");
+  await attachSheet(page);
+  const before = await count(page);
+  await panel(page).getByRole("button", { name: "Massing options" }).click();
+  await panel(page).getByRole("button", { name: "Make the options" }).click();
+  await expect(run(page)).toHaveAttribute("data-state", "waiting", { timeout: 120_000 });
+
+  const compare = page.locator('[data-panel="compare"]');
+  const open = panel(page).getByRole("button", { name: "Compare side by side" });
+  await open.click();
+  await expect(compare.locator("svg polygon").first()).toBeVisible();
+  // The same rows for both, each at one height; nothing covers Arcazar AI, nor the page's edge.
+  const rows = await compare.locator("tbody tr").evaluateAll((all) =>
+    all.map((r) => ({
+      name: r.getAttribute("data-row"),
+      cells: [...r.querySelectorAll("td")].map((c) => c.getBoundingClientRect().top),
+      words: [...r.querySelectorAll("td")].map((c) => c.textContent),
+    })),
+  );
+  expect(rows.map((r) => r.name)).toEqual([
+    "Rules",
+    "Asked for",
+    "Ground coverage",
+    "Built-up area",
+    "Height",
+    "Elements",
+    "Floors",
+    "Look at this",
+    "Keep",
+  ]);
+  for (const r of rows.slice(0, -1)) {
+    expect(r.cells, r.name ?? "").toHaveLength(2);
+    expect(new Set(r.cells).size, r.name ?? "").toBe(1);
+    for (const w of r.words) expect(w, r.name ?? "").not.toBe("");
+  }
+  const words = (name: string) => rows.find((r) => r.name === name)?.words;
+  expect(words("Elements")).toEqual(["1", "2"]);
+  expect(words("Rules")).toEqual(Array(2).fill("Keeps every rule that was checked"));
+  // Four floors were asked for, of 3 m: 12 m of the 15 m of TEST-A.
+  expect(words("Floors")).toEqual(Array(2).fill("4, each 3.00 m"));
+  expect(words("Height")).toEqual(Array(2).fill("12.00 m of 15.00 m"));
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 700],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const [c, a] = [await compare.boundingBox(), await panel(page).boundingBox()];
+    expect((c?.x ?? 0) + (c?.width ?? 0)).toBeLessThanOrEqual(a?.x ?? 0);
+    await page.screenshot({ path: `${SCREENS}/arcazar-ai-compare-${String(width)}.png` });
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  // Closed from its own button, the keyboard goes back to the button that opened it.
+  await compare.getByRole("button", { name: "Close" }).click();
+  await expect(compare).toHaveCount(0);
+  await expect(open).toBeFocused();
+  await open.click();
+
+  // The plan comes back when it is asked for, and so does a panel whose place is taken.
+  await panel(page).getByRole("button", { name: "Show on the plan" }).click();
+  await expect(compare).toHaveCount(0);
+  await expect(page.locator('[data-panel="left"]')).toBeVisible();
+  await open.click();
+  await page.getByRole("button", { name: "Project browser panel" }).click();
+  await expect(compare).toHaveCount(0);
+  await expect(page.locator('[data-panel="left"]')).toBeVisible();
+
+  // Each option kept from the comparison: its figures there are the core's for that design.
+  const figures = async (task: number) =>
+    Object.fromEntries(
+      await compare
+        .locator("[data-used]")
+        .evaluateAll(
+          (all, nth) =>
+            all
+              .filter((_, i) => i % 2 === nth)
+              .map((e, i) => [
+                ["coverage", "far", "height"][i] ?? "",
+                [Number(e.getAttribute("data-used")), Number(e.getAttribute("data-limit"))],
+              ]),
+          task,
+        ),
+    ) as Record<string, [number, number]>;
+  for (const nth of [0, 1]) {
+    await open.click();
+    const shown = await figures(nth);
+    await compare
+      .getByRole("button", { name: /^Keep / })
+      .nth(nth)
+      .click();
+    const confirm = panel(page).getByRole("button", { name: "Keep it all the same" });
+    const kept = panel(page).getByRole("list", { name: "Earlier work" }).getByText(/Kept/);
+    await expect(confirm.or(kept)).toBeVisible();
+    if (await confirm.isVisible()) await confirm.click();
+    await expect
+      .poll(() => count(page).catch(() => -1), { timeout: 30_000 })
+      .toBe(before + nth + 1);
+    await expect(compare).toHaveCount(0);
+    await inStep(page);
+    const { check } = await ask<{
+      check: {
+        coverage: { used: number; limit: number };
+        far: { used: number; base: number };
+        height: { used: number; limit: number };
+      };
+    }>(page, "rules.results", {});
+    // Areas to 0.01 m2, lengths to 1 mm.
+    const near = (a: number | undefined, b: number, by: number) => {
+      expect(Math.abs((a ?? NaN) - b)).toBeLessThanOrEqual(by);
+    };
+    near(shown.coverage?.[0], check.coverage.used, 0.01);
+    near(shown.coverage?.[1], check.coverage.limit, 0.01);
+    near(shown.far?.[0], check.far.used, 0.01);
+    near(shown.far?.[1], check.far.base, 0.01);
+    near(shown.height?.[0], check.height.used, 0.001);
+    near(shown.height?.[1], check.height.limit, 0.001);
+    if (nth === 1) break;
+    await panel(page).getByRole("button", { name: "Go back to the earlier option" }).click();
+    await expect.poll(() => count(page).catch(() => -1), { timeout: 30_000 }).toBe(before);
+    await expect(run(page)).toHaveAttribute("data-state", "waiting", { timeout: 30_000 });
+  }
+});

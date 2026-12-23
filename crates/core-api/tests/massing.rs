@@ -565,6 +565,11 @@ fn met_says_what_was_asked_and_what_is_there() {
     );
     assert_eq!(all["ok"]["met"], true, "{all}");
     assert_eq!(all["ok"]["elements"], 2);
+    // B0.23 R15: the two are alike, so one line says both.
+    assert_eq!(
+        all["ok"]["floors"],
+        json!([{"elements": 2, "floors": 5, "floor_height": 3.0}])
+    );
     assert!((num(&all["ok"]["floor_area"]) - 900.0).abs() < 1e-6);
     assert!((num(&all["ok"]["share"]) - 0.5).abs() < 1e-9);
     for (ask, words) in [
@@ -598,6 +603,10 @@ fn met_says_what_was_asked_and_what_is_there() {
     let sketch = met(&s, json!({"blocks": 1, "floors": 2}));
     assert_eq!(sketch["ok"]["met"], true, "{sketch}");
     assert!((num(&sketch["ok"]["floor_area"]) - 40.0).abs() < 1e-6);
+    assert_eq!(
+        sketch["ok"]["floors"],
+        json!([{"elements": 1, "floors": 2, "floor_height": 3.0}])
+    );
     let nothing = met(&p, json!({}));
     assert_eq!(nothing["ok"]["met"], true);
     let bad = met(&p, json!({"least_share": 1.5}));

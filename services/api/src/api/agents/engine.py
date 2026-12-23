@@ -421,6 +421,9 @@ def _result(
         "odd": verdict["odd"],
         "unverified": verdict.get("unverified", False),
         "figures": checked["figures"],
+        "limits": verdict.get("limits"),
+        # What was asked for and is not there: the last of the findings.
+        "unmet": checked["findings"],
         # Everything asked for is there, and its words hold.
         "met": checked["passed"],
         # The state of its option that was checked.
@@ -543,6 +546,14 @@ def _steps(task: dict[str, Any]) -> int:
     return profiles.restored(json.loads(task["profile"])).steps
 
 
+def _say_cut_short(found: dict[str, Any]) -> None:
+    """What was asked for is not all there. `unmet` stays the end of `findings`."""
+    found["findings"].append(CUT_SHORT)
+    found["reasons"].append(None)
+    found["unmet"].append(CUT_SHORT)
+    found["passed"] = found["met"] = False
+
+
 async def _keep_unfinished(ctx: JobContext, task: dict[str, Any]) -> None:
     """What a task had made when its model failed or its limit was reached is not lost: it is
     checked like any other, and says that it is not finished. After a fault of our own nobody
@@ -561,9 +572,7 @@ async def _keep_unfinished(ctx: JobContext, task: dict[str, Any]) -> None:
         "changes": await _changes(c, task["task_id"]),
     }
     if await _cut_short(c, task["task_id"]):
-        found["findings"].append(CUT_SHORT)
-        found["reasons"].append(None)
-        found["passed"] = False
+        _say_cut_short(found)
     task["result"] = json.dumps(found)
     await c.execute(
         "UPDATE app.agent_tasks SET result = $2::jsonb WHERE task_id = $1::uuid",
@@ -679,9 +688,7 @@ async def close_job(ctx: JobContext) -> None:
         if run["source"] == "outside":
             # Its one check: ending the connection waits for none.
             if await _cut_short(c, chosen["task_id"]):
-                proposal["findings"].append(CUT_SHORT)
-                proposal["reasons"].append(None)
-                proposal["passed"] = False
+                _say_cut_short(proposal)
             await _outside_result(c, chosen["task_id"], proposal)
             if not proposal["passed"]:
                 chosen = None  # It waits to be kept, and nobody recommends it.

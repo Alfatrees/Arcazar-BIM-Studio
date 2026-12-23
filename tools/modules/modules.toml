@@ -343,6 +343,7 @@ e2e = [
     "tests/screens/foundation.spec.ts",
     "tests/screens/layout.spec.ts",
     "tests/screens/one-layout.spec.ts",
+    "tests/screens/pictures.spec.ts",
     "tests/screens/command-line.spec.ts",
     "tests/screens/controls.spec.ts",
     "tests/screens/signin.spec.ts",

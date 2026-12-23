@@ -109,6 +109,10 @@ export function ReportsPanel() {
 
   return (
     <div className="reports-panel">
+      <p className="panel-note">
+        A feasibility report of the design as it is now: the figures, each rule with its clause, and
+        the drawings.
+      </p>
       <div className="reports-actions">
         <Button tone="accent" control="reports.make" onClick={start}>
           Make report
@@ -123,7 +127,7 @@ export function ReportsPanel() {
           {reports.map((r) => (
             <li key={r.id} data-report={r.id} data-state={r.state}>
               <div className="reports-row">
-                <span>{when(r.created_at)}</span>
+                <span data-varies>{when(r.created_at)}</span>
                 <span className={r.state === "out of date" ? "reports-stale" : "reports-state"}>
                   {STATE_TEXT[r.state]}
                 </span>

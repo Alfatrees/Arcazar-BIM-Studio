@@ -428,6 +428,9 @@ export type Finding = {
   spaces: string[];
 };
 
+/** Elements with the same floors, in `massing.met`'s answer. */
+export type FloorsOf = { elements: number; floor_height?: number | null; floors: number };
+
 /** A footprint as given in `block.add`. */
 export type FootprintArg = { box: BoxArg } | { free: FreeOutline };
 
@@ -730,6 +733,7 @@ export type MeasureRequest = { points: [number, number][] };
 export type MetAnswer = {
   elements: number;
   floor_area: number;
+  floors: FloorsOf[];
   met: boolean;
   permitted_floor_area?: number | null;
   share?: number | null;

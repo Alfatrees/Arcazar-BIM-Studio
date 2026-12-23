@@ -132,6 +132,15 @@ async def verify(model: Model) -> dict[str, Any]:
             "floor_area_ratio": seen["floor_area_ratio"],
         },
         "used": {name: check[name]["used"] for name in RULES},
+        # Each limit beside what is used, as the core gives them (B0.23 R15).
+        "limits": {
+            name: {
+                "used": check[name]["used"],
+                "limit": check[name].get("base" if name == "far" else "limit"),
+                "outcome": check[name]["outcome"],
+            }
+            for name in RULES
+        },
         "unverified": any(t["unverified"] for t in traces),
         "sheet": results["sheet"],
         "sheet_version": results["version"],

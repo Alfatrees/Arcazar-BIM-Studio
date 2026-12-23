@@ -155,3 +155,5 @@ Ideas and improvements outside the current packages. Reviewed at the phase exit.
 - **2026-12-23, from B0.23's drawings.** Names under the tools of the ribbon, once the tools that are not built are hidden: easier to find and to touch, but it changes the bars approved in D-040.
 
 - **2026-12-23, from B0.7's close review.** (a) A change made in the moment a Keep or a Go back is on its way goes to the option just opened: each waiting change should carry its option (`apps/web/src/state/link.ts`). (b) Go-live: a real model with a price of 0 should be refused, so that the cap in rupees always holds.
+
+- **2026-12-23, from B0.23's pictures (D-181).** Drawn and not built: (a) the plot's edges as a list at the left, with the chosen edge opened; (b) the list of projects over the page's width, with "New project" as a button and the date of the last change; (c) the road as a strip beside its edge, with its width; (d) a report's number, and one line that says the design has changed since. Also: refusals of the core that say "block" (`crates/core-model/src/command.rs`, `planning/`) should say "element".

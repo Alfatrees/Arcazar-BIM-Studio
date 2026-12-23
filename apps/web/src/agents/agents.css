@@ -17,6 +17,10 @@
 .ai-quiet {
   color: var(--muted);
 }
+.ai-agent {
+  display: grid;
+  gap: var(--space-1);
+}
 .ai-warn {
   color: var(--warn);
 }
@@ -132,4 +136,38 @@
 }
 .ai-tool .ai-quiet {
   flex-basis: 100%;
+}
+
+/* The options side by side (B0.23 R15): words, so they stand left; one width for every option. */
+.table.ai-compare {
+  min-width: 100%;
+  width: max-content;
+  table-layout: fixed;
+}
+.ai-compare tr > :first-child {
+  width: calc(var(--field-width) + var(--space-12));
+  color: var(--muted);
+}
+.ai-compare tr > :not(:first-child) {
+  width: calc(var(--field-width) * 2);
+}
+.table.ai-compare th,
+.table.ai-compare td {
+  padding: var(--space-4) var(--space-5);
+  text-align: left;
+  vertical-align: top;
+  line-height: var(--line-body);
+}
+.table.ai-compare thead th[scope="col"] {
+  color: var(--text);
+  font-size: var(--font-lg);
+  font-weight: var(--weight-strong);
+}
+.ai-compare .ai-mark {
+  font-size: var(--font-sm);
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
+}
+.ai-compare .ai-picture {
+  height: var(--picture);
 }

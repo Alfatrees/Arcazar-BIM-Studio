@@ -173,16 +173,18 @@ function Schedule({ tools, read, units }: { tools: ModelTools; read: Read; units
             ))}
           </Select>
         </label>
-        <Button
-          tone="accent"
-          onClick={() => {
-            if (chosen === "") shellStore.getState().setStatus("Choose a template first.");
-            else use();
-          }}
-        >
-          Use template
-        </Button>
-        <Button onClick={empty}>Start empty</Button>
+        <div className="actions">
+          <Button
+            tone="accent"
+            onClick={() => {
+              if (chosen === "") shellStore.getState().setStatus("Choose a template first.");
+              else use();
+            }}
+          >
+            Use template
+          </Button>
+          <Button onClick={empty}>Start empty</Button>
+        </div>
       </div>
       {t === undefined ? (
         <Empty />

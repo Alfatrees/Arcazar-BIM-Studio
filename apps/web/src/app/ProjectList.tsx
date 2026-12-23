@@ -94,7 +94,9 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
       <section className="entry-card entry-wide" aria-labelledby="projects-title">
         <div className="entry-head">
           <Brand />
-          <span className="entry-person">{session.person}</span>
+          <span className="entry-person" data-varies>
+            {session.person}
+          </span>
           <Button tone="quiet" onClick={openByeLaws}>
             Bye-laws
           </Button>

@@ -427,7 +427,7 @@ test("V20: the Properties panel, the Elements tab and the history name nothing b
   await openPlan(page, false);
   const block = await blockOnScreen(page, [15, 20], 3);
   const props = '[data-panel="properties"]';
-  await expect(property(page, "Kind")).toHaveValue("Block");
+  await expect(property(page, "Kind")).toHaveValue("Element");
   expectPlain(await textsOf(page, props), "the block's Properties");
 
   // A grid drawn on the block with the Grid tool, then selected on screen. The plan does not

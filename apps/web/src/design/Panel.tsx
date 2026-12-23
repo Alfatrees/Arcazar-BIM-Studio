@@ -21,7 +21,8 @@ interface PanelProps {
   height?: number;
   /** Without it the panel takes the size its place gives it, and has no grip. */
   grip?: GripCorner;
-  onMinimise: () => void;
+  /** Without it the panel is never minimised, and has no button for it. */
+  onMinimise?: () => void;
   onClose: () => void;
   onResize?: (width: number, height: number) => void;
   className?: string;
@@ -74,13 +75,15 @@ export function Panel(p: PanelProps) {
       <div data-panel-head className="panel-head">
         {p.heading ?? <h2 className="panel-title">{p.title}</h2>}
         {p.actions}
-        <IconButton
-          kind="head"
-          size="sm"
-          icon={p.minimised ? "expand" : "minus"}
-          label={`${p.minimised ? "Expand" : "Minimise"} ${p.title}`}
-          onClick={p.onMinimise}
-        />
+        {p.onMinimise !== undefined && (
+          <IconButton
+            kind="head"
+            size="sm"
+            icon={p.minimised ? "expand" : "minus"}
+            label={`${p.minimised ? "Expand" : "Minimise"} ${p.title}`}
+            onClick={p.onMinimise}
+          />
+        )}
         <IconButton
           kind="head"
           size="sm"

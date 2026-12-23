@@ -757,6 +757,54 @@ describe("one layout (B0.23 R13, R14, D-180)", () => {
     expect(panelShown(store.getState(), "rules")).toBe(true);
   });
 
+  test("a tool, a view or a panel of the left ends the comparison; one of the right does not", () => {
+    const ends: [
+      string,
+      (s: ReturnType<ReturnType<typeof createShellStore>["getState"]>) => void,
+    ][] = [
+      [
+        "a drawing tool",
+        (s) => {
+          s.runScreenAction("tool.select");
+        },
+      ],
+      [
+        "a view",
+        (s) => {
+          s.openView("programme");
+        },
+      ],
+      [
+        "a window's tab",
+        (s) => {
+          s.chooseView("plan-ground");
+        },
+      ],
+      [
+        "two windows",
+        (s) => {
+          s.runScreenAction("windows.two");
+        },
+      ],
+      [
+        "the browser",
+        (s) => {
+          s.runScreenAction("panel.browser");
+        },
+      ],
+    ];
+    for (const [name, act] of ends) {
+      const store = createShellStore(memoryStorage());
+      store.getState().compare(true);
+      act(store.getState());
+      expect(store.getState().comparing, name).toBe(false);
+    }
+    const store = createShellStore(memoryStorage());
+    store.getState().compare(true);
+    store.getState().runScreenAction("panel.rules");
+    expect(store.getState().comparing).toBe(true);
+  });
+
   test("planned tools are hidden at first, and the choice is remembered", () => {
     const storage = memoryStorage();
     const first = createShellStore(storage);

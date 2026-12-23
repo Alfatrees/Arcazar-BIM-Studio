@@ -2610,6 +2610,36 @@
       ],
       "type": "object"
     },
+    "FloorsOf": {
+      "description": "Elements with the same floors, in `massing.met`'s answer.",
+      "properties": {
+        "elements": {
+          "description": "How many elements are alike.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "floor_height": {
+          "description": "From floor to floor, m; none for a sketch whose height is not set.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "floors": {
+          "description": "The floors of each.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "elements",
+        "floors"
+      ],
+      "type": "object"
+    },
     "FootprintArg": {
       "description": "A footprint as given in `block.add`.",
       "oneOf": [
@@ -4356,6 +4386,13 @@
           "format": "double",
           "type": "number"
         },
+        "floors": {
+          "description": "The floors of the elements, those that are alike together.",
+          "items": {
+            "$ref": "#/$defs/FloorsOf"
+          },
+          "type": "array"
+        },
         "met": {
           "description": "Everything asked for is there.",
           "type": "boolean"
@@ -4388,6 +4425,7 @@
         "met",
         "unmet",
         "elements",
+        "floors",
         "floor_area"
       ],
       "type": "object"

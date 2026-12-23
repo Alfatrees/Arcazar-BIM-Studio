@@ -235,12 +235,12 @@ test("V8: table 8.4 with the sketch tools, one command per gesture, undo restore
   await page.getByRole("tab", { name: "Concept", exact: true }).click();
   await page
     .locator('[data-bar="tools"]')
-    .getByRole("button", { name: "Block", exact: true })
+    .getByRole("button", { name: "Element", exact: true })
     .click();
   await expect
     .poll(async () => (await ask<{ kind: string }>(page, "object", { id: box })).kind)
     .toBe("block");
-  await expect(property(page, "Kind")).toHaveValue("Block");
+  await expect(property(page, "Kind")).toHaveValue("Element");
   await expect(label(page, box)).toHaveText("240.00 m²");
   await expect.poll(() => commandCount(page)).toBe(9);
   await inStep(page);

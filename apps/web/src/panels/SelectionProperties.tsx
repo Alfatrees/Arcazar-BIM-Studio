@@ -35,7 +35,7 @@ const KIND_NAMES: Record<string, string> = {
   box: "Box",
   bubble: "Bubble",
   free: "Free shape",
-  block: "Block",
+  block: "Element",
 };
 
 /** Which command parameter each editable label sets. */

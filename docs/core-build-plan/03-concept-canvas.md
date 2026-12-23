@@ -50,7 +50,7 @@ This is a working miniature, not the product. Drag a space to move it. Pull a ha
 
 1. **Bubble**: A name, a use, an area and its links. No scale.
 2. **Box at scale**: Real dimensions on a level, on the site
-3. **Promote**: One action turns a box into a zone, an element (the command "Promote to block") or a room
+3. **Promote**: One action turns a box into a zone, an element (the command "Promote to element") or a room
 4. **Plan**: Walls, openings and types around the room boundaries
 5. **3D BIM**: Generated from the plan, measured
 

@@ -60,7 +60,7 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }) {
         <Brand name={theme.charAt(0).toUpperCase() + theme.slice(1)} />
       </h2>
       <Part name="Button">
-        <Button>Promote to block</Button>
+        <Button>Promote to element</Button>
         <Button tone="accent">Place</Button>
         <Button tone="quiet">Cancel</Button>
         <Button pressed>Chosen</Button>

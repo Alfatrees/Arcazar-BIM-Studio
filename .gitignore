@@ -7,6 +7,9 @@ node_modules/
 apps/web/src/wasm/
 apps/web/test-results/
 apps/web/playwright-report/
+# Approved pictures are those of GitHub's machines only (B0.23 V16)
+apps/web/tests/pictures/win32/
+apps/web/tests/pictures/darwin/
 # Screenshots are kept as the pipeline's artifacts, not committed (D-131 item 8); those of B0.18
 # already committed stay as its record.
 docs/records/**/*.png

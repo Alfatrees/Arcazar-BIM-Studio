@@ -136,6 +136,8 @@ export interface LimitRow {
   limit: number | null;
   outcome: Outcome;
   marked: boolean;
+  /** The clause or clauses the limit comes from. */
+  clause?: string;
   /** Why the core could not compute it, in words. */
   reason?: string;
 }
@@ -150,6 +152,18 @@ export function because(reason: RuleError | null | undefined): { reason?: string
   return { reason: named };
 }
 
+/** The clauses a figure rests on, each once. */
+function clauses(trace: Trace): { clause?: string } {
+  const found = [...new Set(trace.used.map((u) => u.clause))];
+  return found.length === 0 ? {} : { clause: found.join(", ") };
+}
+
+/** A broken limit stands before the others (drawing 04). */
+export function brokenFirst(rows: LimitRow[]): LimitRow[] {
+  const broken = (l: LimitRow) => l.outcome === "fail";
+  return [...rows.filter(broken), ...rows.filter((l) => !broken(l))];
+}
+
 /** The site's figures beside their limits, as the core's site check gave them. */
 export function limitRows(results: RuleResults): LimitRow[] {
   const { coverage, far, height } = results.check;
@@ -162,6 +176,7 @@ export function limitRows(results: RuleResults): LimitRow[] {
       limit: coverage.limit ?? null,
       outcome: coverage.outcome,
       marked: coverage.trace.unverified,
+      ...clauses(coverage.trace),
       ...because(coverage.reason),
     },
     {
@@ -172,6 +187,7 @@ export function limitRows(results: RuleResults): LimitRow[] {
       limit: far.base ?? null,
       outcome: far.outcome,
       marked: far.trace.unverified,
+      ...clauses(far.trace),
       ...because(far.reason),
     },
     {
@@ -182,6 +198,7 @@ export function limitRows(results: RuleResults): LimitRow[] {
       limit: height.limit ?? null,
       outcome: height.outcome,
       marked: height.trace.unverified,
+      ...clauses(height.trace),
       ...because(height.reason),
     },
   ];

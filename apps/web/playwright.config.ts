@@ -19,6 +19,12 @@ const port = process.env.ARCAZAR_WEB_PORT ?? "4173";
 /** The tests that measure time: V10, V11 and V19. */
 const TIMING = ["smooth.spec.ts", "worker.spec.ts", "large.spec.ts", "rules-timing.spec.ts"];
 
+/** Compared with approved pictures, which hold for one kind of machine: GitHub's (B0.23 V16). */
+const PICTURES = "pictures.spec.ts";
+
+/** What the main run leaves to a run of its own. */
+const APART = [...TIMING, PICTURES];
+
 export default defineConfig({
   testDir: "tests",
   forbidOnly: true,
@@ -29,10 +35,22 @@ export default defineConfig({
   // The list in the terminal, and a report page to open in any browser (`pnpm exec playwright
   // show-report`), with each test's steps and screenshots.
   reporter: [["list"], ["html", { open: "never" }]],
+  // B0.23 V16: each kind of machine draws letters its own way, so its pictures have a folder.
+  snapshotPathTemplate: "{testDir}/pictures/{platform}/{arg}{ext}",
+  // The default threshold, 0.2, lets a panel change its grey unseen.
+  expect: {
+    toHaveScreenshot: {
+      threshold: 0.02,
+      maxDiffPixels: 100,
+      animations: "disabled",
+      caret: "hide",
+    },
+  },
   use: { baseURL: `http://localhost:${port}` },
   projects: [
-    // Every browser test but the timing ones, which run on their own (D-066).
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: TIMING },
+    // Every browser test but the timing ones (D-066) and the pictures, which run on their own.
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: APART },
+    { name: "pictures", use: { ...devices["Desktop Chrome"] }, testMatch: PICTURES },
     // Frame times and main-thread task lengths: they depend on what else the computer is doing,
     // so they run alone, one at a time, never beside other heavy work (D-066).
     { name: "timing", use: { ...devices["Desktop Chrome"] }, testMatch: TIMING },

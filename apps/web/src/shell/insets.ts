@@ -9,8 +9,9 @@ export interface Insets {
   bottom: number;
 }
 
-/** The Programme is a view in a window of its own, not a panel over one (D-130). */
-const PANELS = '[data-panel]:not([data-panel="programme"])';
+/** The Programme is a view in a window of its own, not a panel over one (D-130); the comparison of
+ * options stands before the windows and leaves nothing of them to keep clear. */
+const PANELS = '[data-panel]:not([data-panel="programme"]):not([data-panel="compare"])';
 
 export function panelInsets(window: HTMLElement): Insets {
   const r = window.getBoundingClientRect();

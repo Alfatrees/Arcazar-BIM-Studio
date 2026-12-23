@@ -6,7 +6,7 @@
  * can do the same (R23). Advice only: nothing is refused (R5).
  */
 import { FormRow, Notice, TextInput } from "../design/parts.js";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import "./rules.css";
 import { SegmentedControl } from "../design/controls.js";
 import { planted } from "../panels/PanelBoundary.js";
@@ -21,7 +21,7 @@ import { Governing } from "./Governing.js";
 import { showFigure } from "./shown.js";
 import { useRules, useShownResults } from "./store.js";
 import { ValueList } from "./ValueList.js";
-import { because, conditions, limitRows, OUTCOME, outsideBlocks } from "./view.js";
+import { because, brokenFirst, conditions, limitRows, OUTCOME, outsideBlocks } from "./view.js";
 
 const say = (e: unknown) => {
   shellStore.getState().setStatus(e instanceof Error ? e.message : String(e));
@@ -87,12 +87,18 @@ function SiteFacts() {
 function Permission({ results }: { results: RuleResults }) {
   const { outcome, trace } = results.check.permission;
   const clauses = [...new Set(trace.used.map((u) => u.clause))].join(", ");
+  // The answer stands out; its reason follows in plain letters.
+  const [said, ...why] = results.permission.split(": ");
   return (
     <Notice
       tone={outcome === "permitted" ? "good" : outcome === "not_permitted" ? "warn" : "plain"}
       data-permission={outcome}
     >
-      <strong>{results.permission}.</strong>
+      <strong>
+        {said}
+        {why.length > 0 ? ":" : "."}
+      </strong>
+      {why.length > 0 && ` ${why.join(": ")}.`}
       {clauses !== "" && ` Clause ${clauses}.`}
       {trace.unverified && <span className="rules-mark"> unverified</span>}
     </Notice>
@@ -122,12 +128,43 @@ function Results() {
   const far = results.check.far;
   return (
     <section className="rules-section" aria-label="Results">
-      <h3>Results</h3>
       <Permission results={results} />
+      <h3>Limits</h3>
+      <ul className="rules-limits">
+        {brokenFirst(limitRows(results)).map((l) => (
+          <li key={l.name} data-limit={l.name} data-outcome={l.outcome}>
+            <span>{l.label}</span>
+            <span className="rules-figure">
+              <strong>{showFigure(l.used, l.quantity, units)}</strong>
+              {l.limit !== null && ` of ${showFigure(l.limit, l.quantity, units)}`}
+            </span>
+            {l.limit !== null && (
+              <span
+                className="rules-meter"
+                style={{ "--used": l.used, "--limit": l.limit } as CSSProperties}
+              />
+            )}
+            <span className={`rules-outcome is-${l.outcome}`}>
+              {OUTCOME[l.outcome]}
+              {l.marked && (
+                <>
+                  , <span className="rules-mark">unverified</span>
+                </>
+              )}
+            </span>
+            {l.clause !== undefined && <span className="rules-clause">Clause {l.clause}</span>}
+            {l.reason !== undefined && <span className="rules-reason">{l.reason}</span>}
+          </li>
+        ))}
+      </ul>
+      <h3>Buildable area</h3>
       {envelope != null ? (
-        <p data-envelope-area={envelope.area}>
-          Buildable area inside the setbacks: {showFigure(envelope.area, "area", units)}
-          {envelope.trace.unverified && <span className="rules-mark"> unverified</span>}
+        <p className="rules-row" data-envelope-area={envelope.area}>
+          <span>
+            Inside the setbacks
+            {envelope.trace.unverified && <span className="rules-mark"> unverified</span>}
+          </span>
+          <strong>{showFigure(envelope.area, "area", units)}</strong>
         </p>
       ) : (
         <p className="panel-note" data-rules-none="envelope">
@@ -139,20 +176,6 @@ function Results() {
           On a condition: {c.text}. Clause {c.clause}.
         </p>
       ))}
-      <ul className="rules-limits">
-        {limitRows(results).map((l) => (
-          <li key={l.name} data-limit={l.name} data-outcome={l.outcome}>
-            <span>{l.label}</span>
-            <span>
-              {showFigure(l.used, l.quantity, units)}
-              {l.limit !== null && ` of ${showFigure(l.limit, l.quantity, units)}`}
-            </span>
-            <span className={`rules-outcome is-${l.outcome}`}>{OUTCOME[l.outcome]}</span>
-            {l.marked && <span className="rules-mark">unverified</span>}
-            {l.reason !== undefined && <span className="rules-reason">{l.reason}</span>}
-          </li>
-        ))}
-      </ul>
       <p className="panel-note" data-not-checked>
         Not checked by this application: {results.not_checked.join(", ").toLowerCase()}.
       </p>

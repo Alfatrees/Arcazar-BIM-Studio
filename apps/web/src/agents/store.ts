@@ -12,6 +12,9 @@ interface AiState {
   ask: string;
   /** The run being looked at; none: the box alone. */
   run: string | null;
+  /** Where the comparison of options is drawn: the docks give it. */
+  place: HTMLElement | null;
+  setPlace: (place: HTMLElement | null) => void;
   setTab: (tab: AiTab) => void;
   setAsk: (ask: string) => void;
   setRun: (run: string | null) => void;
@@ -22,6 +25,10 @@ export const useAi = create<AiState>((set) => ({
   tab: "work",
   ask: "",
   run: null,
+  place: null,
+  setPlace: (place) => {
+    set({ place });
+  },
   setTab: (tab) => {
     set({ tab });
   },

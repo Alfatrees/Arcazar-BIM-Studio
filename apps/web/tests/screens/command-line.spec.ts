@@ -79,8 +79,8 @@ test("V25: the command line lists every action with its author, and selects on c
     'Add bubble "Bubble"',
     'Add free shape "Free shape"',
     "Reshape",
-    "Promote to block",
-    "Undo: Promote to block",
+    "Promote to element",
+    "Undo: Promote to element",
     "Undo: Reshape",
     'Add box "Agent box"',
   ]);

@@ -766,7 +766,7 @@ export function PlanView() {
       return;
     }
     if (hit === null || kind !== "block") {
-      refuse("Grid: click inside a block.");
+      refuse("Grid: click inside an element.");
       return;
     }
     if (units !== null)

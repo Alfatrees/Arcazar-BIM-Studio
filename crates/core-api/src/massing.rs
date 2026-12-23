@@ -427,6 +427,18 @@ pub struct MetArgs {
     pub least_share: Option<f64>,
 }
 
+/// Elements with the same floors, in `massing.met`'s answer.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct FloorsOf {
+    /// How many elements are alike.
+    pub elements: u32,
+    /// The floors of each.
+    pub floors: u32,
+    /// From floor to floor, m; none for a sketch whose height is not set.
+    pub floor_height: Option<f64>,
+}
+
 /// `massing.met`'s answer.
 #[derive(Debug, Clone, Serialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -437,6 +449,8 @@ pub struct MetAnswer {
     pub unmet: Vec<String>,
     /// Elements on the site.
     pub elements: u32,
+    /// The floors of the elements, those that are alike together.
+    pub floors: Vec<FloorsOf>,
     /// The floor area of all, m².
     pub floor_area: f64,
     /// The floor area allowed at the base ratio, m²; none when no rule gives it.
@@ -459,21 +473,51 @@ pub(crate) fn met(session: &Session, a: &MetArgs) -> Result<MetAnswer, ModelErro
         .with_module_code(crate::BAD_REQUEST));
     }
     let m = session.model();
-    let floors: Vec<u32> = m
-        .objects
-        .values()
-        .filter_map(|o| match &o.body {
-            // The same objects the floor area counts: blocks, and sketches with floors.
-            model::Body::Block { floors, .. } => Some(*floors),
+    let mut kinds: Vec<FloorsOf> = Vec::new();
+    for o in m.objects.values() {
+        // The same objects the floor area counts: blocks, and sketches with floors.
+        let (floors, floor_height) = match &o.body {
+            model::Body::Block {
+                floors,
+                floor_height,
+                ..
+            } => (Some(*floors), Some(*floor_height)),
             model::Body::Sketch {
                 shape:
-                    model::SketchShape::Box { floors, .. } | model::SketchShape::Free { floors, .. },
+                    model::SketchShape::Box {
+                        floors,
+                        floor_height,
+                        ..
+                    }
+                    | model::SketchShape::Free {
+                        floors,
+                        floor_height,
+                        ..
+                    },
                 ..
-            } => *floors,
-            _ => None,
-        })
-        .collect();
-    let elements = u32::try_from(floors.len()).unwrap_or(u32::MAX);
+            } => (*floors, *floor_height),
+            _ => (None, None),
+        };
+        let Some(floors) = floors else { continue };
+        let alike = kinds.iter_mut().find(|k| {
+            k.floors == floors
+                && match (k.floor_height, floor_height) {
+                    (Some(a), Some(b)) => tolerance::same_length(a, b),
+                    (a, b) => a == b,
+                }
+        });
+        if let Some(k) = alike {
+            k.elements += 1;
+        } else {
+            kinds.push(FloorsOf {
+                elements: 1,
+                floors,
+                floor_height,
+            });
+        }
+    }
+    let floors: Vec<u32> = kinds.iter().map(|k| k.floors).collect();
+    let elements = kinds.iter().map(|k| k.elements).sum();
     let floor_area: f64 = model::rules::blocks(m).iter().map(|b| b.floor_area).sum();
     let permitted_floor_area =
         model::rules::results(m)
@@ -520,6 +564,7 @@ pub(crate) fn met(session: &Session, a: &MetArgs) -> Result<MetAnswer, ModelErro
         met: unmet.is_empty(),
         unmet,
         elements,
+        floors: kinds,
         floor_area,
         permitted_floor_area,
         share,

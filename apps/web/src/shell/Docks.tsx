@@ -8,6 +8,7 @@
 import { useState, type ReactNode } from "react";
 import { Panel, type GripCorner } from "../design/Panel.js";
 import { Tabs } from "../design/Tabs.js";
+import { useAi } from "../agents/store.js";
 import { ArcazarAi } from "../agents/ArcazarAi.js";
 import { CommandLine, type ActionLog } from "../panels/CommandLine.js";
 import { FigureLimits, Figures } from "../panels/Figures.js";
@@ -105,6 +106,7 @@ export function Docks({ actionLog, children }: { actionLog: ActionLog; children?
   });
   const narrow = useShell((x) => x.narrow);
   const side = useShell((x) => x.side);
+  const comparing = useShell((x) => x.comparing);
   const checks = panels.rules.open && !isOff("web.rules") ? "rules" : "reports";
   const leftTitle = LEFT_TITLES[leftTab];
   return (
@@ -120,7 +122,7 @@ export function Docks({ actionLog, children }: { actionLog: ActionLog; children?
       <div
         className="dock-column dock-column-left"
         style={sideWidth(panels.left.width, "left")}
-        hidden={narrow && side !== "left"}
+        hidden={comparing || (narrow && side !== "left")}
       >
         {panels.left.open && (
           <Panel
@@ -204,7 +206,9 @@ export function Docks({ actionLog, children }: { actionLog: ActionLog; children?
           )}
         </div>
       </div>
-      <div className="dock-column dock-column-middle">
+      {/* B0.23 R15: the agents' options side by side, drawn here by Arcazar AI. */}
+      <div className="dock-compare-place" ref={useAi.getState().setPlace} hidden={!comparing} />
+      <div className="dock-column dock-column-middle" hidden={comparing}>
         {panels.commandLine.open && (
           <Panel {...frame("commandLine", TITLES.commandLine, "top-right")}>
             <CommandLine

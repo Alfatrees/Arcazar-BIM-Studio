@@ -474,12 +474,12 @@ test("T22: a refusal on the plan is gone once a later change succeeds", async ({
   await options.getByLabel("Bays across").fill("4, 4");
   await options.getByLabel("Bays along").fill("5");
   await clickAt(page, [40, 40]);
-  await expect(status).toHaveText("Grid: click inside a block.");
+  await expect(status).toHaveText("Grid: click inside an element.");
   let before = await commands();
   await clickAt(page, [12, 17]);
   await expect.poll(commands).toEqual([...before, "grid.set"]);
   await drawn(page);
-  await expect(status).not.toHaveText("Grid: click inside a block.");
+  await expect(status).not.toHaveText("Grid: click inside an element.");
 
   // Refused: a width with a comma in it. Then the bays written plainly, and the grid placed.
   await options.getByLabel("Bays across").fill("4,200");

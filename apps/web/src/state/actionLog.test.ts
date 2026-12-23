@@ -192,7 +192,7 @@ describe("the command line's entries", () => {
     expect(of("object.transform", { id: BOX, size: { width: 1, depth: 2 } })).toBe("Resize");
     expect(of("object.set_outline", { id: FREE })).toBe("Reshape");
     expect(of("object.delete", { id: BOX })).toBe("Delete");
-    expect(of("sketch.promote", { id: BOX, kind: "block" })).toBe("Promote to block");
+    expect(of("sketch.promote", { id: BOX, kind: "block" })).toBe("Promote to element");
     expect(of("project.set_info", { name: "Riverside" })).toBe('Rename the project "Riverside"');
     expect(of("sketch.add", { label: "B", shape: { bubble: {} } })).toBe('Add bubble "B"');
     expect(of("level.add", { name: "Ground" })).toBe('Add level "Ground"');

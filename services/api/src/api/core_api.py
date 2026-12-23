@@ -632,6 +632,14 @@ class Finding(TypedDict):
     spaces: list[str]
 
 
+class FloorsOf(TypedDict):
+    """Elements with the same floors, in `massing.met`'s answer."""
+
+    elements: int
+    floor_height: NotRequired[float | None]
+    floors: int
+
+
 class FootprintArgBox(TypedDict):
     """A box."""
 
@@ -1077,6 +1085,7 @@ class MetAnswer(TypedDict):
 
     elements: int
     floor_area: float
+    floors: list[FloorsOf]
     met: bool
     permitted_floor_area: NotRequired[float | None]
     share: NotRequired[float | None]
