@@ -3,9 +3,11 @@ One test at least for each: honest failure, checks before a start, the way back 
 finished work kept, odd designs, figures by reference, and the smaller repairs."""
 
 import json
+import time
 
 import pytest
 from agent_kit import ATTACH, F2, call, finish, massing, says, task
+from api.gateway import fake_prompts
 
 pytestmark = pytest.mark.database
 
@@ -112,7 +114,11 @@ def test_an_adviser_that_changed_nothing_is_said_to_have_changed_nothing(agents)
     agents.site()
     agents.script({"rule-adviser": [finish("I corrected the design and it is ready.")]})
     run = agents.run(task(agent="rule-adviser"))
-    assert run["headline"] == "Nothing was changed."
+    assert (run["headline"], run["summary"]) == ("Nothing was changed.", None)
+    # What it says is kept apart, as the agent's own words and never as what came of the work.
+    result = run["tasks"][0]["result"]
+    assert result["summary"] is None
+    assert result["explanation"] == "I corrected the design and it is ready."
 
 
 def test_why_nothing_could_be_made_is_said_in_the_cores_words(agents):
@@ -128,6 +134,23 @@ def test_why_nothing_could_be_made_is_said_in_the_cores_words(agents):
     )
 
 
+def test_the_cores_reason_stands_before_a_call_that_was_wrongly_made(agents):
+    """Asked in words on a site with an element: the core says why, then the agent sends a call
+    without its number. Found in the try-out of 2026-12-23."""
+    agents.site()
+    _put(agents)
+    wrong = says(call("massing.apply", candidate=None))
+    steps = [
+        says(call("massing.propose", blocks=1, floors=4, share=1.0)),
+        wrong,
+        finish("None fits."),
+    ]
+    end = says(call("team.finish", recommended=None, summary="None."))
+    agents.script({"supervisor": [_planned({"blocks": 1}), end], "massing-designer": steps})
+    [found] = agents.run()["tasks"][1]["result"]["findings"]
+    assert "The last refusal: The site already has elements" in found
+
+
 def test_an_option_that_misses_the_request_is_not_called_ready(agents):
     """2 elements of 3 floors were asked for, and 1 of 4 is made."""
     agents.site()
@@ -141,7 +164,24 @@ def test_an_option_that_misses_the_request_is_not_called_ready(agents):
     run = agents.run(request="2 elements of 3 floors")
     assert (run["state"], run["summary"]) == ("waiting", None)
     assert run["headline"] == "1 option was made."
-    assert run["tasks"][1]["result"]["findings"]
+    result = run["tasks"][1]["result"]
+    assert result["findings"] and result["summary"] is None
+
+
+def test_an_option_that_breaks_a_rule_has_no_words_of_praise(agents):
+    """6 floors of 3 m are 18 m of 15 m, and nothing was asked for in figures."""
+    agents.site()
+    steps = massing(1, 4, summary="The design meets every rule.")
+    element = {"$from": ["children", 0, "id"]}
+    more = [
+        says(call("children", id="site")),
+        says(call("object.set_parameter", id=element, name="floors", value=6)),
+    ]
+    agents.script({"massing-designer": [*steps[:3], *more, *steps[3:]]})
+    run = agents.run(task())
+    result = run["tasks"][0]["result"]
+    assert "Height is over the limit" in result["findings"]
+    assert (run["summary"], result["summary"]) == (None, None)
 
 
 def test_a_broken_rule_comes_with_its_figures_and_clause(agents):
@@ -182,6 +222,14 @@ def test_a_start_that_cannot_work_is_refused_before_any_model_call(agents):
     assert agents.run(task(agent="rule-adviser"))["state"] == "finished"
 
 
+def test_a_bye_law_without_a_plot_is_said_to_miss_its_plot(agents):
+    agents.command(ATTACH)
+    for wanted in ([task()], [task(agent="rule-adviser")], []):
+        error = _refused(agents, *wanted)
+        assert error["code"] == "agents.runtime.not_ready"
+        assert "plot" in error["message"].lower()
+
+
 # 3. Keep can be taken back.
 
 
@@ -216,6 +264,27 @@ def test_the_way_back_is_closed_once_another_option_is_current(agents):
     # Back to the option that was current when the second was kept, where work may have gone on.
     assert agents.act(second["id"], "back").json()["option"] == kept == agents.current()
     assert agents.shown(first["id"])["can_go_back"] is True
+
+
+def test_discard_asks_when_a_person_worked_on_an_option(agents):
+    """Kept, worked on by hand, taken back: only this run still leads to that work."""
+    agents.site()
+    agents.script({"massing-designer": massing(1, 4)})
+    run = agents.run(task(blocks=1, floors=4))
+    option = agents.act(run["id"], "keep", task=1).json()["option"]
+    edge = {"index": 1, "role": "side", "road_width": None}
+    agents.command({"name": "site.set_edge", "version": 1, "args": edge})
+    assert agents.act(run["id"], "back").status_code == 200
+    asked = agents.act(run["id"], "discard")
+    assert asked.json()["error"]["code"] == "agents.runtime.confirm_needed"
+    assert asked.json()["error"]["details"]["reasons"] == [
+        "You changed “A massing” yourself. Discarded, it cannot be opened again"
+    ]
+    assert agents.shown(run["id"])["state"] == "waiting"
+    assert agents.act(run["id"], "keep", task=1, confirm=True).json()["option"] == option
+    assert agents.act(run["id"], "back").status_code == 200
+    assert agents.act(run["id"], "discard", confirm=True).status_code == 200
+    assert agents.shown(run["id"])["state"] == "discarded"
 
 
 # 4. Finished work is not lost with the step that failed.
@@ -388,6 +457,134 @@ def test_a_wish_is_covered_only_by_a_check_of_its_kind():
     ]
     covered = [{"blocks": 1, "floors": 4, "least_share": 0.8}]
     assert not_covered("1 element of 4 floors, 80% of the area", covered) == []
+
+
+def test_a_number_of_floors_is_only_ever_a_number_of_floors():
+    from api.agents.checks import wrong_figures
+
+    core = [
+        {
+            "elements": [{"floors": 4, "height": 12.0, "coverage": 449.44}],
+            "shares": {"coverage": 0.998},
+            "figures": {"elements": 1},
+        }
+    ]
+    assert wrong_figures("1 element of 4 floors, a 4-storey house 12 m high", core) == []
+    for false in ("12 floors", "12 storeys", "449 rooms", "100 floors", "1 floor", "4 elements"):
+        assert wrong_figures(f"It has {false}.", core) == [false.split()[0]], false
+
+
+def test_figures_in_words_are_figures():
+    from api.agents.checks import not_covered, wrong_figures
+
+    core = [{"floors": 4, "coverage": 480.0, "height": 12.0}]
+    good = "Four floors, twelve metres high, on four hundred and eighty square metres."
+    assert wrong_figures(good, core) == []
+    assert wrong_figures("Twelve floors of nine thousand square metres", core) == [
+        "Twelve",
+        "nine thousand",
+    ]
+    # Words that count nothing are no figures.
+    assert wrong_figures("One of them faces the road, and no one is over a limit.", core) == []
+    assert not_covered("Four floors, five metres from the wall", [{"floors": 4}]) == [
+        'You wrote "five metres", and no check covers it'
+    ]
+
+
+FOUR = [
+    {
+        "floors": 4,
+        "coverage": 449.44,
+        "height": 12.0,
+        "shares": {"floor_area_ratio": 2.25},
+        "figures": {"floor_area": 1797.76, "elements": 1},
+    }
+]
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "12 levels",
+        "12 flats",
+        "12 habitable upper floors",
+        "449 homes",
+        "12 parking bays",
+        "Twelve levels",
+        "twelve flats",
+        "Ground plus four floors",
+        "Remove nine floors",
+    ],
+)
+def test_a_figure_is_not_lent_to_another_thing(words):
+    from api.agents.checks import wrong_figures
+
+    assert len(wrong_figures(f"It has {words}.", FOUR)) == 1
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "A 2.25 floor area ratio",
+        "1,797.76 total floor area",
+        "1,797.76 m² of floor area on 4 levels",
+        "Ground plus three floors",
+        "Ground + 3 floors, 12.00 of 12 m",
+        "Remove one floor to meet the height",
+        "One of the edges faces the road",
+    ],
+)
+def test_everyday_words_with_true_figures_pass(words):
+    from api.agents.checks import wrong_figures
+
+    assert wrong_figures(f"{words}.", FOUR) == []
+
+
+def test_a_long_run_of_blanks_does_not_slow_the_check():
+    from api.agents.checks import not_covered, wrong_figures
+
+    text = ("ground" + "\t" * 50_000 + "4 ") * 4 + "one hundred " * 5_000
+    started = time.perf_counter()
+    wrong_figures(text, FOUR)
+    not_covered(text, [{"floors": 4}])
+    assert time.perf_counter() - started < 2
+
+
+def test_which_titles_a_task_may_have():
+    from api.agents.figures import not_asked
+
+    asked = {"blocks": 2, "floors": 4}
+    for good in ("Option 1", "Scheme 3", "Task 2", "Two elements, G+3", "Low 4-storey", "A2"):
+        assert not_asked(good, asked) is None, good
+    assert not_asked("One element", {"floors": 4}) is None
+    for bad in ("Twelve levels", "Nine flats", "4 blocks", "2 floors", "G+4"):
+        assert not_asked(bad, asked) is not None, bad
+
+
+def test_the_supervisor_cannot_call_ready_what_an_adviser_left_as_it_was(agents):
+    agents.site()
+    asked = says(call("team.assign", tasks=[task(agent="rule-adviser")]))
+    end = says(call("team.finish", recommended=None, summary="It was corrected and is ready."))
+    words = "The front is too narrow for the height."
+    agents.script({"supervisor": [asked, end], "rule-adviser": [finish(words)]})
+    before = len(fake_prompts())
+    run = agents.run()
+    assert (run["headline"], run["summary"]) == ("Nothing was changed.", None)
+    # What the adviser explained reaches the supervisor all the same.
+    assert any(words in p for p in fake_prompts()[before:])
+
+
+def test_a_title_holds_no_figure_that_was_not_asked(agents):
+    """The supervisor names a task: its words head the card and name the option (R7)."""
+    agents.site()
+    bad = says(call("team.assign", tasks=[task(title="3,000 m² on 4 floors", blocks=1, floors=4)]))
+    good = says(call("team.assign", tasks=[task(title="A house of 4 floors", blocks=1, floors=4)]))
+    end = says(call("team.finish", recommended=1, summary="Look at it."))
+    agents.script({"supervisor": [bad, good, end], "massing-designer": massing(1, 4)})
+    run = agents.run()
+    assert [t["title"] for t in run["tasks"][1:]] == ["A house of 4 floors"]
+    told = agents.log("supervisor")[0]["error"]["message"]
+    assert told == "The title says 3,000 m², which is not among the figures asked for."
 
 
 # 7. The smaller repairs.

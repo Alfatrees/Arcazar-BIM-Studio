@@ -539,3 +539,20 @@ def test_the_hosts_setting_is_checked():
     )
     with pytest.raises(ConfigError, match="ARCAZAR_HOSTS"):
         _hosts({"ARCAZAR_HOSTS": "https://app.example.com/"})
+
+
+def test_after_a_fault_it_is_not_said_that_nothing_changed(agents, monkeypatch):
+    """A candidate is put in element by element: a fault at the second leaves the first."""
+    from api.agents import door
+
+    async def broken(*_: Any) -> Any:
+        raise RuntimeError("a fault")
+
+    agents.site()
+    assistant = Assistant(agents)
+    monkeypatch.setattr(door, "_carry_out", broken)
+    [(refused, answer)] = assistant.use(("site", {}))
+    assert refused
+    assert answer["error"]["message"] == (
+        "Something went wrong. Read the model again: a part may have been done."
+    )

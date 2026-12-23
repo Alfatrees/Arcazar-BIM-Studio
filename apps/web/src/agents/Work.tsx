@@ -9,7 +9,7 @@ import type { AgentRun, AgentTaskAsk, ModelInfo } from "../state/server.js";
 import { useAgentsServer } from "./agentsContext.js";
 import { GoBack, RunView } from "./RunView.js";
 import { useAi } from "./store.js";
-import { isBusy, RUN_STATE, when } from "./words.js";
+import { isBusy, RUN_STATE, UNSAVED, when } from "./words.js";
 
 const WAIT_MS = 1000;
 const COUNTS = [1, 2, 3, 4, 5, 6];
@@ -136,10 +136,11 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
   const start = (request: string, tasks: AgentTaskAsk[]) => {
     // The agents begin from what the server holds.
     if (unsent > 0) {
-      setNote("Your last changes are still being saved. Try again in a moment.");
+      setNote(UNSAVED);
       return;
     }
     setNote(null);
+    onFault(null);
     server
       .start(request, tasks)
       .then((made) => {

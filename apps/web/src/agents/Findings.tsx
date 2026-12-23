@@ -36,6 +36,11 @@ export function Findings({ result }: { result: NonNullable<AgentTask["result"]> 
       {result.unverified === true && (
         <p className="ai-quiet">Bye-law values used here are not verified yet.</p>
       )}
+      {result.explanation != null && (
+        <p className="ai-quiet" data-explanation>
+          The agent says: {result.explanation}
+        </p>
+      )}
       {result.summary != null && <p className="ai-quiet">{result.summary}</p>}
     </>
   );

@@ -8,11 +8,24 @@ import { ServerError, type AgentRun, type AgentTask } from "../state/server.js";
 import { useAgentsServer } from "./agentsContext.js";
 import { Findings } from "./Findings.js";
 import { OptionCard } from "./OptionCard.js";
-import { isBusy, RUN_STATE, taskWords } from "./words.js";
+import { useShell } from "../shell/useShell.js";
+import { isBusy, RUN_STATE, taskWords, UNSAVED } from "./words.js";
+
+/** Another option is opened only when the server holds every change made on this one. */
+function useSaved(onFault: (e: unknown) => void) {
+  const unsent = useShell((s) => s.link.unsent);
+  return () => {
+    onFault(null);
+    if (unsent === 0) return true;
+    onFault(new Error(UNSAVED));
+    return false;
+  };
+}
 
 /** Takes a Keep back. What was kept stays with its run, and can be kept again. */
 export function GoBack({ run, onFault }: { run: AgentRun; onFault: (e: unknown) => void }) {
   const server = useAgentsServer();
+  const saved = useSaved(onFault);
   const [going, setGoing] = useState(false);
   if (server === null) return null;
   return (
@@ -20,7 +33,7 @@ export function GoBack({ run, onFault }: { run: AgentRun; onFault: (e: unknown) 
       <p>You are on the option you kept from “{run.request}”.</p>
       <Button
         onClick={() => {
-          if (going) return;
+          if (going || !saved()) return;
           setGoing(true);
           server
             .back(run.id)
@@ -44,8 +57,9 @@ interface Props {
 
 export function RunView({ run, onRun, onFault }: Props) {
   const server = useAgentsServer();
-  /** A Keep the server asks about once more, with its reasons. */
-  const [asked, setAsked] = useState<{ task: number; reasons: string[] } | null>(null);
+  const saved = useSaved(onFault);
+  /** A Keep, or a Discard (no task), the server asks about once more, with its reasons. */
+  const [asked, setAsked] = useState<{ task: number | null; reasons: string[] } | null>(null);
   const [keeping, setKeeping] = useState(false);
   const picture = useCallback(
     (task: number) =>
@@ -53,17 +67,24 @@ export function RunView({ run, onRun, onFault }: Props) {
     [server, run.id],
   );
   if (server === null) return null;
+  const askOnce = (task: number | null) => (e: unknown) => {
+    if (e instanceof ServerError && e.code === "agents.runtime.confirm_needed") {
+      const reasons = (e.details as { reasons?: string[] } | undefined)?.reasons;
+      setAsked({ task, reasons: reasons ?? [e.message] });
+    } else onFault(e);
+  };
+  const discard = (confirm: boolean) => {
+    setAsked(null);
+    onFault(null);
+    server.discard(run.id, confirm).then(onRun).catch(askOnce(null));
+  };
   const keep = (task: number, confirm: boolean) => {
     setAsked(null);
+    if (!saved()) return;
     setKeeping(true);
     server
       .keep(run.id, task, confirm)
-      .catch((e: unknown) => {
-        if (e instanceof ServerError && e.code === "agents.runtime.confirm_needed") {
-          const reasons = (e.details as { reasons?: string[] } | undefined)?.reasons;
-          setAsked({ task, reasons: reasons ?? [e.message] });
-        } else onFault(e);
-      })
+      .catch(askOnce(task))
       .finally(() => {
         setKeeping(false);
       });
@@ -94,7 +115,10 @@ export function RunView({ run, onRun, onFault }: Props) {
       </div>
       <p className="ai-quiet">{run.request}</p>
       {run.headline != null && <p data-headline>{run.headline}</p>}
-      {run.summary !== null && <p>{run.summary}</p>}
+      {/* Beside the work, an agent's own words are named as such. */}
+      {run.summary !== null && (
+        <p>{options.length === 0 ? `The agent says: ${run.summary}` : run.summary}</p>
+      )}
       {(run.not_looked_at ?? []).map((w) => (
         <p key={w} data-odd>
           Look at this: {w}.
@@ -144,8 +168,12 @@ export function RunView({ run, onRun, onFault }: Props) {
         </ul>
       )}
       {asked !== null && (
-        <div role="alertdialog" aria-label="Keep this option?" className="ai-confirm">
-          <p>Look at this before you keep it:</p>
+        <div
+          role="alertdialog"
+          aria-label={asked.task === null ? "Discard all?" : "Keep this option?"}
+          className="ai-confirm"
+        >
+          <p>Look at this before you {asked.task === null ? "discard" : "keep"} it:</p>
           <ul>
             {asked.reasons.map((r) => (
               <li key={r}>{r}</li>
@@ -155,10 +183,11 @@ export function RunView({ run, onRun, onFault }: Props) {
             <Button
               tone="accent"
               onClick={() => {
-                keep(asked.task, true);
+                if (asked.task === null) discard(true);
+                else keep(asked.task, true);
               }}
             >
-              Keep it all the same
+              {asked.task === null ? "Discard all the same" : "Keep it all the same"}
             </Button>
             <Button
               onClick={() => {
@@ -174,7 +203,7 @@ export function RunView({ run, onRun, onFault }: Props) {
       {waiting && (
         <Button
           onClick={() => {
-            server.discard(run.id).then(onRun).catch(onFault);
+            discard(false);
           }}
         >
           Discard all

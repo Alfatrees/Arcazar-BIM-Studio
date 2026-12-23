@@ -79,7 +79,10 @@ class ToolServer:
             except Exception as error:
                 # The library would log the whole error, whose text can hold what was sent.
                 log.error("outside call failed: %s", type(error).__name__)
-                answer = _refused("internal", "Something went wrong. Nothing was changed.")
+                answer = _refused(
+                    "internal",
+                    "Something went wrong. Read the model again: a part may have been done.",
+                )
             result = answer["result"]
             for words in (result, result.get("error") if isinstance(result, dict) else None):
                 if isinstance(words, dict) and isinstance(words.get("message"), str):

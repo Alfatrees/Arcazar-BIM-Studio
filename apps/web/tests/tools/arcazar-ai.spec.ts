@@ -59,9 +59,32 @@ test("V12: massing options are made side by side, compared, and one is kept", as
   await expect(run(page)).toHaveAttribute("data-state", "waiting");
   await expect(cards(page).getByRole("button", { name: /^Keep / })).toHaveCount(2);
   await page.screenshot({ path: `${SCREENS}/arcazar-ai-back.png` });
+
+  // Kept again and worked on by hand, then taken back: Discard asks before that work is lost.
+  await cards(page)
+    .nth(1)
+    .getByRole("button", { name: /^Keep / })
+    .click();
+  await expect(confirm.or(kept)).toBeVisible();
+  if (await confirm.isVisible()) await confirm.click();
+  await expect.poll(() => count(page).catch(() => -1), { timeout: 30_000 }).toBe(before + 2);
+  await blockOnScreen(page, [4, 4], 1);
+  await inStep(page);
+  await panel(page).getByRole("button", { name: "Go back to the earlier option" }).click();
+  await expect(run(page)).toHaveAttribute("data-state", "waiting", { timeout: 30_000 });
+  await panel(page).getByRole("button", { name: "Discard all" }).click();
+  const discard = panel(page).getByRole("alertdialog", { name: "Discard all?" });
+  await expect(discard).toContainText("yourself. Discarded, it cannot be opened again");
+  await page.screenshot({ path: `${SCREENS}/arcazar-ai-discard-asks.png` });
+  await discard.getByRole("button", { name: "Cancel" }).click();
+  await expect(cards(page).getByRole("button", { name: /^Keep / })).toHaveCount(2);
+  await panel(page).getByRole("button", { name: "Discard all" }).click();
+  await discard.getByRole("button", { name: "Discard all the same" }).click();
+  await expect(run(page)).toHaveAttribute("data-state", "discarded");
 });
 
 test("a start that cannot work says at once what is missing", async ({ page }) => {
+  test.setTimeout(180_000);
   await openPrepared(page, "plot");
   await panel(page).getByRole("button", { name: "Massing options" }).click();
   await panel(page).getByRole("button", { name: "Make the options" }).click();
@@ -75,6 +98,17 @@ test("a start that cannot work says at once what is missing", async ({ page }) =
     "The site already has elements. Delete them first: this work needs an empty site.",
   );
   await expect(run(page)).toHaveCount(0);
+  // What stood in the way is gone, and so are the words about it once the work begins.
+  // Three steps: drawn, its floors typed, made an element.
+  for (let i = 0; i < 3; i += 1) {
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await inStep(page);
+  }
+  await expect.poll(() => count(page)).toBe(0);
+  await inStep(page);
+  await panel(page).getByRole("button", { name: "Make the options" }).click();
+  await expect(run(page)).toHaveAttribute("data-state", "waiting", { timeout: 120_000 });
+  await expect(panel(page).getByRole("alert")).toHaveCount(0);
 });
 
 test("broken rules are listed with their figures, and an odd design is pointed out", async ({
