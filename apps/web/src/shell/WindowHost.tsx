@@ -54,18 +54,13 @@ export function WindowHost({ slots }: { slots: WindowSlots }) {
       {shown.map((view, i) => {
         const kind = VIEWS[view].kind;
         return kind === "programme" ? (
-          <section
+          <ProgrammeWindow
             key={view}
-            className={`window window-programme${i === 0 ? " is-first" : ""}`}
-            aria-label="Programme"
-            data-window="programme"
-            data-active={view === active}
-            onPointerDown={() => {
-              shellStore.getState().chooseView(view);
-            }}
-          >
-            <ProgrammeView />
-          </section>
+            view={view}
+            first={i === 0}
+            alone={shown.length === 1}
+            active={view === active}
+          />
         ) : (
           <Window key={view} view={view} kind={kind} first={i === 0} active={view === active}>
             {slots[kind]}
@@ -73,6 +68,27 @@ export function WindowHost({ slots }: { slots: WindowSlots }) {
         );
       })}
     </main>
+  );
+}
+
+/** The Programme's window. Alone on the screen, its tables keep clear of the panels at both
+ * sides; beside the plan they have the window's full width (D-130). */
+function ProgrammeWindow(p: { view: ViewId; first: boolean; alone: boolean; active: boolean }) {
+  const root = useRef<HTMLElement>(null);
+  useInsets(root);
+  return (
+    <section
+      ref={root}
+      className={`window window-programme${p.first ? " is-first" : ""}${p.alone ? " is-alone" : ""}`}
+      aria-label="Programme"
+      data-window="programme"
+      data-active={p.active}
+      onPointerDown={() => {
+        shellStore.getState().chooseView(p.view);
+      }}
+    >
+      <ProgrammeView />
+    </section>
   );
 }
 

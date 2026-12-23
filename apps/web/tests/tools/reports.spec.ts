@@ -14,6 +14,7 @@
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { blockOnScreen, openPrepared, property } from "../canvas.js";
+import { showPlanned } from "../workspace.js";
 
 const TEST_C = fileURLToPath(
   new URL("../../../../tests/rules/sheets/TEST-C.json", import.meta.url),
@@ -129,6 +130,7 @@ test("V23: a fault in the panel shows only there, with Report; editing goes on",
   const fault = panel(page).locator('[data-fault="web.reports.panel_failed"]');
   await expect(fault).toContainText("This panel stopped working");
   await expect(fault).toContainText("A fault planted by a test.");
+  await showPlanned(page);
   await expect(fault.getByRole("button", { name: "Report" })).toBeVisible();
   // The rest of the screen renders, and editing goes on.
   await expect(page.locator("[data-plan][data-ready]")).toBeVisible();

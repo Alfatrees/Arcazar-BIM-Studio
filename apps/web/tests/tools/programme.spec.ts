@@ -20,7 +20,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { Entry } from "../../src/state/generated/core-api.js";
 import { ask, blockOnScreen, clickAt, openPlan, selected } from "../canvas.js";
 import { createProject, inStep, linkReady, signIn, signInPage } from "../session.js";
-import { bothWindows, SCREENS } from "../workspace.js";
+import { bothWindows, SCREENS, showPlanned } from "../workspace.js";
 
 const panel = (page: Page) => page.locator('[data-panel="programme"]');
 
@@ -310,6 +310,7 @@ test("V18: a fault in the panel stays in the panel; switched off, the Program to
   const fault = panel(page).locator('[data-fault="web.programme.failed"]');
   await expect(fault).toContainText("This panel stopped working");
   await expect(fault).toContainText("A fault planted by a test.");
+  await showPlanned(page);
   await expect(fault.getByRole("button", { name: "Report" })).toBeVisible();
   await page.screenshot({ path: `${SCREENS}/b0-12-programme-fault.png` });
   // The ribbon and the panels still respond: the Figures panel closes from View > Panels.

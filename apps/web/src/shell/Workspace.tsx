@@ -2,7 +2,7 @@
  * The workspace (D-040): top bar, ribbon, windows, docked panels and status bar, in three
  * screen states: open, collapsed (F4) and view only (Esc leaves it). F2 opens the command line.
  */
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, type ReactNode } from "react";
 import { TooltipLayer } from "../design/Tooltip.js";
 import type { ActionLog } from "../panels/CommandLine.js";
 import { control } from "./commands.js";
@@ -11,6 +11,7 @@ import { HISTORY, historyKey, typing } from "./keys.js";
 import { Ribbon } from "./Ribbon.js";
 import { ShellStatusBar } from "./ShellStatusBar.js";
 import { TopBar } from "./TopBar.js";
+import { BOTH_SIDES_FROM } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 import { WindowHost, type WindowSlots } from "./WindowHost.js";
 
@@ -18,14 +19,24 @@ interface WorkspaceProps {
   slots: WindowSlots;
   actionLog: ActionLog;
   onSettings: () => void;
-  /** Panels other modules float over the left dock while the screen is open, such as the Site
-   * panel: the top of the dock's column of panels (B0.18 F8). */
+  /** Panels of other modules in the left column while the screen is open, such as the Site
+   * panel, under the browser's (B0.23 R13). */
   panels?: ReactNode;
 }
 
 export function Workspace({ slots, actionLog, onSettings, panels }: WorkspaceProps) {
   const screen = useShell((s) => s.screen);
   const statusBar = useShell((s) => s.showStatusBar);
+  useLayoutEffect(() => {
+    const measure = () => {
+      shellStore.getState().setNarrow(window.innerWidth < BOTH_SIDES_FROM);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const s = shellStore.getState();

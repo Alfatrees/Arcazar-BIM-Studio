@@ -14,7 +14,7 @@ import {
   signInByScreen,
   signInPage,
 } from "../session.js";
-import { bothWindows, heightOf, openWorkspace, SCREENS } from "../workspace.js";
+import { bothWindows, heightOf, openWorkspace, SCREENS, showPlanned } from "../workspace.js";
 
 test.describe("B0.5 V21: the approved layout", () => {
   test.beforeEach(async ({ page }) => {
@@ -31,26 +31,27 @@ test.describe("B0.5 V21: the approved layout", () => {
   });
 
   test("the docks hold their panels at the approved places", async ({ page }) => {
-    // Left dock: 8 px in, 8 px under the ribbon (top 136 + 8), 260 px wide. Right dock mirrors it.
+    // Left dock: 8 px in, 8 px under the ribbon (top 136 + 8), 280 px wide (D-176 item 2). Right dock: 320 px wide.
     const left = await page.locator('[data-panel="left"]').boundingBox();
-    expect(left).toMatchObject({ x: 8, y: 144, width: 260 });
+    expect(left).toMatchObject({ x: 8, y: 144, width: 280 });
     // B0.18 (D-121 item 4, D-125 item 3): Figures opens from its button, at its place; the
     // Properties panel is the left dock's third tab, inside it.
     await page.getByRole("button", { name: "Figures panel" }).click();
     const figures = await page.locator('[data-panel="figures"]').boundingBox();
     expect(figures?.x).toBe(8);
-    expect(figures?.width).toBe(260);
+    expect(figures?.width).toBe(280);
     // Figures sits 8 px above the 28 px status bar: its bottom edge is at 900 - 28 - 8 = 864.
     expect((figures?.y ?? 0) + (figures?.height ?? 0)).toBe(864);
     await page.getByRole("tab", { name: "Properties", exact: true }).click();
     const props = await page.locator('[data-panel="properties"]').boundingBox();
     expect(props?.x ?? 0).toBeGreaterThanOrEqual(8);
-    expect((props?.x ?? 0) + (props?.width ?? 0)).toBeLessThanOrEqual(8 + 260);
+    expect((props?.x ?? 0) + (props?.width ?? 0)).toBeLessThanOrEqual(8 + 280);
     expect(props?.y ?? 0).toBeGreaterThanOrEqual(144);
     const ai = await page.locator('[data-panel="ai"]').boundingBox();
+    expect(ai?.width).toBe(320);
     expect((ai?.x ?? 0) + (ai?.width ?? 0)).toBe(1432);
     expect((ai?.y ?? 0) + (ai?.height ?? 0)).toBe(864);
-    await expect(page.locator('[data-panel="left"]')).toContainText("Project browser");
+    await expect(page.locator('[data-panel="left"]')).toContainText("Browser");
     await expect(page.locator('[data-panel="left"]')).toContainText("Layers");
     await expect(page.locator('[data-panel="left"]')).toContainText("Properties");
   });
@@ -78,7 +79,7 @@ test.describe("B0.5 V21: the approved layout", () => {
       const b = await c.boundingBox();
       if (b === null) throw new Error("a heading control is not on screen");
       const name = (await c.getAttribute("aria-label")) ?? (await c.textContent()) ?? "";
-      // Wholly inside the dock's 260 px box, to 0.5 px: nothing cut off at its edge.
+      // Wholly inside the dock's 280 px box, to 0.5 px: nothing cut off at its edge.
       expect.soft(b.x, `${name}: left edge`).toBeGreaterThanOrEqual(dock.x - 0.5);
       expect
         .soft(b.x + b.width, `${name}: right edge`)
@@ -191,6 +192,7 @@ test.describe("B0.5 V21: the approved layout", () => {
   });
 
   test("the ribbon has all fourteen tabs, services last and greyed", async ({ page }) => {
+    await showPlanned(page);
     const tabs = page.locator('[data-bar="tabs"] [role="tab"]');
     await expect(tabs).toHaveText(RIBBON_TABS.map((t) => t.name));
     for (const name of ["Mechanical", "Electrical", "Plumbing and Fire"]) {
@@ -201,6 +203,7 @@ test.describe("B0.5 V21: the approved layout", () => {
   test("every group's pop-up lists every tool of its group, with names and phases", async ({
     page,
   }) => {
+    await showPlanned(page);
     for (const tab of RIBBON_TABS.filter((t) => t.name !== "File")) {
       await page.getByRole("tab", { name: tab.name, exact: true }).click();
       for (const group of tab.groups) {
@@ -229,6 +232,7 @@ test.describe("B0.5 V21: the approved layout", () => {
   });
 
   test("the File menu lists every File tool", async ({ page }) => {
+    await showPlanned(page);
     await page.getByRole("tab", { name: "File" }).click();
     const menu = page.getByRole("menu", { name: "File" });
     await expect(menu).toBeVisible();
@@ -264,6 +268,7 @@ test.describe("B0.5 V21: the approved layout", () => {
     await bothWindows(page);
     await expect(plan).toBeVisible();
     await expect(three).toBeVisible();
+    await showPlanned(page);
     await expect(bar.getByRole("button", { name: "Four windows" })).toHaveAttribute(
       "aria-disabled",
       "true",
@@ -540,7 +545,7 @@ for (const [width, height] of [
     const at = await freePoint(page, 0.5);
     await page.mouse.click(at.x, at.y);
     const block = await selectedId(page);
-    await expect(tabs).toHaveText(["Project browser", "Layers", "Properties"]);
+    await expect(tabs).toHaveText(["Browser", "Layers", "Properties"]);
     await tabs.nth(2).click();
     await expect(tabs.nth(2)).toHaveAttribute("aria-selected", "true");
     const floors = props.getByLabel("Floors", { exact: true });

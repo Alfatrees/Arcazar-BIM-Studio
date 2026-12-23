@@ -35,7 +35,6 @@ import {
   type Material,
 } from "three";
 import { Button } from "../design/controls.js";
-import { panelInsets } from "../shell/insets.js";
 import { layerOf, layerShown } from "../shell/layers.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { useSnapshot } from "../state/modelContext.js";
@@ -170,15 +169,6 @@ export function View3D() {
       observe.disconnect();
     };
   }, [render]);
-
-  // The view cube keeps clear of the panels docked over the window's right side.
-  const panels = useShell((s) => s.panels);
-  const screen = useShell((s) => s.screen);
-  useEffect(() => {
-    const el = root.current;
-    if (el === null) return;
-    el.style.setProperty("--inset-right", `${String(panelInsets(el).right)}px`);
-  }, [panels, screen]);
 
   // The model, after each change, in the window's visual style and the theme's colours.
   useEffect(() => {

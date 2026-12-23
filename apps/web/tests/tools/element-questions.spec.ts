@@ -21,7 +21,7 @@ import {
   showProperties,
 } from "../canvas.js";
 import { createProject, inStep, linkReady, signIn, signInPage } from "../session.js";
-import { SCREENS } from "../workspace.js";
+import { SCREENS, showPlanned } from "../workspace.js";
 
 /**
  * The block made on screen (B0.18 R32): Concept > Box with Width 10 m and Depth 12.5 m typed in
@@ -144,6 +144,7 @@ test("V29: a fault in the questions shows its message with Report, and the panel
   const fault = panel.locator("[data-fault]");
   await expect(fault).toContainText("This part of the panel stopped working");
   await expect(fault).toHaveAttribute("data-fault", "web.properties.failed");
+  await showPlanned(page);
   await expect(fault.getByRole("button", { name: "Report" })).toBeVisible();
   await expect(questions(page)).toHaveCount(0);
   // The rest of the panel still edits: 12 m wide, as the field shows a length.

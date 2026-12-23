@@ -76,7 +76,10 @@
   filter: var(--map-icon-filter);
 }
 .map-view .maplibregl-ctrl-bottom-right {
-  bottom: calc(var(--control-height) + var(--dock-gap) * 2);
+  bottom: calc(
+    var(--inset-bottom, var(--none)) + var(--bar-height, var(--control-height)) + var(--dock-gap) *
+      2
+  );
   /* Clear of the panels at the right, so that the credit can be read. */
   right: calc(var(--inset-right, var(--none)) + var(--space-1));
 }
@@ -95,7 +98,7 @@
 .site-chip {
   position: absolute;
   top: var(--dock-gap);
-  right: var(--dock-gap);
+  right: calc(var(--inset-right, var(--none)) + var(--dock-gap));
   z-index: 1;
   display: grid;
   gap: var(--space-1);

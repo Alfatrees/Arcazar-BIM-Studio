@@ -16,8 +16,8 @@ This file is the contract for how every screen of Arcazar BIM Studio looks and b
 
 1. **The model is the subject.** Chrome is quiet: neutral grey, no tint, no decoration. The plan and the 3D view take the screen.
 2. **One accent.** Green marks what is chosen, on or lit. Orange is for rule warnings only. No other colour carries meaning.
-3. **Panels float.** Every panel is a glass sheet over the model: a solid heading, a translucent body with an 8 px blur, no hard border. Each can be minimised, closed, reopened from its button and resized by its corner. There is no permanent sidebar.
-4. **Nothing pretends.** A control that does not work yet is shown greyed, says which phase brings it, on hover and on focus, and does nothing. A control that does nothing and says nothing is not shown.
+3. **Panels stand in two columns over the model, and none covers another** (D-176, D-180). Left 280 px, right 320 px, the command line between them at the foot. Every panel is a glass sheet: a solid heading, a translucent body with an 8 px blur, no hard border. Each can be minimised, closed, reopened from its button and resized by its corner. There is no permanent sidebar. Under 1,240 px one side is open at a time.
+4. **Nothing pretends.** A control that does not work yet is hidden until the person chooses "Show planned tools"; then it is shown greyed, says which phase brings it, on hover and on focus, and does nothing. A control that does nothing and says nothing is not shown.
 5. **Everything by keyboard.** Every pointer action has a keyboard path, and focus is always visible as a green ring.
 6. **TypeScript draws; the core calculates.** Screens never compute a length, an area or a rule result. Numbers come from the core and are formatted by the shared function.
 
@@ -27,7 +27,7 @@ All tokens live in `apps/web/src/design/tokens.css` as CSS custom properties. No
 
 | Group | Tokens | Notes |
 | --- | --- | --- |
-| Frame | `--bar-top` 40, `--bar-tabs` 32, `--bar-tools` 64, `--bar-status` 28, `--panel-width` 260, `--dock-gap` 8 | The heights of the approved layout (D-040) |
+| Frame | `--bar-top` 40, `--bar-tabs` 32, `--bar-tools` 64, `--bar-status` 28, `--column-left` 280, `--column-right` 320, `--dock-gap` 8 | The heights of the approved layout (D-040) |
 | Spacing | `--space-1` 2 px to `--space-12` 40 px | Use the scale; do not add steps for one place |
 | Type | `--font-family` Geist Sans, `--font-xs` to `--font-xl`, weights regular, medium, strong | One family. Sentence case everywhere |
 | Density | `--row`, `--row-field` | Compact 26/22, comfortable 30/26, chosen in Settings |
@@ -59,7 +59,7 @@ Our own components, in `apps/web/src/design/`. No component kit is used. The gal
 | `Button` | Text actions. Tones: default, accent, quiet. `pressed` for toggles |
 | `IconButton` | Icon-only actions. Kinds: `tool` (ribbon), `bar` (top bar), `head` (panel heading), `panel` (panel buttons, with the green underline while lit). Its name is the accessible name and shows on hover |
 | `Tabs` | Ribbon tabs and panel-heading tabs. Arrow keys move, Enter chooses. A later tab is muted with its phase on hover |
-| `Panel` | Floating panel: heading, minimise, close, body, corner grip (pointer drag or arrow keys, in steps of 10 px) |
+| `Panel` | A panel of a column: heading, minimise, close, body, corner grip (pointer drag or arrow keys, in steps of 10 px) |
 | `Field` | A labelled value in its own box, editable where the core allows |
 | `Menu` | Pop-up lists: menu items or radio items, with a key hint or phase on the right. Escape closes and returns focus |
 | `Tooltip` | One shared tooltip, on hover and on focus. `greyed()` gives a later control its `aria-disabled`, `data-phase` and tooltip |
@@ -78,7 +78,7 @@ Our own components, in `apps/web/src/design/`. No component kit is used. The gal
 
 1. Use tokens only. If a value is missing, add a token to `tokens.css` and say why in the change.
 2. Every control has an accessible name. Icon-only controls name themselves through `label`.
-3. A greyed control uses `later={phase}` (or `greyed()`), never `disabled`: it must stay focusable so its phase can be read.
+3. A greyed control uses `later={phase}` (or `greyed()`), never `disabled`: it must stay focusable so its phase can be read. The parts hide it by themselves while planned tools are hidden (`src/design/planned.ts`); a control drawn with `greyed()` alone asks `useOnScreen()`.
 4. Panels and menus close with Escape and give focus back to what opened them.
 5. Respect reduced motion: transitions run only when `html[data-reduced-motion="false"]`.
 6. Every control appears in the command registry (`apps/web/src/shell/commands.ts`) with its tab, group, name, icon and phase, and has a browser test.

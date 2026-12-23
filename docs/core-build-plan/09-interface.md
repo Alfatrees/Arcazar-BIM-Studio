@@ -19,7 +19,7 @@ The model gets the screen. The approved workspace (D-040) has a top bar, a ribbo
 
 > **Amended 2026-12-13 (D-121).** Properties moves from the right dock into the left dock, as a third tab beside Project browser and Layers; the right dock keeps only Arcazar AI, so nothing floats over the model on the right. Figures is hidden by default and opens in the same place when asked for. The 3D window's view cube is made small, sits clear of the model and highlights the face of the current view. These are repairs of built screens, made in B0.18 (`docs/specs/B0/B0.18-tryout-repairs-and-sitting.md`).
 
-> **In force since 2026-12-23 (D-171, D-172, D-176, D-178).** One fixed layout is decided. The page is always whole and still, and no panel covers another. Left, 280 px: Browser, Layers and Properties in one panel (or the open site tool in its place), above Figures. Right, 320 px: Rules and Reports in one panel, above Arcazar AI. On a window narrower than 1,200 px, one side is open at a time. Tools not built yet are hidden behind "Show planned tools". The approved drawings are in `docs/design/screens/`; a screen is done when it matches its drawing. B0.23 builds this layout. Where a dated note on this page says otherwise, this note holds.
+> **In force since 2026-12-23 (D-171, D-172, D-176, D-178).** One fixed layout is decided. The page is always whole and still, and no panel covers another. Left, 280 px: Browser, Layers and Properties in one panel (an open site tool stands under it and takes its room), above Figures. Right, 320 px: Rules and Reports in one panel, above Arcazar AI. On a window narrower than 1,240 px, one side is open at a time (D-180). Tools not built yet are hidden behind "Show planned tools". The approved drawings are in `docs/design/screens/`; a screen is done when it matches its drawing. B0.23 builds this layout. Where a dated note on this page says otherwise, this note holds.
 
 ## 9.1 Screen layout
 
@@ -34,9 +34,9 @@ From top to bottom, the screen has a top bar, a ribbon of tabs and tools, the wi
 | **Ribbon tools** | One band, 64 px. Tools are icons only, in two rows per group, with the name on hover. A small diagonal arrow at the bottom right of each group opens every tool of the group with names and phases. Section 9.9 lists them all. |
 | **Panel buttons** | Browser, Layers, Properties, Figures, Rules, Reports and Arcazar AI. A button is lit, with an underline, while its panel is open. Browser, Layers and Properties open their tab in the left dock, with Figures below; Rules and Reports open their tab in the right dock, above Arcazar AI (D-172, D-176). |
 | **Windows** | One, two or four windows on the same model (section 9.2). A project opens on the plan alone; the 3D view waits in its tab, and "Two windows side by side" shows both (D-171). Each window has a control bar at its foot: scale, level, visual style, snap, and later detail and section box. |
-| **Left dock** | 280 px. Browser, Layers and Properties as three tabs of one panel. An open site tool takes the place of that panel. Properties shows the selection as a compact list of editable values. Figures stands below, when asked for (its panel button or the Analyze tab), and covers nothing (D-121, D-176). |
+| **Left dock** | 280 px. Browser, Layers and Properties as three tabs of one panel. An open site tool stands under that panel's tabs and takes the room it needs; the panel keeps its tabs and a few rows (D-180). Properties shows the selection as a compact list of editable values. Figures stands below, when asked for (its panel button or the Analyze tab), and covers nothing (D-121, D-176). |
 | **Right dock** | 320 px. Rules and Reports as two tabs of one panel, above Arcazar AI (D-172 item 5, D-176; before that, D-121 kept Arcazar AI alone here). The Rules panel answers first: permitted or not, then each limit with its figure, a bar and its clause, a broken one first; then the rest. The Programme is a view, not a panel (B0.18). |
-| **Narrow windows** | Under 1,200 px wide, one side is open at a time, so that the model keeps at least half of the width (D-176 item 3). |
+| **Narrow windows** | Under 1,240 px wide, one side is open at a time, so that the model keeps at least half of the width (D-176 item 3, D-180). Opening a panel brings its side forward; the other side comes back as it was. |
 | **Panels** | Every panel can be minimised to its heading, closed, and resized by its corner. A closed panel comes back from its button. |
 | **Project browser** (its tab reads "Browser", D-176) | Views grouped as in Revit: plans by level, elevations (four by default, more added), sections (named, any number), 3D views, sheets, schedules, types and materials, and linked files. A view opens as a tab in the status bar. |
 | **Command line** | A panel docked at the bottom above the status bar, opened from its button or with one key. It lists every action by people and agents, with author, time, plain words, exact form and result, filtered by person, agent or run. Typing commands comes in B1 (D-045). |
@@ -173,7 +173,7 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 | Location | Search an address, Coordinates, Drop pin, North: now. |
 | Plot | Trace on the map, Sides and angles, Bearings and distances, Import a DXF plot, Move plot: now. |
 | Edges | Edge roles and road widths: B0.6. |
-| Rules | Rule sheet, Envelope: B0.6. |
+| Rules | Rule sheet, Envelope: B0.6. Bye-law database: now. |
 | Context | Context frame, terrain, roads and neighbouring buildings: B1. |
 | Terrain | Spot levels, pads: B1. |
 | Climate | Sun and shadow, wind indication: B1. |
@@ -210,7 +210,7 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 | --- | --- |
 | Analyze | Figures: now. Rule check: B0.6. Report: B0.8. Issues: B0.9. Feasibility and rough cost: B1. Quantities and bill of quantities: B2. Clash check and review: B4. Cost plan and programme: B5. |
 | Render | AI impression: B1. Cameras, sun by date and time, materials, styles, AI render from the live view, gallery: B3. High-resolution output and film: B5 (D-047). |
-| View | Windows: one, two side by side: now; two stacked, three, four: B2. Views: plan of the ground level, 3D view: now; plan per level, schedules: B2; elevations, sections, saved 3D views: B3. Visual style: shaded, wireframe: now. Panels: browser, layers, properties, figures, Arcazar AI, status bar: now. Screen state: open, collapsed, view only: now. |
+| View | Windows: one, two side by side: now; two stacked, three, four: B2. Views: plan of the ground level, 3D view: now; plan per level, schedules: B2; elevations, sections, saved 3D views: B3. Visual style: shaded, wireframe: now. Panels: browser, layers, properties, figures, rules, reports, Arcazar AI, status bar, planned tools: now. Annotations: show annotations, annotation settings: now. Screen state: open, collapsed, view only: now. |
 | Manage | Project information and units: now (units chosen once from one drop-down of unit systems, areas following, D-122 item 3). Location: now. Levels, materials and types, office template, gates: B2. Agent settings: B1. |
 
 **Services, last (D-041)**
@@ -229,7 +229,7 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 | Layers | The tree of section 7.1, three deep, with show and hide, solo, set and all: now for the layers that hold something; others greyed with their phase. Adding, renaming and moving layers: B2. |
 | Properties | The selected object's values, each editable where the core allows: now. Composition and quantities: B2. Change with AI: B0.7. |
 | Figures | Plot area, footprint, built-up area, coverage, floor area ratio achieved: now. Limits from the rule sheet: B0.6. |
-| Arcazar AI | Chat, attach, voice: B0.7. |
+| Arcazar AI | Ask, with the agents' work, team and log: B0.7. Connections to outside assistants through their own subscriptions: B0.7 (D-148). Chat threads: B1. Attached files: B1. Voice: B1. |
 | Command line | Every action, live, with author, time, plain words, exact form and result; filters; select the object an entry touched: now. Typed commands with completion, revert one action: B1. Links to agent run audits: B0.9 (D-045). |
 
 **Settings**
@@ -237,10 +237,10 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 | Section | Items and phase |
 | --- | --- |
 | Application | Appearance (theme, density, reduced motion), units and number formats: now. Account: now (from B0.4's sign-in). Notifications: B0.9. Billing: B1. Help and what is new: B1. Keyboard shortcuts: B2. Privacy: B1. Languages other than English: B5. |
-| Arcazar AI | Model and keys, limits and usage: B0.7. Payment by credits or own key: B1 (an open owner decision in 12.7). Autonomy and agents: B1. Knowledge sources: B1. Connections to outside assistants through their own subscriptions: B1 (D-046), switched off until an outside user asks (D-108). Image models for renders: B1 (D-047). |
+| Arcazar AI | Model and keys, limits and usage: B0.7. Payment by credits or own key: B1 (an open owner decision in 12.7). Autonomy and agents: B1. Knowledge sources: B1. Image models for renders: B1 (D-047). |
 | Office | Templates: B2. Office team and roles: B5.10. |
 
-*Note 2026-12-23 (D-179).* Connections to outside assistants were built in B0.7 and stand in the Team tab of Arcazar AI, reachable from this computer only until go-live (D-148, D-170). The row above keeps its phase, B1, until the table and the ribbon registry are changed together, in B0.23 step 4. The same holds for chat threads (B1.14), attached files (B1.12) and voice (B1.14, after go-live), which the table gives to B0.7 (D-150, D-179). The panel named "Project browser" above has the tab "Browser" (D-176).
+*Note 2026-12-23 (D-179, D-180).* The table and the ribbon registry were changed together in B0.23 step 4: connections to outside assistants were built in B0.7 and stand in the Team tab of Arcazar AI, reachable from this computer only until go-live (D-148, D-170); chat threads (B1.14), attached files (B1.12) and voice (B1.14, after go-live) have rows of their own; Rules and Reports have panel buttons; the bye-law database and the annotations have their rows. The panel named "Project browser" above has the tab "Browser" (D-176).
 
 Tools the adopted plan adds, each entered in this table (and in the ribbon registry) by the package that builds it, so the table always matches the screen: **Suggest or Propose for each run** under Settings > Arcazar AI (B1.11, D-179); **Clash check and review of consultants' models** as the new name of Clash check and review (B4); **Comments and review by others** under Analyze (B5.12, D-110). Two phases moved by D-110 and were changed in the table and the registry together in B0.18 (D-114 item 10, D-125 item 3): File > share > Read-only link and the top bar's Share are B5.11; Team and roles under File > share and under Settings > Office are B5.10, as "Office team and roles". Two more rows of the table will change when their packages are built: command search and keyboard shortcuts move to B1 (B1.14, IMP-142) from B2; "Languages other than English" is deferred to a trigger (`docs/core-build-plan/12-phases-and-packages.md` § 12.8), although the table says B5. Each changes in the table and the registry together, when its package is built.
 

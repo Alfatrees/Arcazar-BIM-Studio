@@ -357,6 +357,7 @@ export const controls: readonly Control[] = [
   ...group("Site", "Rules", [
     ["Rule sheet", "ruleSheet", "B0.6", screen("panel.rules")],
     ["Envelope", "envelope", "B0.6", screen("rules.envelope")],
+    ["Bye-law database", "schedules", "now", screen("rules.byeLaws")],
   ]),
   ...group("Site", "Context", [
     ["Context frame", "context", "B1"],
@@ -641,8 +642,15 @@ export const controls: readonly Control[] = [
     ["layers", "layers", "now", screen("panel.layers")],
     ["properties", "props", "now", screen("panel.properties")],
     ["figures", "figures", "now", screen("panel.figures")],
+    ["rules", "ruleSheet", "now", screen("panel.rules")],
+    ["reports", "report", "now", screen("panel.reports")],
     ["Arcazar AI", "ai", "now", screen("panel.ai")],
     ["status bar", "statusBar", "now", screen("panel.statusbar")],
+    ["planned tools", "eye", "now", screen("tools.planned"), { label: "Show planned tools" }],
+  ]),
+  ...group("View", "Annotations", [
+    ["show annotations", "text", "now", screen("annotations.show")],
+    ["annotation settings", "settings", "now", screen("settings.annotations")],
   ]),
   ...group("View", "Screen state", [
     ["open", "screenOpen", "now", screen("screen.open"), { label: "Open" }],
@@ -746,7 +754,23 @@ export const controls: readonly Control[] = [
     ["Limits from the rule sheet", "ruleSheet", "B0.6", screen("figures.limits")],
   ]),
   ...group("Panels", "Arcazar AI", [
-    ["Chat, attach, voice", "ai", "B0.7", screen("ai.ask"), { label: "Ask Arcazar AI" }],
+    [
+      "Ask, with the agents' work, team and log",
+      "ai",
+      "B0.7",
+      screen("ai.ask"),
+      { label: "Ask Arcazar AI" },
+    ],
+    [
+      "Connections to outside assistants through their own subscriptions",
+      "link",
+      "B0.7",
+      screen("ai.connect"),
+      { label: "Connect an assistant" },
+    ],
+    ["Chat threads", "ai", "B1"],
+    ["Attached files", "attach", "B1"],
+    ["Voice", "speak", "B1"],
   ]),
   ...group("Panels", "Command line", [
     [
@@ -789,13 +813,6 @@ export const controls: readonly Control[] = [
     ["Payment by credits or own key", "cost", "B1"],
     ["Autonomy and agents", "agent", "B1"],
     ["Knowledge sources", "report", "B1"],
-    [
-      "Connections to outside assistants through their own subscriptions",
-      "link",
-      "B1",
-      undefined,
-      { label: "Connections to outside assistants" },
-    ],
     ["Image models for renders", "camera", "B1"],
   ]),
   ...group("Settings", "Office", [

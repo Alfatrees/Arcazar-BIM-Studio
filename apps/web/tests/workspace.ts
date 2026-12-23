@@ -45,3 +45,15 @@ export async function bothWindows(page: Page): Promise<void> {
   await button.click();
   await expect(button).toHaveAttribute("aria-pressed", "true");
 }
+
+/** Shows the tools of later phases, greyed, by View > Show planned tools, and goes back to the
+ * ribbon tab that was open. They are hidden until a person asks (B0.23 R14, D-172 item 6). */
+export async function showPlanned(page: Page): Promise<void> {
+  const tabs = page.locator('[data-bar="tabs"]');
+  const was = (await tabs.locator('[role="tab"][aria-selected="true"]').textContent()) ?? "";
+  await tabs.getByRole("tab", { name: "View", exact: true }).click();
+  const button = page.getByRole("button", { name: "Show planned tools", exact: true });
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await tabs.getByRole("tab", { name: was, exact: true }).click();
+}

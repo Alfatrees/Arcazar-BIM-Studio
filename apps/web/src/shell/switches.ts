@@ -6,6 +6,8 @@
  * either shows none of its tools or panels; the rest of the screen goes on.
  */
 
+import { controls, laterOf, RIBBON_TABS } from "./commands.js";
+
 /** The modules the operator switched off, from the server's `GET /switches`. */
 let serverOff: readonly string[] = [];
 
@@ -22,6 +24,7 @@ const GROUPS: Record<string, string[]> = {
 
 /** The ribbon tools each switchable module owns, by control id, where its group is shared. */
 const TOOLS: Record<string, string[]> = {
+  "web.rules": ["view.panels.rules"],
   "web.planning": [
     "architecture.build.rooms-and-areas",
     "architecture.datum.grid",
@@ -48,4 +51,16 @@ export function groupOff(tab: string, group: string): boolean {
 /** True when the ribbon tool `id` belongs to a module switched off. */
 export function toolOff(id: string): boolean {
   return Object.entries(TOOLS).some(([module, ids]) => ids.includes(id) && isOff(module));
+}
+
+/** The ribbon tabs on the screen: one whose every tool is hidden or switched off is not shown. */
+export function tabsShown(onScreen: (later: string | undefined) => boolean) {
+  return RIBBON_TABS.filter(
+    (t) =>
+      onScreen(t.later) &&
+      controls.some(
+        (c) =>
+          c.tab === t.name && !groupOff(t.name, c.group) && !toolOff(c.id) && onScreen(laterOf(c)),
+      ),
+  );
 }

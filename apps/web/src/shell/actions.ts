@@ -1,6 +1,7 @@
 /**
  * The named screen actions (D-045): what a control does when it changes only the screen, such
- * as opening a panel, a menu or a view, or choosing a theme. Each is an agent tool from B0.7.
+ * as opening a panel, a menu or a view, or choosing a theme. None is an agent's tool yet: that is
+ * B1.14 (plan 12.3).
  * The shell's store carries them out (`ShellState.runScreenAction`).
  */
 export const SCREEN_ACTIONS = [
@@ -31,7 +32,9 @@ export const SCREEN_ACTIONS = [
   // B0.7 module D: the box of Arcazar AI, and the same with the chosen element named in it.
   "ai.ask",
   "ai.change",
+  "ai.connect",
   "panel.statusbar",
+  "tools.planned",
   "panel.commandLine",
   "screen.open",
   "screen.collapsed",
@@ -47,10 +50,13 @@ export const SCREEN_ACTIONS = [
   "panel.rules",
   "rules.edges",
   "rules.envelope",
+  "rules.byeLaws",
   "figures.limits",
   // B0.8 module E: the Reports panel.
   "panel.reports",
+  "annotations.show",
   "settings.appearance",
+  "settings.annotations",
   "settings.units",
   "settings.model",
   "settings.limits",

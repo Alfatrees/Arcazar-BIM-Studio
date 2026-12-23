@@ -116,14 +116,13 @@
 .planning-host .panel-fault {
   position: absolute;
   top: calc(var(--space-12) + var(--space-7));
-  right: var(--space-7);
+  right: calc(var(--inset-right, var(--none)) + var(--space-7));
   pointer-events: auto;
   background: var(--glass);
   border-radius: var(--radius-sm);
 }
-/* It opens at the foot of the left dock's column of panels, above Figures and as wide as the
- * dock (B0.18 F8), so it never covers the 3D window, its view cube or its Orbit and Pan buttons
- * (D-121 item 4), nor another panel's heading; it scrolls inside when short of room. */
+/* It stands at the foot of the left column, above Figures, and scrolls inside when short of
+ * room (B0.18 F8, B0.23 R13). */
 .dock-planning {
   max-height: calc(var(--panel-ai-height) * 3);
 }

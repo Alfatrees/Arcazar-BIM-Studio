@@ -186,6 +186,7 @@ export function Connections({ onFault }: { onFault: (e: unknown) => void }) {
         </form>
       ) : (
         <Button
+          control="panels.arcazar-ai.connections-to-outside-assistants-through-their-own-subscriptions"
           onClick={() => {
             setMade(null);
             setNaming(true);

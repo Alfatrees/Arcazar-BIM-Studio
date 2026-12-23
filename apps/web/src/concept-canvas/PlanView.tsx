@@ -1065,13 +1065,14 @@ export function PlanView() {
   // the bar moves when a panel opens, closes or is resized while its tool is armed.
   const panels = useShell((s) => s.panels);
   const screenState = useShell((s) => s.screen);
+  const side = useShell((s) => (s.narrow ? s.side : null));
   const [freeInsets, setFreeInsets] = useState<Insets | null>(null);
   useLayoutEffect(() => {
     const now = hasOptions && root.current !== null ? panelInsets(root.current) : null;
     setFreeInsets((was) =>
       now !== null && was !== null && now.left === was.left && now.right === was.right ? was : now,
     );
-  }, [hasOptions, panels, screenState, c.width]);
+  }, [hasOptions, panels, screenState, side, c.width]);
   // With room to spare the planning tools' options stand in one line above the drawing (D-171).
   const optionsInLine =
     freeInsets !== null && c.width - freeInsets.left - freeInsets.right >= OPTIONS_LINE;

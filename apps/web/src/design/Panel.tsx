@@ -19,10 +19,11 @@ interface PanelProps {
   /** Undefined while the panel's place decides its width. */
   width?: number;
   height?: number;
-  grip: GripCorner;
+  /** Without it the panel takes the size its place gives it, and has no grip. */
+  grip?: GripCorner;
   onMinimise: () => void;
   onClose: () => void;
-  onResize: (width: number, height: number) => void;
+  onResize?: (width: number, height: number) => void;
   className?: string;
   children: ReactNode;
 }
@@ -30,8 +31,8 @@ interface PanelProps {
 const KEY_STEP = 10;
 
 export function Panel(p: PanelProps) {
-  const sx = p.grip.endsWith("left") ? -1 : 1;
-  const sy = p.grip.startsWith("top") ? -1 : 1;
+  const sx = p.grip?.endsWith("left") === true ? -1 : 1;
+  const sy = p.grip?.startsWith("top") === true ? -1 : 1;
   const startDrag = (e: PointerEvent<HTMLButtonElement>) => {
     const grip = e.currentTarget;
     const panel = grip.closest("[data-panel]");
@@ -40,7 +41,7 @@ export function Panel(p: PanelProps) {
     const start = { x: e.clientX, y: e.clientY, w: box.width, h: box.height };
     grip.setPointerCapture(e.pointerId);
     const move = (m: globalThis.PointerEvent) => {
-      p.onResize(start.w + sx * (m.clientX - start.x), start.h + sy * (m.clientY - start.y));
+      p.onResize?.(start.w + sx * (m.clientX - start.x), start.h + sy * (m.clientY - start.y));
     };
     const end = () => {
       grip.removeEventListener("pointermove", move);
@@ -61,7 +62,7 @@ export function Panel(p: PanelProps) {
     const step = d[e.key];
     if (step === undefined) return;
     e.preventDefault();
-    p.onResize(box.width + step[0], box.height + step[1]);
+    p.onResize?.(box.width + step[0], box.height + step[1]);
   };
   return (
     <section
@@ -93,7 +94,7 @@ export function Panel(p: PanelProps) {
           {p.children}
         </div>
       )}
-      {!p.minimised && (
+      {!p.minimised && p.grip !== undefined && (
         <button
           type="button"
           className={`grip grip-${p.grip}`}

@@ -50,6 +50,7 @@ export function ProjectBrowser() {
             depth: 2 as const,
             later: "B2",
             note: "B2",
+            fact: true,
           },
         ]
       : []),

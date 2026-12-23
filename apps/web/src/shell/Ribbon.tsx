@@ -8,6 +8,7 @@ import { useRef } from "react";
 import { Icon, IconButton } from "../design/controls.js";
 import { Menu, useDismiss } from "../design/Menu.js";
 import { Tabs } from "../design/Tabs.js";
+import { useOnScreen } from "../design/planned.js";
 import { greyed } from "../design/Tooltip.js";
 import {
   control,
@@ -18,9 +19,10 @@ import {
   type Control,
   type RibbonGroup,
 } from "./commands.js";
+import { useAnnotations } from "../annotations/store.js";
 import { layerShown } from "./layers.js";
-import { groupOff, toolOff } from "./switches.js";
-import type { ShellState } from "./store.js";
+import { groupOff, tabsShown, toolOff } from "./switches.js";
+import { panelShown, type ShellState } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 
 /** Whether a control's state is "on": the active tool, a lit panel, the chosen style. */
@@ -41,6 +43,12 @@ function isOn(c: Control, s: ShellState): boolean | undefined {
       return s.isLit(c.binding.screen.slice(6) as "browser");
     case "panel.statusbar":
       return s.showStatusBar;
+    case "panel.reports":
+      return panelShown(s, "reports");
+    case "annotations.show":
+      return useAnnotations.getState().on;
+    case "tools.planned":
+      return s.plannedTools;
     case "windows.one":
       return s.windows === "one";
     case "windows.two":
@@ -53,7 +61,7 @@ function isOn(c: Control, s: ShellState): boolean | undefined {
     case "screen.viewOnly":
       return s.screen === c.binding.screen.slice(7);
     case "panel.rules":
-      return s.panels.rules.open;
+      return panelShown(s, "rules");
     case "rules.envelope":
       return layerShown(s.layers, "envelope");
     case "figures.limits":
@@ -63,16 +71,27 @@ function isOn(c: Control, s: ShellState): boolean | undefined {
   }
 }
 
-const PANEL_BUTTONS = ["browser", "layers", "properties", "figures", "arcazar-ai"] as const;
+const PANEL_BUTTONS = [
+  "browser",
+  "layers",
+  "properties",
+  "figures",
+  "rules",
+  "reports",
+  "arcazar-ai",
+] as const;
 
 export function Ribbon() {
   const tab = useShell((s) => s.ribbonTab);
   const fileMenu = useShell((s) => s.fileMenu);
   const popup = useShell((s) => s.popup);
   const state = useShell((s) => s);
+  // Drawn again when the annotations are switched, here or in the plan's bar.
+  useAnnotations((s) => s.on);
   const current = RIBBON_TABS.find((t) => t.name === tab) ?? RIBBON_TABS[3];
   const groupRefs = useRef(new Map<string, HTMLDivElement | null>());
   const store = shellStore.getState();
+  const onScreen = useOnScreen();
   return (
     <>
       <div className="tab-row" data-bar="tabs">
@@ -80,7 +99,7 @@ export function Ribbon() {
           kind="ribbon"
           label="Ribbon"
           selected={fileMenu ? "File" : tab}
-          items={RIBBON_TABS.map((t) => ({
+          items={tabsShown(onScreen).map((t) => ({
             id: t.name,
             label: t.name,
             ...(t.later === undefined ? {} : { later: t.later }),
@@ -91,7 +110,7 @@ export function Ribbon() {
         />
         {fileMenu && <FileMenu />}
         <div className="panel-buttons" role="group" aria-label="Panels">
-          {PANEL_BUTTONS.map((name) => {
+          {PANEL_BUTTONS.filter((name) => !toolOff(`view.panels.${name}`)).map((name) => {
             const c = control(`view.panels.${name}`);
             return (
               <IconButton
@@ -121,7 +140,10 @@ export function Ribbon() {
         {current?.groups.map((g) => {
           const key = `${current.name}/${g.name}`;
           if (groupOff(current.name, g.name)) return null;
-          const tools = controlsOf(current.name, g.name).filter((c) => c.shown && !toolOff(c.id));
+          const tools = controlsOf(current.name, g.name).filter(
+            (c) => !toolOff(c.id) && onScreen(laterOf(c)),
+          );
+          if (tools.length === 0) return null;
           return (
             <div
               key={key}
@@ -133,22 +155,24 @@ export function Ribbon() {
               className="tool-group"
             >
               <div className="tool-grid">
-                {tools.map((c) => (
-                  <IconButton
-                    key={c.id}
-                    kind="tool"
-                    icon={c.icon}
-                    size="lg"
-                    label={c.label}
-                    control={c.id}
-                    pressed={isOn(c, state)}
-                    active={state.activeTool === c.id}
-                    {...(laterOf(c) === undefined ? {} : { later: laterOf(c) })}
-                    onClick={() => {
-                      store.use(c);
-                    }}
-                  />
-                ))}
+                {tools
+                  .filter((c) => c.shown)
+                  .map((c) => (
+                    <IconButton
+                      key={c.id}
+                      kind="tool"
+                      icon={c.icon}
+                      size="lg"
+                      label={c.label}
+                      control={c.id}
+                      pressed={isOn(c, state)}
+                      active={state.activeTool === c.id}
+                      {...(laterOf(c) === undefined ? {} : { later: laterOf(c) })}
+                      onClick={() => {
+                        store.use(c);
+                      }}
+                    />
+                  ))}
               </div>
               <PlainButton
                 className="corner-arrow"
@@ -181,7 +205,10 @@ export function Ribbon() {
 function GroupPopup(p: { tab: string; group: RibbonGroup; onClose: () => void }) {
   const { ref, onKeyDown } = useDismiss<HTMLDivElement>(p.onClose, "[data-control]");
   const activeTool = useShell((s) => s.activeTool);
-  const tools = controlsOf(p.tab, p.group.name).filter((c) => !toolOff(c.id));
+  const onScreen = useOnScreen();
+  const tools = controlsOf(p.tab, p.group.name).filter(
+    (c) => !toolOff(c.id) && onScreen(laterOf(c)),
+  );
   return (
     <Popup
       ref={ref}
@@ -191,7 +218,9 @@ function GroupPopup(p: { tab: string; group: RibbonGroup; onClose: () => void })
     >
       <div className="panel-head">
         <h2 className="panel-title">{p.group.label}</h2>
-        <span className="popup-count">{tools.length} tools</span>
+        <span className="popup-count">
+          {tools.length} {tools.length === 1 ? "tool" : "tools"}
+        </span>
         <IconButton kind="head" size="sm" icon="close" label="Close" onClick={p.onClose} />
       </div>
       <div className="popup-grid">

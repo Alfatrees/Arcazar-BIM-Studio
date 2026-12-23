@@ -5,6 +5,8 @@
 import { Checkbox, FormRow, ListItem, Notice, TextArea, TextInput } from "../design/parts.js";
 import { useCallback, useEffect, useState } from "react";
 import { Button, IconButton } from "../design/controls.js";
+import { useOnScreen } from "../design/planned.js";
+import { control } from "../shell/commands.js";
 import { useShell } from "../shell/useShell.js";
 import type { AgentRun, AgentTaskAsk, ModelInfo } from "../state/server.js";
 import { useAgentsServer } from "./agentsContext.js";
@@ -13,6 +15,9 @@ import { useAi } from "./store.js";
 import { isBusy, RUN_STATE, UNSAVED, when } from "./words.js";
 
 const WAIT_MS = 1000;
+const LATER = ["chat-threads", "attached-files", "voice"].map((n) =>
+  control(`panels.arcazar-ai.${n}`),
+);
 const COUNTS = [1, 2, 3, 4, 5, 6];
 const whole = (text: string): number | undefined =>
   /^\d+$/.test(text.trim()) ? Number(text.trim()) : undefined;
@@ -79,6 +84,7 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
   const ask = useAi((s) => s.ask);
   const chosen = useAi((s) => s.run);
   const { setAsk, setRun } = useAi.getState();
+  const onScreen = useOnScreen();
   const unsent = useShell((s) => s.link.unsent);
   const [runs, setRuns] = useState<AgentRun[]>([]);
   const [run, setShown] = useState<AgentRun | null>(null);
@@ -219,7 +225,7 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
           rows={ask.length > 40 ? 3 : 1}
           maxLength={4000}
           value={ask}
-          data-control="panels.arcazar-ai.chat-attach-voice"
+          data-control="panels.arcazar-ai.ask-with-the-agents-work-team-and-log"
           onChange={(e) => {
             setAsk(e.target.value);
           }}
@@ -268,6 +274,15 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
           Report
         </Button>
       </div>
+      {onScreen(LATER[0]?.phase) && (
+        <div className="actions" role="group" aria-label="Planned">
+          {LATER.map((c) => (
+            <Button key={c.id} tone="quiet" later={c.phase} control={c.id}>
+              {c.label}
+            </Button>
+          ))}
+        </div>
+      )}
       {massing && <MassingJob onStart={start} />}
       {note !== null && <Notice>{note}</Notice>}
       {model.kind === "test" && <p className="ai-quiet">Test model. It follows a fixed script.</p>}

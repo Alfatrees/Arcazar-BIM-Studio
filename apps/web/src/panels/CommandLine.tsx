@@ -8,6 +8,7 @@
 import { ListItem } from "../design/parts.js";
 import { useState, useSyncExternalStore } from "react";
 import { Button, SegmentedControl } from "../design/controls.js";
+import { useOnScreen } from "../design/planned.js";
 import { greyed } from "../design/Tooltip.js";
 import { control } from "../shell/commands.js";
 
@@ -46,6 +47,7 @@ export function CommandLine({ log, onSelect }: { log: ActionLog; onSelect: (id: 
   const [filter, setFilter] = useState<Filter>("all");
   const typed = control("panels.command-line.typed-commands-with-completion-revert-one-action");
   const audits = control("panels.command-line.links-to-agent-run-audits");
+  const onScreen = useOnScreen();
   const shown = entries.filter((e) => filter === "all" || e.authorKind === filter);
   return (
     <div className="command-line">
@@ -94,16 +96,18 @@ export function CommandLine({ log, onSelect }: { log: ActionLog; onSelect: (id: 
           ))}
         </ol>
       )}
-      <div
-        className="command-input is-later"
-        role="textbox"
-        tabIndex={0}
-        aria-label={typed.label}
-        data-control={typed.id}
-        {...greyed(typed.label, typed.phase)}
-      >
-        {typed.label}: arrives in {typed.phase}
-      </div>
+      {onScreen(typed.phase) && (
+        <div
+          className="command-input is-later"
+          role="textbox"
+          tabIndex={0}
+          aria-label={typed.label}
+          data-control={typed.id}
+          {...greyed(typed.label, typed.phase)}
+        >
+          {typed.label}: arrives in {typed.phase}
+        </div>
+      )}
     </div>
   );
 }

@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 import { showFigures } from "../canvas.js";
 import { inStep, linkReady, newPerson, signInByScreen } from "../session.js";
 import { GOMTI, keepInside, preview, storedPin, storedPlot, useSiteTool } from "../site.js";
-import { SCREENS } from "../workspace.js";
+import { SCREENS, showPlanned } from "../workspace.js";
 
 test("V14: creating a project on the projects page opens its workspace, with no other click", async ({
   page,
@@ -225,6 +225,7 @@ test("script A: the workspace and the map, walked on screen", async ({ page }) =
     await expect.poll(async () => (await plan())?.ppm).toBeGreaterThan(planBefore?.ppm ?? 0);
     expect(await three()).toEqual(threeBefore);
 
+    await showPlanned(page);
     const four = bar.getByRole("button", { name: "Four windows" });
     await expect(four).toHaveAttribute("aria-disabled", "true");
     await four.hover();
