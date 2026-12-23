@@ -4,7 +4,7 @@ title: "Decision index"
 type: index
 status: living
 owner: Prakash
-updated: 2026-12-23
+updated: 2026-12-24
 summary: "One line per decision record, generated from the decision log by `just decision-index`. Read this first; open a record in the log only when it bears on the work."
 ---
 # Decision index
@@ -181,3 +181,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-181 | 2026-12-23 | The options side by side, the check of pictures, and how the built screens stand to their drawings |  |
 | D-182 | 2026-12-23 | Every figure in the project's units, a finger on the view cube, and a late hand-over of the sign-in |  |
 | D-183 | 2026-12-23 | How B0.15 reads a brief, and what of the register it leaves for later |  |
+| D-184 | 2026-12-24 | The self-audit's specification is revised to what is built |  |

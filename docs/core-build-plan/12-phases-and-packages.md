@@ -5,7 +5,7 @@ type: plan
 section: 12
 status: approved
 owner: Prakash
-updated: 2026-12-23
+updated: 2026-12-24
 summary: "The one roadmap: phases B0 to B6 by design stage and level of development, exit tests, every work package, starting scope, method, risks, decisions that are the owner's, deferred items, numbers, timing, owner inputs, go-live gates and the first work packages in detail"
 read_when: "Planning a phase, choosing the next package, or checking what a phase must deliver"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 12; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
@@ -408,7 +408,7 @@ Fixes to anything already built always come before new parts. That is why B0.22,
 | **B0.16** Solver trial, licence batch and a short wall trial | CP-SAT behind a draft interface against a small Rust packer; licences read at source for every library named for B1; a short trial of drawing walls, to learn what the plan editor of B2.2 needs (D-172) | `core.layout` (spike), `docs/libraries.md`; the wall trial's module is named in its specification | B0.14. May run beside the others | 2 to 3, and the wall trial | About half an hour: read the report; decide FO-13 |
 | **B0.17** B0 exit | The exit test on the five reference sites, with small shops and offices added (D-179); the re-plan of B1 from measured speed; module register green; the specifications of stage 2 ordered (D-150) | `docs/status`; all | All above | 1 | 2 to 3 hours: the exit try-out |
 
-The specification of B0.9 exists as a draft and is revised at its start, by decision record (D-103). B0.16 and B0.17 are specified when their turn comes. The Delhi rule sheet is not in B0 (D-108). The connection for the person's own assistant is in B0.7 (D-148, D-170).
+The specification of B0.9 was revised at its start (D-184). B0.16 and B0.17 are specified when their turn comes. The Delhi rule sheet is not in B0 (D-108). The connection for the person's own assistant is in B0.7 (D-148, D-170).
 
 Beside the packages, the small-plot check of B0.22 is shown to five architects.
 
@@ -1162,14 +1162,14 @@ The table below is the scope as it was set.
 
 ### B0.9 Self-audit with "Fix and report"
 
-**Since D-166 and D-172 (D-179).** It comes after B0.23 and B0.15. The audit runs as jobs of `server.jobs`, which stays. The package also holds the "ready to submit" agent (§ 12.3). Its specification is revised at its start; its 25 checks and the added ones stand.
+**Since D-166 and D-172 (D-179).** It comes after B0.23 and B0.15. The audit runs as jobs of `server.jobs`, which stays. The package also holds the "ready to submit" agent (§ 12.3). Its specification was revised at its start (D-184): its 25 checks and the added ones stand; the list Ready to submit also works without an AI model; it holds what § 12.3 hands to B0.9.
 
 | | |
 | --- | --- |
 | **Purpose** | The audit that runs in the background after every agent run, save and export; the issues list; and "Fix and report". Exactly as plan 08 § 8.6 and D-011 have it. |
 | **Scope** | The specification `B0.9-self-audit-issues.md` as written (25 acceptance checks, status ready, proved on twenty planted faults, "1.5 to 2 weeks" by its own estimate). Added by decision record: the checks of IMP-268 (no stored derived edge; no edge across projects) and IMP-269 (what the agent said against what it did). A repair of project data waits for a person's approval; it is never automatic and never run by an agent on its own (D-079). A repair of the application's own code is prepared and reported, and a person approves its release, small repairs included (D-103, FO-21). |
 | **Out of scope** | Turning the self-audit's checks into development checks. A check on merged results (it waits for merge). Automatic repair. |
-| **Modules** | As the specification lists: `core.model`, `core.api`, `infra.migrations`, `server.projects`, `server.jobs`, `server.audit`, `web.issues`, `web.shell`. |
+| **Modules** | As the specification lists: `core.model`, `core.rules`, `core.api`, `infra.migrations`, `server.projects`, `server.register`, `server.files`, `server.research`, `server.reports`, `server.jobs`, `server.audit`, `agents.profiles`, `agents.runtime`, `web.issues`, `web.shell`. |
 | **Needs from the owner first** | Nothing. |
 | **Acceptance checks** | The 25 checks of the specification stand. Added: A. A planted stored derived edge is found. B. A planted edge between two projects is found. C. A run whose summary claims a change it did not make is found. D. No repair runs, and no application code is released, without a person's approval (a test that tries). E. A planted table without forced row-level security is found (D-105). |
 | **Size (estimate)** | 1 to 3 agent days. Owner: about 1 hour. |
