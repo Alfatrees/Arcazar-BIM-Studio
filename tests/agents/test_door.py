@@ -174,6 +174,7 @@ def test_each_row_keeps_its_own_height():
     now = [{**bed, "size": [3.0, 4.0], "height": 2.7}, {**bed, "size": [5.0, 4.0], "height": 3.6}]
     kept = keep_heights(of([{**bed, "size": [5, 4], "tags": None}]), of(now))["programme"]["rows"]
     assert [r["height"] for r in kept] == [3.6]
+    keep_heights(of([{**bed, "size": [10**400, 4]}]), of(now))
 
 
 # What a brief may ask for, passed on by an agent: the floor height and the gap of a new proposal

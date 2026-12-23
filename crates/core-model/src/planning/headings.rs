@@ -200,6 +200,10 @@ pub(super) fn measure(
     unit: Option<Unit>,
     project: UnitChoice,
 ) -> Result<f64, String> {
+    // No figure is as long; a cell may hold millions of characters.
+    if text.chars().nth(64).is_some() {
+        return Err("A text this long is no figure".to_string());
+    }
     let mut u = project;
     match (unit, q) {
         (Some(Unit::Area(a)), Quantity::Area) => u.area = a,

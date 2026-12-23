@@ -385,7 +385,8 @@ def keep_heights(arguments: dict[str, Any], now: dict[str, Any]) -> dict[str, An
             return {k: plain(v) for k, v in value.items() if v is not None}
         if isinstance(value, list):
             return [plain(v) for v in value]
-        return float(value) if type(value) is int else value
+        # A longer whole number is no float; the core refuses it.
+        return float(value) if type(value) is int and abs(value) <= 2**53 else value
 
     def whole(row: dict[str, Any]) -> str:
         return json.dumps(plain({**row, "height": None}), sort_keys=True)

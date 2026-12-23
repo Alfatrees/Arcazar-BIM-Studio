@@ -756,3 +756,14 @@ fn r6_a_code_is_a_number_too_and_one_category_has_one_column() {
     assert_eq!(r.programme.rows[0].tags.len(), 1);
     assert!(r.notes.iter().any(|n| n.about == About::ColumnLeftOut));
 }
+
+/// The security check of 2026-12-23: a cell of 400,000 signs took minutes.
+#[test]
+fn v2_a_figure_of_very_many_signs_is_refused_at_once() {
+    let r = lines(&format!(
+        "Room,Nos,Width,Depth\nStore,1,{}ft,3\n",
+        "1/2 ".repeat(100_000)
+    ));
+    assert_eq!(r.rows[0].asks, [Asks::Size]);
+    assert!(says(&r, 0, About::NotRead));
+}
