@@ -5,34 +5,16 @@
  * Set-up: the prepared plot F2 (30 by 40 m) with TEST-A attached and edge 1 marked as the front, on
  * a 12 m road, in the Rules panel. TEST-A allows a floor area ratio of 1.5: 1.5 x 1,200 m2 = 1,800 m2.
  */
-import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { ask, blockOnScreen, openPrepared, property } from "../canvas.js";
+import { attachSheet } from "../rule-sheet.js";
 import { inStep } from "../session.js";
 import { SCREENS } from "../workspace.js";
 
-const SHEET = fileURLToPath(new URL("../../../../tests/rules/sheets/TEST-A.json", import.meta.url));
 const panel = (page: Page) => page.locator('[data-panel="ai"]');
 const run = (page: Page) => panel(page).locator("[data-run]");
 const cards = (page: Page) => panel(page).locator("[data-option-of]");
 const count = async (page: Page) => (await ask<unknown[]>(page, "children", { id: "site" })).length;
-
-async function attachSheet(page: Page): Promise<void> {
-  await page.getByRole("tab", { name: "Site", exact: true }).click();
-  await page.locator('[data-bar="tools"] [data-control="site.rules.rule-sheet"]').click();
-  const rules = page.locator('[data-panel="rules"]');
-  await rules.getByLabel("Add a sheet from a file").setInputFiles(SHEET);
-  await rules.getByRole("button", { name: "Use TEST-A" }).click();
-  await expect(rules.locator('.rules-sheet[data-sheet="TEST-A"]')).toHaveCount(1);
-  // B0.22 R1: no agent designs before an edge is marked as facing the road.
-  const road = rules.getByLabel("Edge 1: road width");
-  await road.fill("12");
-  await road.press("Enter");
-  await expect(road).toHaveValue(/12/);
-  await rules.locator('[data-edge="0"]').getByRole("radio", { name: "Front" }).click();
-  await expect(rules.locator("[data-envelope-area]")).toBeVisible();
-  await inStep(page);
-}
 
 test("V12: massing options are made side by side, compared, and one is kept", async ({ page }) => {
   test.setTimeout(180_000);

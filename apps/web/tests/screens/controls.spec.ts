@@ -30,6 +30,7 @@ import {
   showFigures,
   showProperties,
 } from "../canvas.js";
+import { attachSheet } from "../rule-sheet.js";
 import { inStep, linkReady } from "../session.js";
 import { keepInside, openSite, preview, storedPlot, typePin, useSiteTool } from "../site.js";
 import { openWorkspace } from "../workspace.js";
@@ -806,8 +807,9 @@ const NOW: Record<string, Check> = {
   // the chosen element named in it; and its two settings.
   "top-bar.top-bar.arcazar-ai": screenCheck(EFFECTS["panel.ai"] as Effect),
   "panels.arcazar-ai.chat-attach-voice": async (page, c) => {
-    await keepInside(page);
-    await openWorkspace(page);
+    // Arcazar AI starts only on a plot with a bye-law and a front (B0.7 R33, D-175).
+    await openPrepared(page, "plot");
+    await attachSheet(page);
     const box = page.locator(`[data-control="${c.id}"]`);
     await box.fill("Show me two massings");
     await box.press("Enter");
