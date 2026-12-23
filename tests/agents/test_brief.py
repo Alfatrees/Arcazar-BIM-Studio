@@ -952,3 +952,27 @@ def test_review_a_heading_against_is_still_seen_at_the_end_of_a_long_line():
     )
     noted = [n for o in out.of for n in o["notes"] if "look at it" in n]
     assert noted or out.refused, out
+
+
+@pytest.mark.parametrize(
+    ("words", "count", "n"),
+    [
+        *(("a 2 car garage", "2", 1), ("3 phase electrical room", "3", 1)),
+        *(("5 star hotel lobby", "5", 1), ("100 capacity conference hall", "100", 1)),
+        *(("2 car garage", "2", 2), ("4 poster bridal room", "4", 4)),
+    ],
+)
+def test_close_a_number_that_describes_a_room_is_never_silent(words, count, n):
+    """The closing review, A2."""
+    of = _rows_of(words, {"words": words, "type": "store", "count": count}).of[0]
+    said = [x for x in of["notes"] if "look at it" in x or "could not be read" in x]
+    assert of["count"] == n and said, of
+
+
+@pytest.mark.parametrize(
+    "words", ["2 powder rooms", "3 bedroom", "2 master bedrooms", "2 toilet", "4 meeting rooms"]
+)
+def test_close_a_plain_count_has_no_remark(words):
+    of = _rows_of(words, {"words": words, "type": "store", "count": words[0]}).of[0]
+    assert of["count"] == int(words[0])
+    assert not [x for x in of["notes"] if "look at it" in x], of

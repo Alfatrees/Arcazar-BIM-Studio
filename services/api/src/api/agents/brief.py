@@ -167,7 +167,7 @@ _NO_ROOM = re.compile(
     r"(?:people|persons?|pax|generations?|years?|months?|weeks?|days?|hours?|january|february|march"
     r"|april|may|june|july|august|september|october|november|december|rs|inr|rupees?|k|lakhs?|crores?"
     r"|floors?|stor(?:e?ys?|ies)|levels?|by|on|in|at|for|of|to|and|or|with|as|is|are|the|from|no|not"
-    r"|only|total|each|per|hp|kw|kva|tons?|litres?|seats?|seaters?|beds?|bedded|burners?|wheelers?"
+    r"|only|total|each|per|hp|kw|kva|tons?|litres?|seats?|seaters?|capacity|phase|stars?|way|sided|beds?|bedded|burners?|wheelers?"
     r"|doors?|windows?|wardrobes?|sofas?|tables?|chairs?|लोग|सदस्य|साल|मंजिल)\b",
     re.IGNORECASE,
 )
@@ -183,6 +183,19 @@ _ROOMS = re.compile(
     r"|pantr(?:y|ies)|wards?|labs?|librar(?:y|ies)|cabins?|suites?|cars?|garages?|lifts?|stairs?"
     r"|staircases?|courts?|gardens?|lounges?|gyms?|temples?|utilit(?:y|ies)|spaces?|areas?)\b"
     r"|कमर|रसोई|शौचालय|दुकान|बेडरूम|बाथरूम)",
+    re.IGNORECASE,
+)
+# Straight after its number, or in the plural, a room is counted. In "3 phase electrical room"
+# and "2 car garage" the number may describe it.
+_COUNTED = re.compile(
+    r"(?:(?:more|small|big|large|master|guest|kids|children|staff|family|attached|common|separate"
+    r"|car|wide|long)s?[ -]+)*(?:\w*(?:room|bath|toilet|wc|kitchen|hall|store|parking|balcony"
+    r"|terrace|verandah|lobby|office|shop|studio|study|pantry|ward|lab|library|cabin|suite|lift"
+    r"|stair|staircase|court|garden|lounge|gym|temple|utility)\b)"
+    r"|(?:\w+[ -]+){0,3}?\w*(?:room|bath|toilet|wc|kitchen|hall|store|parking|terrace|verandah"
+    r"|office|shop|studio|ward|lab|cabin|suite|car|garage|lift|stair|staircase|court|garden"
+    r"|lounge|gym|temple|space|area|balconie|lobbie|studie|pantrie|librarie|utilitie)s\b"
+    r"|कमर|रसोई|शौचालय|दुकान|बेडरूम|बाथरूम",
     re.IGNORECASE,
 )
 _NOT_COUNT_BEFORE = re.compile(
@@ -556,6 +569,9 @@ class Reader:
                 return True
         after = re.sub(r"^ *\(\d+\)", "", after)
         follows = after.lstrip(" -")
+        # "a 2 car garage" is one garage.
+        if f.text != "1" and re.search(r"\b(?:an?|one) *$", before, re.IGNORECASE):
+            return False
         if follows[:1].isalpha():
             whose = _WHOSE.match(follows)
             return not _NO_ROOM.match(follows) and (whose is None or bool(_ROOMS.match(follows)))
@@ -599,7 +615,8 @@ class Reader:
         self._bounds(found[0], notes)
         follows = self.lines[found[0].end : found[0].end + 60].lstrip(" -")
         kind = row["type"].split("_")[0]
-        if follows[:1].isalpha() and not (_ROOMS.match(follows) or kind in follows.lower()):
+        known = _COUNTED.match(follows) or follows.lower().startswith(kind)
+        if n > 1 and follows[:1].isalpha() and not known:
             notes.append(f"“{said[:60]}” is taken as the count of these rooms: look at it.")
         return n, found[0]
 

@@ -421,7 +421,13 @@ function Look({ tools, read, units, source, onSheet, onAnother, onApply, onClose
               {`Show all ${String(shown.length)}`}
             </Button>
           )}
-          <Also list={found.list} units={units} />
+          <Also
+            list={found.list}
+            units={units}
+            onRoom={(at) => {
+              answer(at, { read_as: "room" });
+            }}
+          />
           {leftOut.length > 0 && (
             <>
               <h3 className="programme-title">{plural(leftOut.length, "row")} left out</h3>
@@ -690,23 +696,49 @@ function Changes({
 }
 
 /** The rest of the report: totals held against their rows, notes, and cells not read. */
-function Also({ list, units }: { list: ReadTable; units: ProjectUnits }) {
+function Also({
+  list,
+  units,
+  onRoom,
+}: {
+  list: ReadTable;
+  units: ProjectUnits;
+  onRoom: (at: number) => void;
+}) {
   const area = (v: number) => formatQuantity(v, "area", units);
-  if (list.totals.length + list.notes.length + list.unread.length === 0) return null;
+  // Every row read as a total is named, also one without a figure: it may be a room.
+  const totals = list.rows.filter((r) => r.read_as === "total");
+  if (totals.length + list.notes.length + list.unread.length === 0) return null;
   return (
     <>
       <h3 className="programme-title">Also in the list</h3>
       <ul className="programme-plain" data-also>
-        {list.totals.map((t) => (
-          <li key={`t${String(t.at)}`} data-total-row={t.at + 1} data-differs={t.differs}>
-            Row {t.at + 1}, {t.name}, says {area(t.said)}.{" "}
-            {t.differs
-              ? `Its rows add up to ${area(t.sum)}. Nothing was corrected.`
-              : t.without_area > 0
-                ? `Not compared: ${plural(t.without_area, "row")} above it had no area.`
-                : "Its rows agree."}
-          </li>
-        ))}
+        {totals.map((r) => {
+          const t = list.totals.find((x) => x.at === r.at);
+          return (
+            <li key={`t${String(r.at)}`} data-total-row={r.at + 1} data-differs={t?.differs}>
+              Row {r.at + 1}, {r.name},{" "}
+              {t === undefined
+                ? "is read as a total and gives no area."
+                : `says ${area(t.said)}. ${
+                    t.differs
+                      ? `Its rows add up to ${area(t.sum)}. Nothing was corrected.`
+                      : t.without_area > 0
+                        ? `Not compared: ${plural(t.without_area, "row")} above it had no area.`
+                        : "Its rows agree."
+                  }`}{" "}
+              <Button
+                label={`It is a room: row ${String(r.at + 1)}, ${r.name}`}
+                onClick={() => {
+                  onRoom(r.at);
+                }}
+              >
+                It is a room
+              </Button>
+              <Notes row={r} />
+            </li>
+          );
+        })}
         {list.notes.map((n, i) => (
           <li key={`n${String(i)}`} data-about={n.about}>
             <Said>{n.text}</Said>

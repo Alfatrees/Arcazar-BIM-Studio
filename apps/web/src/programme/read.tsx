@@ -73,7 +73,8 @@ export const words = (e: unknown) => (e instanceof Error ? e.message : String(e)
 export function Empty() {
   return (
     <p className="panel-note" data-programme-empty>
-      No programme yet. In Area schedule, use a template or start empty; or add a room in Room list.
+      Not done: there is no programme yet. In Area schedule, use a template or start empty; or add a
+      room in Room list.
     </p>
   );
 }

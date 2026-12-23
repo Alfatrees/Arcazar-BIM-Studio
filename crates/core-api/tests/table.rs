@@ -62,3 +62,31 @@ fn a_file_out_and_in_again_changes_nothing() {
     );
     assert!(write_table(&request("pdf")).is_err());
 }
+
+#[test]
+fn v3_the_sheet_that_is_asked_for_is_read() {
+    use interop::table::{Cell, Table, xlsx};
+    let rows = |name: &str| {
+        let text = |s: &str| Cell::Text(s.to_string());
+        Table {
+            rows: vec![
+                vec![text("Room"), text("Area (sqm)")],
+                vec![text(name), Cell::Number(9.0)],
+            ],
+            ..Table::default()
+        }
+    };
+    let (one, two) = (rows("Store"), rows("Kitchen"));
+    let bytes = xlsx(&[("Notes", &one), ("Rooms", &two)]).unwrap();
+    let p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+    for (request, sheet, kind) in [
+        ("{}", "Notes", "store"),
+        (r#"{"sheet": "Rooms"}"#, "Rooms", "kitchen"),
+    ] {
+        let file = ok(&read_table(&bytes, request));
+        assert_eq!(file["sheets"], json!(["Notes", "Rooms"]));
+        assert_eq!(file["sheet"], sheet);
+        let read = ask(&p, "programme.read_table", &json!({"table": file["table"]}));
+        assert_eq!(read["programme"]["rows"][0]["type"], kind, "{read}");
+    }
+}
