@@ -276,6 +276,9 @@ async def source_reachable(look: Look) -> list[Finding]:
         cited[value["source"]] = cited.get(value["source"], 0) + 1
     links = [s for s in sheet["header"]["sources"] if s["id"] in cited and s["url"].strip()]
     states = await asyncio.gather(*(research.link_state(look.settings, s["url"]) for s in links))
+    look.unsure.update(
+        f"source {s['id']}" for s, state in zip(links, states, strict=True) if state == "unknown"
+    )
     return [
         Finding(
             f"source {s['id']}",

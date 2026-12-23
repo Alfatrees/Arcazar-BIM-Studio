@@ -139,6 +139,7 @@ def test_4_one_project_takes_one_lane(bench: Bench, monkeypatch: Any) -> None:
     for _ in range(4):
         site.post("audits")
         time.sleep(0.5)
+    site.post("export")  # its own wish for an audit does not take the place of the person's
     other.post("export")
     deadline = time.monotonic() + 4
     states: list[Any] = []
@@ -161,7 +162,8 @@ def test_4_one_project_takes_one_lane(bench: Bench, monkeypatch: Any) -> None:
     for _ in range(3):
         bench.look()
         bench.work()
-    assert [r["reason"] for r in _runs(bench, site)] == ["request", "request"]
+    runs = [(r["reason"], r["whole"]) for r in _runs(bench, site)]
+    assert runs[:2] == [("request", True), ("request", True)]
 
 
 # Finding 5: a saved state that was not held against the history is not called sound.
@@ -250,6 +252,27 @@ def test_8_no_outside_link_is_opened_after_a_save(bench: Bench, monkeypatch: Any
     assert asked
 
 
+# Of the short check: a site that gives no answer neither has its page nor has lost it.
+
+
+def test_c_a_dead_links_issue_stays_while_the_site_gives_no_answer(
+    bench: Bench, monkeypatch: Any
+) -> None:
+    from api import research
+
+    site = bench.planted(11)
+    (issue,) = site.audit()
+    assert issue["check"] == "rule.source_reachable"
+
+    async def silent(settings: Any, url: str) -> str:
+        return "unknown"
+
+    monkeypatch.setattr(research, "link_state", silent)
+    assert [i["state"] for i in site.audit()] == ["open"]
+    repair = site.fix(issue["id"])
+    assert (repair["state"], "gave none" in repair["reason"]) == ("not fixed", True)
+
+
 # Findings 10 and 11: another version of the core is no fault.
 
 
@@ -293,9 +316,10 @@ def test_11_a_saved_state_of_another_format_is_not_called_damaged(bench: Bench) 
         await store_state(c, storage, site.account, site.project, site.option, last, model, state)
 
     site.inside(store)
-    assert "int.snapshot_matches_replay" not in [
-        i["check"] for i in site.audit() if "differs" in i["evidence"]["found"]
-    ]
+    assert site.audit() == []
+    said = json.loads(_runs(bench, site)[-1]["checks"])[site.option]
+    why = "not run: it was saved by another version of the application"
+    assert said["int.snapshot_matches_replay"] == why
 
 
 # Finding 13: a stuck job that a person dismissed stays so while nothing about it changes.
@@ -337,6 +361,11 @@ def test_16_a_further_try_leaves_a_partly_fixed_issue_so(bench: Bench) -> None:
         ("The two levels set above the road keep their height.", False),
         ("Every element made in this option stands inside the setbacks.", False),
         ("The rooms were placed along the corridor.", True),
+        ("All rooms moved to the north.", True),
+        ("The building moved towards the road.", True),
+        ("The rooms placed along the corridor were deleted.", True),
+        ("The levels set above the road were raised.", True),
+        ("The rooms moved to the north side of the plot.", True),
         ("Three rooms placed along the corridor.", True),
         ("A level was added.", True),
     ],

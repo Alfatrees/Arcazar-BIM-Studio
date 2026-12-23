@@ -288,7 +288,7 @@ async def link_state(settings: Settings, url: str) -> str:
         status = await asyncio.wait_for(asyncio.to_thread(_status, url), LINK_SECONDS + 5)
     except Unreadable as error:
         status = error.status or 0
-    except TimeoutError:
+    except TimeoutError, ValueError:  # too slow, or sent on to what is no address
         status = 0
     return "works" if status == 200 else "gone" if status in (404, 410) else "unknown"
 

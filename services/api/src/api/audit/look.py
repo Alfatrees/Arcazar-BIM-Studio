@@ -45,6 +45,8 @@ class Look:
         # The reports and runs looked at now, and all that count as looked at from now on.
         self.examined: set[str] = set()
         self.newest: set[str] = set()
+        # The places outside that gave no answer: nothing is found there, and nothing is gone.
+        self.unsure: set[str] = set()
         # A report's files to look at in place of those in use, while a repair is prepared.
         self.files: dict[str, dict[str, str]] = {}
         self._core: dict[str, Any] | None = None
@@ -237,9 +239,11 @@ class Look:
             )
         except CoreError, ApiError, StorageError:
             why = next((r["check"] for r in answer["checks"] if r["findings"]), None)
-            if why is None:
-                raise
-            raise Waits(why) from None
+            if why is not None:
+                raise Waits(why) from None
+            if any(r["waits_for"] == "another_version" for r in answer["checks"]):
+                raise NotRun("saved by another version of the application") from None
+            raise
         return self._model
 
     async def values(self) -> Model:

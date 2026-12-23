@@ -198,9 +198,11 @@ async def close_gone(
     seen: set[str],
     places: list[str] | None,
     subjects: set[str] | None = None,
+    unsure: set[str] | None = None,
 ) -> None:
     """Closes the issues of a check that ran and no longer finds them. `places`: the elements it
-    looked at, when it did not look at all of them; `subjects`: the reports or runs."""
+    looked at, when it did not look at all of them; `subjects`: the reports or runs;
+    `unsure`: the places that gave no answer this time."""
     if result.state != "done":
         return
     rows = await c.fetch(
@@ -213,6 +215,8 @@ async def close_gone(
         if row["matched_by"] in seen or (places is not None and row["place"] not in places):
             continue
         if subjects is not None and row["subject"] not in subjects:
+            continue
+        if unsure and row["place"] in unsure:
             continue
         await _end_repair(c, row["issue_id"], "The fault is gone")
         await move(

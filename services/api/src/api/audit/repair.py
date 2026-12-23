@@ -161,6 +161,8 @@ async def _found(look: Look, issue: Row) -> Finding | None:
     if result is None or result.state != "done":
         why = "its check is not known any more" if result is None else result.why
         raise Cannot(f"The check has to run again first: {why}.")
+    if issue["place"] in look.unsure:
+        raise Cannot("An answer of the site: it gave none just now. Try again later.")
     return next(
         (f for f in result.findings if issues.key(check, look.option, f) == issue["matched_by"]),
         None,

@@ -54,12 +54,15 @@ _NO = re.compile(
     r"must|if|to be)\b|n't\b",
     re.IGNORECASE,
 )
-# "The rooms placed along the corridor" says which rooms, and claims nothing of the run.
+# "The rooms placed along the corridor face north" says which rooms, and claims nothing of the
+# run: a word of how they stand follows. Without one, "the rooms moved to the north" is a claim.
 _WHICH = re.compile(
-    rf"\b(?:the|these|those|all|its|any|every|each)\s+(?:\w+\s+)?(?:{'|'.join(_KINDS)})(?:s|es)?\s+"
-    r"(?:placed|set|made|created|moved|turned|raised|lowered|changed|resized)\s+"
-    r"(?=(?:along|in|on|at|around|beside|near|over|under|above|below|between|inside|outside|with"
-    r"|towards?|against|behind|next|to)\b)",
+    rf"\b((?:the|these|those|all|its|any|every|each)\s+(?:\w+\s+)?(?:{'|'.join(_KINDS)})(?:s|es)?)\s+"
+    r"(?:placed|set|made|created|moved|turned|raised|lowered|changed|resized)"
+    r"(?=\s+(?:along|in|on|at|around|beside|near|over|under|above|below|between|inside|outside"
+    r"|with|towards?|against|behind|next|to)\b[^,;:]*?"
+    r"\b(?:is|are|was|were|has|have|had|faces?|stands?|keeps?|lies?|sits?|stays?|remains?"
+    r"|meets?|needs?|opens?|looks?|fits?|gets?|gives?|covers?)\b)",
     re.IGNORECASE,
 )
 _SENTENCE = re.compile(r"(?<=[.!?;])\s+|\n+")
@@ -134,7 +137,7 @@ async def held(c: Conn, tasks: list[str]) -> Held:
 def false_claim(text: str, found: Held) -> str | None:
     """The first sentence that claims what the history does not hold, or none."""
     for whole in _SENTENCE.split(text):
-        sentence = _WHICH.sub(" ", whole)
+        sentence = _WHICH.sub(r"\1", whole)
         verbs = {
             did
             for verb in _VERB.findall(sentence)

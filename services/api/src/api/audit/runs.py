@@ -21,6 +21,14 @@ WHOLE = ("request", "night", "repair")
 ENDINGS = {"agent.close": "agent_run", "report": "report", "export": "export"}
 
 
+# A wish for an audit, written down. One for an audit of everything is not taken over.
+_WISH = (
+    "INSERT INTO app.audit_marks AS m (account_id, project_id, asked)"
+    " VALUES ($1::uuid, $2::uuid, $3) ON CONFLICT (account_id, project_id) DO UPDATE"
+    " SET asked = CASE WHEN m.asked = ANY($4::text[]) THEN m.asked ELSE excluded.asked END"
+)
+
+
 def off_for_all(settings: Settings, account: str) -> bool:
     """The operator's switch, for everyone or for one account. No route can move it."""
     mine = account.replace("-", "").lower()
@@ -56,12 +64,11 @@ async def job_done(c: Conn, account: str, project: str, kind: str) -> None:
     if reason is None:
         return
     await c.execute(
-        "INSERT INTO app.audit_marks (account_id, project_id, asked)"
-        " VALUES ($1::uuid, $2::uuid, $3)"
-        " ON CONFLICT (account_id, project_id) DO UPDATE SET asked = excluded.asked",
+        _WISH,
         account,
         project,
         reason,
+        list(WHOLE),
     )
 
 
@@ -125,10 +132,7 @@ async def _after_this_one(c: Conn, account: str, project: str, reason: str) -> N
     """Another audit is running: this one is written down, to be queued when that one has ended,
     and takes no lane while it waits."""
     await c.execute(
-        "INSERT INTO app.audit_marks AS m (account_id, project_id, asked)"
-        " VALUES ($1::uuid, $2::uuid, $3) ON CONFLICT (account_id, project_id) DO UPDATE"
-        " SET waiting_since = NULL,"
-        " asked = CASE WHEN m.asked = ANY($4::text[]) THEN m.asked ELSE excluded.asked END",
+        f"{_WISH}, waiting_since = NULL",
         account,
         project,
         reason,
@@ -182,6 +186,13 @@ async def run_job(ctx: JobContext) -> None:
     known: dict[str, int] = {} if before is None else json.loads(before["sequences"])
     async with ctx.db.tx(ctx.account, project) as short:
         changes = await _began(short, project, whole, running=True)
+        # This one holds the lock, so one that still says it runs was lost with its worker.
+        await short.execute(
+            "UPDATE app.audit_runs SET state = 'failed', finished_at = clock_timestamp()"
+            " WHERE project_id = $1::uuid AND state = 'running' AND audit_id <> $2::uuid",
+            project,
+            ctx.job,
+        )
         await short.execute(
             "INSERT INTO app.audit_runs (account_id, project_id, audit_id, reason, whole, state)"
             " VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, 'running') ON CONFLICT DO NOTHING",
@@ -196,11 +207,14 @@ async def run_job(ctx: JobContext) -> None:
     looked: dict[str, int] = {}
     seen = frozenset(() if before is None else json.loads(before["seen"]))
     next_seen: set[str] = set()
-    found: list[tuple[str | None, int | None, list[Result], list[str] | None, set[str]]] = []
+    found: list[tuple[str | None, int | None, list[Result], list[str] | None, Look]] = []
 
     def keep_seen(look: Look, results: list[Result]) -> None:
-        # What a check could not finish on is looked at again.
-        failed = any(r.check.by_subject and r.state == "failed" for r in results)
+        # What a check could not finish on, or not begin with, is looked at again.
+        failed = any(
+            r.check.by_subject and (r.state == "failed" or r.why.startswith("waits for"))
+            for r in results
+        )
         next_seen.update(look.newest & seen if failed else look.newest)
 
     for row in await _held_options(c, project):
@@ -227,13 +241,13 @@ async def run_job(ctx: JobContext) -> None:
             results = await option_checks(look)
             for check, n in (await _counted(look)).items():
                 looked[check] = looked.get(check, 0) + n
-        found.append((option, last, results, await look.touched(), look.examined))
+        found.append((option, last, results, await look.touched(), look))
         keep_seen(look, results)
         sequences[option] = last
         states[option] = _states(results)
     look = Look(c, ctx.storage, ctx.settings, ctx.account, project, whole=whole, seen=seen)
     results = await project_checks(look)
-    found.append((None, None, results, None, look.examined))
+    found.append((None, None, results, None, look))
     keep_seen(look, results)
     states["project"] = _states(results)
     for one in found:
@@ -273,7 +287,7 @@ async def _keep(
     last: int | None,
     results: list[Result],
     touched: list[str] | None,
-    examined: set[str],
+    look: Look,
 ) -> None:
     """The findings kept as issues, and what is no longer found closed."""
     failed = failures(results)
@@ -287,7 +301,8 @@ async def _keep(
             r,
             seen,
             touched if each else None,
-            examined if r.check.by_subject else None,
+            look.examined if r.check.by_subject else None,
+            look.unsure,
         )
     seen = await issues.record(c, account, project, option, last, failed)
     # A check that failed before is well again only when it has run, or is a check no more.

@@ -130,3 +130,21 @@ def test_b09_only_a_site_that_says_the_page_is_not_there_counts_as_gone(monkeypa
     monkeypatch.setattr(sources, "_open", opened)
     settings = SimpleNamespace(fake_sources="")
     assert asyncio.run(sources.link_state(settings, "https://example.com/a")) == state
+
+
+def test_b09_a_redirect_to_no_address_proves_nothing(monkeypatch):
+    """The short check of B0.9, F: an outside site cannot make the check itself fail."""
+    from types import SimpleNamespace
+
+    from api.research import sources
+
+    real = sources.vet
+    first = "https://example.com/a"
+    monkeypatch.setattr(
+        sources, "vet", lambda url: SimpleNamespace(path="/a") if url == first else real(url)
+    )
+    monkeypatch.setattr(
+        sources, "_open", lambda *_, body=True: (302, {"location": "http://[bad"}, b"")
+    )
+    settings = SimpleNamespace(fake_sources="")
+    assert asyncio.run(sources.link_state(settings, first)) == "unknown"
