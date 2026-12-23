@@ -5,7 +5,9 @@
 import { useEffect, type ReactNode } from "react";
 import { TooltipLayer } from "../design/Tooltip.js";
 import type { ActionLog } from "../panels/CommandLine.js";
+import { control } from "./commands.js";
 import { Docks } from "./Docks.js";
+import { HISTORY, historyKey, typing } from "./keys.js";
 import { Ribbon } from "./Ribbon.js";
 import { ShellStatusBar } from "./ShellStatusBar.js";
 import { TopBar } from "./TopBar.js";
@@ -27,7 +29,11 @@ export function Workspace({ slots, actionLog, onSettings, panels }: WorkspacePro
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const s = shellStore.getState();
-      if (e.key === "F2") s.runScreenAction("panel.commandLine");
+      const step = historyKey(e);
+      // While a text is typed the keys belong to that text.
+      if (step !== null && typing(e.target)) return;
+      if (step !== null) s.use(control(HISTORY[step]));
+      else if (e.key === "F2") s.runScreenAction("panel.commandLine");
       else if (e.key === "F4") s.toggleCollapsed();
       else if (e.key === "Escape" && s.screen === "viewOnly") s.setScreen("open");
       // Escape with unfinished work asks once, then discards it (B0.19, D-152 item 3).

@@ -154,7 +154,7 @@ test("V12: a person adds an agent, switches it off, and changes it", async ({ pa
   await panel(page).getByLabel("Name").fill("Floor counter");
   await panel(page).getByLabel("What it is for").fill("Tells how many floors each element has.");
   await panel(page)
-    .getByRole("checkbox", { name: /^children/ })
+    .getByRole("checkbox", { name: /^Looking at the elements/ })
     .check();
   await panel(page).getByRole("button", { name: "Save agent" }).click();
   const made = agents.locator("li", { hasText: "Floor counter" });

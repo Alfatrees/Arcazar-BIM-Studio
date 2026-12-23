@@ -13,14 +13,13 @@
  * before replacing it; Keep stores nothing.
  */
 import { useEffect, useRef, useState } from "react";
-import { formatArea } from "../format.js";
 import type {
   DxfAnswer,
   DxfOutlineAnswer,
   SetPlot,
   SourceUnits,
 } from "../state/generated/core-api.js";
-import { parseQuantity, useUnits, type ProjectUnits } from "../state/units.js";
+import { parseQuantity, useMeasure, useUnits, type ProjectUnits } from "../state/units.js";
 import { CoreRefusal } from "../state/worker/client.js";
 import { dxfPlotCommand, edgeLabel, readDrawing, UNIT_NAMES, type DrawingRead } from "./dxf.js";
 import { CoreError } from "./plot-core.js";
@@ -58,6 +57,7 @@ function rotationDegrees(text: string): number | string {
 
 export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
   const site = useSite();
+  const measure = useMeasure();
   const [file, setFile] = useState<{ name: string; bytes: Uint8Array } | null>(null);
   const [units, setUnits] = useState<SourceUnits | null>(null);
   const [rotationText, setRotationText] = useState("0");
@@ -330,7 +330,7 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
                 }}
               >
                 <span className="outline-layer">{o.layer}</span>
-                <span>{formatArea(o.area)}</span>
+                <span>{measure.plotArea(o.area)}</span>
                 {o.has_arcs && <span className="site-note">with arcs</span>}
               </button>
             ))}

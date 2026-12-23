@@ -321,7 +321,7 @@ pytest = ["tests/agent-evals/"]
 [modules."web.design"]
 paths = ["apps/web/src/design/", "apps/web/lint/", "apps/web/src/format.ts", "apps/web/src/format.test.ts"]
 vitest = ["src/design", "src/format.test.ts"]
-e2e = ["tests/screens/design-system.spec.ts", "tests/screens/themes.spec.ts"]
+e2e = ["tests/screens/design-system.spec.ts", "tests/screens/themes.spec.ts", "tests/screens/drawings.spec.ts"]
 
 [modules."web.state"]
 paths = [
@@ -340,6 +340,7 @@ paths = ["apps/web/src/main.tsx", "apps/web/src/app/", "apps/web/src/auth/", "ap
 depends_on = ["web.design", "web.state", "server.accounts", "web.properties", "web.map", "web.plot", "web.canvas", "web.view3d", "web.programme", "web.planning", "web.rules", "web.reports", "web.chat"]
 vitest = ["src/shell", "src/auth"]
 e2e = [
+    "tests/screens/foundation.spec.ts",
     "tests/screens/layout.spec.ts",
     "tests/screens/command-line.spec.ts",
     "tests/screens/controls.spec.ts",

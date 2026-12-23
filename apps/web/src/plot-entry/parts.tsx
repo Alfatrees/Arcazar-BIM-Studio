@@ -4,7 +4,7 @@
  */
 import { useRef, type ReactNode } from "react";
 import { fieldLeft, type FieldEnd } from "../design/controls.js";
-import { formatArea, formatLength } from "../format.js";
+import { useMeasure } from "../state/units.js";
 import type { VertexArr } from "./plot-core.js";
 
 interface TextBoxProps {
@@ -112,6 +112,7 @@ interface PreviewProps {
  * The raw values are kept on the element, so a test reads exactly what the screen was given.
  */
 export function PlotPreview(p: PreviewProps) {
+  const measure = useMeasure();
   return (
     <div
       className="plot-preview"
@@ -125,18 +126,18 @@ export function PlotPreview(p: PreviewProps) {
       <dl className="plot-figures">
         <div>
           <dt>Area</dt>
-          <dd>{formatArea(p.area)}</dd>
+          <dd>{measure.plotArea(p.area)}</dd>
         </div>
         <div>
           <dt>Perimeter</dt>
-          <dd>{formatLength(p.perimeter, "m")}</dd>
+          <dd>{measure.length(p.perimeter, "m")}</dd>
         </div>
       </dl>
       <ol className="edge-list" aria-label="Edges">
         {p.edges.map((length, i) => (
           <li key={i} data-edge>
             <span>Edge {i + 1}</span>
-            <span>{formatLength(length)}</span>
+            <span>{measure.length(length)}</span>
           </li>
         ))}
       </ol>

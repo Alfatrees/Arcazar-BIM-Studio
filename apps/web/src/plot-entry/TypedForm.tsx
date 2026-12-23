@@ -3,11 +3,12 @@
  * Tab moves along the row and down; the outline is previewed live from the core's traverse;
  * the misclosure is always shown, and the person chooses how to close it.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { SegmentedControl } from "../design/controls.js";
 import { planted } from "../panels/PanelBoundary.js";
 import { useUnfinished } from "../shell/unfinished.js";
 import type { PlotClosing } from "../state/generated/core-api.js";
+import { readLength, useMeasure, useUnits } from "../state/units.js";
 import { ApplyButton, Note, PlotPreview, Problem, TextBox } from "./parts.js";
 import { useSite } from "./site.js";
 import {
@@ -50,6 +51,10 @@ function typedCount(input: TypedInput): number {
 
 export function TypedForm({ method }: { method: TypedMethod }) {
   const site = useSite();
+  const measure = useMeasure();
+  const units = useUnits();
+  // In a project in feet a length is read by the core, as 12' 6".
+  const feet = useMemo(() => (units?.system === "imperial" ? readLength(units) : null), [units]);
   const empty = (): TypedInput => ({
     method,
     start: ["0", "0"],
@@ -80,12 +85,12 @@ export function TypedForm({ method }: { method: TypedMethod }) {
 
   useEffect(() => {
     const n = ++asked.current;
-    void previewTyped(site.core, input, closing).then((r) => {
+    void previewTyped(site.core, input, closing, feet).then((r) => {
       if (n !== asked.current) return;
       setResult(r);
       setPreview("problem" in r ? null : r.closed.outline);
     });
-  }, [site.core, input, closing, setPreview]);
+  }, [site.core, input, closing, feet, setPreview]);
 
   const setRow = (i: number, change: Partial<TypedRow>) => {
     setInput((s) => ({ ...s, rows: s.rows.map((r, j) => (j === i ? { ...r, ...change } : r)) }));
@@ -103,7 +108,7 @@ export function TypedForm({ method }: { method: TypedMethod }) {
         <TextBox
           label="Start, east"
           value={input.start[0]}
-          unit="m"
+          unit={feet === null ? "m" : undefined}
           onChange={(t) => {
             setInput((s) => ({ ...s, start: [t, s.start[1]] }));
           }}
@@ -111,7 +116,7 @@ export function TypedForm({ method }: { method: TypedMethod }) {
         <TextBox
           label="north"
           value={input.start[1]}
-          unit="m"
+          unit={feet === null ? "m" : undefined}
           onChange={(t) => {
             setInput((s) => ({ ...s, start: [s.start[0], t] }));
           }}
@@ -122,7 +127,6 @@ export function TypedForm({ method }: { method: TypedMethod }) {
           label="Bearing of the first side"
           value={input.firstBearing}
           unit="°"
-          placeholder="90"
           wide
           onChange={(t) => {
             setInput((s) => ({ ...s, firstBearing: t }));
@@ -133,7 +137,7 @@ export function TypedForm({ method }: { method: TypedMethod }) {
         <thead>
           <tr>
             <th scope="col">Side</th>
-            <th scope="col">Length, m</th>
+            <th scope="col">{feet === null ? "Length, m" : "Length, ft and in"}</th>
             <th scope="col">{method === "sides_angles" ? "Angle at its end, °" : "Bearing, °"}</th>
           </tr>
         </thead>
@@ -197,7 +201,7 @@ export function TypedForm({ method }: { method: TypedMethod }) {
           edges={result.closed.edge_lengths}
           misclosure={result.traverse.misclosure.length}
         >
-          <p className="site-misclosure">{misclosureWords(result.traverse)}</p>
+          <p className="site-misclosure">{misclosureWords(result.traverse, measure.length)}</p>
           <SegmentedControl
             label="How to close the plot"
             value={closing}

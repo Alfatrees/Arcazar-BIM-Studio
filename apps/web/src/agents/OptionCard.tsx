@@ -4,7 +4,8 @@
  */
 import { useEffect, useState } from "react";
 import { Button } from "../design/controls.js";
-import { formatArea, formatNumber } from "../format.js";
+import { formatNumber } from "../format.js";
+import { useMeasure } from "../state/units.js";
 import type { AgentTask, Picture } from "../state/server.js";
 import { Findings } from "./Findings.js";
 
@@ -62,6 +63,7 @@ export function OptionCard({ task, read, onKeep }: Props) {
       live = false;
     };
   }, [read, number, option]);
+  const measure = useMeasure();
   const result = task.result;
   const figures = result?.figures ?? null;
   return (
@@ -79,7 +81,7 @@ export function OptionCard({ task, read, onKeep }: Props) {
           </div>
           <div>
             <dt>Floor area</dt>
-            <dd>{formatArea(figures.floor_area)}</dd>
+            <dd>{measure.area(figures.floor_area)}</dd>
           </div>
           {figures.share !== null && (
             <div>

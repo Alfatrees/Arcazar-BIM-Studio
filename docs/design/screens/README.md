@@ -1,0 +1,31 @@
+---
+id: DESIGN-DRAWINGS
+title: "Drawings of the screens"
+type: instructions
+status: living
+owner: Prakash
+updated: 2026-12-23
+summary: "The eleven approved drawings of B0.23, as live pages on the application's own tokens. A screen is done when it matches its drawing."
+read_when: "Before changing a screen that has a drawing here."
+---
+# Drawings of the screens
+
+Open a page in a browser. It opens dark; add `?theme=light` to its address for the light theme. The figures are samples: the test plot F2, 30 by 40 m, under the test sheet `TEST-A`.
+
+| Set | Page | What it settles |
+| --- | --- | --- |
+| Workspace | `01-workspace.html` | Left: what you have. Right: Rules or Reports, above Arcazar AI. No panel covers another. |
+| Plot entry | `02-plot-entry.html` | The open site tool takes the place of the browser. One green button ends it. |
+| Edges | `03-edges.html` | The edges as a list with the same numbers as the plan. |
+| Rules | `04-rules.html` | First whether the use is permitted, then each limit with its figure and clause. A broken limit comes first. |
+| Arcazar AI | `05-ai-panel.html` | Who is working on what, what it has used, and Stop always in sight. |
+| Option comparison | `06-option-comparison.html` | The options side by side, with the same rows. |
+| Team | `07-team.html` | What each agent does and may do, in plain words. |
+| Programme | `08-programme.html` | One table, one total. |
+| Reports | `09-reports.html` | The reports made, and whether the design has changed since. |
+| Sign-in and projects | `10-sign-in.html`, `10-projects.html` | The same parts as inside a project. |
+| Standard parts | `11-standard-parts.html` | Every part, in every state. |
+
+`parts.css` holds the standard parts and the layout, on the tokens of `apps/web/src/design/tokens.css`. `frame.js` draws the shared bars and the plan.
+
+**Approved** on 2026-12-23 by Claude, on the authority the owner gave for the questions of this plan (B0.23 log, section 2). The owner may ask for a change at any time.

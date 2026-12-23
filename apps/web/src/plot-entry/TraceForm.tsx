@@ -6,7 +6,7 @@
  * screen pixel reaches on the ground, so the person knows how closely the corners land.
  */
 import { useEffect, useState } from "react";
-import { formatLength } from "../format.js";
+import { useMeasure } from "../state/units.js";
 import type { CloseAnswer } from "../state/generated/core-api.js";
 import { useUnfinished } from "../shell/unfinished.js";
 import { ApplyButton, Note, PlotPreview, Problem } from "./parts.js";
@@ -16,6 +16,7 @@ import { closeTrace, EMPTY_TRACE, traceKey, tracePlotCommand, type TraceState } 
 
 export function TraceForm() {
   const site = useSite();
+  const measure = useMeasure();
   const { map, trace, setTrace, setPreview, core } = site;
   const pin = usePin();
   const [pixel, setPixel] = useState<number | null>(null);
@@ -115,7 +116,7 @@ export function TraceForm() {
       </p>
       {pixel !== null && (
         <p className="site-note" data-ground-pixel={String(pixel)}>
-          One screen pixel is {formatLength(pixel)} on the ground here. Zoom in to place corners
+          One screen pixel is {measure.length(pixel)} on the ground here. Zoom in to place corners
           more closely.
         </p>
       )}

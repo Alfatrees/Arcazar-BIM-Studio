@@ -154,8 +154,22 @@
   fill: var(--warn);
   fill-opacity: var(--room-fill);
 }
-.rules-layer text {
-  fill: var(--warn);
+.rules-note {
+  position: absolute;
+  /* At the area's corner, and never under a panel or past the window's edge. */
+  left: clamp(
+    calc(var(--inset-left, var(--none)) + var(--dock-gap)),
+    var(--x),
+    calc(100% - var(--inset-right, var(--none)) - var(--menu-width) - var(--dock-gap))
+  );
+  top: max(var(--y), calc(var(--control-height) * 3));
+  max-width: var(--menu-width);
+  margin: var(--none);
+  padding: var(--space-1) var(--space-3);
+  transform: translateY(-100%);
+  border-radius: var(--radius-sm);
+  background: var(--glass);
+  color: var(--warn);
   font-size: var(--font-xs);
   font-weight: var(--weight-medium);
 }

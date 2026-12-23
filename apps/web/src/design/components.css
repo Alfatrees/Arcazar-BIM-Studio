@@ -249,7 +249,8 @@ p {
 .tabs-head {
   flex: 1;
 }
-.tabs-head .tab {
+.tabs-head .tab,
+.tabs-body .tab {
   height: var(--head-button);
   padding: 0 var(--space-6);
   border-radius: var(--radius-md);
@@ -259,6 +260,14 @@ p {
 .tabs-head .tab[aria-selected="true"] {
   background: var(--sel-soft);
   color: var(--head-text);
+}
+/* On a panel's body, which is light in the light theme. */
+.tabs-body .tab {
+  color: var(--muted);
+}
+.tabs-body .tab[aria-selected="true"] {
+  background: var(--sel-soft);
+  color: var(--text);
 }
 
 /* Panel */

@@ -9,6 +9,7 @@ import { Tree, type TreeRow } from "../design/Tree.js";
 import { control } from "../shell/commands.js";
 import type { ViewId } from "../shell/store.js";
 import { shellStore, useShell } from "../shell/useShell.js";
+import { useSnapshot } from "../state/modelContext.js";
 
 const OPENS: Record<string, ViewId> = { ground: "plan-ground", "south-east": "3d-south-east" };
 
@@ -27,12 +28,30 @@ export function ProjectBrowser() {
     }
   }, [focusRequest]);
 
+  const floors = Math.max(
+    1,
+    ...(useSnapshot()?.objects ?? []).map((o) => {
+      const p = o.answer?.parameters as { floors?: unknown } | undefined;
+      return o.kind === "block" && typeof p?.floors === "number" ? p.floors : 1;
+    }),
+  );
   const open = (id: string) => !shut.has(id);
   const rows: TreeRow[] = [
     { id: "views", label: "Views", depth: 0, open: open("views") },
     { id: "plans", label: "Plans", depth: 1, open: open("plans") },
     { id: "ground", label: "Ground", depth: 2, chosen: active === "plan-ground" },
-    { id: "levels", label: "Level 1 to 3", depth: 2, later: "B2", note: "B2" },
+    // The floors above the ground that the elements really have.
+    ...(floors > 1
+      ? [
+          {
+            id: "levels",
+            label: floors === 2 ? "Level 1" : `Level 1 to ${String(floors - 1)}`,
+            depth: 2 as const,
+            later: "B2",
+            note: "B2",
+          },
+        ]
+      : []),
     {
       id: "elevations",
       label: "Elevations",

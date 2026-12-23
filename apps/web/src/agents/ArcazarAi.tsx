@@ -41,7 +41,7 @@ export function ArcazarAi() {
   return (
     <div className="ai-panel" data-ai-tab={tab}>
       <Tabs
-        kind="head"
+        kind="body"
         label="Arcazar AI"
         selected={tab}
         onSelect={(id) => {

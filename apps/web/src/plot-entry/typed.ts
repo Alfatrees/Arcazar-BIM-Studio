@@ -15,6 +15,7 @@ import type {
   SidesAnglesRequest,
   TraverseAnswer,
 } from "../state/generated/core-api.js";
+import type { Measure } from "../state/units.js";
 import { CoreError, type PlotCore } from "./plot-core.js";
 
 export type TypedMethod = Extract<EntryMethod, "sides_angles" | "bearings">;
@@ -34,6 +35,9 @@ export interface TypedInput {
   rows: TypedRow[];
 }
 
+/** Reads a length typed in a project in feet, by the core; not a number for what does not read. */
+export type ReadLength = (text: string) => number;
+
 export type Problem = { problem: string };
 
 type Request = { request: SidesAnglesRequest | BearingsRequest };
@@ -50,14 +54,16 @@ const number = (text: string) => {
 };
 
 /** The core's request for the typed rows, or what is missing. */
-export function readTyped(input: TypedInput): Request | Problem {
+export function readTyped(input: TypedInput, feet: ReadLength | null = null): Request | Problem {
+  const read = feet ?? number;
+  const unit = feet === null ? "metres" : "feet and inches";
   if (input.rows.length < 3) return { problem: "Type at least three sides." };
   const lengths: number[] = [];
   const angles: number[] = [];
   for (const [i, row] of input.rows.entries()) {
     const side = `Side ${String(i + 1)}`;
-    const length = number(row.length);
-    if (!Number.isFinite(length)) return { problem: `${side}: type its length in metres.` };
+    const length = read(row.length);
+    if (!Number.isFinite(length)) return { problem: `${side}: type its length in ${unit}.` };
     const angle = number(row.angle);
     if (!Number.isFinite(angle)) {
       return { problem: `${side}: type its ${ANGLE_NAME[input.method]} in degrees.` };
@@ -65,9 +71,9 @@ export function readTyped(input: TypedInput): Request | Problem {
     lengths.push(length);
     angles.push(angle);
   }
-  const start: [number, number] = [number(input.start[0]), number(input.start[1])];
+  const start: [number, number] = [read(input.start[0]), read(input.start[1])];
   if (!start.every(Number.isFinite)) {
-    return { problem: "Type the start point in metres east and north of the pin." };
+    return { problem: `Type the start point in ${unit} east and north of the pin.` };
   }
   if (input.method === "bearings") {
     return { request: { start, bearings_deg: angles, distances: lengths } };
@@ -90,8 +96,9 @@ export async function previewTyped(
   core: PlotCore,
   input: TypedInput,
   closing: PlotClosing,
+  feet: ReadLength | null = null,
 ): Promise<TypedPreview | Problem> {
-  const read = readTyped(input);
+  const read = readTyped(input, feet);
   if ("problem" in read) return read;
   try {
     const traverse =
@@ -107,10 +114,13 @@ export async function previewTyped(
 }
 
 /** The misclosure in plain words, as the core measured it. Never corrected silently. */
-export function misclosureWords(t: TraverseAnswer): string {
+export function misclosureWords(
+  t: TraverseAnswer,
+  write: Measure["length"] = formatLength,
+): string {
   const m = t.misclosure;
   const unit = lengthDisplay(m.length);
-  const len = (v: number) => formatLength(Math.abs(v), unit);
+  const len = (v: number) => write(Math.abs(v), unit);
   // A part that shows as zero gets the plain direction, never "0.000 m west".
   const way = (v: number, plus: string, minus: string) =>
     v < 0 && /[1-9]/.test(len(v)) ? minus : plus;

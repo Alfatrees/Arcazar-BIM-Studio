@@ -5,7 +5,7 @@
  * figures card follow the drag; on release the change's own results replace that check.
  * A block outside the envelope is advice: it is kept as drawn (R5).
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { EdgeNumbers } from "./EdgeNumbers.js";
 import { layerShown } from "../shell/layers.js";
 import { useShell } from "../shell/useShell.js";
@@ -109,17 +109,24 @@ function EnvelopeLayer({ sp, moving }: { sp: (p: Point) => Point; moving: Moving
             points={outline.map(([x, y]) => sp([x, y]).join(",")).join(" ")}
           />
         ))}
-        {label !== null && (unverified.length > 0 || outside) && (
-          <text x={label[0]} y={label[1]} dy="-6" data-envelope-label>
-            {[
-              unverified.length > 0 ? `Unverified: ${unverified.join(", ")}` : null,
-              outside ? "An element reaches outside" : null,
-            ]
-              .filter((t) => t !== null)
-              .join(". ")}
-          </text>
-        )}
       </svg>
+      {label !== null && (unverified.length > 0 || outside) && (
+        // Text of the page, so that it wraps, and stays clear of the panels.
+        <p
+          className="rules-note"
+          data-envelope-label
+          style={
+            { "--x": `${String(label[0])}px`, "--y": `${String(label[1])}px` } as CSSProperties
+          }
+        >
+          {[
+            unverified.length > 0 ? `Unverified: ${unverified.join(", ")}` : null,
+            outside ? "An element reaches outside" : null,
+          ]
+            .filter((t) => t !== null)
+            .join(". ")}
+        </p>
+      )}
     </div>
   );
 }

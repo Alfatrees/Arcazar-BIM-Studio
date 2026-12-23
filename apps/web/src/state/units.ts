@@ -9,7 +9,9 @@
  * and inches. This file is the only place that knows `ft`; nothing saved is rewritten, so the
  * project's history replays to the state hash it recorded (R47).
  */
+import { useMemo } from "react";
 import { loadCore, type Core } from "../core.js";
+import { formatArea, formatLength, type LengthDisplay } from "../format.js";
 import type {
   Answer,
   AreaUnit,
@@ -76,11 +78,32 @@ export function projectUnits(project: ProjectInfo): ProjectUnits {
   };
 }
 
-/** The open project's units, or null outside a project or before its first snapshot. */
+/** The open project's units, or null outside a project or before its first snapshot. The same
+ * object until the project changes, so that an effect may depend on it. */
 export function useUnits(): ProjectUnits | null {
   const project = useSnapshot()?.project;
-  return project === undefined ? null : projectUnits(project);
+  return useMemo(() => (project === undefined ? null : projectUnits(project)), [project]);
 }
+
+/** How the screens write a length, an area and the plot's area: in metres as they always were,
+ * and in a project in feet by the core's own words. */
+export function useMeasure(): Measure {
+  const units = useUnits();
+  if (units?.system !== "imperial") return METRIC;
+  return {
+    area: (v) => formatQuantity(v, "area", units),
+    plotArea: (v) => formatQuantity(v, "plot_area", units),
+    length: (v) => formatQuantity(v, "length", units),
+  };
+}
+
+export interface Measure {
+  area: (squareMetres: number) => string;
+  plotArea: (squareMetres: number) => string;
+  length: (metres: number, unit?: LengthDisplay) => string;
+}
+
+export const METRIC: Measure = { area: formatArea, plotArea: formatArea, length: formatLength };
 
 let core: Core | null = null;
 
@@ -111,6 +134,18 @@ export function formatQuantity(
   if ("ok" in answer) return answer.ok;
   if (answer.error.module === "core.units.not_a_number") return answer.error.message;
   throw new CoreRefusal(answer.error.code, answer.error.message);
+}
+
+/** A reader of typed lengths in the project's units; not a number for what does not read. */
+export function readLength(units: ProjectUnits): (text: string) => number {
+  return (text) => {
+    try {
+      return parseQuantity(text, "length", units);
+    } catch (e) {
+      if (e instanceof CoreRefusal) return NaN;
+      throw e;
+    }
+  };
 }
 
 /** Text typed in a field, read by the core in the project's units: metres or square metres.
