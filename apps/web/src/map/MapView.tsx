@@ -73,10 +73,12 @@ export const MAP_STYLES: Record<MapTheme, string> = {
   light: "https://tiles.openfreemap.org/styles/positron",
 };
 
+/** Letter for letter the credit the map service sends with its map: the map library shows two equal
+ * credits once, and two that differ in a letter twice. */
 const CREDIT =
-  '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> ' +
-  '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> ' +
-  'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+  '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> ' +
+  '<a href="https://www.openmaptiles.org/" target="_blank">&copy; OpenMapTiles</a> ' +
+  'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
 
 /** The closest the map comes: about 120 px to the metre in India, for the plan's sketching. */
 const MAX_ZOOM = 24;

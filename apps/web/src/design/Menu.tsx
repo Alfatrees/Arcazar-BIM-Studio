@@ -88,7 +88,8 @@ export function Menu({ label, items, onClose, className, children }: MenuProps) 
               aria-checked={item.checked}
               className="menu-item"
               data-control={item.control}
-              {...greyed(item.label, item.later)}
+              /* Its name is in sight: a tooltip would only cover the next choice. */
+              {...(item.later === undefined ? {} : greyed(item.label, item.later))}
               onClick={
                 item.later === undefined
                   ? () => {

@@ -17,7 +17,7 @@ import {
 import { attachSheet } from "../rule-sheet.js";
 import { inStep } from "../session.js";
 import { keepInside, typePin, useSiteTool } from "../site.js";
-import { chooseTheme, SCREENS, showPlanned } from "../workspace.js";
+import { chooseTheme, openWorkspace, SCREENS, showPlanned } from "../workspace.js";
 
 /** A figure in metres. A word boundary does not follow a raised 2. */
 const METRES = /\d\s?(m²|m2|mm|m)(?![a-z])/;
@@ -276,4 +276,60 @@ test("V9: an agent's tools are listed in plain words", async ({ page }) => {
   expect(new Set(names).size).toBe(names.length);
   await expect(ai(page).locator("form")).not.toContainText("`");
   await page.screenshot({ path: `${SCREENS}/foundation-tools.png` });
+});
+
+/** The credit as the map service sends it with its tiles (tiles.openfreemap.org/planet, read on
+ * 2026-12-23). */
+const SENT =
+  '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank">&copy; OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
+
+test("try-out: the map's credit stands once when the map brings its own", async ({ page }) => {
+  await keepInside(page);
+  await page.route("https://tiles.openfreemap.org/styles/**", (route) =>
+    route.fulfill({
+      json: {
+        version: 8,
+        sources: {
+          map: {
+            type: "geojson",
+            data: { type: "FeatureCollection", features: [] },
+            attribution: SENT,
+          },
+        },
+        layers: [{ id: "map", type: "fill", source: "map" }],
+      },
+    }),
+  );
+  await openWorkspace(page);
+  await page.locator("[data-map][data-ready]").waitFor();
+  const credit = page.locator(".maplibregl-ctrl-attrib-inner");
+  await expect(credit).toHaveText("OpenFreeMap © OpenMapTiles Data from OpenStreetMap");
+});
+
+test("try-out: a menu's choices are not covered by a tooltip of their own name", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await page.locator('[data-control="top-bar.top-bar.theme"]').click();
+  const menu = page.getByRole("menu", { name: "Theme" });
+  await menu.getByRole("menuitemradio", { name: "Dark" }).hover();
+  await expect(menu).toBeVisible();
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+});
+
+test("try-out: Apply stays in sight in a low window when the typed plot is ready", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1528, height: 686 });
+  await openPrepared(page, "block");
+  await useSiteTool(page, "Sides and angles");
+  const panel = page.locator('[data-panel="site"]');
+  await panel.getByLabel("Bearing of the first side").fill("90");
+  for (const [side, length] of ["15", "20", "15", "20"].entries()) {
+    await panel.getByLabel(`Side ${String(side + 1)} length`).fill(length);
+    await panel.getByLabel(`Side ${String(side + 1)} interior angle`).fill("90");
+  }
+  const apply = panel.getByRole("button", { name: "Apply", exact: true });
+  await expect(apply).not.toHaveAttribute("aria-disabled", "true");
+  await expect(apply).toBeInViewport({ ratio: 1 });
 });

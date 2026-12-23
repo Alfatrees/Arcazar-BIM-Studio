@@ -39,7 +39,7 @@
 .ai-ticks {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: var(--space-3) var(--space-9);
 }
 .ai-job,
 .ai-run,
