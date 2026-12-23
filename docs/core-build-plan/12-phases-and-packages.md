@@ -70,7 +70,7 @@ Seven phases. B0 to B5 build the web application. B6 takes it to mobile once the
 
 | Stage | Packages | What exists at its end |
 | --- | --- | --- |
-| 1. Finish B0 | B0.23, B0.15, B0.9, B0.16, B0.17 | The working slice of § 12.3, and its exit test |
+| 1. Finish B0 | B0.23 and B0.15 (built), B0.9, B0.16, B0.17 | The working slice of § 12.3, and its exit test |
 | 2. Plan to model | B1.4, B1.5, B1.8 (levels), B2.2, B2.3, B2.9 (wall types, columns at grid crossings), B2.13, the B2.6 prototype, B1.14 (chat panel and typed commands) | Plans with walls, openings and slabs on several levels; the exact 3D raised from them; one plan sheet and one section sheet, to scale; every figure traced |
 | 3. First paid product | B1.1, B1.3, B1.6, B1.7, B1.9, B1.10, B1.11, B1.13, B1.19 (a short guided start), B1.20, B1.21 | The paid site and concept studio, on real plans and 3D; go-live |
 | 3b. Right after go-live | B1.2, B1.12, the rest of B1.14 (voice included), B1.17, B1.18, the rest of B1.19 | Sun and shadow, document intake, voice, boards, offline work, onboarding |
@@ -209,7 +209,7 @@ Every package appears once. Sizes are *estimates, not measurements*, from six da
 
 #### B0 Foundations and first working slice
 
-Built (B0.1 to B0.8, B0.10 to B0.14, B0.18 to B0.22) and to build (B0.23, in progress, then B0.15, B0.9, B0.16 and B0.17): see § 12.3. Deferred, with triggers (§ 12.8): a separate Rust authority service; leases; memory beyond full-text search; merged parallel work (B2 at the earliest); delegation grants (B4 at the earliest).
+Built (B0.1 to B0.8, B0.10 to B0.14, B0.15, B0.18 to B0.23) and to build (B0.9, B0.16 and B0.17): see § 12.3. Deferred, with triggers (§ 12.8): a separate Rust authority service; leases; memory beyond full-text search; merged parallel work (B2 at the earliest); delegation grants (B4 at the earliest).
 
 #### B1 Site and concept studio: first paid product
 
@@ -322,7 +322,7 @@ Deferred beyond B6: construction tracking, energy and carbon analysis, automatic
 | **B6.2** Voice and the hands-free run | Voice-first use; a run followed and directed from a phone; review on site | `web.voice`, `agents.runtime` | B6.1 |
 | **B6.3** B6 exit | The exit test | All | All above |
 
-**Count of work packages.** B0: 23 (18 built, 5 to build). B1: 19. B2: 14. B3: 8. B4: 8. B5: 13. B6: 3. In all 88, of which 70 are to build. "Built" includes packages in review that wait only for go-live, a key or the owner's own check. B0.15, B0.16 and B0.17 are specified when their turn comes, and B0.9 is revised at its start; the 65 packages of B1 to B6 are provisional (rule 10).
+**Count of work packages.** B0: 23 (20 built, 3 to build). B1: 19. B2: 14. B3: 8. B4: 8. B5: 13. B6: 3. In all 88, of which 68 are to build. "Built" includes packages in review that wait only for go-live, a key or the owner's own check. B0.16 and B0.17 are specified when their turn comes, and B0.9 is revised at its start; the 65 packages of B1 to B6 are provisional (rule 10).
 
 ### Plan 12's own estimates
 
@@ -408,13 +408,13 @@ Fixes to anything already built always come before new parts. That is why B0.22,
 | **B0.16** Solver trial, licence batch and a short wall trial | CP-SAT behind a draft interface against a small Rust packer; licences read at source for every library named for B1; a short trial of drawing walls, to learn what the plan editor of B2.2 needs (D-172) | `core.layout` (spike), `docs/libraries.md`; the wall trial's module is named in its specification | B0.14. May run beside the others | 2 to 3, and the wall trial | About half an hour: read the report; decide FO-13 |
 | **B0.17** B0 exit | The exit test on the five reference sites, with small shops and offices added (D-179); the re-plan of B1 from measured speed; module register green; the specifications of stage 2 ordered (D-150) | `docs/status`; all | All above | 1 | 2 to 3 hours: the exit try-out |
 
-The specification of B0.9 exists as a draft and is revised at its start, by decision record (D-103). B0.15 to B0.17 are specified when their turn comes. The Delhi rule sheet is not in B0 (D-108). The connection for the person's own assistant is in B0.7 (D-148, D-170).
+The specification of B0.9 exists as a draft and is revised at its start, by decision record (D-103). B0.16 and B0.17 are specified when their turn comes. The Delhi rule sheet is not in B0 (D-108). The connection for the person's own assistant is in B0.7 (D-148, D-170).
 
 Beside the packages, the small-plot check of B0.22 is shown to five architects.
 
 ```text
 B0.13 ─▶ B0.18 ─▶ B0.14 ─▶ B0.6 ─▶ B0.8 ─▶ B0.19 ─▶ B0.20 ─▶ B0.21 ─▶ B0.7 (built) ─▶ B0.22 ─▶ B0.7 (repaired)
-      ─▶ B0.23 (now) ─▶ B0.15 ─▶ B0.9 ─▶ B0.16 (may run beside) ─▶ B0.17 exit
+      ─▶ B0.23 ─▶ B0.15 (built) ─▶ B0.9 (next) ─▶ B0.16 (may run beside) ─▶ B0.17 exit
 ```
 
 > **Phase exit.** On this computer (D-061): find a real site on the map, trace or enter its plot, confirm the authority that governs it, get the buildable envelope and permissible area, fit a programme and plan rooms, place and stretch elements with live FAR and coverage, see the massing in 3D and export the feasibility report, both by hand and through the agent team, with the self-audit catching planted faults and no project able to read another. The full steps are in `docs/phases/B0.md`.
