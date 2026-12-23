@@ -8,7 +8,9 @@ use interop::table::{Cell, Table, Unread};
 use serde::{Deserialize, Serialize};
 use units::{Quantity, UnitChoice};
 
-use super::headings::{Column, Unit, bare, by, heading, measure, storey, unit as unit_of, words};
+use super::headings::{
+    Column, Unit, bare, by, heading, measure, signed, storey, unit as unit_of, words,
+};
 use super::totals::{ABOVE_GROUND, storeys};
 use crate::catalogue::{Catalogue, SpaceType};
 use crate::error::{ErrorCode, ModelError};
@@ -459,15 +461,32 @@ impl Reader<'_> {
     /// A figure of a row; none when it is empty; the reason when it cannot be read.
     fn figure(&self, at: usize, column: Column) -> Option<Result<f64, String>> {
         let said = self.said(at, column, false);
-        let unit = self.first(column).and_then(|i| self.columns[i].1);
         let q = column.quantity()?;
-        // A unit in a column of its own, for the figures whose heading gives none.
+        (!said.is_empty()).then(|| {
+            self.unit(at, column, &said)
+                .and_then(|u| measure(&said, q, u, self.units))
+        })
+    }
+
+    /// The unit of a row's figure: its heading's, else the one in a column of its own. The
+    /// reason when the two differ and the figure has none itself.
+    fn unit(&self, at: usize, column: Column, said: &str) -> Result<Option<Unit>, String> {
+        let unit = self.first(column).and_then(|i| self.columns[i].1);
         let beside = self
             .unit_column
             .and_then(|i| unit_of(&text(self.cell(at, i))));
-        let fits = |u: &Unit| matches!(u, Unit::Area(_)) == (q == Quantity::Area);
-        let unit = unit.or(beside.filter(fits));
-        (!said.is_empty()).then(|| measure(&said, q, unit, self.units))
+        match (unit, beside) {
+            (Some(a), Some(b)) if a != b && bare(said) => {
+                let kind = |u| matches!(u, Unit::Area(_));
+                // "sqft" beside a width in feet is the unit of the row's area.
+                if kind(a) == kind(b) {
+                    let said = format!("{said}: its heading and its row give two units");
+                    return Err(said);
+                }
+                Ok(Some(a))
+            }
+            (a, b) => Ok(a.or(b)),
+        }
     }
 
     /// The storey's word of the application, the project's own level names first; else the
@@ -478,7 +497,9 @@ impl Reader<'_> {
             let Body::Level { name, .. } = &o.body else {
                 return None;
             };
-            (words(name) == words(said)).then_some(n)
+            // `words` takes a sign away: "Level -2" is not "Level 2".
+            let same = words(name) == words(said) && signed(name) == signed(said);
+            same.then_some(n)
         });
         let word = own.or_else(|| storey(said)).and_then(|n| match n {
             -1 => Some("basement"),
@@ -486,6 +507,11 @@ impl Reader<'_> {
         });
         word.map_or_else(|| (said.to_string(), false), |w| (w.to_string(), true))
     }
+}
+
+/// The category a heading names: an exported file writes "Tag: Phase".
+fn tag(heading: &str) -> &str {
+    heading.strip_prefix("Tag: ").unwrap_or(heading)
 }
 
 fn note(about: About, text: impl Into<String>) -> ReadNote {
@@ -593,18 +619,16 @@ pub fn read_table(
             Column::Skip => false,
             Column::Tag => {
                 let mut before = columns.iter().zip(&headings);
-                before.any(|(o, h)| o.0 == Column::Tag && *h == said && !said.is_empty())
+                before.any(|(o, h)| o.0 == Column::Tag && tag(h) == tag(&said) && !said.is_empty())
             }
             c => columns.iter().any(|o| o.0 == *c),
         };
         let from = header.map_or(0, |h| h + 1);
         // "Unit" over measures gives the unit of each row; over other words, departments.
         let mut under = t.rows.iter().skip(from).map(|r| text(r.get(i)));
-        let mut said_under = under.by_ref().filter(|s| !s.is_empty()).peekable();
         let measures = ["unit", "units"].contains(&words(&said).join(" ").as_str())
             && given.is_none_or(|g| g == Column::Skip)
-            && said_under.peek().is_some()
-            && said_under.all(|s| unit_of(&s).is_some());
+            && under.any(|s| unit_of(&s).is_some());
         if measures {
             unit_column = Some(i);
             column = Column::Skip;
@@ -634,12 +658,9 @@ pub fn read_table(
             notes.push(note(About::ColumnLeftOut, format!("{what} is not read")));
             column = Column::Skip;
         }
-        let fits = matches!(
-            (unit, column.quantity()),
-            (Some(Unit::Area(_)), Some(Quantity::Area))
-                | (Some(Unit::Length(_)), Some(Quantity::Length))
-        ) || column == Column::Size;
-        columns.push((column, unit.filter(|_| fits)));
+        // A unit of the other kind stays: a figure under it waits (D-183 item 18).
+        let measured = column.quantity().is_some() || column == Column::Size;
+        columns.push((column, unit.filter(|_| measured)));
         headings.push(if said.is_empty() && column == Column::Tag {
             format!("Column {}", i + 1)
         } else {
@@ -675,7 +696,10 @@ pub fn read_table(
                 .to_lowercase()
                 .replace(['×', '*', 'x'], " ");
             let said = said.replace(" by ", " ");
-            let beside = r.unit_column.and_then(|c| r.cell(at, c)).is_some();
+            let beside = r
+                .unit_column
+                .and_then(|c| unit_of(&text(r.cell(at, c))))
+                .is_some();
             !beside && bare(&said) && said.contains(|c: char| c.is_ascii_digit())
         };
         if *column == Column::Size && unit.is_none() && (from..t.rows.len()).any(without) {
@@ -726,8 +750,11 @@ pub fn read_table(
         let numbered = (0..width).any(|i| {
             let said = text(r.cell(at, i));
             r.columns[i].0 == Column::Skip
-                && !said.is_empty()
-                && said.chars().all(|c| c.is_ascii_digit() || c == '.')
+                && r.unit_column != Some(i)
+                && said.contains(|c: char| c.is_ascii_digit())
+                // "1)", "2.1" and "G-01", and no sentence.
+                && said.chars().count() <= 8
+                && !said.contains(char::is_whitespace)
         });
         let lone =
             matches!(r.cell(at, cells[0]), Some(Cell::Text(_))) && cells.len() == 1 && !numbered;
@@ -953,6 +980,17 @@ fn room(
         asks.push(Asks::Count);
     }
 
+    let unit = r
+        .unit_column
+        .map(|i| text(r.cell(at, i)))
+        .unwrap_or_default();
+    if unit.contains(char::is_alphanumeric) && unit_of(&unit).is_none() {
+        let unit = cut("The unit", unit, NAME_MAX, notes);
+        notes.push(note(
+            About::NotRead,
+            format!("{unit} is no unit of a figure"),
+        ));
+    }
     // Past these the command refuses the whole programme, so the row says it here.
     let mut figure = |column: Column| match r.figure(at, column) {
         Some(Ok(v)) if v > most(column) => {
@@ -980,14 +1018,19 @@ fn room(
         notes.push(note(About::NotRead, said));
     }
     if !said.is_empty() {
-        let unit = r.first(Column::Size).and_then(|i| r.columns[i].1);
         let preset = said.to_uppercase();
         let read = if ["S", "M", "L"].contains(&preset.as_str()) {
             Ok(Size::Preset(preset))
-        } else if let Some(two) = by(&said, unit, r.units) {
-            two.map(Size::Given)
         } else {
-            measure(&said, Quantity::Area, unit, r.units).map(|area| Size::Area { area })
+            r.unit(at, Column::Size, &said).and_then(|unit| {
+                by(&said, unit, r.units).map_or_else(
+                    || {
+                        measure(&said, Quantity::Area, unit, r.units)
+                            .map(|area| Size::Area { area })
+                    },
+                    |two| two.map(Size::Given),
+                )
+            })
         };
         let large = |v: f64, c: Column| v > most(c);
         match (read, &size) {
@@ -1122,9 +1165,7 @@ fn room(
     let mut tags: Vec<Tag> = Vec::new();
     for (i, (column, _)) in r.columns.iter().enumerate() {
         let value = text(r.cell(at, i));
-        let heading = r.headings[i]
-            .strip_prefix("Tag: ")
-            .unwrap_or(&r.headings[i]);
+        let heading = tag(&r.headings[i]);
         if *column == Column::Tag
             && !value.is_empty()
             && !tags.iter().any(|t| t.category == heading)

@@ -379,8 +379,16 @@ def keep_heights(arguments: dict[str, Any], now: dict[str, Any]) -> dict[str, An
         rest = [row.get(k) for k in ("name", "type", "level")]
         return json.dumps([*rest, [p for p in parts if p]])
 
+    def plain(value: Any) -> Any:
+        # 5 and 5.0 are one figure.
+        if isinstance(value, dict):
+            return {k: plain(v) for k, v in value.items() if v is not None}
+        if isinstance(value, list):
+            return [plain(v) for v in value]
+        return float(value) if type(value) is int else value
+
     def whole(row: dict[str, Any]) -> str:
-        return json.dumps({k: v for k, v in row.items() if k != "height"}, sort_keys=True)
+        return json.dumps(plain({**row, "height": None}), sort_keys=True)
 
     left = _rows(now)
     if not any("height" in r for r in left) or not _rows(arguments):

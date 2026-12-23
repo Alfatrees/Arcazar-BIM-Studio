@@ -647,3 +647,112 @@ fn r10_a_long_list_over_a_long_list_is_compared_at_once() {
     let d = difference(s.model(), &list(2500));
     assert_eq!((d.same, d.added.len(), d.removed.len()), (2500, 2500, 2500));
 }
+
+// The second reading of 2026-12-23: close variants of the cases above.
+
+#[test]
+fn r4_the_unit_column_holds_for_every_figure_or_the_row_waits() {
+    const FT: f64 = 0.3048;
+    let of =
+        |cells: &str| lines(&format!("Room;Type;Nos;{cells}\n").replace('|', "\nStore;store;1;"));
+    let r = of("Size;Unit|150;sqft");
+    assert!((area(&r.programme.rows[0].size) - 13.935_456).abs() < 1e-9);
+    let r = of("Size;Unit|10 x 12;ft");
+    let Size::Given([w, d]) = r.programme.rows[0].size else {
+        panic!("{:?}", r.rows)
+    };
+    assert!((w - 10.0 * FT).abs() + (d - 12.0 * FT).abs() < 1e-9);
+    for waits in [
+        "Width;Depth;Unit|10;12;sqft",
+        "Area;Unit|120;ft",
+        "Area (ft)|150",
+        "Area (sqm);Unit|150;sqft",
+    ] {
+        let r = of(waits);
+        assert_eq!(r.rows[0].asks, [Asks::Size], "{waits}");
+        assert!(says(&r, 0, About::NotRead), "{waits}");
+    }
+    // An own unit in the cell holds, and a dash is no department.
+    let r = of("Area (sqm);Unit|150 sqft;sqft");
+    assert!((area(&r.programme.rows[0].size) - 13.935_456).abs() < 1e-9);
+    let r = of("Area;Unit|100;sqft|20;-|30;big");
+    assert!(r.programme.rows.iter().all(|r| r.unit.is_none()));
+    assert!((area(&r.rows[0].row.as_ref().unwrap().size) - 9.290_304).abs() < 1e-9);
+    assert!(r.notes.iter().any(|n| n.about == About::UnitAssumed));
+    assert!(says(&r, 2, About::NotRead) && !says(&r, 1, About::NotRead));
+}
+
+#[test]
+fn r11_a_sign_apart_from_its_storey_is_still_a_sign() {
+    let mut s = empty();
+    let block = "0193d000000070008000000000000100";
+    let args = json!({"id": block, "parent": "site", "name": "A", "floors": 3, "floor_height": 3.0,
+        "base_level": 0.0, "footprint": {"box": {"centre": [0.0, 0.0], "width": 10.0, "depth": 10.0, "rotation": 0.0}}});
+    let c = json!({"name": "block.add", "version": 1, "args": args});
+    apply(&mut s, &c, 1);
+    for (i, name) in ["Level 0", "Level 1", "Level 2"].iter().enumerate() {
+        let id = format!("019{i}d000000070008000000000000101");
+        let args = json!({"id": id, "parent": block, "name": name, "elevation": 3 * i});
+        let c = json!({"name": "level.add", "version": 1, "args": args});
+        apply(&mut s, &c, 2);
+    }
+    let level = |s: &Session, said: &str| {
+        let t = read_text(&format!(
+            "Room,Type,Nos,Area,Floor\nStore,store,1,9,{said}\n"
+        ))
+        .unwrap();
+        let r = read(s, &of(t));
+        let level = r.rows[0].row.as_ref().unwrap().level.clone().unwrap();
+        (level, says(&r, 0, About::UnknownLevel))
+    };
+    assert_eq!(level(&s, "level 2"), ("second".to_string(), false));
+    for s in [&empty(), &s] {
+        for said in [
+            "Level -2",
+            "- 2",
+            "Level - 2",
+            "—2",
+            "\u{2011}2",
+            "(2)",
+            "Level −2",
+        ] {
+            assert_eq!(level(s, said), (said.to_string(), true));
+        }
+    }
+}
+
+#[test]
+fn r4_a_choice_of_two_lengths_is_no_fraction() {
+    let of = |h: &str, s: &str| {
+        let r = lines(&format!("Room;Type;Nos;{h}\nStore;store;1;{s}\n"));
+        (size_of(&r, 0), says(&r, 0, About::NotRead))
+    };
+    for s in [
+        "10/12' x 14'",
+        "10/12 x 14'",
+        "3/4 m x 4 m",
+        "10/12 ft x 9 ft",
+    ] {
+        assert_eq!(of("Size", s), (None, true), "{s}");
+    }
+    for s in ["10 1/2 ft x 10'", "10'6\" x 10'", "10'-6 0/2\" x 10'"] {
+        let Some(Size::Given([w, _])) = of("Size", s).0 else {
+            panic!("{s}")
+        };
+        assert!((w - 10.5 * 0.3048).abs() < 1e-9, "{s}: {w}");
+    }
+}
+
+#[test]
+fn r6_a_code_is_a_number_too_and_one_category_has_one_column() {
+    for n in ["1)", "G-01", "2.1"] {
+        let r = lines(&format!(
+            "S.No.,Room,Count,Area\n{n},Puja room,,\n1,Store,1,9\n"
+        ));
+        assert_eq!(r.rows[0].read_as, ReadAs::Room, "{n}");
+        assert_eq!(r.programme.rows[0].unit, None, "{n}");
+    }
+    let r = lines("Room,Type,Nos,Area,Tag: Phase,Phase\nStore,store,1,9,1,2\n");
+    assert_eq!(r.programme.rows[0].tags.len(), 1);
+    assert!(r.notes.iter().any(|n| n.about == About::ColumnLeftOut));
+}

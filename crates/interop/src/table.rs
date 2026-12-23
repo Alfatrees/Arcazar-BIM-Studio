@@ -299,7 +299,7 @@ pub(crate) mod files {
     /// Whether a spreadsheet might run the text, behind blanks and marks too. A text that has
     /// the mark already gets one more, so that it comes back as it was.
     fn runs(s: &str) -> bool {
-        let skip = |c: char| c == '\'' || c.is_whitespace() || c.is_control();
+        let skip = |c: char| ['\'', '"'].contains(&c) || c.is_whitespace() || c.is_control();
         s.trim_start_matches(skip).starts_with(RUNS)
     }
 

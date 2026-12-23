@@ -454,10 +454,23 @@ fn v2_line_ends_alone_and_v8_a_formula_after_a_semicolon() {
         code(read_text(&",".repeat(5 * 1024 * 1024))),
         Code::TableTooLarge
     );
-    for s in ["x;=HYPERLINK(1)", "a;'=1", "a\n=1", "=1;=2", "a; b"] {
+    for s in [
+        "x;=HYPERLINK(1)",
+        "a;'=1",
+        "a\n=1",
+        "=1;=2",
+        "x;\"=1",
+        "\"=1",
+        "x\t\"@a",
+        "a; b",
+    ] {
         let out = String::from_utf8(csv(&table(vec![vec![t("n"), t(s)]]))).unwrap();
         assert!(
-            !out.contains(";=") && !out.contains("\n=") && !out.contains("\"="),
+            !out.contains(";\"\"=") && !out.contains("\t\"\"@"),
+            "{out:?}"
+        );
+        assert!(
+            !out.contains(";=") && !out.contains("\n=") && !out.contains(",\"="),
             "{out:?}"
         );
         let back = read_text(&text_of(out.as_bytes()).unwrap()).unwrap();

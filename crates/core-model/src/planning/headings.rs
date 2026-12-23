@@ -206,12 +206,11 @@ pub(super) fn measure(
         (Some(Unit::Length(l)), Quantity::Length) => u.length = l,
         (Some(_), _) if bare(text) => {
             let text = text.trim();
-            return Err(format!("{text}: the unit of its heading does not fit it"));
+            return Err(format!("{text}: the unit given for it does not fit it"));
         }
         _ => {}
     }
-    // 150/200 is a choice of two areas; 6 1/2" is half an inch.
-    if text.contains('/') && (q == Quantity::Area || bare(text)) {
+    if text.contains('/') && (q == Quantity::Area || !fractions(text)) {
         return Err(format!("{} is not one figure", text.trim()));
     }
     let value = units::parse(text, q, &u).or_else(|e| {
@@ -244,6 +243,49 @@ pub(super) fn measure(
         Err(format!("{} must be above 0", text.trim()))
     }
 }
+
+/// Whether each `/` of a length stands in a fraction: `6 1/2"`, `10 1/2 ft`, `3/4"`. 150/200
+/// and `10/12 ft` are a choice of two figures.
+fn fractions(text: &str) -> bool {
+    let digits = |s: &str| {
+        s.chars()
+            .take_while(char::is_ascii_digit)
+            .collect::<String>()
+    };
+    text.match_indices('/').all(|(i, _)| {
+        let below = digits(&text[i + 1..]);
+        let back: String = digits(&text[..i].chars().rev().collect::<String>());
+        let above: String = back.chars().rev().collect();
+        // A whole number before it, or inches after it.
+        let whole = text[..i - back.len()].trim_end_matches([' ', '-']);
+        let whole = whole.ends_with(|c: char| c.is_ascii_digit() || FEET.contains(c));
+        let after = text[i + 1 + below.len()..].trim_start();
+        let inches = after.starts_with("in") || after.starts_with(|c| INCHES.contains(c));
+        let small = match (above.parse::<u32>(), below.parse::<u32>()) {
+            (Ok(a), Ok(b)) => a < b && b.is_power_of_two() && b <= 64,
+            _ => false,
+        };
+        small && (whole || inches)
+    })
+}
+
+/// Whether a number of the text has a sign or a point before it, or stands in brackets: `words`
+/// takes these away.
+pub(super) fn signed(text: &str) -> bool {
+    let c: Vec<char> = text.chars().collect();
+    c.iter().enumerate().any(|(i, at)| {
+        let mut after = c[i + 1..].iter();
+        let next = |c: Option<&char>| c.is_some_and(char::is_ascii_digit);
+        match at {
+            '.' | '/' => next(after.next()),
+            '(' => next(after.find(|c| !c.is_whitespace())),
+            at => SIGNS.contains(*at) && next(after.find(|c| !c.is_whitespace())),
+        }
+    })
+}
+
+/// The marks a minus is written with.
+const SIGNS: &str = "-−–—‐\u{2011}‒﹣－";
 
 /// Whether a figure is written without a unit.
 pub(super) fn bare(s: &str) -> bool {
@@ -318,18 +360,18 @@ pub(super) fn count(text: &str) -> Option<u32> {
 
 /// The storey a word is, 0 at the ground: `GF`, `1`, `First floor`, `Level 2`, `basement`.
 pub(super) fn storey(text: &str) -> Option<i32> {
-    // `words` takes signs and points away: a figure with one is read as it stands, or not.
-    let chars: Vec<char> = text.trim().chars().collect();
-    if chars
-        .windows(2)
-        .any(|p| ".-−–/".contains(p[0]) && p[1].is_ascii_digit())
-    {
-        let n = text.trim().replace(['−', '–'], "-");
+    // A figure with a sign or a point is read as it stands, or not at all.
+    if signed(text) {
+        let sign = |c: char| if SIGNS.contains(c) { '-' } else { c };
+        let n: String = text
+            .split_whitespace()
+            .collect::<String>()
+            .chars()
+            .map(sign)
+            .collect();
         let (whole, part) = n.split_once('.').unwrap_or((&n, ""));
-        let n = whole
-            .parse()
-            .ok()
-            .filter(|_| part.chars().all(|c| c == '0'));
+        let whole = whole.parse().ok();
+        let n = whole.filter(|_| part.chars().all(|c| c == '0'));
         return n.filter(|n| (-1..=10).contains(n));
     }
     let mut w = words(text);

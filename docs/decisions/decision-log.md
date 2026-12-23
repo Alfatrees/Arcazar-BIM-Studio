@@ -3684,5 +3684,6 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 19. **A template named in a file is taken only when the library has it,** since that field stands in the permanent history. "The same programme" (item 7) is said of texts in their tidy form: no blanks at the ends, a department as "A / B", a known storey by its own word.
 20. **An agent may read a wanted height, and may not give one** (item 13). It needs the figure to propose a floor height. When it rewrites the rows, each keeps its own height, one for one.
 21. **The comparison gives the floor area ratio used and allowed,** both from the core, so that no screen divides.
+22. **The drawings of the screens are fourteen sets:** the eleven of B0.23 and the three of the programme (12 to 14). The test that counts them (B0.23 V10) expects 14 in place of 11; its other checks hold for all of them.
 **Alternatives considered.** An exception in the core's check for the spreadsheet libraries' clock and random numbers (the check is what keeps the core the same everywhere). openpyxl on the server (needs the sandboxed process first, and the file leaves the person's computer). The model reading the table itself (it could invent or drop a row).
 **Consequences.** Plan § 12.3 and § 12.14 are amended in the same change.
