@@ -11,7 +11,7 @@ import { Compare } from "./Compare.js";
 import { Findings } from "./Findings.js";
 import { OptionCard } from "./OptionCard.js";
 import { useShell } from "../shell/useShell.js";
-import { isBusy, RUN_STATE, taskWords, UNSAVED } from "./words.js";
+import { inShort, isBusy, RUN_STATE, taskWords, UNSAVED } from "./words.js";
 import { Said } from "./Said.js";
 
 /** Another option is opened only when the server holds every change made on this one. */
@@ -33,7 +33,7 @@ export function GoBack({ run, onFault }: { run: AgentRun; onFault: (e: unknown) 
   if (server === null) return null;
   return (
     <div className="ai-confirm" data-go-back>
-      <p>You are on the option you kept from “{run.request}”.</p>
+      <p>You are on the option you kept from “{inShort(run.request)}”.</p>
       <Button
         onClick={() => {
           if (going || !saved()) return;
@@ -132,7 +132,14 @@ export function RunView({ run, onRun, onFault }: Props) {
           </Button>
         )}
       </div>
-      <p className="ai-quiet">{run.request}</p>
+      {inShort(run.request) === run.request ? (
+        <p className="ai-quiet">{run.request}</p>
+      ) : (
+        <details className="ai-quiet">
+          <summary>{inShort(run.request)}</summary>
+          <p className="ai-method">{run.request}</p>
+        </details>
+      )}
       {run.headline != null && <p data-headline>{run.headline}</p>}
       {/* Beside the work, an agent's own words are named as such. */}
       {run.summary !== null && (

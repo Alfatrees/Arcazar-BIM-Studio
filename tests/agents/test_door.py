@@ -79,7 +79,7 @@ def test_v2_no_tool_names_a_project_an_account_or_an_option():
         names = set(tool.parameters.get("properties", {}))
         assert not names & set(BINDING), tool.name
     team, faults = profiles.built_in(Shipped)
-    assert faults == [] and len(team) == 6
+    assert faults == [] and len(team) == 7
     for agent in team.values():
         for tool in agent.offered():
             assert tool.label not in (tools.GEOMETRY, tools.PERSON, tools.SCREEN), tool.name
@@ -182,6 +182,8 @@ def test_each_row_keeps_its_own_height():
 ASKED = {
     "massing.propose.floor_height",
     "massing.propose.gap",
+    # Pieces of the brief as written, never numbers: the code reads them there (D-183 item 24).
+    *("programme.propose.rows.area", "programme.propose.rows.size"),
     *(
         f"{tool}.programme.rows.size{part}"
         for tool in ("programme.set", "programme.totals", "grid.propose")

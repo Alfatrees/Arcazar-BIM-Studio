@@ -348,6 +348,20 @@ fn v12_words_that_read_as_an_instruction_change_nothing_but_rows() {
     assert_eq!(r.rows[0].asks, [Asks::Type]);
     assert_eq!(r.programme.rows.len(), 1);
     assert_eq!(r.programme.rows[0].notes.as_deref(), Some(said));
+    // Applied: of the whole project only the programme differs.
+    let mut s = empty();
+    let before = serde_json::to_value(s.model()).unwrap();
+    let set = json!({"name": "programme.set", "version": 2,
+        "args": {"programme": serde_json::to_value(&r.programme).unwrap()}});
+    apply(&mut s, &set, 1);
+    let mut after = serde_json::to_value(s.model()).unwrap();
+    assert_ne!(after, before);
+    let gone = after["project"]
+        .as_object_mut()
+        .unwrap()
+        .remove("programme");
+    assert!(gone.is_some() && before["project"].get("programme").is_none());
+    assert_eq!(after, before);
 }
 
 /// Out as XLSX and as CSV, and in again.

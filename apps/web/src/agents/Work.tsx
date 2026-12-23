@@ -12,12 +12,15 @@ import type { AgentRun, AgentTaskAsk, ModelInfo } from "../state/server.js";
 import { useAgentsServer } from "./agentsContext.js";
 import { GoBack, RunView } from "./RunView.js";
 import { useAi } from "./store.js";
-import { isBusy, RUN_STATE, UNSAVED, when } from "./words.js";
+import { inShort, isBusy, RUN_STATE, UNSAVED, when } from "./words.js";
 
 const WAIT_MS = 1000;
 const LATER = ["chat-threads", "attached-files", "voice"].map((n) =>
   control(`panels.arcazar-ai.${n}`),
 );
+/** The longest request the server takes: a whole brief. */
+const LONGEST = 20_000;
+const TOO_LONG = "This is longer than 20,000 characters. Shorten it, or give it in two parts.";
 const COUNTS = [1, 2, 3, 4, 5, 6];
 const whole = (text: string): number | undefined =>
   /^\d+$/.test(text.trim()) ? Number(text.trim()) : undefined;
@@ -79,6 +82,41 @@ function MassingJob({ onStart }: { onStart: (request: string, tasks: AgentTaskAs
   );
 }
 
+/** B0.15 R21: a client's brief, read into rows of the programme. It needs no plot. */
+function BriefJob({ onStart }: { onStart: (request: string, tasks: AgentTaskAsk[]) => void }) {
+  const [brief, setBrief] = useState("");
+  const long = brief.trim().length > LONGEST;
+  return (
+    <div className="ai-job" role="group" aria-label="Programme from a brief">
+      <FormRow label="Paste or type the brief. Only rooms it names are taken.">
+        <TextArea
+          rows={6}
+          value={brief}
+          onChange={(e) => {
+            setBrief(e.target.value);
+          }}
+        />
+      </FormRow>
+      {long && <Notice role="alert">{TOO_LONG}</Notice>}
+      <Button
+        tone="accent"
+        onClick={() => {
+          if (long || brief.trim() === "") return;
+          onStart(brief.trim(), [
+            {
+              agent: "brief-reader",
+              title: "Programme from the brief",
+              text: "Turn the brief into rows of the programme.",
+            },
+          ]);
+        }}
+      >
+        Read the brief
+      </Button>
+    </div>
+  );
+}
+
 export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknown) => void }) {
   const server = useAgentsServer();
   const ask = useAi((s) => s.ask);
@@ -88,7 +126,7 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
   const unsent = useShell((s) => s.link.unsent);
   const [runs, setRuns] = useState<AgentRun[]>([]);
   const [run, setShown] = useState<AgentRun | null>(null);
-  const [massing, setMassing] = useState(false);
+  const [job, setJob] = useState<"massing" | "brief" | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
   // On opening: the runs so far; one still at work or waiting for a choice is shown at once.
@@ -149,14 +187,15 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
       .start(request, tasks)
       .then((made) => {
         setAsk("");
-        setMassing(false);
+        setJob(null);
         setRun(made.id);
         setShown(made);
       })
       .catch(onFault);
   };
   const send = () => {
-    if (ask.trim() !== "") start(ask.trim(), []);
+    if (ask.trim().length > LONGEST) setNote(TOO_LONG);
+    else if (ask.trim() !== "") start(ask.trim(), []);
   };
   const back = () => {
     setRun(null);
@@ -188,7 +227,7 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
                 setRun(r.id);
               }}
             >
-              <span>{r.request}</span>
+              <span>{inShort(r.request)}</span>
               <span className="ai-quiet">
                 {RUN_STATE[r.state]}, {when(r.created_at)}
               </span>
@@ -223,7 +262,6 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
           aria-label="Ask Arcazar AI"
           placeholder="Ask Arcazar AI"
           rows={ask.length > 40 ? 3 : 1}
-          maxLength={4000}
           value={ask}
           data-control="panels.arcazar-ai.ask-with-the-agents-work-team-and-log"
           onChange={(e) => {
@@ -240,12 +278,20 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
       </form>
       <div className="actions" role="group" aria-label="Ready jobs">
         <Button
-          pressed={massing}
+          pressed={job === "massing"}
           onClick={() => {
-            setMassing(!massing);
+            setJob(job === "massing" ? null : "massing");
           }}
         >
           Massing options
+        </Button>
+        <Button
+          pressed={job === "brief"}
+          onClick={() => {
+            setJob(job === "brief" ? null : "brief");
+          }}
+        >
+          Programme from a brief
         </Button>
         <Button
           onClick={() => {
@@ -283,7 +329,8 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
           ))}
         </div>
       )}
-      {massing && <MassingJob onStart={start} />}
+      {job === "massing" && <MassingJob onStart={start} />}
+      {job === "brief" && <BriefJob onStart={start} />}
       {note !== null && <Notice>{note}</Notice>}
       {model.kind === "test" && <p className="ai-quiet">Test model. It follows a fixed script.</p>}
       {earlier}

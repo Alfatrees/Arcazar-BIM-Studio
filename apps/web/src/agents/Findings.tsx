@@ -4,13 +4,18 @@
  * are the server's and the core's.
  */
 import type { AgentTask } from "../state/server.js";
+import { BriefRows } from "./BriefRows.js";
 import { Said } from "./Said.js";
 
 export function Findings({ result }: { result: NonNullable<AgentTask["result"]> }) {
   const unchecked = result.unchecked ?? [];
   return (
     <>
-      {result.passed === true && <p>Keeps every rule that was checked.</p>}
+      {/* Rows read from a brief draw nothing, so no rule was checked. */}
+      {result.programme !== undefined && <BriefRows found={result.programme} />}
+      {result.passed === true && result.programme?.alone !== true && (
+        <p>Keeps every rule that was checked.</p>
+      )}
       {(result.findings ?? []).map((f, i) => {
         const why = result.reasons?.[i] ?? null;
         return (

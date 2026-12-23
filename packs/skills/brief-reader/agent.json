@@ -1,0 +1,10 @@
+{
+  "role": "worker",
+  "name": "Brief reader",
+  "purpose": "Turns a client's written brief into rows of the programme: rooms with their counts and sizes, as the brief says them. It needs no plot and no bye-law.",
+  "tools": [
+    "space_types",
+    "programme.propose",
+    "programme.totals"
+  ]
+}

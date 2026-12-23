@@ -256,3 +256,18 @@ fn v13_a_record_given_without_its_field_names_is_refused() {
     }
     h.apply(&author(), &set(json!([row]))).unwrap();
 }
+
+#[test]
+fn v13_another_commands_unit_is_no_free_text() {
+    let mut h = Host::new(Bundle::standard());
+    let define = json!({"name": "property.define", "version": 1, "args": {
+        "id": "prj.frontage", "label": "Frontage", "type": "number", "unit": "m",
+        "kinds": ["block"]}});
+    h.apply(&author(), &define).unwrap();
+    h.save();
+    let log = serde_json::to_value(&h.entries).unwrap();
+    assert_eq!(log[0]["command"]["args"]["unit"], "m", "{log}");
+    h.reopen();
+    let model = serde_json::to_string(h.s.model()).unwrap();
+    assert!(model.contains(r#""unit":"m""#), "{model}");
+}

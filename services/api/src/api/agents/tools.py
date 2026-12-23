@@ -172,7 +172,37 @@ TASK: dict[str, Any] = _object(
     asked=_ASKED,
 )
 
+
+def _words(most: int, description: str) -> dict[str, Any]:
+    return {"type": "string", "minLength": 1, "maxLength": most, "description": description}
+
+
+# The one tool that turns the person's own words into rows (B0.15 R21): the code reads the words.
+FROM_BRIEF = "programme.propose"
+_BRIEF_ROW = _object(
+    ["words", "type"],
+    words=_words(300, "The piece of the brief that asks for this room, copied exactly."),
+    type=_words(60, "The space type, from space_types."),
+    name=_words(80, "The room's own name, as these words give it."),
+    count=_words(60, "How many, copied from these words as written."),
+    area=_words(60, "The area with its unit, copied from these words as written."),
+    size=_words(60, "The width by the depth, copied from these words as written."),
+    unit=_words(80, "The department, as the brief names it."),
+    level=_words(40, "The storey, as the brief names it."),
+)
+
 OWN: dict[str, tuple[str, str, dict[str, Any]]] = {
+    FROM_BRIEF: (
+        PARAMETER,
+        "Adds rows to the programme from the person's brief. Give for each room the words of the"
+        " brief it stands in; the figures are read there. Answers what was added and what was"
+        " refused, with the reason.",
+        _object(
+            [],
+            rows={"type": "array", "minItems": 1, "maxItems": 60, "items": _BRIEF_ROW},
+            circulation=_words(120, "The words of the brief that give a share of circulation."),
+        ),
+    ),
     "massing.apply": (
         PARAMETER,
         "Puts one candidate of your last massing.propose in the model, by its number.",
@@ -240,7 +270,7 @@ class Tool:
 
     @property
     def writes(self) -> bool:
-        return self.kind == COMMAND or self.name == "massing.apply"
+        return self.kind == COMMAND or self.name in ("massing.apply", FROM_BRIEF)
 
     def shown(self) -> dict[str, Any]:
         return {
@@ -437,8 +467,17 @@ def choices() -> list[Tool]:
 
 
 def outside() -> list[Tool]:
-    """The tools an outside assistant has: a worker's, and those that take coordinates."""
-    return [t for t in registry().values() if t.label in (PARAMETER, GEOMETRY)]
+    """The tools an outside assistant has: a worker's, and those that take coordinates. It has no
+    brief of a person that the server could read its words in."""
+    mine = (PARAMETER, GEOMETRY)
+    return [t for t in registry().values() if t.label in mine and t.name != FROM_BRIEF]
+
+
+def only_brief(names: list[str]) -> bool:
+    """Whether an agent with these tools can change nothing but the programme, from a brief: such
+    work needs no plot, and no bye-law has anything to say of it (B0.15 R23)."""
+    known = registry()
+    return [n for n in names if n in known and known[n].writes] == [FROM_BRIEF]
 
 
 _TYPES: dict[str, type | tuple[type, ...]] = {

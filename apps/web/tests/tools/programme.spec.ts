@@ -16,6 +16,7 @@
  * (12 × 2) and 4.0 m², then Store 5.0 (5 × 1). Each change adds exactly one command.
  * B0.18 (R32, D-119 item 4): V17's two undos are made with the Undo button, not the page link.
  */
+import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { Entry } from "../../src/state/generated/core-api.js";
@@ -600,6 +601,13 @@ const LIST = [
   "Total,,,99,,",
 ].join("\n");
 
+/** Shows the Arcazar AI panel, where it is not shown. */
+async function openAi(page: Page) {
+  if ((await page.locator('[data-panel="ai"]').count()) === 0)
+    await page.getByRole("button", { name: "Arcazar AI panel" }).click();
+  await expect(page.locator('[data-panel="ai"]')).toBeVisible();
+}
+
 async function paste(page: Page, text: string) {
   const p = panel(page);
   await p.getByRole("button", { name: "Import a list" }).click();
@@ -688,8 +696,14 @@ test("B0.15 V3 and V8: a file is read, its columns chosen by hand, and saved and
     mimeType: "application/octet-stream",
     buffer: Buffer.from(text as string),
   });
+  // V2: the server is sent nothing of a file: every request's bytes are looked at.
+  const sent: string[] = [];
+  page.on("request", (r) => sent.push(r.postDataBuffer()?.toString("latin1") ?? ""));
   await p.getByRole("button", { name: "Import a list" }).click();
   const give = p.locator('input[type="file"]');
+  await give.setInputFiles(file("own.csv", "Room,Nos,Area (sqm)\nQqfile,1,9\n"));
+  await expect(p.getByLabel("Row 2: space type")).toBeVisible();
+  await p.getByRole("button", { name: "Another list" }).click();
   // Not a list at all: refused in words, and the page goes on.
   await give.setInputFiles(file("broken.xlsx", "PK\u0003\u0004 nothing"));
   await expect(p.locator("[data-import-error]")).toBeVisible();
@@ -703,6 +717,8 @@ test("B0.15 V3 and V8: a file is read, its columns chosen by hand, and saved and
   await p.getByRole("button", { name: "Apply 2 rows" }).click();
   await expect(p.locator("[data-room-row]")).toHaveCount(2);
   await inStep(page);
+  expect(sent.length).toBeGreaterThan(0);
+  expect(sent.filter((b) => b.includes("Qqfile") || b.includes("Alpha,Beta"))).toEqual([]);
   const rows = await programmeRows(page);
   expect(rows.map((r) => [r.type, r.count, r.size])).toEqual([
     ["kitchen", 2, { area: 9 }],
@@ -735,9 +751,33 @@ test("B0.15 V6: every value of a row can be changed, each by one command", async
   test.setTimeout(120_000);
   await open(page, "Programme B0.15 V6");
   const p = panel(page);
-  await startEmpty(page);
-  await addRoom(page, "Hall", "store", "9", "1");
-  await expect(p.locator('[data-own-row="Hall"]')).toHaveCount(1);
+  // An imported row.
+  await programTool(page, "Room list");
+  await paste(page, "Room,Space type,Nos,Area (sqm)\nRoom 1,Kitchen,1,9");
+  await p.getByRole("button", { name: "Apply 1 row" }).click();
+  await expect(p.locator("[data-room-row]")).toHaveCount(1);
+  await inStep(page);
+  for (const [act, want] of [
+    [
+      async () => {
+        await p.locator("[data-room-row] input").first().fill("Hall");
+        await p.locator("[data-room-row] input").first().press("Enter");
+      },
+      { name: "Hall", type: "kitchen" },
+    ],
+    [
+      async () => {
+        await p.locator("[data-room-row] select").first().selectOption("store");
+      },
+      { name: "Hall", type: "store" },
+    ],
+  ] as const) {
+    const names = await commandNames(page);
+    await act();
+    await expect.poll(async () => (await programmeRows(page))[0]).toMatchObject(want);
+    expect(await commandNames(page)).toEqual([...names, "programme.set"]);
+    await inStep(page);
+  }
   await p.getByRole("button", { name: "Details of Hall" }).click();
   await inStep(page);
   const row = async () => (await programmeRows(page))[0];
@@ -786,11 +826,13 @@ test("B0.15 V6: every value of a row can be changed, each by one command", async
   await choose("Hall: size by", "sides")();
   await expect(p.getByLabel("Hall: width", { exact: true })).toBeVisible();
   await inStep(page);
+  const names = await commandNames(page);
   await type("Hall: width", "3")();
   await expect.poll(async () => ((await row())?.size as number[])[0]).toBe(3);
   await inStep(page);
   await type("Hall: depth", "4")();
   await expect.poll(async () => (await row())?.size).toEqual([3, 4]);
+  expect(await commandNames(page)).toEqual([...names, "programme.set", "programme.set"]);
 });
 
 test("B0.15 V10: target, drawn and difference, by room, department and storey, with filters", async ({
@@ -909,6 +951,20 @@ for (const theme of ["Dark", "Light", "Wireframe"] as const) {
     await programTool(page, "Area targets");
     await expect(panel(page).locator("[data-target-row]")).toHaveCount(2);
     expect(await faults()).toEqual([]);
+    // The brief's form, by the keyboard alone.
+    await openAi(page);
+    const ai = page.locator('[data-panel="ai"]');
+    await ai.getByRole("button", { name: "Programme from a brief" }).focus();
+    await page.keyboard.press("Enter");
+    const job = ai.getByRole("group", { name: "Programme from a brief" });
+    await job.getByRole("textbox").focus();
+    await page.keyboard.type("We need three bedrooms and a kitchen.");
+    await page.keyboard.press("Tab");
+    await expect(job.getByRole("button", { name: "Read the brief" })).toBeFocused();
+    const found = await new AxeBuilder({ page }).include('[data-panel="ai"]').analyze();
+    expect(found.violations.map((v) => v.id)).toEqual([]);
+    await page.keyboard.press("Enter");
+    await expect(ai.locator("[data-run]")).toBeVisible();
   });
 }
 
@@ -982,8 +1038,8 @@ test("B0.15 V15: by touch every control of the import is 44 px or more", async (
   await open(page, "Programme B0.15 touch");
   await programTool(page, "Room list");
   await paste(page, LIST);
-  const small = () =>
-    panel(page).evaluate((el) =>
+  const small = (of: Locator = panel(page)) =>
+    of.evaluate((el) =>
       [
         ...el.querySelectorAll<HTMLElement>(
           ".panel-body button, .panel-body select, .panel-body input",
@@ -999,6 +1055,24 @@ test("B0.15 V15: by touch every control of the import is 44 px or more", async (
         .filter(([, h]) => h < 44),
     );
   expect(await small()).toEqual([]);
+  // The details of a row, the targets and the brief's form as well.
+  for (const row of [4, 5])
+    await panel(page)
+      .getByRole("button", { name: `Leave out row ${String(row)}` })
+      .click();
+  await panel(page).getByRole("button", { name: "Apply 2 rows" }).click();
+  await inStep(page);
+  await panel(page).getByRole("button", { name: "Details of Kitchen" }).click();
+  await expect(panel(page).getByLabel("Kitchen: notes")).toBeVisible();
+  expect(await small()).toEqual([]);
+  await programTool(page, "Area targets");
+  await expect(panel(page).locator("[data-target-row]")).toHaveCount(2);
+  expect(await small()).toEqual([]);
+  await openAi(page);
+  const ai = page.locator('[data-panel="ai"]');
+  await ai.getByRole("button", { name: "Programme from a brief" }).click();
+  await expect(ai.getByRole("button", { name: "Read the brief" })).toBeVisible();
+  expect(await small(ai)).toEqual([]);
   await context.close();
 });
 
@@ -1174,7 +1248,100 @@ test("B0.15 V15: a project without a programme says so in the list and the targe
   await openPrepared(page, "empty");
   for (const tool of ["Room list", "Area targets"]) {
     await programTool(page, tool);
-    await expect(panel(page).locator("[data-programme-empty]")).toBeVisible();
+    await expect(panel(page).locator("[data-programme-empty]")).toContainText("Not done");
     await expect(panel(page).locator("table")).toHaveCount(0);
   }
+});
+
+/**
+ * B0.15 V11 (R21 to R23), on screen: a brief is read without a plot or a bye-law. The test model
+ * proposes three rows; the third is not in the brief. 150 sq ft is 13.935456 m², so three are
+ * 41.81 m²; the library's kitchen of size M is 2.7 x 3.6 = 9.72 m².
+ */
+test("V11: a brief becomes rows of the programme, which the person keeps", async ({ page }) => {
+  test.setTimeout(120_000);
+  await openPrepared(page, "empty");
+  const ai = page.locator('[data-panel="ai"]');
+  await ai.getByRole("button", { name: "Programme from a brief" }).click();
+  const job = ai.getByRole("group", { name: "Programme from a brief" });
+  await job
+    .getByRole("textbox")
+    .fill(
+      "We need three bedrooms, about 150 sq ft each, and a kitchen. Keep 20% circulation. " +
+        "The house should feel light. ".repeat(20),
+    );
+  await job.getByRole("button", { name: "Read the brief" }).click();
+  const run = ai.locator("[data-run]");
+  await expect(run).toHaveAttribute("data-state", "waiting", { timeout: 60_000 });
+  const rows = run.locator("[data-brief-row]");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("Bedroom, 3");
+  await expect(rows.nth(0)).toContainText("41.81 m²");
+  await expect(rows.nth(0)).toContainText("“three bedrooms, about 150 sq ft each”");
+  await expect(rows.nth(1)).toContainText("9.72 m²");
+  await expect(rows.nth(1)).toContainText("the library's size M is taken");
+  await expect(run).toContainText("Circulation: 20.0%");
+  await expect(run.locator("[data-brief-refused]")).toHaveText(
+    "Not taken: “two home theatres”. This row is not in the brief.",
+  );
+  await expect(run).not.toContainText("Keeps every rule");
+  await expect(run.locator("svg.ai-picture")).toHaveCount(0);
+  // The whole brief is there, folded.
+  await expect(run.locator("details p")).toBeHidden();
+  const found = await new AxeBuilder({ page }).include('[data-panel="ai"]').analyze();
+  expect(found.violations.map((v) => v.id)).toEqual([]);
+  await page.screenshot({ path: `${SCREENS}/programme-brief.png` });
+  // Nothing of the project changed yet; kept, it opens with the rows, and no question is asked.
+  expect(await commandNames(page)).not.toContain("programme.set");
+  await run.getByRole("button", { name: /^Keep / }).click();
+  await expect(ai.getByRole("list", { name: "Earlier work" }).getByText(/Kept/)).toBeVisible();
+  await linkReady(page);
+  await programTool(page, "Room list");
+  await expect(panel(page)).toContainText("Bedroom");
+  await expect(panel(page)).toContainText("Kitchen");
+  await page.screenshot({ path: `${SCREENS}/programme-brief-kept.png` });
+});
+
+test("a brief past 20,000 characters is named as too long and not cut", async ({ page }) => {
+  await openPrepared(page, "empty");
+  const ai = page.locator('[data-panel="ai"]');
+  await ai.getByRole("button", { name: "Programme from a brief" }).click();
+  const job = ai.getByRole("group", { name: "Programme from a brief" });
+  await job.getByRole("textbox").fill("a kitchen ".repeat(2001));
+  await expect(job.getByRole("alert")).toContainText("longer than 20,000 characters");
+  await job.getByRole("button", { name: "Read the brief" }).click();
+  await expect(ai.locator("[data-run]")).toHaveCount(0);
+});
+
+test("B0.15 V10: the ratio a rule sheet allows stands beside the ratio used", async ({ page }) => {
+  await openPrepared(page, "programme");
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Site", exact: true }).click();
+  await page.locator('[data-bar="tools"] [data-control="site.rules.rule-sheet"]').click();
+  const rules = page.locator('[data-panel="rules"]');
+  await rules
+    .getByLabel("Add a sheet from a file")
+    .setInputFiles(
+      fileURLToPath(new URL("../../../../tests/rules/sheets/TEST-C.json", import.meta.url)),
+    );
+  await rules.getByRole("button", { name: "Use TEST-C" }).click();
+  await expect(rules.locator('[data-sheet="TEST-C"]')).toBeVisible();
+  await programTool(page, "Area targets");
+  // 120 m² on 200 m² is 0.60; TEST-C allows 1.5 (its header, worked in rules.spec.ts).
+  await expect(panel(page).locator('[data-ratio="used"]')).toHaveText("0.60");
+  await expect(panel(page).locator('[data-ratio="allowed"]')).toHaveText("1.50");
+});
+
+test("B0.15 close: a room read as a total is named, and put back by a click", async ({ page }) => {
+  await openPrepared(page, "empty");
+  await programTool(page, "Room list");
+  await paste(page, "Room,Nos,Area (sqm)\nStore,1,4\nTotal gym,1,\nयोग कक्ष,1,20");
+  const p = panel(page);
+  await expect(p.locator('[data-total-row="3"]')).toContainText(
+    "Total gym, is read as a total and gives no area",
+  );
+  await expect(p.locator("[data-waiting]")).toHaveCount(0);
+  await p.getByRole("button", { name: "It is a room: row 4, योग कक्ष" }).click();
+  await expect(p.getByLabel("Row 4: space type")).toBeVisible();
+  await expect(p.locator('[data-total-row="4"]')).toHaveCount(0);
 });

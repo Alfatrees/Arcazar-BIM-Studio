@@ -8,6 +8,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from api.agents import ROUNDS, RUNS, TASKS, AgentError, checks, limit_reached, not_found, profiles
+from api.agents import tools as toolbox
 from api.agents.profiles import Agent
 from api.config import Settings
 from api.core import CoreError
@@ -363,6 +364,22 @@ async def discard(c: Conn, project: str, run: str, confirmed: bool) -> None:
     )
 
 
+async def only_rows(c: Conn, task: dict[str, Any], last: int) -> bool:
+    """Whether an option, at its change `last`, holds nothing but what this task read from a brief:
+    then no bye-law has anything to say of it (B0.15 R23). A person may have drawn in it, also
+    while the agent was at work."""
+    if not toolbox.only_brief(json.loads(task["profile"])["tools"]):
+        return False
+    own = await c.fetchval(
+        "SELECT count(DISTINCT s) FROM app.agent_calls, unnest(sequences) AS s"
+        " WHERE task_id = $1::uuid AND option_id = $2::uuid AND tool = $3",
+        task["task_id"],
+        task["option_id"],
+        toolbox.FROM_BRIEF,
+    )
+    return bool(own == last)
+
+
 async def keep(
     svc: Services, account: str, project: str, run: str, number: int | None, confirmed: bool
 ) -> str:
@@ -386,8 +403,13 @@ async def keep(
         if task is None:
             raise not_waiting("Choose a finished task with an option of its own")
         option = await option_row(c, project, task["option_id"], lock=True)
-        model = await fresh(c, svc.storage, project, option["option_id"], option["last_sequence"])
-        verdict = await checks.verify(model)
+        last = option["last_sequence"]
+        if await only_rows(c, task, last):
+            verdict = checks.NO_RULES
+        else:
+            # Somebody went on from what was read of the brief: it is judged as it stands now.
+            model = await fresh(c, svc.storage, project, option["option_id"], last)
+            verdict = await checks.verify(model)
         now = await option_row(c, project, None, lock=False)
         reasons = []
         if incomplete(task):
@@ -491,7 +513,12 @@ async def ready(
     agents = await profiles.team(c, svc.settings, project)
     chosen = [agents[t["agent"]] for t in tasks if t["agent"] in agents]
     places = any("massing.propose" in a.tools for a in chosen)
-    if tasks and not places and not any(a.built_in for a in chosen):
+    # Reading a brief needs none of it either (B0.15 R23).
+    if (
+        tasks
+        and not places
+        and not any(a.built_in and not toolbox.only_brief(a.tools) for a in chosen)
+    ):
         return
     base = await option_row(c, project, None, lock=False)
     model = await fresh(c, svc.storage, project, base["option_id"], base["last_sequence"])

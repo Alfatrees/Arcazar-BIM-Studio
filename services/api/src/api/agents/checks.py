@@ -27,6 +27,16 @@ def _clause(trace: dict[str, Any]) -> str | None:
     return used[0]["clause"] if used else None
 
 
+# What the rules say of a programme read from a brief: nothing, for nothing is drawn (B0.15 R23).
+NO_RULES: dict[str, Any] = {
+    "passed": True,
+    "findings": [],
+    "unchecked": [],
+    "notes": [],
+    "odd": [],
+    "unverified": False,
+}
+
 # The result of a design that no check has read.
 UNCHECKED: dict[str, Any] = {
     "passed": False,
