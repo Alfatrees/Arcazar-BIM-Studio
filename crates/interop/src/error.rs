@@ -9,18 +9,24 @@ pub enum InteropErrorCode {
     UnreadableFile,
     /// The drawing does not say its unit of length, and none was given. Ask the person.
     UnitsNeeded,
+    /// The bytes are not a table this reader understands (`core.interop.table_unreadable`).
+    TableUnreadable,
+    /// The table is past the limits of [`crate::table`] (`core.interop.table_too_large`).
+    TableTooLarge,
     /// A value given with the drawing cannot be used, such as a known length of 0
     /// (`core.interop.invalid`).
     Invalid,
 }
 
 impl InteropErrorCode {
-    /// The code as text: `UnreadableFile`, `UnitsNeeded` or `Invalid`.
+    /// The code as text, such as `UnreadableFile`.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::UnreadableFile => "UnreadableFile",
             Self::UnitsNeeded => "UnitsNeeded",
+            Self::TableUnreadable => "TableUnreadable",
+            Self::TableTooLarge => "TableTooLarge",
             Self::Invalid => "Invalid",
         }
     }

@@ -130,6 +130,14 @@ pub fn schema() -> Result<String, String> {
     add::<crate::shapes::TotalsAnswer>(&mut g, &mut shapes);
     add::<model::planning::ComparisonArgs>(&mut g, &mut shapes);
     add::<model::planning::Comparison>(&mut g, &mut shapes);
+    add::<crate::shapes::TableRequest>(&mut g, &mut shapes);
+    add::<crate::shapes::TableAnswer>(&mut g, &mut shapes);
+    add::<crate::shapes::WriteTableRequest>(&mut g, &mut shapes);
+    add::<crate::shapes::DifferenceArgs>(&mut g, &mut shapes);
+    add::<model::planning::ReadTableArgs>(&mut g, &mut shapes);
+    add::<model::planning::ReadTable>(&mut g, &mut shapes);
+    add::<model::planning::Difference>(&mut g, &mut shapes);
+    add::<model::planning::ProgrammeTable>(&mut g, &mut shapes);
     add::<crate::shapes::TemplateInfo>(&mut g, &mut shapes);
     add::<crate::shapes::SpaceTypeInfo>(&mut g, &mut shapes);
     add::<model::programme::PairRule>(&mut g, &mut shapes);

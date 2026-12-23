@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 use geom2d::tolerance::AREA;
 use serde::{Deserialize, Serialize};
 
-use super::invalid;
 use super::totals::{Room, area_type, asked, drawn, missing, position, storeys};
+use super::{invalid, refused};
 use crate::error::ModelError;
 use crate::object::Model;
 use crate::programme::{AreaType, Programme, Row, Tag};
@@ -198,7 +198,7 @@ fn share(p: &Programme, m: &Model) -> Vec<(usize, f64)> {
 pub fn comparison(p: &Programme, m: &Model, a: &ComparisonArgs) -> Result<Comparison, ModelError> {
     let tolerance = a.tolerance.unwrap_or(TOLERANCE);
     if !(0.0..=1.0).contains(&tolerance) {
-        return Err(invalid("give a tolerance from 0% to 100%"));
+        return Err(refused("Give a tolerance from 0% to 100%"));
     }
     let c = m.catalogue();
     let whole = super::totals(c, p)?;

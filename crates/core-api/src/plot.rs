@@ -240,13 +240,21 @@ pub fn north_angle(request: &str) -> String {
 
 /// An error of the drawing reader as an answer; a value that cannot be used carries the
 /// module code `core.interop.invalid`.
-fn interop_error(e: interop::InteropError) -> ModelError {
+pub(crate) fn interop_error(e: interop::InteropError) -> ModelError {
     match e.code {
         interop::InteropErrorCode::UnitsNeeded => {
             ModelError::new(ErrorCode::UnitsNeeded, e.message)
         }
         interop::InteropErrorCode::UnreadableFile => {
             ModelError::new(ErrorCode::UnreadableFile, e.message)
+        }
+        interop::InteropErrorCode::TableUnreadable => {
+            ModelError::new(ErrorCode::UnreadableFile, e.message)
+                .with_module_code("core.interop.table_unreadable")
+        }
+        interop::InteropErrorCode::TableTooLarge => {
+            ModelError::new(ErrorCode::UnreadableFile, e.message)
+                .with_module_code("core.interop.table_too_large")
         }
         interop::InteropErrorCode::Invalid => {
             ModelError::new(ErrorCode::InvalidArgument, e.message)

@@ -13,7 +13,7 @@ core-graph = { path = "../core-graph" }
 core-rules = { path = "../core-rules" }
 drawing = { path = "../drawing" }
 geom2d = { path = "../geom2d" }
-interop = { path = "../interop", default-features = false }
+interop = { path = "../interop", default-features = false, features = ["files"] }
 # The new model, under the name `model` (as in `tessellate`), so the interface reads as before.
 model = { package = "core-model", path = "../core-model" }
 tessellate = { path = "../tessellate" }
@@ -29,7 +29,7 @@ model = { package = "core-model", path = "../core-model", features = ["testkit"]
 
 [features]
 # JSON Schema of every request and answer (check V10). Used only by `core-cli schema`.
-schema = ["dep:schemars", "model/schema", "core-rules/schema", "drawing/schema"]
+schema = ["dep:schemars", "model/schema", "core-rules/schema", "drawing/schema", "interop/schema"]
 
 [[bench]]
 # B0.21 check V9: the plan's labels. `just bench`.

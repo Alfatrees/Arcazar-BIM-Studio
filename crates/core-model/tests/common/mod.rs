@@ -600,7 +600,7 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
             30 => {
                 *n += 1;
                 let preview = format!("{:032x}{:032x}", *n, rng.int(0, 1_000_000));
-                json!({"name": "project.upgrade_catalogue", "version": 1, "args": {"catalogue_version": "2.4.1", "office": rng.int(1, 9), "project": null, "preview": preview}})
+                json!({"name": "project.upgrade_catalogue", "version": 1, "args": {"catalogue_version": "2.5.0", "office": rng.int(1, 9), "project": null, "preview": preview}})
             }
             // The rule commands of B0.6, on the synthetic sheet TEST-C (one unverified value,
             // so a confirmation has something to confirm).

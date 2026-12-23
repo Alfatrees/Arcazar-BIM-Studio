@@ -1009,3 +1009,41 @@ fn b018_d129_a_value_both_offered_and_retired_is_refused_when_read() {
         "core.catalogue.invalid: Feet and inches rounded to offers 1/8 and also lists it as no longer offered"
     );
 }
+
+/// The kinds and families without an IFC class, or with one that is no class's name.
+fn without_ifc_class(c: &Catalogue) -> Vec<String> {
+    let named = |s: &str| {
+        s.strip_prefix("Ifc").is_some_and(|n| {
+            n.starts_with(|c: char| c.is_ascii_uppercase())
+                && n.bytes().all(|b| b.is_ascii_alphanumeric())
+        })
+    };
+    let mut out = Vec::new();
+    for k in &c.kinds {
+        if !named(&k.ifc_class) {
+            out.push(k.kind.clone());
+        }
+        for f in &k.families {
+            if !f.ifc_class.as_deref().is_some_and(named) {
+                out.push(format!("{}/{}", k.kind, f.id));
+            }
+        }
+    }
+    out
+}
+
+/// B0.15 V14 (IMP-070, IMP-073).
+#[test]
+fn v14_every_shipped_kind_and_family_has_an_ifc_class() {
+    let mut c = catalogue().clone();
+    assert_eq!(without_ifc_class(&c), Vec::<String>::new());
+    let k = c.kinds.iter_mut().find(|k| k.kind == "foundation").unwrap();
+    let pile = k
+        .families
+        .iter_mut()
+        .find(|f| f.id == "bored_pile")
+        .unwrap();
+    assert_eq!(pile.ifc_class.as_deref(), Some("IfcPile"));
+    pile.ifc_class = None;
+    assert_eq!(without_ifc_class(&c), ["foundation/bored_pile"]);
+}

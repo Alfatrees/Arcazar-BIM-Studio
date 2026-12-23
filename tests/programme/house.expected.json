@@ -1,0 +1,20 @@
+{
+ "worked": "By hand, 2026-12-23. 1 sq ft is 0.3048 x 0.3048 = 0.09290304 m2. GF is the ground storey. Every area is of one room.",
+ "header": 3,
+ "rows": [
+  ["Living room", "living_room", 1, 22.2967, "ground"],
+  ["Kitchen", "kitchen", 1, 11.1484, "ground"],
+  ["Dining", "dining", 1, 13.9355, "ground"],
+  ["Guest bedroom", "guest_bedroom", 1, 13.0064, "ground"],
+  ["Common toilet", "common_toilet", 1, 3.7161, "ground"],
+  ["Puja room", "puja_room", 1, 2.7871, "ground"],
+  ["Car porch", "car_porch", 1, 18.5806, "ground"],
+  ["Master bedroom", "master_bedroom", 1, 18.5806, "first"],
+  ["Children's bedroom", "kids_bedroom", 2, 13.9355, "first"],
+  ["Attached toilet", "attached_toilet", 3, 4.1806, "first"],
+  ["Family lounge", "family_lounge", 1, 14.8645, "first"],
+  ["Study", "study", 1, 9.2903, "first"],
+  ["Balcony", "balcony", 2, 4.6452, "first"],
+  ["Staircase hall", "staircase_hall", 1, 10.2193, "ground"]
+ ]
+}

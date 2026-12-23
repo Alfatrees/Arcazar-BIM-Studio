@@ -32,6 +32,8 @@ deny = [
     { crate = "earcut", wrappers = ["geom2d"], reason = "Only geom2d wraps the triangle library (B0.2 V13)" },
     { crate = "clipper2", wrappers = ["geom2d"], reason = "Only geom2d's cross-check test uses Clipper2 (B0.2 V13)" },
     { crate = "rstar", wrappers = ["spatial"], reason = "Only spatial wraps the spatial-index library (B0.2 V13)" },
+    { crate = "miniz_oxide", wrappers = ["interop"], reason = "Only interop unpacks a file (B0.15, D-183)" },
+    { crate = "quick-xml", wrappers = ["interop"], reason = "Only interop reads XML (B0.15, D-183)" },
     { crate = "geo", reason = "geo is not used: point-in-shape and distance are our own (D-026)" },
     { crate = "geo-types", reason = "geo is not used, nor its types (D-026)" },
     # The libraries' own parts, so the rule cannot be dodged by naming one of them instead.

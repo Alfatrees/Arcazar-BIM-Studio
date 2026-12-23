@@ -229,6 +229,23 @@ pub fn read_dxf_text(text: &str, request: &str) -> String {
     core_api::read_dxf(text.as_bytes(), request)
 }
 
+/// The cells of a CSV or XLSX file given as bytes (a `Uint8Array`), or of pasted text (B0.15).
+#[wasm_bindgen(js_name = readTable)]
+#[must_use]
+pub fn read_table(bytes: &[u8], request: &str) -> String {
+    core_api::read_table(bytes, request)
+}
+
+/// The bytes of a CSV or XLSX file of the programme (B0.15).
+///
+/// # Errors
+///
+/// The message, for a request that cannot be read.
+#[wasm_bindgen(js_name = writeTable)]
+pub fn write_table(request: &str) -> Result<Vec<u8>, String> {
+    core_api::write_table(request).map_err(|e| e.message)
+}
+
 /// A rule question asked without a project (B0.6 module D): see `core_api::rules`.
 #[wasm_bindgen]
 #[must_use]

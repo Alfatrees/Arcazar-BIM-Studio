@@ -262,7 +262,7 @@ fn counted(p: &Programme, m: &Model, by_name: bool) -> Vec<RowPlaced> {
 }
 
 /// The words a programme row names its level by, from the ground storey up (D-130).
-const ABOVE_GROUND: [&str; 11] = [
+pub(super) const ABOVE_GROUND: [&str; 11] = [
     "ground", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth",
     "tenth",
 ];

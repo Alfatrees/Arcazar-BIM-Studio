@@ -62,47 +62,56 @@
     {
      "id": "clearing_cut_fill",
      "label": "Site clearing, cut and fill, pads",
-     "group": "Earthwork"
+     "group": "Earthwork",
+     "ifc_class": "IfcEarthworksCut"
     },
     {
      "id": "bituminous_road",
      "label": "Bituminous road",
-     "group": "Roads and paving"
+     "group": "Roads and paving",
+     "ifc_class": "IfcPavement"
     },
     {
      "id": "concrete_road_pavers",
      "label": "Concrete road and paver blocks",
-     "group": "Roads and paving"
+     "group": "Roads and paving",
+     "ifc_class": "IfcPavement"
     },
     {
      "id": "kerbs_footpaths",
      "label": "Kerbs, footpaths and parking",
-     "group": "Roads and paving"
+     "group": "Roads and paving",
+     "ifc_class": "IfcKerb"
     },
     {
      "id": "storm_drain",
      "label": "Storm water drain",
-     "group": "Drainage and services"
+     "group": "Drainage and services",
+     "ifc_class": "IfcDistributionChamberElement"
     },
     {
      "id": "external_services",
      "label": "External water, sewer and power",
-     "group": "Drainage and services"
+     "group": "Drainage and services",
+     "ifc_class": "IfcGeographicElement"
     },
     {
      "id": "gates_fencing",
      "label": "Gates and fencing",
-     "group": "Boundaries and landscape"
+     "group": "Boundaries and landscape",
+     "ifc_class": "IfcRailing"
     },
     {
      "id": "soft_landscape",
      "label": "Soft landscape",
-     "group": "Boundaries and landscape"
+     "group": "Boundaries and landscape",
+     "ifc_class": "IfcGeographicElement"
     },
     {
      "id": "hard_landscape",
      "label": "Hard landscape and furniture",
-     "group": "Boundaries and landscape"
+     "group": "Boundaries and landscape",
+     "ifc_class": "IfcGeographicElement"
     }
    ]
   },

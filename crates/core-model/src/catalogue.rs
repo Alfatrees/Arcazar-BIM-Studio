@@ -102,6 +102,10 @@ pub struct Family {
     pub label: String,
     /// The plan's group, such as `Deep`.
     pub group: String,
+    /// The IFC class, which may be another than its kind's (B0.15, IMP-070). Every shipped
+    /// family has one; a catalogue pinned by an older project may have none, and still opens.
+    #[serde(default)]
+    pub ifc_class: Option<String>,
 }
 
 /// When a variant applies: a property of the element has one of the listed values.

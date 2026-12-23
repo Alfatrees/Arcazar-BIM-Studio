@@ -1,5 +1,65 @@
 {
   "$defs": {
+    "About": {
+      "description": "What a note is about.",
+      "oneOf": [
+        {
+          "const": "divided",
+          "description": "The area of one is the total divided by the count.",
+          "type": "string"
+        },
+        {
+          "const": "total_differs",
+          "description": "The row's total is not its count times the area of one.",
+          "type": "string"
+        },
+        {
+          "const": "size_differs",
+          "description": "Its width by depth, or its size, and its area do not agree.",
+          "type": "string"
+        },
+        {
+          "const": "unknown_level",
+          "description": "A storey no level answers to.",
+          "type": "string"
+        },
+        {
+          "const": "merged_figure",
+          "description": "A figure written over several rows made into one.",
+          "type": "string"
+        },
+        {
+          "const": "not_read",
+          "description": "A figure or a word that could not be read.",
+          "type": "string"
+        },
+        {
+          "const": "cut",
+          "description": "A text cut to the length a row can hold.",
+          "type": "string"
+        },
+        {
+          "const": "unit_assumed",
+          "description": "No unit was given: the project's holds.",
+          "type": "string"
+        },
+        {
+          "const": "no_counts",
+          "description": "No column of counts: each row is one room.",
+          "type": "string"
+        },
+        {
+          "const": "column_left_out",
+          "description": "A second column of one kind, or one without a heading, is not read.",
+          "type": "string"
+        },
+        {
+          "const": "circulation",
+          "description": "The circulation is not in the table.",
+          "type": "string"
+        }
+      ]
+    },
     "AdjacencySet": {
       "additionalProperties": false,
       "description": "`adjacency.set`: sets the relationship of two space types; `null` returns the pair to\nthe library's.",
@@ -319,6 +379,36 @@
         {
           "const": "ha",
           "description": "Hectares (plots).",
+          "type": "string"
+        }
+      ]
+    },
+    "Asks": {
+      "description": "Something a row lacks, so that it waits.",
+      "oneOf": [
+        {
+          "const": "name",
+          "description": "A name.",
+          "type": "string"
+        },
+        {
+          "const": "type",
+          "description": "A space type.",
+          "type": "string"
+        },
+        {
+          "const": "count",
+          "description": "A count.",
+          "type": "string"
+        },
+        {
+          "const": "size",
+          "description": "A size.",
+          "type": "string"
+        },
+        {
+          "const": "another",
+          "description": "Another name, department or storey: an earlier row has all of its own.",
           "type": "string"
         }
       ]
@@ -870,6 +960,44 @@
       ],
       "type": "object"
     },
+    "Cell": {
+      "anyOf": [
+        {
+          "description": "A number.",
+          "format": "double",
+          "type": "number"
+        },
+        {
+          "description": "A text, as it stands in the file.",
+          "type": "string"
+        },
+        {
+          "description": "Nothing.",
+          "type": "null"
+        }
+      ],
+      "description": "One cell: a number, a text, or nothing."
+    },
+    "ChangedRow": {
+      "description": "A row that both programmes have, with something of it changed.",
+      "properties": {
+        "row": {
+          "description": "Its place in the proposed programme, from 0.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "was": {
+          "$ref": "#/$defs/Row2",
+          "description": "What it was."
+        }
+      },
+      "required": [
+        "row",
+        "was"
+      ],
+      "type": "object"
+    },
     "ChildInfo": {
       "description": "One child in the answer to `children`.",
       "properties": {
@@ -970,6 +1098,91 @@
         "closing"
       ],
       "type": "object"
+    },
+    "Column": {
+      "description": "What a column of a table holds.",
+      "oneOf": [
+        {
+          "const": "name",
+          "description": "The room's name.",
+          "type": "string"
+        },
+        {
+          "const": "type",
+          "description": "Its space type, by label or identifier.",
+          "type": "string"
+        },
+        {
+          "const": "count",
+          "description": "How many.",
+          "type": "string"
+        },
+        {
+          "const": "area",
+          "description": "The area of one.",
+          "type": "string"
+        },
+        {
+          "const": "total_area",
+          "description": "The area of all of a row.",
+          "type": "string"
+        },
+        {
+          "const": "width",
+          "description": "The width of one.",
+          "type": "string"
+        },
+        {
+          "const": "depth",
+          "description": "The depth of one.",
+          "type": "string"
+        },
+        {
+          "const": "size",
+          "description": "`S`, `M` or `L`, a width by a depth, or an area.",
+          "type": "string"
+        },
+        {
+          "const": "height",
+          "description": "The clear height wanted.",
+          "type": "string"
+        },
+        {
+          "const": "level",
+          "description": "The storey.",
+          "type": "string"
+        },
+        {
+          "const": "department",
+          "description": "The department, or a path of them.",
+          "type": "string"
+        },
+        {
+          "const": "sub_department",
+          "description": "The department inside it.",
+          "type": "string"
+        },
+        {
+          "const": "area_type",
+          "description": "Net, gross or excluded.",
+          "type": "string"
+        },
+        {
+          "const": "notes",
+          "description": "A note.",
+          "type": "string"
+        },
+        {
+          "const": "tag",
+          "description": "A tag, whose category is the column's heading.",
+          "type": "string"
+        },
+        {
+          "const": "skip",
+          "description": "Not read: a serial number, or a column a person leaves out.",
+          "type": "string"
+        }
+      ]
     },
     "Compared": {
       "description": "A target beside what is drawn.",
@@ -1563,6 +1776,89 @@
     "Detach": {
       "additionalProperties": false,
       "description": "`rules.detach`: removes the attached sheet; the site facts stay.",
+      "type": "object"
+    },
+    "Difference": {
+      "description": "What a proposed programme would change.",
+      "properties": {
+        "added": {
+          "description": "The places of the new rows in the proposed programme, from 0.",
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "changed": {
+          "description": "The rows that change.",
+          "items": {
+            "$ref": "#/$defs/ChangedRow"
+          },
+          "type": "array"
+        },
+        "continues": {
+          "description": "For `programme.set`: the present row each proposed one continues.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "type": "array"
+        },
+        "removed": {
+          "description": "The rows of the present programme that go.",
+          "items": {
+            "$ref": "#/$defs/Row2"
+          },
+          "type": "array"
+        },
+        "rooms_kept": {
+          "description": "The rooms that keep their row.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rooms_let_go": {
+          "description": "The names of the rooms that would be linked to no row any more.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "same": {
+          "description": "How many rows stay as they are.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "added",
+        "changed",
+        "removed",
+        "same",
+        "continues",
+        "rooms_kept",
+        "rooms_let_go"
+      ],
+      "type": "object"
+    },
+    "DifferenceArgs": {
+      "additionalProperties": false,
+      "description": "Arguments of `programme.difference`: a proposed programme.",
+      "properties": {
+        "programme": {
+          "$ref": "#/$defs/Programme",
+          "description": "The programme that would take the place of the present one."
+        }
+      },
+      "required": [
+        "programme"
+      ],
       "type": "object"
     },
     "DisplayIndex": {
@@ -4603,6 +4899,43 @@
       ],
       "type": "object"
     },
+    "Merged": {
+      "additionalProperties": false,
+      "description": "Cells made into one: rows and columns from 0, both ends included.",
+      "properties": {
+        "bottom": {
+          "description": "Its last row.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "left": {
+          "description": "Its first column.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "right": {
+          "description": "Its last column.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "top": {
+          "description": "Its first row.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "top",
+        "left",
+        "bottom",
+        "right"
+      ],
+      "type": "object"
+    },
     "MetAnswer": {
       "description": "`massing.met`'s answer.",
       "properties": {
@@ -6192,6 +6525,25 @@
       },
       "type": "object"
     },
+    "ProgrammeTable": {
+      "additionalProperties": false,
+      "description": "The programme as tables: its rows, and what is not a row.",
+      "properties": {
+        "rows": {
+          "$ref": "#/$defs/Table",
+          "description": "Its rows, under their headings, in metres and square metres."
+        },
+        "settings": {
+          "$ref": "#/$defs/Table",
+          "description": "The circulation and the template: the sheet [`super::SETTINGS_SHEET`] of an XLSX file."
+        }
+      },
+      "required": [
+        "rows",
+        "settings"
+      ],
+      "type": "object"
+    },
     "ProjectInfo": {
       "description": "The project's own parameters.",
       "properties": {
@@ -6640,6 +6992,67 @@
       ],
       "type": "object"
     },
+    "ReadAs": {
+      "description": "What a row of the table is.",
+      "oneOf": [
+        {
+          "const": "room",
+          "description": "A room, or several of one kind.",
+          "type": "string"
+        },
+        {
+          "const": "heading",
+          "description": "The department or the storey of the rows below it.",
+          "type": "string"
+        },
+        {
+          "const": "total",
+          "description": "A total, held against its rows.",
+          "type": "string"
+        },
+        {
+          "const": "left_out",
+          "description": "Left out.",
+          "type": "string"
+        }
+      ]
+    },
+    "ReadColumn": {
+      "description": "A column, as read.",
+      "properties": {
+        "column": {
+          "$ref": "#/$defs/Column",
+          "description": "What it holds."
+        },
+        "heading": {
+          "description": "Its heading, empty without one.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "heading",
+        "column"
+      ],
+      "type": "object"
+    },
+    "ReadNote": {
+      "description": "A note.",
+      "properties": {
+        "about": {
+          "$ref": "#/$defs/About",
+          "description": "What it is about."
+        },
+        "text": {
+          "description": "It, in words.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "about",
+        "text"
+      ],
+      "type": "object"
+    },
     "ReadPropertyArgs": {
       "additionalProperties": false,
       "description": "The arguments of `read_property`: a typed answer for one property of an element.",
@@ -6661,6 +7074,230 @@
         "element",
         "property",
         "text"
+      ],
+      "type": "object"
+    },
+    "ReadRow": {
+      "description": "One row of the table, read.",
+      "properties": {
+        "asks": {
+          "description": "What it lacks.",
+          "items": {
+            "$ref": "#/$defs/Asks"
+          },
+          "type": "array"
+        },
+        "at": {
+          "description": "Its place in the table, from 0.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "closest": {
+          "description": "The space types closest to its words, when it lacks one.",
+          "items": {
+            "$ref": "#/$defs/TypeOffer"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "Its words: the room's name, the department, the total's.",
+          "type": "string"
+        },
+        "notes": {
+          "description": "What was read in another way than it was written.",
+          "items": {
+            "$ref": "#/$defs/ReadNote"
+          },
+          "type": "array"
+        },
+        "read_as": {
+          "$ref": "#/$defs/ReadAs",
+          "description": "What it is."
+        },
+        "row": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Row2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The row of the programme, when it lacks nothing."
+        }
+      },
+      "required": [
+        "at",
+        "read_as",
+        "name"
+      ],
+      "type": "object"
+    },
+    "ReadTable": {
+      "description": "The answer to `programme.read_table`.",
+      "properties": {
+        "columns": {
+          "description": "Its columns.",
+          "items": {
+            "$ref": "#/$defs/ReadColumn"
+          },
+          "type": "array"
+        },
+        "header": {
+          "description": "The row of the headings, from 0; none for a table without.",
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "hidden": {
+          "description": "The hidden rows, which are read.",
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "notes": {
+          "description": "Notes on the whole table.",
+          "items": {
+            "$ref": "#/$defs/ReadNote"
+          },
+          "type": "array"
+        },
+        "programme": {
+          "$ref": "#/$defs/Programme",
+          "description": "The programme of the rows that lack nothing. A proposal."
+        },
+        "rows": {
+          "description": "Its rows, without the empty ones.",
+          "items": {
+            "$ref": "#/$defs/ReadRow"
+          },
+          "type": "array"
+        },
+        "totals": {
+          "description": "Its totals.",
+          "items": {
+            "$ref": "#/$defs/ReadTotal"
+          },
+          "type": "array"
+        },
+        "unread": {
+          "description": "The cells not read.",
+          "items": {
+            "$ref": "#/$defs/Unread"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "columns",
+        "rows",
+        "totals",
+        "notes",
+        "unread",
+        "hidden",
+        "programme"
+      ],
+      "type": "object"
+    },
+    "ReadTableArgs": {
+      "additionalProperties": false,
+      "description": "Arguments of `programme.read_table`.",
+      "properties": {
+        "answers": {
+          "description": "What a person says of single rows.",
+          "items": {
+            "$ref": "#/$defs/RowAnswer"
+          },
+          "type": "array"
+        },
+        "columns": {
+          "description": "What each column holds; read from the headings when not given.",
+          "items": {
+            "$ref": "#/$defs/Column"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "header": {
+          "description": "The row of the headings, from 0; found when not given, unless `columns` is.",
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "settings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Table"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The sheet [`SETTINGS_SHEET`] of the same file, when it has one."
+        },
+        "table": {
+          "$ref": "#/$defs/Table",
+          "description": "The cells, as `read_table` gave them."
+        }
+      },
+      "required": [
+        "table"
+      ],
+      "type": "object"
+    },
+    "ReadTotal": {
+      "description": "A total of the table, held against its rows.",
+      "properties": {
+        "at": {
+          "description": "Its place in the table, from 0.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "differs": {
+          "description": "True when the two differ. Nobody corrects either.",
+          "type": "boolean"
+        },
+        "name": {
+          "description": "Its words.",
+          "type": "string"
+        },
+        "said": {
+          "description": "What it says, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "sum": {
+          "description": "What its rows add up to, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "without_area": {
+          "description": "Its rows without an area yet.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "at",
+        "name",
+        "said",
+        "sum",
+        "without_area",
+        "differs"
       ],
       "type": "object"
     },
@@ -7481,6 +8118,67 @@
       },
       "required": [
         "value"
+      ],
+      "type": "object"
+    },
+    "RowAnswer": {
+      "additionalProperties": false,
+      "description": "What a person says of one row of the table.",
+      "properties": {
+        "at": {
+          "description": "The table's row, from 0.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "count": {
+          "description": "How many.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The room's name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "read_as": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReadAs"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it is, when it was read as something else."
+        },
+        "size": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Size"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The size of one."
+        },
+        "type": {
+          "description": "The space type's identifier.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "at"
       ],
       "type": "object"
     },
@@ -9634,6 +10332,118 @@
       },
       "type": "object"
     },
+    "Table": {
+      "additionalProperties": false,
+      "description": "A table.",
+      "properties": {
+        "hidden": {
+          "description": "The rows a person hid in the spreadsheet. They are read.",
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "merged": {
+          "description": "Cells made into one; the first holds the value.",
+          "items": {
+            "$ref": "#/$defs/Merged"
+          },
+          "type": "array"
+        },
+        "rows": {
+          "description": "Its rows, each as long as its last cell that holds something.",
+          "items": {
+            "items": {
+              "$ref": "#/$defs/Cell"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "unread": {
+          "description": "The cells that were not read.",
+          "items": {
+            "$ref": "#/$defs/Unread"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "rows"
+      ],
+      "type": "object"
+    },
+    "TableAnswer": {
+      "description": "The answer to `read_table`: the cells, for `programme.read_table`.",
+      "properties": {
+        "settings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Table"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The sheet of settings of a file this application wrote."
+        },
+        "sheet": {
+          "description": "The sheet read.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sheets": {
+          "description": "The names of the sheets a person can choose; empty for a CSV file and pasted text.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "table": {
+          "$ref": "#/$defs/Table",
+          "description": "Its cells."
+        }
+      },
+      "required": [
+        "sheets",
+        "table"
+      ],
+      "type": "object"
+    },
+    "TableFile": {
+      "description": "The kinds of file `write_table` makes.",
+      "oneOf": [
+        {
+          "const": "csv",
+          "description": "Comma-separated values: the rows alone.",
+          "type": "string"
+        },
+        {
+          "const": "xlsx",
+          "description": "A spreadsheet: the rows, and the settings in a second sheet.",
+          "type": "string"
+        }
+      ]
+    },
+    "TableRequest": {
+      "additionalProperties": false,
+      "description": "`read_table`: which sheet of a spreadsheet. The bytes are passed beside it.",
+      "properties": {
+        "sheet": {
+          "default": null,
+          "description": "The sheet's name; the first when not given. A CSV file and pasted text have none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "Tag": {
       "additionalProperties": false,
       "description": "One of a row's tags (B0.15): a layer, a phase, a building, or any category a person names.",
@@ -10108,6 +10918,24 @@
       ],
       "type": "object"
     },
+    "TypeOffer": {
+      "description": "A space type offered.",
+      "properties": {
+        "label": {
+          "description": "Its label.",
+          "type": "string"
+        },
+        "type": {
+          "description": "Its identifier.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "label"
+      ],
+      "type": "object"
+    },
     "UnitChoice": {
       "additionalProperties": false,
       "description": "The project's choice of units (D-071), read from the model.",
@@ -10188,6 +11016,34 @@
           "type": "string"
         }
       ]
+    },
+    "Unread": {
+      "additionalProperties": false,
+      "description": "A cell that was not read.",
+      "properties": {
+        "column": {
+          "description": "Its column, from 0.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "row": {
+          "description": "Its row, from 0.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "why": {
+          "$ref": "#/$defs/Why",
+          "description": "Why."
+        }
+      },
+      "required": [
+        "row",
+        "column",
+        "why"
+      ],
+      "type": "object"
     },
     "Update": {
       "additionalProperties": false,
@@ -10482,6 +11338,45 @@
       ],
       "type": "object"
     },
+    "Why": {
+      "description": "Why a cell holds something that was not read.",
+      "oneOf": [
+        {
+          "const": "formula",
+          "description": "A formula without a saved value.",
+          "type": "string"
+        },
+        {
+          "const": "error",
+          "description": "An error of the spreadsheet, such as `#REF!`.",
+          "type": "string"
+        },
+        {
+          "const": "date",
+          "description": "A date or a time. Spreadsheets turn `10-12` into one.",
+          "type": "string"
+        }
+      ]
+    },
+    "WriteTableRequest": {
+      "additionalProperties": false,
+      "description": "`write_table`: the answer of `programme.table` as a file.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/TableFile",
+          "description": "The kind of file."
+        },
+        "tables": {
+          "$ref": "#/$defs/ProgrammeTable",
+          "description": "The cells."
+        }
+      },
+      "required": [
+        "kind",
+        "tables"
+      ],
+      "type": "object"
+    },
     "ZoneAdd": {
       "additionalProperties": false,
       "description": "`zone.add`.",
@@ -10691,6 +11586,9 @@
     "programme.from_template",
     "programme.totals",
     "programme.comparison",
+    "programme.read_table",
+    "programme.difference",
+    "programme.table",
     "adjacency.score",
     "planning.conflicts",
     "grid.propose",
@@ -10770,6 +11668,12 @@
     },
     "CoordinateRequest": {
       "$ref": "#/$defs/CoordinateRequest"
+    },
+    "Difference": {
+      "$ref": "#/$defs/Difference"
+    },
+    "DifferenceArgs": {
+      "$ref": "#/$defs/DifferenceArgs"
     },
     "DisplayIndex": {
       "$ref": "#/$defs/DisplayIndex"
@@ -10915,6 +11819,9 @@
     "ProgrammeOut": {
       "$ref": "#/$defs/ProgrammeOut"
     },
+    "ProgrammeTable": {
+      "$ref": "#/$defs/ProgrammeTable"
+    },
     "ProjectInfo": {
       "$ref": "#/$defs/ProjectInfo"
     },
@@ -10938,6 +11845,12 @@
     },
     "ReadPropertyArgs": {
       "$ref": "#/$defs/ReadPropertyArgs"
+    },
+    "ReadTable": {
+      "$ref": "#/$defs/ReadTable"
+    },
+    "ReadTableArgs": {
+      "$ref": "#/$defs/ReadTableArgs"
     },
     "Readiness": {
       "$ref": "#/$defs/Readiness"
@@ -11020,6 +11933,12 @@
     "StepsAnswer": {
       "$ref": "#/$defs/StepsAnswer"
     },
+    "TableAnswer": {
+      "$ref": "#/$defs/TableAnswer"
+    },
+    "TableRequest": {
+      "$ref": "#/$defs/TableRequest"
+    },
     "TemplateInfo": {
       "$ref": "#/$defs/TemplateInfo"
     },
@@ -11058,6 +11977,9 @@
     },
     "ValueAnswer": {
       "$ref": "#/$defs/ValueAnswer"
+    },
+    "WriteTableRequest": {
+      "$ref": "#/$defs/WriteTableRequest"
     }
   },
   "title": "core-api"
