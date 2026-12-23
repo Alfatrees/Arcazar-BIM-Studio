@@ -3657,3 +3657,21 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Changes to tests.** None is changed or taken out. V1, V6, V7 and V12 are widened to the screens they left out; the hand-over has a test of its own.
 **Alternatives considered.** Units written by each rule of the core (the rules engine does not know the project's units, and a stored result would keep the unit of the day). A longer wait before the sign-in page (everybody signed out would look at an empty page).
 **Consequences.** A new sentence of the core with a figure in metres is shown right without more work, where it is shown through `useInUnits` or `Said`. In a project in millimetres or centimetres, some lengths outside Properties are still in metres (backlog).
+
+## D-183: How B0.15 reads a brief, and what of the register it leaves for later
+
+**Date.** 2026-12-23. **Package.** B0.15, specification. **Decided** by Claude under the authority the owner gave on 2026-12-23, inside D-172 and D-179.
+**Context.** The plan's rows for B0.15 were compared with the code. Some things are built, some rows disagree with one another or with the architecture, and the plan gives no place for the reading of a user's file on the server before B1.12.
+**Decision.**
+1. **A spreadsheet is read by the Rust core in the person's own browser.** The file never reaches the server, so the server parses nothing and § 13.5 of the architecture holds without the sandbox of B1.12. This changes the plan's `server.files` to `core.interop`.
+2. **Two Rust libraries, each behind `core.interop`:** calamine reads XLSX, rust_xlsxwriter writes it. Both are MIT (rust_xlsxwriter also Apache-2.0); each licence is read at its source before use.
+3. **The columns.** Name, space type, area, total area, count, width, depth, size, height (the clear height wanted), storey, department and notes; any other column is a tag. A layer, a phase and a building are tag categories, so IMP-022 and IMP-023 are one thing.
+4. **A name that is no space type of the library is asked about,** never guessed. The closest types are offered.
+5. **A department is a path,** "Clinical / OPD", in the field `unit` that a row already has. The graph keeps its department nodes.
+6. **Area types.** Net counts in carpet, gross in the gross area only, excluded in neither. The library's area category gives the default: carpet is net; outdoor spaces are excluded, as today; a staircase, a common corridor, a shaft, parking and a plant room are gross. Until now they counted as carpet, which is wrong by the meaning of the word. Each test whose total changes is named here when it is built.
+7. **"The same programme" after export and import** means equal in every field (IMP-015). A CSV file holds rows only; the template's name and the circulation go in a second sheet of the XLSX file. PDF is served by the programme's section in the feasibility report.
+8. **The brief reader shows the words each row comes from.** The code refuses a row whose words are not in the brief or whose figures are not in those words. That is how "no row is invented" is kept, whatever the model says. It works before a plot is set.
+9. **IMP-073 names `just register`, which checks libraries.** The check of IFC classes goes where the catalogue is read and tested.
+10. **To the backlog:** Uniclass and OmniClass codes (IMP-071, IMP-072), optional and with licences not read. **To B1, as WG-03 says:** area rates, targets proposed by a model, and a signed brief.
+**Alternatives considered.** openpyxl on the server (needs the sandboxed process first, and the file leaves the person's computer). The model reading the table itself (it could invent or drop a row).
+**Consequences.** Plan § 12.3 and § 12.14 are amended in the same change.
