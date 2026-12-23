@@ -9,12 +9,12 @@ import { expect, type Page } from "@playwright/test";
 import { openWorkspace } from "./workspace.js";
 
 /** A blank map style: one ground colour, no tiles, no fonts. */
-const BLANK_STYLE = {
+const blankStyle = (ground: string) => ({
   version: 8,
   name: "Blank test style",
   sources: {},
-  layers: [{ id: "ground", type: "background", paint: { "background-color": "#262626" } }],
-};
+  layers: [{ id: "ground", type: "background", paint: { "background-color": ground } }],
+});
 
 /** Photon's answer for "Gomti", in its own GeoJSON form. */
 export const GOMTI = { latitude: 26.8508, longitude: 80.9993 };
@@ -80,7 +80,9 @@ export async function keepInside(page: Page, search: object = PHOTON_ANSWER): Pr
       const url = new URL(route.request().url());
       if (url.hostname === "tiles.openfreemap.org" && url.pathname.startsWith("/styles/")) {
         outside.answered.push(url.href);
-        await route.fulfill({ json: BLANK_STYLE });
+        // Dark ground under the dark theme and light under the light one, as the service's maps.
+        const dark = url.pathname.startsWith("/styles/dark");
+        await route.fulfill({ json: blankStyle(dark ? "#262626" : "#f2f3f0") });
       } else if (url.hostname === "photon.komoot.io") {
         outside.answered.push(url.href);
         await route.fulfill({ json: search });
