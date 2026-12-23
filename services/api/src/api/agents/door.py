@@ -431,6 +431,9 @@ async def use(
             answer = refused(error.module or error.code, error.message)
         except ApiError as error:
             answer = refused(error.code, error.message)
+            # Each row of a brief that was refused, with its reason, for the person to see.
+            if name == tools.FROM_BRIEF and isinstance(error.details, dict):
+                answer["result"]["refused"] = error.details.get("refused", [])
         async with svc.db.tx(who.account, who.project) as c:
             await _write_down(c, call, answer)
         return answer

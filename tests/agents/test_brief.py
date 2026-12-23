@@ -3,6 +3,7 @@ which words are a room; the code finds them in the person's own text and reads t
 Expected values are worked by hand: 1 sq ft is 0.09290304 m2, so 150 sq ft is 13.935456 m2."""
 
 import asyncio
+import uuid
 
 import pytest
 from agent_kit import call, finish, says, task
@@ -309,8 +310,8 @@ def test_v11_words_are_found_whole_and_figures_count_once():
         "This row is not in the brief",
         "This row is not in the brief",
         "The brief says that this is not wanted",
-        "Another row already has these words",
-        "Another row already has these words",
+        "Another row already has these words, or some of them",
+        "Another row already has these words, or some of them",
     ]
 
 
@@ -333,3 +334,395 @@ def test_v11_the_share_of_circulation_is_read_from_the_brief(brief, said, share)
     reader = Reader(brief, [])
     assert reader.circulation(said) == share
     assert bool(reader.out.refused) is (share is None)
+
+
+def _rows_of(brief, *rows):
+    reader = Reader(brief, [])
+    for row in rows:
+        reader.row(row)
+    return reader.out
+
+
+def _size(words, area, count=None, brief=None):
+    """The size of one, or of all, that the reader gives the core for a bedroom."""
+    row = {"words": words, "type": "bedroom", "area": area} | ({"count": count} if count else {})
+    out = _rows_of(brief or words, row)
+    assert out.refused == [], out.refused
+    return out.cells[0][1], out.cells[0][2], out.of[0]["notes"]
+
+
+# The review of 2026-12-23, H1 to H3 and L4: a size is read whole or not at all.
+@pytest.mark.parametrize(
+    ("said", "cell"),
+    [
+        ("12'-6\" x 14'-0\"", "12'6\" x 14'"),
+        ("10'6 x 12'", "10'6\" x 12 ft"),
+        ("10'-6 x 12'", "10'6\" x 12 ft"),
+        ("10'-0\" x 12'-0\"", "10' x 12'"),
+        ("12’ x 14’", "12 ft x 14 ft"),
+        ("10 ft. x 12 ft.", "10 ft x 12 ft"),
+        ("10 ft 6 in x 12 ft", "10'6\" x 12 ft"),
+        ("3.5 m by 4 m", "3.5 m x 4 m"),
+        ("3500 x 4,000 mm", "3500 x 4,000 mm"),
+        ("ten by twelve feet", "10 x 12 ft"),
+        ("१० x १२ फीट", "10 x 12 ft"),
+        ("1.5 lakh sq ft", "150000 sq ft"),
+        ("5 thousand sq ft", "5000 sq ft"),
+        ("one hundred and fifty sq ft", "150 sq ft"),
+        ("150 sq-ft", "150 sq ft"),
+        ("150 sqft.", "150 sq ft"),
+        ("20 sq. m.", "20 sq m"),
+        ("50 gaj", "50 sq yd"),
+        ("दो सौ वर्ग फीट", "200 sq ft"),
+        ("पाँच सौ वर्ग फिट", "500 sq ft"),
+        ("एक सौ बीस वर्ग फीट", "120 sq ft"),
+        ("डेढ़ सौ वर्ग फीट", "150 sq ft"),
+        ("ढाई सौ वर्ग फीट", "250 sq ft"),
+    ],
+)
+def test_review_a_size_as_it_is_written_in_india(said, cell):
+    size, total, notes = _size(f"bedroom of {said}", said)
+    assert (size, total) == (cell, "")
+    assert not any("could not" in n or "not used" in n for n in notes), notes
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        *(
+            "1 200 sq ft",
+            "150-200 sqft",
+            "150/200 sq ft",
+            "100 to 120 sq ft",
+            "twenty thirty sq ft",
+        ),
+        *("12 x 14 x 10 ft", "10 x 12 sq ft", "150½ sq ft", "साढ़े तीन सौ वर्ग फीट", "10 ft", "10%"),
+        *("two and a half thousand sq ft", "9" * 400 + " sq ft", "between 100 and 120 sq ft"),
+    ],
+)
+def test_review_a_size_that_is_not_certain_is_left_out_and_said(said):
+    size, total, notes = _size(f"bedroom of {said}", said)
+    assert (size, total) == ("M", "")
+    assert any("could not be read" in n for n in notes), notes
+
+
+def test_review_a_size_without_a_unit_says_so():
+    size, _, notes = _size("bedroom 10x12", "10x12")
+    assert size == "10 x 12"
+    assert "No unit was given: the project's own is taken." in notes
+
+
+# H4: the area beside a BHK is the home's.
+def test_review_the_area_of_a_home_is_given_to_no_room():
+    words = "3 BHK of 1500 sq ft"
+    kinds = ("bedroom", "living_room", "kitchen")
+    out = _rows_of(words, *({"words": words, "type": k, "area": "1500 sq ft"} for k in kinds))
+    assert [o["count"] for o in out.of] == [3, 1, 1]
+    assert [c[1:3] for c in out.cells] == [["M", ""]] * 3
+    assert all(any("whole home" in n for n in o["notes"]) for o in out.of)
+
+
+# H5: the size of each, or of all.
+@pytest.mark.parametrize(
+    ("words", "area", "size", "total"),
+    [
+        ("3 bedrooms total 600 sq ft as per vastu", "600 sq ft", "", "600 sq ft"),
+        ("3 bedrooms, 600 sq ft in total, each with attached bath", "600 sq ft", "", "600 sq ft"),
+        ("3 bedrooms of 150 sq ft and total carpet 900 sq ft", "150 sq ft", "150 sq ft", ""),
+        ("The total site is 2000 sq ft with 3 bedrooms of 150 sq ft", "150 sq ft", "150 sq ft", ""),
+        ("3 bedrooms of 150 sq ft each", "150 sq ft", "150 sq ft", ""),
+        ("3 bedrooms, each of 150 sq ft", "150 sq ft", "150 sq ft", ""),
+        ("3 bedrooms total 600 sq ft each", "600 sq ft", "M", ""),
+    ],
+)
+def test_review_each_or_total(words, area, size, total):
+    assert _size(words, area, "3")[:2] == (size, total)
+
+
+def test_review_total_just_outside_the_words_is_seen():
+    brief = "We want 3 bedrooms of 600 sq ft in total."
+    assert _size("3 bedrooms of 600 sq ft", "600 sq ft", "3", brief)[:2] == ("", "600 sq ft")
+
+
+# H6: what the brief says it does not want.
+@pytest.mark.parametrize(
+    ("brief", "words"),
+    [
+        *(("no kitchen", "no kitchen"), ("We do not need any kitchen", "kitchen")),
+        *(("no separate kitchen", "kitchen"), ("no need of a kitchen", "a kitchen")),
+        *(
+            ("we do not want a separate kitchen", "a separate kitchen"),
+            ("no gym or kitchen", "kitchen"),
+        ),
+        *(("neither a gym nor a kitchen", "a kitchen"), ("Kitchen - not required", "Kitchen")),
+        *(("Kitchen: no", "Kitchen"), ("kitchen will not be required", "kitchen")),
+        *(("A kitchen isn’t needed", "A kitchen"), ("kitchen nahi chahiye", "kitchen")),
+        *(
+            ("रसोई की जरूरत नहीं है", "रसोई"),
+            ("बिना रसोई के", "रसोई"),
+            ("no gym, kitchen or bar", "kitchen"),
+        ),
+    ],
+)
+def test_review_what_is_not_wanted_is_refused(brief, words):
+    out = _rows_of(f"Our house. {brief}. Thank you", {"words": words, "type": "kitchen"})
+    assert [r["why"] for r in out.refused] == ["The brief says that this is not wanted"]
+
+
+@pytest.mark.parametrize(
+    ("brief", "noted"),
+    [
+        *(
+            ("No gym, but a kitchen", True),
+            ("No gym and a kitchen", True),
+            ("No gym. a kitchen", False),
+        ),
+        *(("a kitchen of not less than 100 sq ft", False), ("No gym\na kitchen", False)),
+        ("a kitchen and no gym is required", False),
+    ],
+)
+def test_review_what_is_wanted_beside_it_is_taken(brief, noted):
+    out = _rows_of(brief, {"words": "a kitchen", "type": "kitchen", "count": "a"})
+    assert len(out.of) == 1, out.refused
+    assert any("not wanted" in n for n in out.of[0]["notes"]) is noted
+
+
+# H7: words are one row's.
+def test_review_one_phrase_is_one_row():
+    brief = "There should be a kitchen for the staff and three bedrooms"
+    words = (
+        "a kitchen",
+        "kitchen",
+        "be a kitchen",
+        "should be a kitchen",
+        "There should be a kitchen",
+    )
+    rows = [{"words": w, "type": "kitchen"} for w in words]
+    rows += [
+        {"words": "a kitchen", "type": "store"},
+        {"words": "three bedrooms", "type": "bedroom"},
+    ]
+    rows += [{"words": "bedrooms", "type": "bedroom"}]
+    out = _rows_of(brief, *rows)
+    assert [o["words"] for o in out.of] == ["a kitchen", "three bedrooms"]
+    assert len(out.refused) == 6
+    # The places are kept from one call to the next, as words: no figure of an agent rests on them.
+    assert all(isinstance(u, str) for u in out.used)
+    later = Reader(brief, out.used)
+    later.row({"words": "kitchen", "type": "kitchen"})
+    assert later.out.of == []
+
+
+# H9, M4: a number counts only the rooms it stands with.
+@pytest.mark.parametrize(
+    ("words", "count"),
+    [
+        *(("bedrooms for 5 people", "5"), ("bedroom 10 ft wide", "10"), ("bedroom 2", "2")),
+        *(
+            ("bedroom on floor 2", "2"),
+            ("bedroom by March 2026", "2026"),
+            ("bedroom 2 floors up", "2"),
+        ),
+        *(("bedroom budget Rs 50,000", "50,000"), ("bedroom call 98765 43210", "43210")),
+        *(("a dozen bedrooms", "a"), ("a couple of bedrooms", "a"), ("1½ bedrooms", "1")),
+        *(
+            ("साढ़े तीन कमरे", "तीन"),
+            ("2 lakh sq ft bedroom", "2"),
+            ("9" * 400 + " bedrooms", "9" * 400),
+        ),
+        ("three and a half bedrooms", "three"),
+    ],
+)
+def test_review_a_number_that_counts_something_else_is_no_count(words, count):
+    out = _rows_of(words, {"words": words, "type": "bedroom", "count": count})
+    if out.refused:
+        assert "not in these words" in out.refused[0]["why"]
+        return
+    assert out.of[0]["count"] == 1
+    assert any("1 is taken" in n for n in out.of[0]["notes"])
+    assert "One room is named: 1 is taken." not in out.of[0]["notes"]
+
+
+@pytest.mark.parametrize(
+    ("words", "count", "n"),
+    [
+        *(("Bedrooms: 3", "3", 3), ("Bedroom - 3 nos", "3", 3), ("3 nos. bedrooms", "3", 3)),
+        *(("3 en-suite bedrooms", "3", 3), ("तीन कमरे", "तीन", 3), ("Bedrooms (4)", "4", 4)),
+        ("twenty-five rooms", "twenty-five", 25),
+    ],
+)
+def test_review_a_count_as_a_list_gives_it(words, count, n):
+    out = _rows_of(words, {"words": words, "type": "bedroom", "count": count})
+    assert out.of[0]["count"] == n, out.of
+
+
+@pytest.mark.parametrize(("words", "count"), [("at least 3 bedrooms", "3"), ("up to 5 rooms", "5")])
+def test_review_a_least_or_a_most_is_said(words, count):
+    out = _rows_of(words, {"words": words, "type": "bedroom", "count": count})
+    assert out.of[0]["count"] == int(count)
+    assert any("is taken as it stands" in n for n in out.of[0]["notes"])
+
+
+# M3: homes of so many BHK.
+@pytest.mark.parametrize(
+    ("words", "count", "n"),
+    [
+        *(("4 flats of 2 BHK", None, 8), ("four 2 BHK flats", None, 8), ("4 2BHK flats", None, 8)),
+        *(("2 x 3 BHK flats", None, 6), ("4 villas of 3 BHK", None, 12), ("3BHK", None, 3)),
+        *(
+            ("A guest bedroom in the 3 BHK flat", "A", 1),
+            ("A guest bedroom in the 3 BHK flat", None, 1),
+        ),
+        *(("Tower 2 flats 3 BHK", None, 3), ("2 & 3 BHK flats", None, 1), ("2/3 BHK", None, 1)),
+    ],
+)
+def test_review_homes_and_their_bhk(words, count, n):
+    row = {"words": words, "type": "bedroom"} | ({"count": count} if count else {})
+    out = _rows_of(words, row)
+    assert out.of[0]["count"] == n, out.of
+
+
+# M1: the share of circulation, read where it stands.
+@pytest.mark.parametrize(
+    ("brief", "said"),
+    [
+        *(("15-20% circulation", "20% circulation"), ("circulation 15% to 20%", "circulation 15%")),
+        *(("circulation between 15 and 20%", "circulation between 15 and 20%"),),
+        *(("80% efficiency and low circulation", "80% efficiency and low circulation"),),
+        *(
+            ("circulation 200%", "circulation 200%"),
+            ("no 20% circulation, keep 12%", "20% circulation"),
+        ),
+    ],
+)
+def test_review_a_share_that_is_not_the_circulation_is_refused(brief, said):
+    reader = Reader(brief, [])
+    assert reader.circulation(said) is None and reader.out.refused
+
+
+# M2: the storey and the department of another room.
+def test_review_a_storey_of_another_room_is_left_out():
+    brief = "Ground floor: a kitchen. First floor: three bedrooms. 2 cars."
+    kitchen = {"words": "a kitchen", "type": "kitchen"}
+
+    def level(row):
+        out = _rows_of(brief, row)
+        return out.cells[0][3], [n for n in out.of[0]["notes"] if "storey" in n]
+
+    assert level({**kitchen, "level": "First floor"})[0] == ""
+    assert level({**kitchen, "level": "2"})[0] == ""
+    assert level({**kitchen, "level": "Ground floor"})[0] == "Ground floor"
+    found, notes = level({"words": "three bedrooms", "type": "bedroom", "level": "First floor"})
+    assert found == "First floor" and len(notes) == 1
+
+
+def test_review_a_hostile_text_of_20_000_characters_is_read_fast():
+    """It took 4.5 s, in which the server answered nobody. Worked out in one pass, it is well
+    under a second; the limit here is wide, for a slow computer."""
+    import time
+
+    for unit in ("1x1 ", "1x", "9'x9' ", "1-", "one ", "no ", "2 BHK ", "a. ", "floor ", "total "):
+        text = (unit * 20_000)[:20_000]
+        before = time.perf_counter()
+        reader = Reader(text, [])
+        for _ in range(60):
+            reader.row({"words": unit.strip(), "type": "bedroom", "count": unit.strip()})
+        reader.circulation(unit.strip())
+        assert time.perf_counter() - before < 2.0, unit
+
+
+@pytest.mark.database
+def test_review_every_refused_row_is_shown_and_a_long_number_ends_nothing(agents):
+    agents.script(
+        {
+            "brief-reader": [
+                says(call("programme.propose", rows=[PLANTED[0]])),
+                says(call("programme.propose", rows=[{"words": "a kitchen", "type": "kitchen"}])),
+                finish("Read."),
+            ]
+        }
+    )
+    run = agents.run(task("brief-reader"), request="9" * 400 + " flats of 2 BHK. a kitchen")
+    assert run["state"] == "waiting", run
+    found = run["tasks"][0]["result"]["programme"]
+    assert [r["words"] for r in found["refused"]] == ["two home theatres"]
+    assert [r["words"] for r in found["added"]] == ["a kitchen"]
+    assert found["alone"] is True
+
+
+@pytest.mark.database
+def test_review_an_option_changed_after_its_check_is_judged_by_the_rules_at_keep(agents):
+    """A person drew on it after a Keep that was taken back: it holds more than the brief's rows."""
+    agents.site()
+    agents.script({"brief-reader": _reads(ROWS[0])})
+    run = agents.run(task("brief-reader"), request=BRIEF)
+    option = run["tasks"][0]["option"]
+    add = {
+        "footprint": {"box": {"centre": [15.0, 20.0], "width": 8.0, "depth": 8.0, "rotation": 0}}
+    }
+    add |= {"parent": "site", "name": "Tall", "base_level": 0.0}
+    add |= {"floors": 20, "floor_height": 3.0, "id": uuid.uuid4().hex}
+    agents.command({"name": "block.add", "version": 2, "args": add}, option)
+    kept = agents.act(run["id"], "keep")
+    assert kept.status_code == 409, kept.text
+    assert kept.json()["error"]["code"] == "agents.runtime.confirm_needed"
+    assert any("height" in r.lower() for r in kept.json()["error"]["details"]["reasons"])
+
+
+def _core(brief, *rows, done=False, before=()):
+    """The rows as the core adds them to an empty project in metres."""
+    from api.agents.brief import propose
+    from api.core import Model
+
+    async def go():
+        model = await Model.open("0193d000000070008000000000000001", "1" * 32)
+
+        async def look(name, args):
+            if name == "project" and before:
+                return {"programme": {"circulation": 0.0, "rows": list(before)}}
+            return await model.ask(name, args)
+
+        return await propose(look, brief, {"rows": list(rows)}, [], done)
+
+    return asyncio.run(go())
+
+
+@pytest.mark.parametrize(
+    ("said", "area"),
+    [
+        # 12.5 x 14 = 175; 10.5 x 12 = 126; 10 x 12 = 120 square feet; 12 x 9 = 108; 50 yards.
+        *(("12'-6\" x 14'-0\"", 175 * FOOT2), ("10'6 x 12'", 126 * FOOT2)),
+        *(("10'-0\" x 12'-0\"", 120 * FOOT2), ("10 ft 6 in x 12 ft", 126 * FOOT2)),
+        *(
+            ("12 ft x 9 ft", 108 * FOOT2),
+            ("दो सौ वर्ग फीट", 200 * FOOT2),
+            ("50 gaj", 50 * 9 * FOOT2),
+        ),
+        *(("3500 x 4,000 mm", 14.0), ("350 cm x 400 cm", 14.0), ("20 sq. m.", 20.0)),
+        *(("10x12", 120.0), ("ten by twelve feet", 120 * FOOT2)),
+    ],
+)
+def test_review_the_core_reads_the_size_the_reader_gives(said, area):
+    words = f"bedroom of {said}"
+    _, result = _core(words, {"words": words, "type": "bedroom", "area": said})
+    assert result["refused"] == []
+    assert result["added"][0]["area"] == pytest.approx(area, rel=1e-6)
+
+
+def test_review_rows_sent_again_after_a_restart_keep_their_names():
+    row = {"words": "two bedrooms", "type": "bedroom", "count": "two"}
+    mine = {"name": "Bedroom", "type": "bedroom", "count": 1, "size": "M"}
+    args, first = _core("two bedrooms", row, before=[mine])
+    assert first["added"][0]["name"] == "Bedroom 2"
+    stored = args["programme"]["rows"]
+    _, again = _core("two bedrooms", row, before=stored, done=True)
+    assert again["added"] == first["added"]
+
+
+def test_review_two_rooms_of_one_name_say_why():
+    rows = [
+        {"words": w, "type": "store", "name": "Puja"} for w in ("a Puja room", "the Puja corner")
+    ]
+    _, result = _core("a Puja room and the Puja corner", *rows)
+    assert len(result["added"]) == 1
+    assert result["refused"][0]["why"] == "Another row has the same name"

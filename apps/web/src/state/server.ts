@@ -326,6 +326,8 @@ export interface BriefResult {
   refused: { words: string; why: string }[];
   /** The share the brief gives, from 0 to 1. */
   circulation: number | null;
+  /** The work read the brief and made nothing else. */
+  alone: boolean;
 }
 
 export interface AgentTask {

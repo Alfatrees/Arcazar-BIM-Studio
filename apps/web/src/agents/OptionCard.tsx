@@ -77,7 +77,7 @@ export function OptionCard({ task, read, onKeep }: Props) {
   const measure = useMeasure();
   const result = task.result;
   // Rows read from a brief change nothing that is drawn: no picture, and no figures of a design.
-  const drawn = result?.programme === undefined;
+  const drawn = result?.programme?.alone !== true;
   const figures = drawn ? (result?.figures ?? null) : null;
   return (
     <li className="ai-card" data-option-of={number} data-recommended={task.recommended}>

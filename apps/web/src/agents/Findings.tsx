@@ -12,10 +12,9 @@ export function Findings({ result }: { result: NonNullable<AgentTask["result"]> 
   return (
     <>
       {/* Rows read from a brief draw nothing, so no rule was checked. */}
-      {result.programme === undefined ? (
-        result.passed === true && <p>Keeps every rule that was checked.</p>
-      ) : (
-        <BriefRows found={result.programme} />
+      {result.programme !== undefined && <BriefRows found={result.programme} />}
+      {result.passed === true && result.programme?.alone !== true && (
+        <p>Keeps every rule that was checked.</p>
       )}
       {(result.findings ?? []).map((f, i) => {
         const why = result.reasons?.[i] ?? null;

@@ -1,26 +1,32 @@
-"""A typed brief read into rows of a programme (B0.15 R21, R22; D-183 item 8). The model says
-which words of the person's own text are a room and which figures in them are its count and its
-size; this finds those words, reads the figures itself, and hands them to the core as the cells of
-a table (`programme.read_table`), which knows the units. What a figure means is never taken from
-the model: one that is not in the text refuses the row, one that cannot be read is left out and
-said."""
+"""A typed brief read into rows of a programme (B0.15 R21, R22; D-183 items 8 and 27). The model
+says which words of the person's own text are a room and which figures in them are its count and
+its size; this finds those words, reads the figures itself, and hands them to the core as the cells
+of a table (`programme.read_table`), which knows the units. What a figure means is never taken from
+the model. Only what is understood whole is used: a figure that is not in the text refuses the row;
+one that could mean something else is left out, and the row says so."""
 
+import asyncio
 import re
 import unicodedata
+from bisect import bisect_left
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 from api.agents import AgentError
-from api.agents.figures import IN_WORDS, in_words
 
 LONGEST = 20_000  # characters of a brief
 WORDS = 300  # characters of one row's words
 NOTES = 1000  # characters of a row's notes, as the core takes them
+PLACES = 200  # how many times the same words are looked at
+MOST = 10**9  # a longer number is a telephone or an account, not a size
 NOT_THERE = "agents.programme.not_in_brief"
 NOT_READ = "agents.programme.not_read"
 COLUMNS = ("name", "size", "total_area", "level", "department")
 
+_ENGLISH = """one two three four five six seven eight nine ten eleven twelve thirteen fourteen
+fifteen sixteen seventeen eighteen nineteen"""
+_TENS = "twenty thirty forty fifty sixty seventy eighty ninety"
 # The Hindi number words from 1 to 40, then the tens.
 _HINDI = """एक दो तीन चार पाँच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस
 इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस तीस इकतीस बत्तीस तैंतीस चौंतीस पैंतीस छत्तीस
@@ -31,57 +37,141 @@ def _nfc(text: str) -> str:
     return unicodedata.normalize("NFC", text)
 
 
-_HINDI_WORDS = {_nfc(w): n for n, w in enumerate(_HINDI.split(), 1)}
-_HINDI_WORDS |= {
+_WORTH: dict[str, float] = {w: n for n, w in enumerate(_ENGLISH.split(), 1)}
+_WORTH |= {w: n * 10 for n, w in enumerate(_TENS.split(), 2)}
+_WORTH |= {_nfc(w): n for n, w in enumerate(_HINDI.split(), 1)}
+_WORTH |= {
     _nfc(w): n
     for w, n in (
         *(("पांच", 5), ("छः", 6), ("छ", 6), ("पन्द्रह", 15), ("पचास", 50), ("साठ", 60)),
-        *(("सत्तर", 70), ("अस्सी", 80), ("नब्बे", 90), ("सौ", 100)),
+        *(("सत्तर", 70), ("अस्सी", 80), ("नब्बे", 90), ("डेढ़", 1.5), ("ढाई", 2.5)),
     )
 }
-_LETTER = r"[^\W\d_]"
+_TIMES = {"hundred": 100, "thousand": 1000, "lakh": 100_000, "lakhs": 100_000, "lac": 100_000}
+_TIMES |= {"crore": 10_000_000, "crores": 10_000_000}
+_TIMES |= {
+    _nfc(w): n
+    for w, n in (
+        *(("सौ", 100), ("हजार", 1000), ("हज़ार", 1000), ("लाख", 100_000)),
+        ("करोड़", 10_000_000),
+    )
+}
+# Words that change the number beside them in a way this does not read.
+_PARTS = {"half", "quarter", "dozen", *(_nfc(w) for w in ("साढ़े", "सवा", "पौने", "आधा", "दर्जन"))}
 # A Hindi vowel sign is a mark, not a letter: a word ends only where neither follows.
 _MARK = "\u0900-\u0903\u093a-\u094f"
-_HINDI_NUMBER = re.compile(
-    rf"(?<![\w{_MARK}])(?:{'|'.join(sorted(_HINDI_WORDS, key=len, reverse=True))})(?![\w{_MARK}])"
+_ENDS = rf"(?![\w{_MARK}])"
+_ALL = "|".join(sorted((re.escape(w) for w in {*_WORTH, *_TIMES, *_PARTS}), key=len, reverse=True))
+_NUMBER = re.compile(
+    rf"(?<!\d)(?<!\d[.,])\d+(?:,\d+)*(?:\.\d+)?|(?<![\w{_MARK}])(?:{_ALL}){_ENDS}", re.IGNORECASE
 )
-_DIGITS = re.compile(r"(?<!\d)(?<!\d[.,])\d+(?:,\d+)*(?:\.\d+)?")
 
-_AREA = (
-    r"(?:sq(?:uare)?\.?\s*(?:ft|feet|foot|m(?:t|tr|etre|eter)?s?|yards?|yds?)\b|s\.?ft\b|sq?ft\b"
-    r"|sqm\b|m2\b|m²|ft2\b|ft²|gaj\b|वर्ग\s*(?:फीट|फ़ीट|फुट|फ़ुट|मीटर|गज))"
+_FEET = _nfc("फीट|फ़ीट|फुट|फ़ुट|फिट")
+_METRE = _nfc("मीटर")
+_YARD = _nfc("गज")
+_SQ = r"sq(?:uare|\.)?[ .-]*"
+# Each unit of area, and how the core writes it. A blank here is a blank, never the end of a line.
+_AREAS = (
+    (rf"(?:{_SQ}(?:ft|feet|foot)|s\.?ft|ft2)\b\.?|ft²|वर्ग *(?:{_FEET}){_ENDS}", "sq ft"),
+    (rf"(?:{_SQ}(?:met(?:re|er)s?|mtrs?|mts?|m)|m2)\b\.?|m²|वर्ग *{_METRE}{_ENDS}", "sq m"),
+    (rf"(?:{_SQ}(?:yards?|yds?)|gaj)\b\.?|(?:वर्ग *)?{_YARD}{_ENDS}", "sq yd"),
 )
-_LENGTH = r"(?:ft\b|feet\b|foot\b|m(?:m|t|tr|etre|eter)?s?\b|cm\b|'|\"|फीट|फ़ीट|फुट|फ़ुट|मीटर)"
-_SIDE = r"\d+(?:\.\d+)?(?:\s*'\s*\d+(?:\.\d+)?\s*\"|\s*-?" + _LENGTH + r")?"
-_BY = re.compile(rf"(?<![\d.,]){_SIDE}\s*(?:x|×|\*|by|गुणा)\s*{_SIDE}", re.IGNORECASE)
-_UNIT = re.compile(rf"\s*-?\s*{_AREA}", re.IGNORECASE)
-_HINDI_UNITS = (
-    (re.compile(r"वर्ग\s*(?:फीट|फ़ीट|फुट|फ़ुट)"), "sq ft"),
-    (re.compile(r"वर्ग\s*मीटर"), "sq m"),
-    (re.compile(r"वर्ग\s*गज"), "sq yd"),
-    (re.compile(r"फीट|फ़ीट|फुट|फ़ुट"), "ft"),
-    (re.compile(r"मीटर"), "m"),
-    (re.compile(r"गुणा"), "x"),
+_LENGTHS = (
+    (rf"'(?!')|(?:ft|feet|foot)\b\.?|(?:{_FEET}){_ENDS}", "ft"),
+    (r"\"|''|(?:inch(?:es)?|in)\b\.?", "in"),
+    (r"mm\b", "mm"),
+    (r"cm\b", "cm"),
+    (rf"(?:met(?:re|er)s?|mtrs?|mts?|m)\b\.?|{_METRE}{_ENDS}", "m"),
 )
-# Two figures with only this between them are a range, and no one figure.
-_RANGE = re.compile(r"\s*(?:-|–|—|to|or|से|या)\s*", re.IGNORECASE)
-_BHK = re.compile(r"\s*-?\s*(?:bhk\b|b\.h\.k\.?|बीएचके)", re.IGNORECASE)
-_OF_THEM = re.compile(
-    r"\s*(?:nos?\.?|numbers?|units?|flats?|apartments?|homes?|x|×)?\s*(?:of\s+)?", re.IGNORECASE
+_AREA_AT = [(re.compile(rf" *-? *(?:{form})", re.IGNORECASE), unit) for form, unit in _AREAS]
+_LENGTH_AT = [(re.compile(rf" *-? *(?:{form})", re.IGNORECASE), unit) for form, unit in _LENGTHS]
+_INCHES = re.compile(
+    r" *-? *(\d+(?:\.\d+)?)(?: *(?:\"|''|(?:inch(?:es)?|in)\b\.?))?", re.IGNORECASE
 )
-_ORDINAL = re.compile(r"(?:st|nd|rd|th)\b", re.IGNORECASE)
-_NONE = re.compile(
-    r"\b(?:no|not|without|except|excluding|don'?t (?:need|want))\s+(?:(?:a|an|any|the)\s+)?$"
-    r"|बिना\s+$",
+_BY = re.compile(rf" *(?:x|×|\*|by\b|गुणा{_ENDS}) *", re.IGNORECASE)
+# Two figures with only this between them are a range or a choice, and no one figure.
+_RANGE = re.compile(r" *(?:-|–|—|/|to|or|से|या) *", re.IGNORECASE)
+_LIST = re.compile(r" *(?:,|/|&|and|और) *", re.IGNORECASE)
+_BHK = re.compile(r" *-? *(?:bhk\b|b\.h\.k\.?|बीएचके)", re.IGNORECASE)
+_HOMES = re.compile(
+    r" *(?:x|×|(?:nos?\.?|numbers?|units?|flats?|apartments?|homes?|villas?|houses?)?(?: +of)?) *",
     re.IGNORECASE,
 )
-_NONE_AFTER = re.compile(
-    rf"\s*(?:(?:is |are )?not (?:needed|required|wanted)\b|नहीं(?![\w{_MARK}]))", re.IGNORECASE
+_TOWER = re.compile(
+    r"\b(?:tower|block|wing|building|phase|type|plot|sector|floor|level|no\.|number) *-? *$", re.I
 )
-_EACH = re.compile(rf"\b(?:each|apiece|per)\b|प्रत्येक|(?<![\w{_MARK}])हर(?![\w{_MARK}])", re.I)
-_TOTAL = re.compile(r"\b(?:total(?:l?ing)?|in all|altogether|combined|overall)\b|कुल", re.I)
-_CIRCULATION = re.compile(r"circulation|passage|corridor|सर्कुलेशन|गलियार", re.IGNORECASE)
-_SHARE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:%|per\s?cent\b|प्रतिशत)", re.IGNORECASE)
+_ORDINAL = re.compile(r"(?:st|nd|rd|th)\b", re.IGNORECASE)
+_HALF = re.compile(r" *(?:[½¼¾]|and a half\b)", re.IGNORECASE)
+_SHARE = re.compile(r" *(?:%|per ?cent\b|प्रतिशत)", re.IGNORECASE)
+
+# A wish against: before the words, or after them.
+_AGAINST = re.compile(
+    r"\b(?:no|nor|neither|without|except|excluding|avoid|skip|omit)\b"
+    r"(?!\.|s\b| (?:less|more|fewer|later|problem|objection|doubt|compromise)\b)"
+    r"|(?:\b(?:do|does|did|would|will|shall|is|are) ?not|n't|\bnot) (?:really |actually )?"
+    r"(?:need|want|require|like|include|add|provide|have|be)\b"
+    rf"|बिना{_ENDS}",
+    re.IGNORECASE,
+)
+_AGAINST_AFTER = re.compile(
+    r"(?:\bnot|n't)\b(?: be)?(?: really)? (?:needed|required|wanted|necessary|desired|to be)\b"
+    r"|^ *[:=(-]+ *(?:no|not|nil|none|na)\b|\bno need\b|\bnah?in?\b"
+    rf"|नहीं{_ENDS}|मत{_ENDS}",
+    re.IGNORECASE,
+)
+# After one of these, what was said against ends.
+_TURNS = re.compile(
+    r"\b(?:but|so|however|instead|because|only|we|i|please|should|must|with|plus)\b"
+    rf"|(?:,|\band\b|&) *(?:an?\b|\d|(?:{_ALL}){_ENDS})|लेकिन|मगर",
+    re.IGNORECASE,
+)
+_STOP = re.compile(r"[;!?\n।]|\.(?=(?: *[A-Z\u0904-\u0939\n]| +\d| *$))")
+
+_WITH_EACH = re.compile(
+    rf" *,? *(?:each\b|apiece\b|per (?:room|bedroom|unit|piece)\b|का हर{_ENDS})", re.I
+)
+_EACH_WITH = re.compile(rf"(?:\beach\b|\bevery\b|प्रत्येक|हर{_ENDS})[^.;\d\n]{{0,25}}$", re.IGNORECASE)
+_WITH_TOTAL = re.compile(
+    r" *,? *(?:\(?(?:in )?total\b|in all\b|altogether\b|combined\b|overall\b|together\b|कुल)", re.I
+)
+_TOTAL_WITH = re.compile(
+    r"(?:\btotal(?:l?ing)?\b|\bcombined\b|\boverall\b|कुल)[^.;\d\n]{0,25}$", re.IGNORECASE
+)
+# What a number before it is not a count of rooms of.
+_NO_ROOM = re.compile(
+    r"(?:people|persons?|pax|members?|guests?|users?|children|kids|adults|staff|students?|family"
+    r"|families|generations?|years?|months?|weeks?|days?|hours?|january|february|march|april|may"
+    r"|june|july|august|september|october|november|december|rs|inr|rupees?|lakhs?|crores?|floors?"
+    r"|stor(?:e?ys?|ies)|levels?|wide|long|deep|high|by|on|in|at|for|of|to|and|or|with|as|is|are"
+    r"|the|from|no|not|only|total|each|per|hp|kw|kva|tons?|litres?|लोग|सदस्य|साल|मंजिल)\b",
+    re.IGNORECASE,
+)
+_NOT_COUNT_BEFORE = re.compile(
+    r"(?:\brs\.?|\binr|₹|\bfloor|\blevel|\btower|\bblock|\bwing|\bplot|\bphase|\bsector|\bphone"
+    r"|\bcall|\bmobile|\bflat no\.?|\broom no\.?|\btype|#) *$",
+    re.IGNORECASE,
+)
+_LISTED = re.compile(r"(?:[:=(]| [-–]) *$")
+_NOS = re.compile(r" *(?:nos?\b\.?|numbers?\b|x\b|×|units?\b|pcs\b)", re.IGNORECASE)
+_ABOUT = re.compile(
+    r"\b(?:at ?least|minimum|min\.?|up ?to|maximum|max\.?|at most|not (?:more|less) than|no (?:more"
+    r"|less) than|more than|less than|over|under|above|below) *(?:of *)?$",
+    re.IGNORECASE,
+)
+_OR_MORE = re.compile(r" *(?:or|and) (?:more|above|less)\b|\+", re.IGNORECASE)
+_SEVERAL = re.compile(r" *(?:dozen|couple|pair|few|number|set|lot|handful|group|row)\b", re.I)
+_ROOM_WORD = re.compile(r"\b(?:bed ?)?rooms?\b|\bkitchens?\b|कमर|रसोई", re.IGNORECASE)
+_LEVEL = re.compile(
+    r"\b(?:floors?|levels?|stor(?:e?ys?|ies)|ground|basement|terrace|roof|stilt|podium|mezzanine|attic"
+    r"|upper|lower|first|second|third|fourth|fifth)\b|मंज़?िल|तल|भूतल|छत",
+    re.IGNORECASE,
+)
+_CIRCULATION = re.compile(r"circulation|passages?|corridors?|सर्कुलेशन|गलियार\w*", re.IGNORECASE)
+_TO_CIRCULATION = re.compile(
+    r"(?:for|of|as|towards|extra|area|space|areas|is|at|be|to|should|about|around|approx|the"
+    r"|maximum|minimum|only|max|min|and|keep|allow|[ .:=()-])*",
+    re.IGNORECASE,
+)
 
 OF_BHK = ("bedroom", "living_room", "kitchen")
 
@@ -119,94 +209,205 @@ def _in_a_word(text: str, at: int) -> bool:
     )
 
 
-def places(text: str, words: str) -> list[int]:
-    """Where `words` stand in `text`, whole, in any case. Both are `plain`."""
-    found, at = [], -1
-    low, wanted = _low(text), _low(words)
-    while wanted and (at := low.find(wanted, at + 1)) >= 0:
-        if not _in_a_word(text, at) and not _in_a_word(text, at + len(wanted)):
+def _places(low: str, words: str) -> list[int]:
+    found: list[int] = []
+    at, wanted = -1, _low(words)
+    while wanted and len(found) < PLACES and (at := low.find(wanted, at + 1)) >= 0:
+        if not _in_a_word(low, at) and not _in_a_word(low, at + len(wanted)):
             found.append(at)
     return found
 
 
 @dataclass
 class Figure:
-    """A number written in the text: where, and what it is worth; none for a part of a range."""
+    """What is written as a number, with its unit: where, and what it is worth; no value where it
+    could mean several things."""
 
     start: int
     end: int
     value: float | None
-    measure: str | None = None  # the whole measure it belongs to, as the core reads it
+    text: str = ""  # the number as the core reads it
+    measure: str | None = None  # the whole measure, as the core reads it
+    unit: bool = False  # it is a measure, read or not
+    bare: bool = False  # a measure without a unit
     bhk: bool = False
     share: bool = False
-    each: int = 1  # how many homes of so many BHK
+    homes: Figure | None = None  # how many homes of so many BHK
+
+
+def _worth(tokens: list[str]) -> float | None:
+    """What a run of number words is worth, "one hundred and twenty" or "1.5 lakh"; none when it is
+    not one number."""
+    whole = part = 0.0
+    last = 0.0  # the smallest that may still be added to
+    for at, token in enumerate(tokens):
+        if token[0].isdigit():
+            if at or len(token) > 20:
+                return None
+            part = last = float(token.replace(",", ""))
+            last = 1 if len(tokens) == 1 else 0
+        elif token in _TIMES:
+            times = _TIMES[token]
+            if at and tokens[at - 1] in _TIMES and times <= _TIMES[tokens[at - 1]]:
+                return None
+            if times == 100:
+                if part >= 100:
+                    return None
+                part = (part or 1) * 100
+                last = 100
+            else:
+                if whole and whole < times:
+                    return None
+                whole, part, last = whole + (part or 1) * times, 0.0, times
+        elif token in _WORTH:
+            n = _WORTH[token]
+            fits = not at or (last >= 100 and n < last) or (last == 10 and n < 10)
+            if not fits or (at and n != int(n)):
+                return None
+            part += n
+            # "twenty" takes a unit after it, "seven" and a Hindi word take nothing.
+            last = 10 if n in range(20, 100, 10) and token.isascii() else 0
+        else:
+            return None
+    found = whole + part
+    return found if 0 < found <= MOST else None
+
+
+def _written(value: float) -> str:
+    return str(int(value)) if value == int(value) else repr(value)
 
 
 def _numbers(text: str) -> list[Figure]:
-    found = [
-        Figure(m.start(), m.end(), float(m.group().replace(",", "")))
-        for m in _DIGITS.finditer(text)
-        if not _ORDINAL.match(text, m.end())
-    ]
-    found += [
-        Figure(m.start(), m.end(), float(in_words(m.group()))) for m in IN_WORDS.finditer(text)
-    ]
-    found += [
-        Figure(m.start(), m.end(), float(_HINDI_WORDS[m.group()]))
-        for m in _HINDI_NUMBER.finditer(text)
-    ]
-    return sorted(found, key=lambda f: f.start)
+    """The numbers of a text. Number words that stand together are one number, or none."""
+    runs: list[list[re.Match[str]]] = []
+    for m in _NUMBER.finditer(text):
+        if _ORDINAL.match(text, m.end()):
+            continue
+        if runs:
+            before = runs[-1][-1]
+            gap = text[before.end() : m.start()].lower()
+            digits = m.group()[0].isdigit()
+            times = before.group().lower() in _TIMES
+            joined = gap == " " or (gap == "-" and not digits) or (gap == " and " and times)
+            # "four 2 BHK flats" is a number of homes and then their size.
+            if joined and not (digits and _BHK.match(text, m.end())):
+                runs[-1].append(m)
+                continue
+        runs.append([m])
+    found: list[Figure] = []
+    for run in runs:
+        start, end = run[0].start(), run[-1].end()
+        value = _worth([m.group().lower() for m in run])
+        if (half := _HALF.match(text, end)) or text[max(0, start - 1) : start] in ("½", "¼", "¾"):
+            end, value = half.end() if half else end, None
+        said = text[start:end]
+        if value is not None and not (len(run) == 1 and said[0].isdigit()):
+            said = _written(value)
+        found.append(Figure(start, end, value, said))
+    return found
 
 
-def _cell(text: str, start: int, end: int, numbers: list[Figure]) -> str:
-    """A measure as the core reads it: its number words in digits, its units in English."""
-    out, at = "", start
-    for f in numbers:
-        if start <= f.start and f.end <= end and not text[f.start].isdigit():
-            out += text[at : f.start] + f"{f.value:g}"
-            at = f.end
-    out += text[at:end]
-    for form, unit in _HINDI_UNITS:
-        out = form.sub(f" {unit} ", out)
-    # "sq.ft" and "150-sqft" are written as the core writes them.
-    return " ".join(re.sub(r"(?<=\d)-(?=\D)", " ", out).replace("s.ft", "sqft").split())
+def _unit(text: str, at: int, units: list[tuple[re.Pattern[str], str]]) -> tuple[int, str] | None:
+    return next(((m.end(), unit) for form, unit in units if (m := form.match(text, at))), None)
+
+
+def _side(text: str, f: Figure) -> tuple[int, str, bool] | None:
+    """One side of a size: where it ends, as the core reads it, and whether it has a unit."""
+    unit = _unit(text, f.end, _LENGTH_AT)
+    if unit is None:
+        return f.end, f.text, False
+    end, name = unit
+    if name == "ft" and (inches := _INCHES.match(text, end)):
+        after = inches.end()
+        # "10 ft 12 rooms" has no inches: they have a mark, or follow one of feet.
+        marked = not inches.group().rstrip()[-1].isdigit()
+        if (marked or text[f.end : end].strip() == "'") and float(inches[1]) < 12:
+            if not f.text.replace(",", "").isdigit():
+                return None
+            whole = f"{f.text}'" + (f'{inches[1]}"' if float(inches[1]) else "")
+            return after, whole, True
+    return end, f"{f.text} {name}", True
 
 
 def figures(text: str) -> list[Figure]:
-    """The figures of a text, each with the measure or the BHK it belongs to."""
+    """The figures of a text, each with the measure or the BHK it belongs to, in their order."""
+    out: list[Figure] = []
     found = _numbers(text)
-    sides = [(m.start(), m.end()) for m in _BY.finditer(text)]
-    for i, f in enumerate(found):
-        by = next((s for s in sides if s[0] <= f.start and f.end <= s[1]), None)
-        unit = _UNIT.match(text, f.end)
-        if by is not None:
-            # "10 x 12 sq ft" says neither.
-            f.start, f.end, f.measure = *by, _cell(text, *by, found)
-            if after := _UNIT.match(text, by[1]):
-                f.end, f.value, f.measure = after.end(), None, None
-        elif unit is not None:
-            f.measure, f.end = _cell(text, f.start, unit.end(), found), unit.end()
-        elif bhk := _BHK.match(text, f.end):
+    at = 0
+    while at < len(found):
+        f = found[at]
+        at += 1
+        if out and f.start < out[-1].end:
+            continue
+        out.append(f)
+        if bhk := _BHK.match(text, f.end):
             f.bhk, f.end = True, bhk.end()
-            if i and (homes := found[i - 1]).measure is None and homes.value:
-                gap = text[homes.end : f.start]
-                if _OF_THEM.fullmatch(gap) and gap.strip(" ") != "":
-                    f.each = _whole(homes) or 1
-        elif _SHARE.match(text, f.start):
-            f.share = True
+            before = out[-2] if len(out) > 1 else None
+            if before and not before.unit and not before.bhk:
+                gap = text[before.end : f.start]
+                if _HOMES.fullmatch(gap) and not _TOWER.search(text[: before.start][-20:]):
+                    f.homes = before
+                    if before.value is None:
+                        f.value = None
+                elif _LIST.fullmatch(gap) or _RANGE.fullmatch(gap):
+                    # "2 & 3 BHK": two kinds of home, and no one says how many of which.
+                    f.value = before.value = None
+            elif before and before.bhk and _LIST.fullmatch(text, before.end, f.start):
+                pass
+            continue
+        if area := _unit(text, f.end, _AREA_AT):
+            f.end, f.unit = area[0], True
+            f.measure = f"{f.text} {area[1]}" if f.value is not None else None
+            continue
+        if share := _SHARE.match(text, f.end):
+            f.end, f.share = share.end(), True
+            continue
+        side = _side(text, f)
+        parts, end, units = [side], side[0] if side else f.end, side[2] if side else True
+        if side and side[2]:
+            f.unit = True
+        while by := _BY.match(text, end):
+            # The inches of a side are no side of their own.
+            while at < len(found) and found[at].start < by.end():
+                at += 1
+            if at == len(found) or found[at].start != by.end():
+                break
+            other = found[at]
+            if _BHK.match(text, other.end):
+                break
+            side = _side(text, other)
+            parts.append(side if other.value is not None else None)
+            end, units = side[0] if side else other.end, units or side is None or side[2]
+            at += 1
+        f.end = end
+        if len(parts) > 1:
+            after = _unit(text, end, _AREA_AT)
+            # "10 x 12 sq ft" says neither, and three sides are no floor.
+            if after:
+                f.end = after[0]
+            read = [p[1] for p in parts if p is not None]
+            f.unit, f.bare = True, not units
+            if len(parts) == 2 and len(read) == 2 and f.value is not None and not after:
+                f.measure = " x ".join(read)
+            f.value = None
     # The parts of a range are no figure, neither the first nor the last.
-    for a, b in zip(found, found[1:], strict=False):
-        if a.start < b.start and _RANGE.fullmatch(text, a.end, b.start):
-            a.value = b.value = None
-            a.measure = b.measure = None
-            a.end = max(a.end, b.end)
-            b.start = a.start
-    return found
+    for a, b in zip(out, out[1:], strict=False):
+        if a.bhk or b.bhk:
+            continue
+        between = (
+            text[a.end : b.start].lower() == " and " and text[: a.start][-8:].lower() == "between "
+        )
+        if _RANGE.fullmatch(text, a.end, b.start) or between:
+            a.value = b.value = a.measure = b.measure = None
+            a.unit = b.unit = a.unit or b.unit
+            a.share = b.share = a.share or b.share
+            a.end, b.start = b.end, a.start
+    return out
 
 
 def _whole(f: Figure) -> int | None:
     v = f.value
-    return int(v) if v is not None and v >= 1 and v == int(v) and v <= 10**6 else None
+    return int(v) if v is not None and 1 <= v <= 10**6 and v == int(v) else None
 
 
 @dataclass
@@ -216,7 +417,7 @@ class Read:
     cells: list[list[str]] = field(default_factory=list)
     of: list[dict[str, Any]] = field(default_factory=list)
     refused: list[dict[str, Any]] = field(default_factory=list)
-    used: list[list[Any]] = field(default_factory=list)
+    used: list[str] = field(default_factory=list)
 
 
 class _No(Exception):
@@ -226,78 +427,188 @@ class _No(Exception):
 class Reader:
     """Reads rows out of one brief. `used` are the places earlier calls took."""
 
-    def __init__(self, brief: str, used: list[list[Any]]) -> None:
-        self.text = plain(brief[:LONGEST])
-        self.figures = figures(self.text)
-        self.used = {tuple(u) for u in used}
+    def __init__(self, brief: str, used: list[str]) -> None:
+        lines = [x for x in (plain(line) for line in brief[:LONGEST].splitlines()) if x]
+        self.text = " ".join(lines)
+        self.low = _low(self.text)
+        # The same text, letter for letter, with the ends of its lines.
+        self.lines = "\n".join(lines)
+        self.figures = figures(self.lines)
+        self.ends = [f.end for f in self.figures]
+        # Words an earlier row stands on; for a BHK figure, the type that took it.
+        self.used = [self._span(u) for u in used]
         self.out = Read()
+
+    @staticmethod
+    def _span(place: str) -> tuple[int, int, str]:
+        start, end, kind = place.split(":")
+        return int(start), int(end), kind
+
+    def _in(self, start: int, end: int) -> list[Figure]:
+        """The figures that touch a piece of the text."""
+        found: list[Figure] = []
+        for f in self.figures[bisect_left(self.ends, start + 1) :]:
+            if f.start >= end:
+                break
+            found.append(f)
+        return found
+
+    def _sentence(self, start: int, end: int) -> tuple[int, int]:
+        """The sentence, or the line, that a piece of the text stands in."""
+        low, high = max(0, start - 300), min(len(self.lines), end + 300)
+        stops = [low, *(m.end() for m in _STOP.finditer(self.lines, low, start))]
+        after = _STOP.search(self.lines, end, high)
+        return stops[-1], after.start() if after else high
+
+    def _against(self, start: int, end: int) -> str | None:
+        """What the brief says against the words: "no", or "near" when it may be about others."""
+        first, last = self._sentence(start, end)
+        before = list(_AGAINST.finditer(self.lines, first, end))
+        if before:
+            no = before[-1]
+            turn = _TURNS.search(self.lines, no.end(), end)
+            if no.start() >= start or turn is None or turn.start() >= start:
+                return "no"
+        if after := _AGAINST_AFTER.search(self.lines[end:last]):
+            if not re.search(
+                r"[,&]|\b(?:and|but|so|with)\b", self.lines[end : end + after.start()]
+            ):
+                return "no"
+            return "near"
+        return "near" if before else None
 
     def _given(self, start: int, end: int, said: str, what: str) -> tuple[int, int]:
         """Where a figure the model gives stands in the row's own words."""
-        found = [
-            start + at for at in places(self.text[start:end], said) if start + at + len(said) <= end
-        ]
-        if not found:
-            raise _No(f"The {what} “{said[:60]}” is not in these words")
-        return found[0], found[0] + len(said)
+        for at in _places(self.low[start:end], said):
+            if not _in_a_word(self.text, start + at) and not _in_a_word(
+                self.text, start + at + len(said)
+            ):
+                return start + at, start + at + len(said)
+        raise _No(f"The {what} “{said[:60]}” is not in these words")
 
-    def _at(self, span: tuple[int, int]) -> list[Figure]:
-        return [f for f in self.figures if f.start < span[1] and span[0] < f.end]
+    def _counts(self, f: Figure) -> bool:
+        """Whether a number counts what it stands beside: "3 bedrooms", "Bedrooms: 3"."""
+        before, after = self.lines[max(0, f.start - 20) : f.start], self.lines[f.end : f.end + 30]
+        if _NOT_COUNT_BEFORE.search(before):
+            return False
+        if nos := _NOS.match(after):
+            return not _NO_ROOM.match(after[nos.end() :].lstrip(" ")) or after[
+                nos.end() :
+            ].lstrip().lower().startswith("of ")
+        follows = after.lstrip(" -")
+        if follows and (follows[0].isalpha()) and "\n" not in after[: len(after) - len(follows)]:
+            return not _NO_ROOM.match(follows)
+        return bool(_LISTED.search(before)) and not follows[:1].isdigit()
 
-    def _count(self, row: dict[str, Any], start: int, end: int, notes: list[str]) -> Any:
+    def _count(
+        self, row: dict[str, Any], start: int, end: int, notes: list[str]
+    ) -> tuple[int, Figure | None]:
         """The count as the code reads it, and the figure it came from."""
         said = plain(str(row.get("count") or ""))
-        bhk = next((f for f in self.figures if f.bhk and start <= f.start and f.end <= end), None)
-        if bhk is not None and row["type"] in OF_BHK and (n := _whole(bhk)) is not None:
-            if said:
-                self._given(start, end, said, "count")
-            return (n if row["type"] == "bedroom" else 1) * bhk.each, bhk
-        if not said:
+        here = self._in(start, end)
+        homes = [f for f in here if f.bhk and start <= f.start and f.end <= end]
+        span = self._given(start, end, said, "count") if said else None
+        if homes and row["type"] in OF_BHK:
+            f = homes[0]
+            mine = span is None or (f.homes or f).start <= span[0] and span[1] <= f.end
+            if mine and not _ROOM_WORD.search(self.text, start, end):
+                n, each = _whole(f), _whole(f.homes) if f.homes else 1
+                if len(homes) > 1 or n is None or each is None or n > 20:
+                    said = self.text[(f.homes or f).start : f.end]
+                    notes.append(f"“{said}” could not be read: 1 is taken.")
+                    return 1, f
+                return (n if row["type"] == "bedroom" else 1) * each, f
+        if span is None:
             notes.append("No count was given: 1 is taken.")
             return 1, None
-        span = self._given(start, end, said, "count")
         if _low(said) in ("a", "an", "single"):
-            notes.append("One room is named: 1 is taken.")
+            if _SEVERAL.match(self.text, span[1]):
+                notes.append(f"“{self.text[span[0] : end][:60]}” gives no count: 1 is taken.")
+            else:
+                notes.append("One room is named: 1 is taken.")
             return 1, None
-        counts = [f for f in self._at(span) if not f.measure and not f.share and not f.bhk]
-        n = _whole(counts[0]) if len(counts) == 1 else None
-        if n is None:
+        found = [f for f in self._in(*span) if not f.unit and not f.share and not f.bhk]
+        n = _whole(found[0]) if len(found) == 1 else None
+        if n is None or not self._counts(found[0]):
             notes.append(f"The count “{said[:60]}” could not be read: 1 is taken.")
             return 1, None
-        return n, counts[0]
+        self._bounds(found[0], notes)
+        return n, found[0]
+
+    def _bounds(self, f: Figure, notes: list[str]) -> None:
+        """Says that the brief gives a least or a most, where the row has a figure."""
+        before = _ABOUT.search(self.lines[max(0, f.start - 20) : f.start])
+        after = _OR_MORE.match(self.lines, f.end)
+        if before or after:
+            start = f.start - len(before.group()) if before else f.start
+            said = self.text[start : after.end() if after else f.end]
+            notes.append(f"“{said}” is taken as it stands.")
 
     def _size(
         self, row: dict[str, Any], start: int, end: int, count: int, notes: list[str]
     ) -> tuple[str, str, Figure | None]:
         """The size of one, or the total of all of them, as the core's cells."""
+        medium = "the library's size M is taken."
         said = plain(str(row.get("area") or row.get("size") or ""))
         if not said:
-            notes.append("No size was given: the library's size M is taken.")
+            notes.append(f"No size was given: {medium}")
             return "M", "", None
         span = self._given(start, end, said, "size")
         if said in ("S", "M", "L"):
             return said, "", None
-        found = [f for f in self._at(span) if f.measure]
-        if not found or len({f.measure for f in found}) > 1:
-            notes.append(
-                f"The size “{said[:60]}” could not be read: the library's size M is taken."
-            )
+        found = [f for f in self._in(*span) if f.unit]
+        measure = found[0].measure if len(found) == 1 else None
+        if measure is None or ("x" not in measure and " sq " not in measure):
+            notes.append(f"The size “{said[:60]}” could not be read: {medium}")
             return "M", "", None
-        measure = found[0].measure or ""
-        own = self.text[start:end]
-        if count > 1 and _TOTAL.search(own) and not _EACH.search(own) and "x" not in measure:
-            return "", measure, found[0]
-        if count > 1 and not _EACH.search(own):
+        f = found[0]
+        if any(x.bhk for x in self._in(start, end)):
+            notes.append(f"“{said[:60]}” is of the whole home: {medium}")
+            return "M", "", f
+        if f.bare:
+            notes.append("No unit was given: the project's own is taken.")
+        self._bounds(f, notes)
+        if count == 1:
+            return measure, "", f
+        before, sides = self.lines[max(0, f.start - 60) : f.start], "x" in measure
+        each = _WITH_EACH.match(self.lines, f.end) or _EACH_WITH.search(before)
+        total = _WITH_TOTAL.match(self.lines, f.end) or _TOTAL_WITH.search(before)
+        if total and (each or sides):
+            notes.append(f"“{said[:60]}” may be of each or of all: {medium}")
+            return "M", "", f
+        if total:
+            return "", measure, f
+        if not each:
             notes.append("The size is taken as that of each.")
-        return measure, "", found[0]
+        return measure, "", f
 
-    def _said(self, row: dict[str, Any], key: str, what: str, notes: list[str]) -> str:
-        """A word of the row that must stand somewhere in the brief: else it is left out."""
-        said = plain(str(row.get(key) or ""))
-        parts = [p.strip() for p in said.split("/")] if key == "unit" else [said]
-        kept = [p for p in parts if p and places(self.text, p)]
-        if len(kept) != len([p for p in parts if p]):
-            notes.append(f"The {what} given is not in the brief: it is left out.")
+    def _level(self, row: dict[str, Any], start: int, end: int, notes: list[str]) -> str:
+        """The storey, when the row's own sentence gives it, or a heading before it."""
+        said = plain(str(row.get("level") or ""))
+        if not said:
+            return ""
+        first, last = self._sentence(start, end)
+        if _LEVEL.search(said) and _places(self.low[start:end], said):
+            return said
+        heads = [m for m in _LEVEL.finditer(self.lines, max(0, start - 2000), first)]
+        near = _places(self.low[first:last], said)
+        head = heads and _places(
+            self.low[max(0, heads[-1].start() - 25) : heads[-1].end() + 10], said
+        )
+        if not _LEVEL.search(said) or not (near or head):
+            notes.append("The storey given is not in the brief for this room: it is left out.")
+            return ""
+        notes.append(f"The storey “{said}” stands beside these words, not in them.")
+        return said
+
+    def _unit(self, row: dict[str, Any], start: int, end: int, notes: list[str]) -> str:
+        """The department, each part of it in the brief."""
+        parts = _parts(plain(str(row.get("unit") or "")))
+        kept = [p for p in parts if any(c.isalpha() for c in p) and _places(self.low, p)]
+        if len(kept) != len(parts):
+            notes.append("The department given is not in the brief: it is left out.")
+        elif kept and not all(_places(self.low[start:end], p) for p in kept):
+            notes.append(f"The department “{' / '.join(kept)}” stands elsewhere in the brief.")
         return " / ".join(kept)
 
     def row(self, row: dict[str, Any]) -> None:
@@ -307,49 +618,53 @@ class Reader:
         except _No as why:
             self.out.refused.append({"words": words[:WORDS], "code": NOT_THERE, "why": str(why)})
 
+    def _taken(self, start: int, end: int, of: Figure | None, kind: str) -> bool:
+        """Whether another row stands on these words. The three rooms of one BHK may share it."""
+        for a, b, by in self.used:
+            if start < b and a < end:
+                shared = of is not None and of.bhk and by not in ("", kind) and a <= of.start < b
+                if not shared:
+                    return True
+        return False
+
     def _row(self, row: dict[str, Any], words: str) -> None:
-        found = places(self.text, words)
-        if not found:
+        found = _places(self.low, words)
+        if not found or not any(c.isalpha() for c in words):
             raise _No("This row is not in the brief")
-        why = _No("Another row already has these words")
+        why = _No("Another row already has these words, or some of them")
         for start in found:
             end = start + len(words)
-            if _NONE.search(self.text[max(0, start - 30) : start]) or _NONE_AFTER.match(
-                self.text, end
-            ):
+            against = self._against(start, end)
+            if against == "no":
                 why = _No("The brief says that this is not wanted")
                 continue
             notes: list[str] = []
             count, of = self._count(row, start, end, notes)
+            if self._taken(start, end, of, row["type"]):
+                continue
             name = plain(str(row.get("name") or ""))
-            if name and not places(self.text[start:end], name):
+            if name and not _places(self.low[start:end], name):
                 notes.append("The name given is not in these words: it has the name of its type.")
                 name = ""
-            # One figure counts one row; "2 BHK" counts one of each of its three.
-            if of is None:
-                key = [start, row["type"], _low(name)]
-            else:
-                key = [of.start, row["type"] if of.bhk else "", ""]
-            if tuple(key) in self.used:
-                continue
             size, total, measured = self._size(row, start, end, count, notes)
-            for f in self.figures:
-                if start <= f.start and f.end <= end and f is not of and f is not measured:
-                    if measured is not None and f.start == measured.start:
-                        continue
-                    if of is not None and (f.start == of.start or of.each > 1):
-                        continue
-                    if not any(self.text[f.start : f.end] in n for n in notes):
-                        notes.append(f"“{self.text[f.start : f.end]}” was not used.")
-            level = self._said(row, "level", "storey", notes)
-            unit = self._said(row, "unit", "department", notes)
-            self.used.add(tuple(key))
-            self.out.used.append(key)
+            for f in self._in(start, end):
+                said = self.text[f.start : f.end]
+                if f in (of, measured) or (of is not None and f is of.homes):
+                    continue
+                if not any(said in n for n in notes):
+                    notes.append(f"“{said}” was not used.")
+            if against == "near":
+                notes.append("The brief says beside this that something is not wanted: look at it.")
+            level = self._level(row, start, end, notes)
+            unit = self._unit(row, start, end, notes)
+            place = f"{start}:{end}:{row['type'] if of is not None and of.bhk else ''}"
+            self.used.append(self._span(place))
+            self.out.used.append(place)
             self.out.cells.append([name, size, total, level, unit])
             self.out.of.append(
                 {
                     **{"words": self.text[start:end], "notes": notes},
-                    **{"type": row["type"], "count": count, "level": level, "unit": unit},
+                    **{"type": row["type"], "count": count, "unit": unit},
                 }
             )
             return
@@ -358,19 +673,33 @@ class Reader:
     def circulation(self, said: str) -> str | None:
         """The share of circulation the brief states, such as "20%"."""
         words = plain(said)
-        why = None
-        if not places(self.text, words):
-            why = "This is not in the brief"
-        elif not _CIRCULATION.search(words):
-            why = "These words do not speak of circulation"
-        elif len(found := _SHARE.findall(words)) != 1 or any(
-            f.value is None for f in figures(words)
-        ):
-            why = "No single share could be read in these words"
-        else:
-            return f"{found[0]}%"
+        why = "This is not in the brief"
+        for start in _places(self.low, words):
+            shares = [f for f in self._in(start, start + len(words)) if f.share]
+            why = "No single share of circulation could be read in these words"
+            if len(shares) != 1 or (f := shares[0]).value is None or f.value > 100:
+                continue
+            beside = any(
+                _TO_CIRCULATION.fullmatch(self.lines, *gap)
+                for m in _CIRCULATION.finditer(self.lines, max(0, f.start - 60), f.end + 60)
+                for gap in [(f.end, m.start()) if m.start() >= f.end else (m.end(), f.start)]
+            )
+            if not beside:
+                why = "These words do not speak of a share of circulation"
+            elif self._against(start, start + len(words)) == "no":
+                why = "The brief says that this is not wanted"
+            else:
+                return f"{f.text}%"
         self.out.refused.append({"words": words[:WORDS], "code": NOT_THERE, "why": why})
         return None
+
+
+def _read(brief: str, wanted: dict[str, Any], used: list[str]) -> tuple[Read, str | None]:
+    reader = Reader(brief, used)
+    for row in wanted.get("rows") or []:
+        reader.row(row)
+    said = wanted.get("circulation")
+    return reader.out, reader.circulation(said) if said else None
 
 
 def _parts(unit: Any) -> list[str]:
@@ -391,21 +720,23 @@ async def propose(
     ask: Callable[[str, Any], Awaitable[Any]],
     brief: str,
     wanted: dict[str, Any],
-    used: list[list[Any]],
+    used: list[str],
     done: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """The arguments of `programme.set` for the rows `wanted` of a brief, beside those the
     programme has, and what is said of them. Refused when nothing is left to add. `done`: the
     command is stored already, so the programme has these rows."""
-    reader = Reader(brief, used)
-    for row in wanted.get("rows") or []:
-        reader.row(row)
-    said = wanted.get("circulation")
-    share = reader.circulation(said) if said else None
-    out = reader.out
+    # Beside the server's other work, which a long text must not hold up.
+    out, share = await asyncio.to_thread(_read, brief, wanted, used)
     present = (await ask("project", None)).get("programme") or {"circulation": 0, "rows": []}
     labels = {t["type"]: t["label"] for t in await ask("space_types", None)}
-    taken = set() if done else {_place(r) for r in present["rows"]}
+    # Sent again after a restart, the rows of this very call are there already: they are not others.
+    mine = {f"From the brief: “{of['words']}”." for of in out.of} if done else set()
+    others = [
+        r for r in present["rows"] if (r.get("notes") or "").split("”.")[0] + "”." not in mine
+    ]
+    have = {_place(r) for r in others}
+    taken = set(have)
     answers = []
     for at, (cells, of) in enumerate(zip(out.cells, out.of, strict=True)):
         answer = {"at": at, "read_as": "room", "count": of["count"], "type": of["type"]}
@@ -428,14 +759,15 @@ async def propose(
         table = {"rows": out.cells or [[""]]}
         args = {"table": table, "columns": list(COLUMNS), "answers": answers}
         found = await ask("programme.read_table", {**args, "settings": settings})
-        have = set() if done else {_place(r) for r in present["rows"]}
         for of, read in zip(out.of, found["rows"], strict=False):
             told = [n["text"].rstrip(".") + "." for n in read.get("notes") or []]
             row = read.get("row")
             if of["type"] not in labels:
                 why = f"There is no space type {of['type'][:40]!r}"
             elif row is None:
-                why = " ".join(told) or "This row could not be read"
+                another = "another" in (read.get("asks") or [])
+                why = "Another row has the same name" if another else " ".join(told)
+                why = why or "This row could not be read"
             elif _place(row) in have:
                 why = "The programme has this row already"
             else:

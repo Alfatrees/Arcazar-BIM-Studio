@@ -387,10 +387,12 @@ async def keep(
         if task is None:
             raise not_waiting("Choose a finished task with an option of its own")
         option = await option_row(c, project, task["option_id"], lock=True)
-        if toolbox.only_brief(json.loads(task["profile"])["tools"]):
+        last = option["last_sequence"]
+        checked = (json.loads(task["result"]) if task["result"] else {}).get("sequence")
+        if toolbox.only_brief(json.loads(task["profile"])["tools"]) and checked == last:
             verdict = checks.NO_RULES
         else:
-            last = option["last_sequence"]
+            # Somebody went on from what was read of the brief: it is judged as it stands now.
             model = await fresh(c, svc.storage, project, option["option_id"], last)
             verdict = await checks.verify(model)
         now = await option_row(c, project, None, lock=False)

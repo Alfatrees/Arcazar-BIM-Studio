@@ -558,13 +558,16 @@ async def _rows(c: Conn, task: dict[str, Any]) -> dict[str, Any]:
     )
     if not found:
         return {}
-    done = [json.loads(r["result"]) for r in found if r["state"] == "done"]
+    results = [json.loads(r["result"]) for r in found]
+    done = [x for x, r in zip(results, found, strict=True) if r["state"] == "done"]
     shares = [d["circulation"] for d in done if d["circulation"] is not None]
     return {
         "programme": {
             "added": [row for d in done for row in d["added"]],
-            "refused": [row for d in done for row in d["refused"]],
+            "refused": [row for x in results for row in x.get("refused", [])],
             "circulation": shares[-1] if shares else None,
+            # Nothing else was made: no design to show, and no rule that was checked.
+            "alone": _only_brief(task),
         }
     }
 

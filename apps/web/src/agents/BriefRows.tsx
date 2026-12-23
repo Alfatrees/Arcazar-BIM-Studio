@@ -7,6 +7,13 @@ import type { BriefResult } from "../state/server.js";
 import { useMeasure } from "../state/units.js";
 import { Said } from "./Said.js";
 
+/** Words with the client's own between “ and ”, which stay as they were written. */
+function Quoting({ children }: { children: string }) {
+  return children
+    .split(/(“[^”]*”)/)
+    .map((part, i) => (i % 2 === 1 ? part : <Said key={i}>{part}</Said>));
+}
+
 export function BriefRows({ found }: { found: BriefResult }) {
   const measure = useMeasure();
   return (
@@ -22,12 +29,10 @@ export function BriefRows({ found }: { found: BriefResult }) {
                 </span>
                 <span>{measure.area(r.area)}</span>
               </div>
-              <p className="ai-quiet">
-                “<Said>{r.words}</Said>”
-              </p>
+              <p className="ai-quiet">“{r.words}”</p>
               {r.notes.map((n) => (
                 <p key={n} className="ai-quiet">
-                  <Said>{n}</Said>
+                  <Quoting>{n}</Quoting>
                 </p>
               ))}
             </li>
@@ -39,7 +44,7 @@ export function BriefRows({ found }: { found: BriefResult }) {
       )}
       {found.refused.map((r, i) => (
         <p key={i} data-brief-refused>
-          Not taken: “<Said>{r.words}</Said>”. <Said>{r.why}</Said>.
+          Not taken: “{r.words}”. <Quoting>{r.why.replace(/\.$/, "")}</Quoting>.
         </p>
       ))}
     </>
