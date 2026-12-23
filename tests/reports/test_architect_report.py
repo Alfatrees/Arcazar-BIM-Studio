@@ -523,3 +523,96 @@ def test_review_208_a_table_that_runs_on_repeats_its_headings():
     for page in pages:
         assert re.search(r"Room\s*Level\s*Area", page), page
     assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+
+
+# B0.15 V9 -------------------------------------------------------------------------------
+
+
+def _with_programme(rows: list[dict[str, Any]], circulation: float = 0.2) -> Any:
+    project = p1()
+    args = {"programme": {"circulation": circulation, "rows": rows}}
+    command = {"name": "programme.set", "version": 2, "args": args}
+    answer = project.apply(json.dumps({"command": command, "author": KIT_AUTHOR, "time": 300}))
+    assert "ok" in json.loads(answer), answer
+    return project
+
+
+def test_b015_v9_every_row_and_total_of_the_programme_is_in_the_pdf_and_the_spreadsheet():
+    # By hand. Rows: 2 x 12 = 24; 3 x 3 = 9; 15 of a lift lobby, in gross only; 10 of a balcony,
+    # excluded. Net 24 + 9 = 33, circulation 0.2 x 33 = 6.6, gross 33 + 15 + 6.6 = 54.6.
+    # Clinical holds 24 and, inside it, OPD's 9: 33.
+    rows = [
+        {
+            **{"name": "=Ward 1+1", "type": "bedroom", "count": 2, "size": {"area": 12}},
+            **{"unit": "Clinical", "level": "first"},
+        },
+        {"type": "store", "count": 1, "size": [3, 3], "unit": "Clinical / OPD"},
+        {
+            **{"name": "Shared lobby", "type": "store", "count": 1, "size": {"area": 15}},
+            "area_type": "gross",
+        },
+        {"name": "Terrace", "type": "balcony", "count": 1, "size": {"area": 10}},
+    ]
+    _, _, report = _make(_with_programme(rows))
+    text = "\n".join(_pages(report.pdf))
+    printed = [
+        r"=Ward 1\+1\s*Bedroom\s*Clinical\s*first\s*2\s*24\.00 m²",
+        r"Store\s*Store\s*Clinical / OPD\s*1\s*9\.00 m²",
+        r"Shared lobby\s*Store\s*1\s*15\.00 m²",
+        r"Terrace\s*Balcony\s*1\s*10\.00 m²",
+        r"Total of Clinical\s*33\.00 m²",
+        r"Net\s*33\.00 m²",
+        r"In gross only\s*15\.00 m²",
+        r"Circulation\s*6\.60 m²",
+        r"Gross\s*54\.60 m²",
+        r"Outdoor\s*10\.00 m²",
+    ]
+    for row in printed:
+        assert re.search(rf"(?m)^\s*{row}", text), (row, text)
+    book = load_workbook(io.BytesIO(report.xlsx))
+    found = list(book["Programme"].iter_rows(values_only=True))
+    assert found[0] == (
+        *("Room", "Space type", "Department", "Storey", "Count", "Area (m2)"),
+        *("Area, as printed", "Note"),
+    )
+    assert found[1:5] == [
+        ("=Ward 1+1", "Bedroom", "Clinical", "first", "2", 24, "24.00 m²", None),
+        ("Store", "Store", "Clinical / OPD", None, "1", 9, "9.00 m²", None),
+        ("Shared lobby", "Store", None, None, "1", 15, "15.00 m²", None),
+        ("Terrace", "Balcony", None, None, "1", 10, "10.00 m²", None),
+    ]
+    totals = {row[0]: row[5] for row in found[5:]}
+    assert totals == {
+        **{"Total of Clinical": 33, "Total of Clinical / OPD": 9, "Net": 33},
+        **{"In gross only": 15, "Circulation": pytest.approx(6.6), "Outdoor": 10},
+        "Gross": pytest.approx(54.6),
+    }
+    assert book["Programme"]["A2"].data_type == "s", "a name is never a formula"
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+
+
+def test_b015_v9_a_project_without_a_programme_has_the_section_and_says_so():
+    data, _, report = _make(p1())
+    section = data["sections"][7]
+    assert (section["number"], section["name"]) == (8, "Programme")
+    assert section["figures"] == [] and section["items"] == [] and section["error"] is None
+    assert re.search(r"8\s*Programme\s*Room\s*Space type[^\d]*No items yet", _pages(report.pdf)[-1])
+    assert 2 <= len(_pages(report.pdf)) <= 3
+
+
+def test_b015_v9_a_long_programme_runs_on_and_reads_back_whole():
+    # 60 rows, two of them equal in every printed cell but their storey.
+    rows = [
+        {"name": f"Room {n}", "type": "store", "count": 1, "size": {"area": 5 + n}, "unit": "A"}
+        for n in range(58)
+    ]
+    rows += [
+        {"name": "Toilet", "type": "store", "count": 1, "size": {"area": 3}, "level": storey}
+        for storey in ("ground", "first")
+    ]
+    _, _, report = _make(_with_programme(rows))
+    pages = [p for p in _pages(report.pdf) if re.search(r"Room \d+\s*Store", p)]
+    assert len(pages) > 1
+    for page in pages:
+        assert re.search(r"Room\s*Space type\s*Department", page), page
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []

@@ -75,7 +75,8 @@ def test_v2_xlsx_every_value_is_a_number_at_full_precision():
     data, report = _make(p1())
     book = load_workbook(io.BytesIO(report.xlsx))
     # D-160 item 1: the owner's term, Elements (was Blocks). D-161 item 4: Rooms added.
-    assert book.sheetnames == ["Summary", "Plot", "Rules", "Elements", "Rooms"]
+    # D-183 item 23: Programme added.
+    assert book.sheetnames == ["Summary", "Plot", "Rules", "Elements", "Rooms", "Programme"]
     by_id = {f["id"]: f for f in figures(data)}
     for m in report.manifest["figures"]:
         sheet, cell = m["cell"].split("!")
@@ -146,8 +147,8 @@ def test_v15_every_figure_names_the_core_and_sheet_versions():
     m = report.manifest
     assert m["format"] == 1
     # D-160 item 2: the architect's report, version 2 (was 1). D-161 item 4: with rooms, 3.
-    # D-173: with the permission and what is not checked, 5.
-    assert m["template"] == {"id": "feasibility-1", "version": "5"}
+    # D-173: with the permission and what is not checked, 5. D-183 item 23: with the programme, 6.
+    assert m["template"] == {"id": "feasibility-1", "version": "6"}
     for key in ("option", "sequence", "state_hash"):
         assert m[key] not in (None, ""), key
     for f in m["figures"]:

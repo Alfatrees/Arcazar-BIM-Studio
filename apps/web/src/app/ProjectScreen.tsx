@@ -338,6 +338,8 @@ export function ProjectScreen(props: ProjectScreenProps) {
           }),
         query: (name, args) => noted(opened.query(name, args)),
         call: (fn, request) => noted(worker.call(fn, request)),
+        readTable: (bytes, request) => worker.readTable(bytes, request),
+        writeTable: (request) => noted(worker.writeTable(request)),
       };
       setScreen({
         state: "open",

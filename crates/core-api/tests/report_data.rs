@@ -114,7 +114,8 @@ fn v27_every_figure_has_every_field_and_equals_p1() {
         .map(|s| s["number"].as_u64().unwrap())
         .collect();
     // D-161 item 4: section 7, Rooms, is added (was 1 to 6).
-    assert_eq!(numbers, [1, 2, 3, 4, 5, 6, 7]);
+    // D-183 item 23: section 8, Programme, is added (was 1 to 7).
+    assert_eq!(numbers, [1, 2, 3, 4, 5, 6, 7, 8]);
     for s in r["sections"].as_array().unwrap() {
         assert!(
             s["error"].is_null(),

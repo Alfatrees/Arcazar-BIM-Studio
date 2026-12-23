@@ -11,77 +11,26 @@
  * schedule, the room list, the targets and the totals) goes through the one units function
  * (`state/units.ts`), in the project's units (B0.18 R14).
  *
+ * B0.15: a list is imported and saved in the Room list (`RoomList.tsx`, `ImportList.tsx`,
+ * `RoomDetails.tsx`), and Area targets compares by department and storey too (`Targets.tsx`).
+ *
  * Every figure comes from the core (`programme.totals`, `relations`, `templates`) and is shown by
  * the shared format functions; nothing here adds or measures. Each edit sends one
  * `programme.set` or `adjacency.set`, so undo and redo work as for any command.
  */
-import { Notice, Select, Table, TextInput } from "../design/parts.js";
-import { Fragment, useEffect, useRef, useState } from "react";
-import { Button, fieldLeft, fieldSends, IconButton, type FieldEnd } from "../design/controls.js";
+import { useRef, useState } from "react";
+import { Button } from "../design/controls.js";
+import { Select, Table } from "../design/parts.js";
 import { planted } from "../panels/PanelBoundary.js";
-import { readCount } from "./count.js";
-import type {
-  PairRule,
-  Programme,
-  ProjectInfo,
-  Relation,
-  Row2,
-  RowTotal,
-  SpaceTypeInfo,
-  TemplateInfo,
-  TotalsAnswer,
-} from "../state/generated/core-api.js";
-import { useModelTools, useSnapshot, type ModelTools } from "../state/modelContext.js";
+import type { Programme, Relation } from "../state/generated/core-api.js";
+import { useModelTools, type ModelTools } from "../state/modelContext.js";
 import type { ProgrammeTab } from "../shell/store.js";
-import { formatQuantity, parseQuantity, useUnits, type ProjectUnits } from "../state/units.js";
+import { formatQuantity, useUnits, type ProjectUnits } from "../state/units.js";
 import { shellStore } from "../shell/useShell.js";
+import { Empty, rowName, tell, useProgramme, type Read, type SetProgramme } from "./read.js";
+import { RoomList } from "./RoomList.js";
+import { Targets } from "./Targets.js";
 import "./programme.css";
-
-const tell = (e: unknown) => {
-  shellStore.getState().setStatus(e instanceof Error ? e.message : String(e));
-};
-
-/** What the panel reads from the core, again after every change of the model. */
-interface Read {
-  programme: Programme | null;
-  totals: TotalsAnswer | null;
-  relations: PairRule[];
-  templates: TemplateInfo[];
-  spaceTypes: SpaceTypeInfo[];
-}
-
-function useProgramme(tools: ModelTools | null): Read | null {
-  const revision = useSnapshot()?.revision;
-  const [read, setRead] = useState<Read | null>(null);
-  useEffect(() => {
-    if (tools === null) return;
-    let live = true;
-    const load = async (): Promise<Read> => {
-      const project = await tools.query<ProjectInfo>("project", {});
-      const programme = project.programme ?? null;
-      const [totals, relations, templates, spaceTypes] = await Promise.all([
-        programme === null
-          ? Promise.resolve(null)
-          : tools.query<TotalsAnswer>("programme.totals", {}),
-        tools.query<PairRule[]>("relations", {}),
-        tools.query<TemplateInfo[]>("templates", {}),
-        tools.query<SpaceTypeInfo[]>("space_types", {}),
-      ]);
-      return { programme, totals, relations, templates, spaceTypes };
-    };
-    load().then((r) => {
-      if (live) setRead(r);
-    }, tell);
-    return () => {
-      live = false;
-    };
-  }, [tools, revision]);
-  return read;
-}
-
-/** A row's name: an own room's name (B0.18); otherwise its type's label, and its level when the
- * programme gives one. */
-const rowName = (r: RowTotal) => r.name ?? (r.level == null ? r.label : `${r.label}, ${r.level}`);
 
 export function ProgrammePanel({ tab }: { tab: ProgrammeTab }) {
   if (planted("web.programme.panel")) throw new Error("A fault planted by a test.");
@@ -109,16 +58,16 @@ export function ProgrammePanel({ tab }: { tab: ProgrammeTab }) {
       });
     },
   };
-  const setProgramme = (programme: Programme) =>
-    once.apply({ name: "programme.set", version: 1, args: { programme } });
+  const setProgramme: SetProgramme = (programme, continues) =>
+    once.apply({ name: "programme.set", version: 2, args: { programme, continues } });
   const body = () => {
     switch (tab) {
       case "schedule":
         return <Schedule tools={once} read={read} units={units} />;
       case "rooms":
-        return <RoomList read={read} units={units} onChange={setProgramme} />;
+        return <RoomList tools={once} read={read} units={units} onChange={setProgramme} />;
       case "targets":
-        return <Targets read={read} units={units} />;
+        return <Targets tools={tools} read={read} units={units} />;
       case "matrix":
         return <Matrix tools={once} read={read} />;
     }
@@ -130,14 +79,6 @@ export function ProgrammePanel({ tab }: { tab: ProgrammeTab }) {
   );
 }
 
-function Empty() {
-  return (
-    <p className="panel-note" data-programme-empty>
-      No programme yet. In Area schedule, use a template or start empty; or add a room in Room list.
-    </p>
-  );
-}
-
 function Schedule({ tools, read, units }: { tools: ModelTools; read: Read; units: ProjectUnits }) {
   const [chosen, setChosen] = useState(read.programme?.template ?? "");
   const use = () => {
@@ -145,12 +86,12 @@ function Schedule({ tools, read, units }: { tools: ModelTools; read: Read; units
       const made = await tools.query<{ programme: Programme }>("programme.from_template", {
         template: chosen,
       });
-      await tools.apply({ name: "programme.set", version: 1, args: { programme: made.programme } });
+      await tools.apply({ name: "programme.set", version: 2, args: { programme: made.programme } });
     })().catch(tell);
   };
   const empty = () => {
     const programme: Programme = { circulation: 0, rows: [] };
-    tools.apply({ name: "programme.set", version: 1, args: { programme } }).catch(tell);
+    tools.apply({ name: "programme.set", version: 2, args: { programme } }).catch(tell);
   };
   const t = read.totals?.totals;
   return (
@@ -225,365 +166,6 @@ function Schedule({ tools, read, units }: { tools: ModelTools; read: Read; units
         </>
       )}
     </div>
-  );
-}
-
-const PRESETS = ["S", "M", "L"];
-
-/** A value typed in place: Enter or leaving the box sends it, Escape puts the shown one back;
- * leaving the window or tab keeps it unsent. The same rule as the Properties fields (B0.18 T22). */
-function CellInput({
-  name,
-  value,
-  className,
-  numeric = false,
-  onCommit,
-}: {
-  name: string;
-  value: string;
-  className: string;
-  numeric?: boolean;
-  onCommit: (text: string) => void;
-}) {
-  const [typed, setTyped] = useState<string | null>(null);
-  const finish = (end: FieldEnd, text: string | null) => {
-    if (end !== "away") setTyped(null);
-    const sent = fieldSends(end, text, value);
-    if (sent !== null) onCommit(sent);
-  };
-  return (
-    <TextInput
-      look="row"
-      className={className}
-      aria-label={name}
-      inputMode={numeric ? "numeric" : undefined}
-      value={typed ?? value}
-      onChange={(e) => {
-        setTyped(e.currentTarget.value);
-      }}
-      onBlur={() => {
-        finish(fieldLeft(document.hasFocus()), typed);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") finish("enter", e.currentTarget.value);
-        if (e.key === "Escape") finish("escape", typed);
-      }}
-    />
-  );
-}
-
-/** The core's words for a refusal. */
-const words = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
-/** A programme with one row more; an empty one is started when there is none (R13). */
-const withRow = (p: Programme | null, row: Row2): Programme =>
-  p === null ? { circulation: 0, rows: [row] } : { ...p, rows: [...p.rows, row] };
-
-/** B0.18 (R13): "Add room": the architect's own room, a name, a space type, an area and a count. */
-function AddRoom({
-  read,
-  units,
-  onChange,
-}: {
-  read: Read;
-  units: ProjectUnits;
-  onChange: (p: Programme) => Promise<unknown>;
-}) {
-  const [name, setName] = useState("");
-  const [type, setType] = useState(read.spaceTypes[0]?.type ?? "");
-  const [area, setArea] = useState("");
-  const [count, setCount] = useState("1");
-  const [error, setError] = useState<string | null>(null);
-  const add = () => {
-    let size: number;
-    try {
-      size = parseQuantity(area, "area", units);
-    } catch (e) {
-      setError(words(e));
-      return;
-    }
-    const n = readCount(count);
-    if (typeof n !== "number") {
-      setError(n.refused);
-      return;
-    }
-    const row: Row2 = { name, type, count: n, size: { area: size } };
-    onChange(withRow(read.programme, row)).then(
-      () => {
-        setError(null);
-        setName("");
-        setArea("");
-        setCount("1");
-      },
-      (e: unknown) => {
-        setError(words(e));
-      },
-    );
-  };
-  return (
-    <div className="programme-add" role="group" aria-label="New room">
-      <label className="field">
-        <span className="field-label">Name</span>
-        <TextInput
-          look="row"
-          aria-label="New room: name"
-          value={name}
-          onChange={(e) => {
-            setName(e.currentTarget.value);
-          }}
-        />
-      </label>
-      <label className="field">
-        <span className="field-label">Space type</span>
-        <Select
-          look="row"
-          aria-label="New room: space type"
-          value={type}
-          onChange={(e) => {
-            setType(e.currentTarget.value);
-          }}
-        >
-          {read.spaceTypes.map((t) => (
-            <option key={t.type} value={t.type}>
-              {t.label}
-            </option>
-          ))}
-        </Select>
-      </label>
-      <label className="field">
-        <span className="field-label">Area</span>
-        <TextInput
-          look="row"
-          aria-label="New room: area"
-          value={area}
-          onChange={(e) => {
-            setArea(e.currentTarget.value);
-          }}
-        />
-      </label>
-      <label className="field">
-        <span className="field-label">Count</span>
-        <TextInput
-          look="row"
-          aria-label="New room: count"
-          inputMode="numeric"
-          value={count}
-          onChange={(e) => {
-            setCount(e.currentTarget.value);
-          }}
-        />
-      </label>
-      <Button tone="accent" onClick={add}>
-        Add room
-      </Button>
-      {error !== null && (
-        <Notice role="alert" data-room-error="new">
-          {error}
-        </Notice>
-      )}
-    </div>
-  );
-}
-
-function RoomList({
-  read,
-  units,
-  onChange,
-}: {
-  read: Read;
-  units: ProjectUnits;
-  onChange: (p: Programme) => Promise<unknown>;
-}) {
-  // A refusal belongs to the programme it was given for: once the programme changes (an Undo,
-  // a removed row), it is no longer shown, so it never lands beside another room.
-  const [refused, setRefused] = useState<{
-    row: number;
-    message: string;
-    of: Programme | null;
-  } | null>(null);
-  const p = read.programme;
-  const rows = read.totals?.totals.rows;
-  const form = <AddRoom read={read} units={units} onChange={onChange} />;
-  if (p === null || rows === undefined)
-    return (
-      <div className="programme">
-        <Empty />
-        {form}
-      </div>
-    );
-  const send = (i: number, next: Programme) => {
-    onChange(next).then(
-      () => {
-        setRefused(null);
-      },
-      (e: unknown) => {
-        setRefused({ row: i, message: words(e), of: p });
-      },
-    );
-  };
-  const change = (i: number, row: Partial<Row2>) => {
-    send(i, { ...p, rows: p.rows.map((r, j) => (j === i ? { ...r, ...row } : r)) });
-  };
-  return (
-    <div className="programme">
-      <Table className="programme-table programme-rooms">
-        <thead>
-          <tr>
-            <th scope="col">Space</th>
-            <th scope="col">Count</th>
-            <th scope="col">Size</th>
-            <th scope="col">Required</th>
-            <th scope="col" aria-label="Remove" />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => {
-            const size = p.rows[i]?.size;
-            const name = rowName(r);
-            const own = r.name != null;
-            return (
-              <Fragment key={i}>
-                <tr data-room-row={i} data-own-row={own ? name : undefined}>
-                  <th scope="row">
-                    {own ? (
-                      <div className="programme-own">
-                        <CellInput
-                          name={`${name}: name`}
-                          className="programme-name"
-                          value={name}
-                          onCommit={(text) => {
-                            change(i, { name: text });
-                          }}
-                        />
-                        <Select
-                          look="bare"
-                          className="programme-cell"
-                          aria-label={`${name}: space type`}
-                          value={r.type}
-                          onChange={(e) => {
-                            change(i, { type: e.currentTarget.value });
-                          }}
-                        >
-                          {read.spaceTypes.map((t) => (
-                            <option key={t.type} value={t.type}>
-                              {t.label}
-                            </option>
-                          ))}
-                        </Select>
-                      </div>
-                    ) : (
-                      name
-                    )}
-                  </th>
-                  <td>
-                    <CellInput
-                      name={`${name}: count`}
-                      className="programme-count"
-                      numeric
-                      value={String(r.count)}
-                      onCommit={(text) => {
-                        const n = readCount(text);
-                        if (typeof n === "number") change(i, { count: n });
-                        else setRefused({ row: i, message: n.refused, of: p });
-                      }}
-                    />
-                  </td>
-                  <td>
-                    {typeof size === "string" ? (
-                      <Select
-                        look="bare"
-                        className="programme-cell"
-                        aria-label={`${name}: size`}
-                        value={size}
-                        onChange={(e) => {
-                          change(i, { size: e.currentTarget.value });
-                        }}
-                      >
-                        {PRESETS.map((x) => (
-                          <option key={x} value={x}>
-                            {x}
-                          </option>
-                        ))}
-                      </Select>
-                    ) : size !== undefined && !Array.isArray(size) ? (
-                      <CellInput
-                        name={`${name}: area`}
-                        className="programme-area"
-                        value={formatQuantity(size.area, "area", units, "field")}
-                        onCommit={(text) => {
-                          try {
-                            change(i, { size: { area: parseQuantity(text, "area", units) } });
-                          } catch (e) {
-                            setRefused({ row: i, message: words(e), of: p });
-                          }
-                        }}
-                      />
-                    ) : (
-                      <span aria-label={`${name}: size`}>
-                        {formatQuantity(r.width, "length", units, "field")} by{" "}
-                        {formatQuantity(r.depth, "length", units, "field")}
-                      </span>
-                    )}
-                  </td>
-                  <td data-required>{formatQuantity(r.area, "area", units)}</td>
-                  <td>
-                    <IconButton
-                      kind="head"
-                      size="sm"
-                      icon="close"
-                      label={`Remove ${name}`}
-                      onClick={() => {
-                        send(i, { ...p, rows: p.rows.filter((_, j) => j !== i) });
-                      }}
-                    />
-                  </td>
-                </tr>
-                {refused?.row === i && refused.of === p && (
-                  <tr>
-                    <td colSpan={5}>
-                      <Notice role="alert" data-room-error={i}>
-                        {refused.message}
-                      </Notice>
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
-            );
-          })}
-        </tbody>
-      </Table>
-      {form}
-    </div>
-  );
-}
-
-function Targets({ read, units }: { read: Read; units: ProjectUnits }) {
-  const rows = read.totals?.totals.rows;
-  if (rows === undefined) return <Empty />;
-  // Each row's drawn area on its own storey, or why there is none (D-130), from the core.
-  const placed = read.totals?.placed_rows ?? [];
-  return (
-    <Table className="programme-table">
-      <thead>
-        <tr>
-          <th scope="col">Space</th>
-          <th scope="col">Target</th>
-          <th scope="col">Drawn, this type and floor</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r, i) => {
-          const drawn = placed[i];
-          return (
-            <tr key={i} data-target-row={i}>
-              <th scope="row">{rowName(r)}</th>
-              <td data-target>{formatQuantity(r.area, "area", units)}</td>
-              <td data-drawn>{drawn?.note ?? formatQuantity(drawn?.placed ?? 0, "area", units)}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </Table>
   );
 }
 

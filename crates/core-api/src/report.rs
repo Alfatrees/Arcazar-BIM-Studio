@@ -1,5 +1,5 @@
 //! The report-data and drawing questions (B0.8 module C, `core.api`). `report_data` gives the
-//! figures of the feasibility report in seven sections, each filled by one provider listed in
+//! figures of the feasibility report in eight sections, each filled by one provider listed in
 //! [`SECTIONS`]; a later package adds a section by adding a provider (D-148 item 3, D-154
 //! item 1). Every figure carries its full-precision value and its text made by
 //! `units::format` in the project's units, so the documents only copy. A section that
@@ -171,7 +171,7 @@ struct Filled {
 type Provider = fn(&Reader<'_>) -> Result<Filled, String>;
 
 /// The sections, in order: number, heading and provider. One registry (D-148 item 3).
-const SECTIONS: [(u32, &str, Provider); 7] = [
+const SECTIONS: [(u32, &str, Provider); 8] = [
     (1, "Project", project),
     (2, "Plot", plot),
     (3, "Rule values applied", rules_applied),
@@ -179,6 +179,7 @@ const SECTIONS: [(u32, &str, Provider); 7] = [
     (5, "Achieved and checked", achieved),
     (6, "Elements", blocks),
     (7, "Rooms", rooms),
+    (8, "Programme", programme),
 ];
 
 /// What the providers read: the session, its units and the rule results once.
@@ -797,6 +798,65 @@ fn rooms(r: &Reader<'_>) -> Result<Filled, String> {
         out.items.push(item(format!("room.{key}.level"), level));
         out.figures
             .push(r.figure(format!("room.{key}.area"), info.area, Quantity::Area));
+    }
+    Ok(out)
+}
+
+/// The programme (B0.15 R17): its rows in their own order, then the total of each department
+/// and those of the whole. Nothing for a project without one.
+fn programme(r: &Reader<'_>) -> Result<Filled, String> {
+    let m = r.session.model();
+    let mut out = Filled::default();
+    let Some(p) = &m.project.programme else {
+        return Ok(out);
+    };
+    let totals = model::planning::totals(m.catalogue(), p).map_err(|e| e.message)?;
+    let compared = model::planning::comparison(p, m, &model::planning::ComparisonArgs::default())
+        .map_err(|e| e.message)?;
+    for (i, row) in totals.rows.iter().enumerate() {
+        let mut say = |column: &str, text: &str| {
+            out.items
+                .push(item(format!("programme.{i}.{column}"), text));
+        };
+        say("name", &said(row.name.as_ref().unwrap_or(&row.label)));
+        say("type", &row.label);
+        if let Some(unit) = &row.unit {
+            say("department", unit);
+        }
+        if let Some(level) = &row.level {
+            say("storey", level);
+        }
+        say("count", &row.count.to_string());
+        out.figures
+            .push(r.figure(format!("programme.{i}.area"), row.area, Quantity::Area));
+    }
+    let departments = compared.departments.iter().enumerate();
+    let mut sums: Vec<(String, String, f64)> = departments
+        .filter_map(|(i, d)| {
+            let name = d.name.as_ref()?;
+            Some((
+                format!("department_{i}"),
+                format!("Total of {name}"),
+                d.area.target,
+            ))
+        })
+        .collect();
+    sums.push(("net".into(), "Net".into(), totals.carpet));
+    for (key, name, area) in [
+        ("gross_only", "In gross only", totals.gross_only),
+        ("circulation", "Circulation", totals.circulation),
+        ("gross", "Gross", totals.gross),
+        ("outdoor", "Outdoor", totals.outdoor),
+        ("excluded", "Excluded", totals.excluded),
+    ] {
+        if area > 0.0 || key == "gross" {
+            sums.push((key.into(), name.into(), area));
+        }
+    }
+    for (key, name, area) in sums {
+        out.items.push(item(format!("programme.{key}.name"), name));
+        out.figures
+            .push(r.figure(format!("programme.{key}.area"), area, Quantity::Area));
     }
     Ok(out)
 }

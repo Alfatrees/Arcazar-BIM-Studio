@@ -47,7 +47,11 @@ export type WorkerRequest =
   /** The DXF reader, on the file's bytes (`DxfRequest`). */
   | { op: "readDxf"; bytes: Uint8Array; request: string }
   /** The DXF reader, on the file's text (`DxfRequest`). */
-  | { op: "readDxfText"; text: string; request: string };
+  | { op: "readDxfText"; text: string; request: string }
+  /** The table reader, on a file's bytes or pasted text (`TableRequest`, B0.15). */
+  | { op: "readTable"; bytes: Uint8Array; request: string }
+  /** A file of the programme (`WriteTableRequest`, B0.15). */
+  | { op: "writeTable"; request: string };
 
 /** Display data: flat arrays for the graphics card, and their index as JSON text. */
 export interface DisplayPayload {
@@ -58,8 +62,8 @@ export interface DisplayPayload {
   index: string;
 }
 
-/** The worker's answer to one request: the core's JSON text, or display data. */
-export type WorkerAnswer = { text: string } | { display: DisplayPayload };
+/** The worker's answer to one request: the core's JSON text, display data, or a file. */
+export type WorkerAnswer = { text: string } | { display: DisplayPayload } | { bytes: Uint8Array };
 
 /** A request on its way, numbered so its answer can be matched. */
 export type WorkerMessage = WorkerRequest & { id: number };

@@ -16,11 +16,12 @@
  * (12 × 2) and 4.0 m², then Store 5.0 (5 × 1). Each change adds exactly one command.
  * B0.18 (R32, D-119 item 4): V17's two undos are made with the Undo button, not the page link.
  */
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { Entry } from "../../src/state/generated/core-api.js";
-import { ask, blockOnScreen, clickAt, openPlan, selected } from "../canvas.js";
+import { apply, ask, blockOnScreen, clickAt, openPlan, selected } from "../canvas.js";
 import { createProject, inStep, linkReady, signIn, signInPage } from "../session.js";
-import { bothWindows, SCREENS, showPlanned } from "../workspace.js";
+import { bothWindows, chooseTheme, SCREENS, showPlanned } from "../workspace.js";
 
 const panel = (page: Page) => page.locator('[data-panel="programme"]');
 
@@ -582,4 +583,457 @@ test("F17: with no first floor, its rows say so plainly", async ({ page }) => {
     "No first floor yet",
   );
   await page.screenshot({ path: `${SCREENS}/b0-18-t22-f17-no-first-floor.png` });
+});
+
+/**
+ * B0.15 V5, V6, V10, V15: lists in and out, every value of a row, and the targets.
+ *
+ * The list, worked by hand: 1 sq ft is 0.09290304 m². Bedroom 2 × 12 = 24.00 m², Kitchen 9.00 m²,
+ * Store 4.00 m². The planted row "Consult" has no space type, and "Pantry" no count.
+ */
+const LIST = [
+  "Room,Space type,Nos,Area (sqm),Dept,Phase",
+  "Kitchen,Kitchen,1,9,Service,1",
+  "Bed room,Bedroom,2,12,Private / Upper,2",
+  "Zzyzx,,1,6,Service,1",
+  "Store,Store,,4,Service,1",
+  "Total,,,99,,",
+].join("\n");
+
+async function paste(page: Page, text: string) {
+  const p = panel(page);
+  await p.getByRole("button", { name: "Import a list" }).click();
+  await p.getByLabel("Paste cells here").fill(text);
+  await p.getByRole("button", { name: "Read these cells" }).click();
+  await expect(p.getByRole("button", { name: /^Apply/ })).toBeVisible();
+}
+
+const programmeRows = async (page: Page) =>
+  (await ask<{ programme?: { rows: Record<string, unknown>[] } }>(page, "project")).programme
+    ?.rows ?? [];
+
+test("B0.15 V5: a pasted list waits for answers, says what changes, and is one command and one undo", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await open(page, "Programme B0.15 V5");
+  const p = panel(page);
+  // A drawn bedroom linked to nothing yet; the programme starts with a Kitchen and a Study.
+  await startEmpty(page);
+  await addRoom(page, "Kitchen", "kitchen", "8", "1");
+  await expect(p.locator('[data-own-row="Kitchen"]')).toHaveCount(1);
+  await inStep(page);
+  await addRoom(page, "Study", "study", "10", "1");
+  await expect(p.locator('[data-own-row="Study"]')).toHaveCount(1);
+  await inStep(page);
+  const before = await programmeRows(page);
+  const names = await commandNames(page);
+
+  // The server is sent nothing of the list: every request's body is looked at.
+  const sent: string[] = [];
+  page.on("request", (r) => sent.push(r.postData() ?? ""));
+  await paste(page, LIST);
+  await expect(p.locator("[data-waiting]")).toHaveCount(2);
+  await expect(p.locator("[data-total-row='6']")).toContainText(
+    "Not compared: 1 row above it had no area",
+  );
+  // Kitchen goes from 8 to 9 m²; Study is not in the list.
+  await expect(p.locator('[data-change="changed"]')).toContainText("8.00 m² becomes 1 of 9.00 m²");
+  await expect(p.locator('[data-change="removed"]')).toContainText("Study");
+  await page.screenshot({ path: `${SCREENS}/b0-15-import.png` });
+
+  // Apply leads to the first row that waits, and sends nothing.
+  await p.getByRole("button", { name: /^Apply/ }).click();
+  await expect(p.getByLabel("Row 4: space type")).toBeFocused();
+  expect(await commandNames(page)).toEqual(names);
+  await p.getByRole("button", { name: "Leave out row 4" }).click();
+  await p.getByLabel("Row 5: count").fill("1");
+  await p.getByLabel("Row 5: count").press("Enter");
+  await expect(p.locator("[data-waiting]")).toHaveCount(0);
+  await expect(p.getByRole("button", { name: /Row 4.*Put back/ })).toBeVisible();
+  // 9 + 2 × 12 + 4 = 37, where the list says 99.
+  await expect(p.locator("[data-total-row='6']")).toContainText(
+    "says 99.00 m². Its rows add up to 37.00 m². Nothing was corrected.",
+  );
+  expect(sent.filter((b) => b.includes("Zzyzx"))).toEqual([]);
+
+  await p.getByRole("button", { name: "Apply 3 rows" }).click();
+  await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+  await expect(page.locator('[data-bar="status"]')).toContainText("3 rows applied");
+  const rows = await programmeRows(page);
+  expect(rows.map((r) => [r.name, r.type, r.count, r.size, r.unit])).toEqual([
+    ["Kitchen", "kitchen", 1, { area: 9 }, "Service"],
+    ["Bed room", "bedroom", 2, { area: 12 }, "Private / Upper"],
+    ["Store", "store", 1, { area: 4 }, "Service"],
+  ]);
+  // Departments with their totals: Service 9 + 4, Private 24 with Upper inside it.
+  const total = (d: string) => p.locator(`[data-department="${d}"] [data-department-total]`);
+  await expect(total("Service")).toHaveText("13.00 m²");
+  await expect(total("Private")).toHaveText("24.00 m²");
+  await expect(total("Private / Upper")).toHaveText("24.00 m²");
+  await page.screenshot({ path: `${SCREENS}/b0-15-departments.png` });
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect.poll(() => programmeRows(page)).toEqual(before);
+});
+
+test("B0.15 V3 and V8: a file is read, its columns chosen by hand, and saved and read back", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await open(page, "Programme B0.15 file");
+  const p = panel(page);
+  await programTool(page, "Room list");
+  const file = (name: string, text: string | Buffer) => ({
+    name,
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from(text as string),
+  });
+  await p.getByRole("button", { name: "Import a list" }).click();
+  const give = p.locator('input[type="file"]');
+  // Not a list at all: refused in words, and the page goes on.
+  await give.setInputFiles(file("broken.xlsx", "PK\u0003\u0004 nothing"));
+  await expect(p.locator("[data-import-error]")).toBeVisible();
+  // Headings nobody knows: the columns are chosen by hand.
+  await give.setInputFiles(file("rooms.csv", "Alpha,Beta,Gamma\nKitchen,2,9\nStore,1,4\n"));
+  await expect(p.locator("[data-import-error]")).toContainText("Choose which column");
+  await p.getByLabel("Headings are in").selectOption("0");
+  await p.locator('[data-import-column="0"]').selectOption("name");
+  await p.locator('[data-import-column="1"]').selectOption("count");
+  await p.locator('[data-import-column="2"]').selectOption("area");
+  await p.getByRole("button", { name: "Apply 2 rows" }).click();
+  await expect(p.locator("[data-room-row]")).toHaveCount(2);
+  await inStep(page);
+  const rows = await programmeRows(page);
+  expect(rows.map((r) => [r.type, r.count, r.size])).toEqual([
+    ["kitchen", 2, { area: 9 }],
+    ["store", 1, { area: 4 }],
+  ]);
+  for (const [button, name] of [
+    ["Save as Excel", "programme.xlsx"],
+    ["Save as CSV", "programme.csv"],
+  ] as const) {
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      p.getByRole("button", { name: button }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe(name);
+    await p.getByRole("button", { name: "Import a list" }).click();
+    await give.setInputFiles(
+      await download.path().then(async (path) => {
+        const { readFile } = await import("node:fs/promises");
+        return { name, mimeType: "application/octet-stream", buffer: await readFile(path) };
+      }),
+    );
+    // The same programme: nothing is added, changed or removed.
+    await expect(p.locator('[data-change="same"]')).toHaveText("2 rows as before");
+    await expect(p.locator("[data-changes] li")).toHaveCount(1);
+    await p.getByRole("button", { name: "Cancel" }).click();
+  }
+});
+
+test("B0.15 V6: every value of a row can be changed, each by one command", async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page, "Programme B0.15 V6");
+  const p = panel(page);
+  await startEmpty(page);
+  await addRoom(page, "Hall", "store", "9", "1");
+  await expect(p.locator('[data-own-row="Hall"]')).toHaveCount(1);
+  await p.getByRole("button", { name: "Details of Hall" }).click();
+  await inStep(page);
+  const row = async () => (await programmeRows(page))[0];
+  const type = (label: string, text: string) => async () => {
+    await p.getByLabel(label, { exact: true }).fill(text);
+    await p.getByLabel(label, { exact: true }).press("Enter");
+  };
+  const choose = (label: string, value: string) => async () => {
+    await p.getByLabel(label, { exact: true }).selectOption(value);
+  };
+  const steps: [() => Promise<void>, Record<string, unknown>][] = [
+    [type("Hall: department", "Public"), { unit: "Public" }],
+    [choose("Hall: storey", "first"), { level: "first" }],
+    [choose("Hall: counts as", "gross"), { area_type: "gross" }],
+    [type("Hall: clear height wanted", "3.6"), { height: 3.6 }],
+    [type("Hall: notes", "Faces the garden"), { notes: "Faces the garden" }],
+    [type("Hall: area of one", "12"), { size: { area: 12 } }],
+    [choose("Hall: size by", "library"), { size: "M" }],
+    [
+      async () => {
+        await type("Hall: new tag", "Phase")();
+        await type("Hall: new tag's value", "1")();
+        await p.getByRole("button", { name: "Add tag" }).click();
+      },
+      { tags: [{ category: "Phase", value: "1" }] },
+    ],
+    // A second value in one category replaces the first.
+    [
+      async () => {
+        await type("Hall: new tag", "Phase")();
+        await type("Hall: new tag's value", "2")();
+        await p.getByRole("button", { name: "Add tag" }).click();
+      },
+      { tags: [{ category: "Phase", value: "2" }] },
+    ],
+  ];
+  for (const [act, want] of steps) {
+    const names = await commandNames(page);
+    await act();
+    await expect.poll(row).toMatchObject(want);
+    expect(await commandNames(page)).toEqual([...names, "programme.set"]);
+    await inStep(page);
+  }
+  await page.screenshot({ path: `${SCREENS}/b0-15-details.png` });
+  // Width and depth, each typed.
+  await choose("Hall: size by", "sides")();
+  await expect(p.getByLabel("Hall: width", { exact: true })).toBeVisible();
+  await inStep(page);
+  await type("Hall: width", "3")();
+  await expect.poll(async () => ((await row())?.size as number[])[0]).toBe(3);
+  await inStep(page);
+  await type("Hall: depth", "4")();
+  await expect.poll(async () => (await row())?.size).toEqual([3, 4]);
+});
+
+test("B0.15 V10: target, drawn and difference, by room, department and storey, with filters", async ({
+  page,
+}) => {
+  // One bedroom of 9.00 m² is drawn on the ground floor. "Bedroom, ground" of the template asks for
+  // its own target T, shown on screen; the lists below ask for 9.4, 8 and 30 m² by hand.
+  test.setTimeout(150_000);
+  await bedroomOnGround(page, 2);
+  const p = panel(page);
+  const list = (area: string) =>
+    `Room,Space type,Nos,Area (sqm),Storey,Dept,Phase\nGuest,Bedroom,1,${area},ground,Private,1\nPantry,Store,1,5,ground,Service,2`;
+  const load = async (area: string) => {
+    await programTool(page, "Room list");
+    await paste(page, list(area));
+    const names = await commandNames(page);
+    await p.getByRole("button", { name: "Apply 2 rows" }).click();
+    await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+    await inStep(page);
+    await programTool(page, "Area targets");
+  };
+  const cells = (row: Locator) => row.locator("td");
+  // 9.4 asked, 9 drawn: 0.4 less, within 5% of 9.4 (0.47).
+  await load("9.4");
+  const guest = p.locator('[data-target-row="0"]');
+  await expect(cells(guest)).toHaveText(["9.40 m²", "9.00 m²", "−0.40 m²", "Met"]);
+  await expect(cells(p.locator('[data-target-row="1"]'))).toHaveText([
+    "5.00 m²",
+    "0.00 m²",
+    "",
+    "Not drawn",
+  ]);
+  // Within 4% (0.376) it is under.
+  await p.getByLabel("Met within, %").fill("4");
+  await p.getByLabel("Met within, %").press("Enter");
+  await expect(guest.locator("[data-stands]")).toHaveText("Under");
+  // 8 asked: 1 more, past 5% of 8.
+  await load("8");
+  await expect(cells(guest)).toHaveText(["8.00 m²", "9.00 m²", "+1.00 m²", "Over"]);
+  // Only orange means a broken rule: none here, and the words tell the two apart.
+  const colours = await p
+    .locator(".badge")
+    .evaluateAll((l) => l.map((e) => getComputedStyle(e).backgroundColor));
+  const warn = await page.evaluate(() => {
+    const e = document.createElement("i");
+    e.style.color = "var(--warn)";
+    document.body.append(e);
+    const c = getComputedStyle(e).color;
+    e.remove();
+    return c;
+  });
+  expect(colours).not.toContain(warn);
+  await page.screenshot({ path: `${SCREENS}/b0-15-targets.png` });
+  // Net 8 + 5 and no circulation of its own list keeps the template's 10%: 13 of 14.3 is 0.91.
+  await expect(p.locator("[data-efficiency]")).toHaveText("0.91");
+  await expect(p.locator('[data-ratio="allowed"]')).toHaveText("Not done");
+  // Each filter leaves one row; the sum below follows.
+  for (const [label, value] of [
+    ["Department", "Service"],
+    ["Tag", '{"category":"Phase","value":"2"}'],
+  ] as const) {
+    await p.getByLabel(label, { exact: true }).selectOption(value);
+    await expect(p.locator("[data-target-row]")).toHaveCount(1);
+    await expect(p.locator("[data-target-all] [data-target]")).toHaveText("5.00 m²");
+    await p.getByLabel(label, { exact: true }).selectOption("");
+    await expect(p.locator("[data-target-row]")).toHaveCount(2);
+  }
+  await p.getByRole("radio", { name: "Departments" }).click();
+  await expect(cells(p.locator('[data-target-group="Private"]'))).toHaveText([
+    "8.00 m²",
+    "9.00 m²",
+    "+1.00 m²",
+    "Over",
+  ]);
+  await p.getByRole("radio", { name: "Storeys" }).click();
+  // 8 + 5 asked, 9 drawn: 4 less.
+  await expect(cells(p.locator('[data-target-group="ground"]'))).toHaveText([
+    "13.00 m²",
+    "9.00 m²",
+    "−4.00 m²",
+    "Under",
+  ]);
+});
+
+for (const theme of ["Dark", "Light", "Wireframe"] as const) {
+  test(`B0.15 V15: the import, the details and the targets have no fault for a screen reader: ${theme}`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await open(page, `Programme B0.15 V15 ${theme}`);
+    await chooseTheme(page, theme);
+    const faults = async () => {
+      const found = await new AxeBuilder({ page }).include('[data-panel="programme"]').analyze();
+      return found.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" ")}`);
+    };
+    await programTool(page, "Room list");
+    await paste(page, LIST);
+    await expect(panel(page).locator("[data-waiting]")).toHaveCount(2);
+    expect(await faults()).toEqual([]);
+    // By the keyboard alone: each waiting row is left out, and the list applied.
+    for (const row of [4, 5]) {
+      await panel(page)
+        .getByRole("button", { name: `Leave out row ${String(row)}` })
+        .focus();
+      await page.keyboard.press("Enter");
+    }
+    await expect(panel(page).locator("[data-waiting]")).toHaveCount(0);
+    await panel(page).getByRole("button", { name: "Apply 2 rows" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(panel(page).locator("[data-room-row]")).toHaveCount(2);
+    await inStep(page);
+    await panel(page).getByRole("button", { name: "Details of Kitchen" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(panel(page).getByLabel("Kitchen: notes")).toBeVisible();
+    expect(await faults()).toEqual([]);
+    await programTool(page, "Area targets");
+    await expect(panel(page).locator("[data-target-row]")).toHaveCount(2);
+    expect(await faults()).toEqual([]);
+  });
+}
+
+test("B0.15 V5: two linked rooms keep their rows through an import in another order, and one undo brings all back", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await open(page, "Programme B0.15 links");
+  const id = (n: number) => `0193c0000000700080000000000000${String(n)}`;
+  const command = (name: string, version: number, args: unknown) =>
+    apply(page, { name, version, args });
+  const row = (name: string, type: string, area: number) => ({
+    name,
+    type,
+    count: 1,
+    size: { area },
+  });
+  const old = [row("Guest", "bedroom", 9), row("Pantry", "store", 4)];
+  await command("block.add", 1, {
+    id: id(10),
+    parent: "site",
+    name: "House",
+    footprint: { box: { centre: [0, 0], width: 20, depth: 20, rotation: 0 } },
+    floors: 1,
+    floor_height: 3,
+    base_level: 0,
+  });
+  await command("level.add", 1, { id: id(11), parent: id(10), name: "Ground", elevation: 0 });
+  await command("programme.set", 2, { programme: { circulation: 0, rows: old } });
+  for (const [n, name, type, x] of [
+    [12, "Room for guests", "bedroom", -5],
+    [13, "Room for food", "store", 2],
+  ] as const) {
+    const outline = [
+      [x, 0, 0],
+      [x + 3, 0, 0],
+      [x + 3, 3, 0],
+      [x, 3, 0],
+    ];
+    await command("space.place", 1, { id: id(n), level: id(11), name, type, outline });
+    await command("space.link", 1, { id: id(n), fulfils: { row: n - 12, type } });
+  }
+  await inStep(page);
+  /** The drawn rooms of a row: those let go when that row alone is taken out. */
+  const roomsOf = async (rows: Record<string, unknown>[], at: number) => {
+    const programme = { circulation: 0, rows: rows.filter((_, i) => i !== at) };
+    const d = await ask<{ rooms_let_go: string[] }>(page, "programme.difference", { programme });
+    return d.rooms_let_go;
+  };
+  expect(await roomsOf(old, 0)).toEqual(["Room for guests"]);
+  const names = await commandNames(page);
+  const p = panel(page);
+  await programTool(page, "Room list");
+  // Pantry first, a new row, and Guest last and larger.
+  await paste(
+    page,
+    "Room,Space type,Nos,Area\nPantry,Store,1,4\nStudy,Study or home office,1,8\nGuest,Bedroom,1,12",
+  );
+  await expect(p.locator('[data-change="kept"]')).toHaveText("2 drawn rooms stay with their rows");
+  await expect(p.locator('[data-change="let-go"]')).toHaveCount(0);
+  await p.getByRole("button", { name: "Apply 3 rows" }).click();
+  await expect.poll(() => commandNames(page)).toEqual([...names, "programme.set"]);
+  const now = await programmeRows(page);
+  expect(await roomsOf(now, 0)).toEqual(["Room for food"]);
+  expect(await roomsOf(now, 1)).toEqual([]);
+  expect(await roomsOf(now, 2)).toEqual(["Room for guests"]);
+  // A list without Guest names the drawn room that would lose its row; nothing is applied.
+  await paste(page, "Room,Space type,Nos,Area\nPantry,Store,1,4");
+  await expect(p.locator('[data-change="let-go"]')).toContainText("Room for guests");
+  await p.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect.poll(() => programmeRows(page)).toEqual(old);
+  expect(await roomsOf(old, 0)).toEqual(["Room for guests"]);
+  expect(await roomsOf(old, 1)).toEqual(["Room for food"]);
+});
+
+test("B0.15 V15: in a project in feet a list, a row's sizes and the targets are in feet", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await open(page, "Programme B0.15 feet");
+  const info = await ask<{ name: string; number_format: unknown }>(page, "project");
+  await apply(page, {
+    name: "project.set_info",
+    version: 1,
+    args: { name: info.name, number_format: info.number_format, units: "ft_in" },
+  });
+  const p = panel(page);
+  await programTool(page, "Room list");
+  // No unit is given: the project's feet hold, and the report says so. 12.5 ft by 10 ft is 125 ft².
+  await paste(page, "Room,Space type,Nos,Size\nGuest,Bedroom,2,12.5 x 10");
+  await expect(p.locator('[data-also] [data-about="unit_assumed"]')).toHaveCount(1);
+  await expect(p.locator('[data-read-row="2"]')).toContainText("12′-6″ by 10′-0″");
+  await p.getByRole("button", { name: "Apply 1 row" }).click();
+  await expect(p.locator('[data-own-row="Guest"] [data-required]')).toHaveText(/^250(\.0+)? ft²$/);
+  await inStep(page);
+  await p.getByRole("button", { name: "Details of Guest" }).click();
+  await expect(p.getByLabel("Guest: width", { exact: true })).toHaveValue("12′-6″");
+  await programTool(page, "Area targets");
+  await expect(p.locator('[data-target-row="0"] [data-target]')).toHaveText(/^250(\.0+)? ft²$/);
+});
+
+test("B0.15 V15: by touch every control of the import is 44 px or more", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const context = await browser.newContext({ hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await open(page, "Programme B0.15 touch");
+  await programTool(page, "Room list");
+  await paste(page, LIST);
+  const small = () =>
+    panel(page).evaluate((el) =>
+      [
+        ...el.querySelectorAll<HTMLElement>(
+          ".panel-body button, .panel-body select, .panel-body input",
+        ),
+      ]
+        .map(
+          (c) =>
+            [
+              c.getAttribute("aria-label") ?? c.textContent,
+              c.getBoundingClientRect().height,
+            ] as const,
+        )
+        .filter(([, h]) => h < 44),
+    );
+  expect(await small()).toEqual([]);
+  await context.close();
 });

@@ -377,7 +377,11 @@ def _rows(lay: Layout, section: dict[str, Any], names: dict[str, str], mark: str
 
 # The sections printed as tables: each one's entries are `<kind>.<key>.<column>`, and the
 # template names its columns.
-TABLES = {6: ("block", "block_columns"), 7: ("room", "room_columns")}
+TABLES = {
+    6: ("block", "block_columns"),
+    7: ("room", "room_columns"),
+    8: ("programme", "programme_columns"),
+}
 
 
 def _table_rows(
@@ -397,10 +401,10 @@ def _table_rows(
 
 
 def _table(lay: Layout, section: dict[str, Any], mark: str) -> None:
-    """A section as a ruled table: one row per element or room, the columns the template
-    names, the name set from the left and the rest to the right of their columns. With no row
-    the table keeps its columns and says so (owner, 2026-12-21). A row resting on an unverified
-    value carries the mark after its name."""
+    """A section as a ruled table: one row per element, room or row of the programme, the
+    columns the template names, the name set from the left and the rest to the right of their
+    columns. With no row the table keeps its columns and says so (owner, 2026-12-21). A row
+    resting on an unverified value carries the mark after its name."""
     headings, rows = _table_rows(section, lay.template)
     _heading(lay, section, 4 * lay.line)
     x0 = lay.margin + 8.0

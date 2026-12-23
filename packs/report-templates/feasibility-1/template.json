@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "feasibility-1",
-  "version": "5",
+  "version": "6",
   "title": "Feasibility study",
   "author_line": "Prepared by {name} with Arcazar BIM Studio",
   "date_line": "{date}",
@@ -31,7 +31,7 @@
   "pages": [
     ["title", 1, 2, "plan"],
     [3, 4, 5],
-    ["axonometric", 6, 7, "notice"]
+    ["axonometric", 6, 7, 8, "notice"]
   ],
   "drawing_titles": {"plan": "Plot plan", "axonometric": "Massing from the south-west"},
   "scale_line": "Scale 1:{scale} on A4",
@@ -86,9 +86,16 @@
     "block.{key}.built_up": "Built-up area",
     "room.{key}.name": "Room",
     "room.{key}.level": "Level",
-    "room.{key}.area": "Area"
+    "room.{key}.area": "Area",
+    "programme.{key}.name": "Room",
+    "programme.{key}.type": "Space type",
+    "programme.{key}.department": "Department",
+    "programme.{key}.storey": "Storey",
+    "programme.{key}.count": "Count",
+    "programme.{key}.area": "Area"
   },
   "block_columns": ["name", "floors", "footprint", "height", "built_up"],
   "room_columns": ["name", "level", "area"],
-  "sheets": {"Summary": [4, 5], "Plot": [1, 2], "Rules": [3], "Elements": [6], "Rooms": [7]}
+  "programme_columns": ["name", "type", "department", "storey", "count", "area"],
+  "sheets": {"Summary": [4, 5], "Plot": [1, 2], "Rules": [3], "Elements": [6], "Rooms": [7], "Programme": [8]}
 }
