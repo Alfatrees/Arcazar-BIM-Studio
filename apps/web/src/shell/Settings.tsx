@@ -1,7 +1,7 @@
 /**
  * The settings page (plan 9.9, Settings; approved screen Settings.dc.html). Appearance (theme,
- * density, reduced motion) and units work in B0.5; every other item is listed greyed with its
- * phase.
+ * density, reduced motion) and units work in B0.5; an item of a later phase is listed, greyed with
+ * its phase, only while planned tools are shown (B0.23 R14).
  */
 import { Checkbox, ListItem } from "../design/parts.js";
 import { useEffect, useState } from "react";
@@ -11,6 +11,7 @@ import { ModelSettings } from "../agents/ModelSettings.js";
 import type { ServerClient } from "../state/server.js";
 import type { Session } from "../auth/signIn.js";
 import { Button, Brand, SegmentedControl } from "../design/controls.js";
+import { useOnScreen } from "../design/planned.js";
 import { greyed, TooltipLayer } from "../design/Tooltip.js";
 import { controls, laterOf, type Control } from "./commands.js";
 import { shellStore, useShell } from "./useShell.js";
@@ -52,6 +53,7 @@ export function Settings({
       shellStore.getState().clearFocusRequest();
     }
   }, [focusRequest]);
+  const onScreen = useOnScreen();
   const groups = ["Application", "Arcazar AI", "Office"];
   const sectionOf = (c: Control): Section | undefined =>
     c.binding !== undefined && "screen" in c.binding ? SECTION_OF[c.binding.screen] : undefined;
@@ -69,32 +71,36 @@ export function Settings({
         >
           Back to the workspace
         </a>
-        {groups.map((g) => (
-          <div key={g}>
-            <h2 className="settings-group">{g}</h2>
-            {controls
-              .filter((c) => c.tab === "Settings" && c.group === g)
-              .map((c) => (
-                <ListItem
-                  key={c.id}
-                  className="settings-item"
-                  data-control={c.id}
-                  aria-current={sectionOf(c) === section ? "page" : undefined}
-                  {...greyed(c.label, laterOf(c))}
-                  onClick={
-                    laterOf(c) === undefined
-                      ? () => {
-                          shellStore.getState().use(c);
-                        }
-                      : undefined
-                  }
-                >
-                  <span>{c.label}</span>
-                  <span className="settings-phase">{laterOf(c) ?? ""}</span>
-                </ListItem>
-              ))}
-          </div>
-        ))}
+        {groups
+          .filter((g) =>
+            controls.some((c) => c.tab === "Settings" && c.group === g && onScreen(laterOf(c))),
+          )
+          .map((g) => (
+            <div key={g}>
+              <h2 className="settings-group">{g}</h2>
+              {controls
+                .filter((c) => c.tab === "Settings" && c.group === g && onScreen(laterOf(c)))
+                .map((c) => (
+                  <ListItem
+                    key={c.id}
+                    className="settings-item"
+                    data-control={c.id}
+                    aria-current={sectionOf(c) === section ? "page" : undefined}
+                    {...greyed(c.label, laterOf(c))}
+                    onClick={
+                      laterOf(c) === undefined
+                        ? () => {
+                            shellStore.getState().use(c);
+                          }
+                        : undefined
+                    }
+                  >
+                    <span>{c.label}</span>
+                    <span className="settings-phase">{laterOf(c) ?? ""}</span>
+                  </ListItem>
+                ))}
+            </div>
+          ))}
       </nav>
       <main className="settings-body">
         {section === "appearance" && <Appearance />}

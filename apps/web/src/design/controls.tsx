@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { ICONS, type IconName } from "./icons.js";
+import { useOnScreen } from "./planned.js";
 import { greyed } from "./Tooltip.js";
 
 export type IconSize = "xs" | "sm" | "md" | "lg";
@@ -60,6 +61,7 @@ interface ButtonProps {
 export function Button(p: ButtonProps) {
   const name = p.label ?? (typeof p.children === "string" ? p.children : "");
   const works = p.later === undefined && p.ready !== false;
+  if (!useOnScreen()(p.later)) return null;
   return (
     <button
       type={works ? (p.type ?? "button") : "button"}
@@ -95,6 +97,7 @@ interface IconButtonProps {
 
 /** An icon-only button. Its name shows on hover and focus, and is its accessible name. */
 export function IconButton(p: IconButtonProps) {
+  if (!useOnScreen()(p.later)) return null;
   return (
     <button
       type="button"

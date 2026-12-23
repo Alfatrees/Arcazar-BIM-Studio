@@ -1,8 +1,9 @@
 /**
  * The Site panel (B0.5 module D): opens when a tool of the Site tab's Location or Plot group is
  * chosen (or File, Import a DXF plot; Manage, Location; Manage, Project information and units;
- * Concept, Import a DXF drawing), and shows that tool's form. It opens over the left dock, below
- * its heading and as wide as it, clear of the plan where the map is clicked (B0.18 F2).
+ * Concept, Import a DXF drawing), and shows that tool's form. It stands in the left column, under
+ * the browser's tabs, which give up their room to it (B0.23 R13), clear of the plan where the map
+ * is clicked (B0.18 F2).
  */
 import { useEffect, useState } from "react";
 import { Panel } from "../design/Panel.js";
@@ -52,13 +53,14 @@ export function SitePanel() {
   const tool = SITE_TOOLS[active ?? ""];
   const { setPreview, setTrace } = useSite();
   const [minimised, setMinimised] = useState(false);
-  const [size, setSize] = useState<{ width?: number; height?: number }>({});
+  const [height, setHeight] = useState<number>();
 
   // A new tool starts clean: no preview and no trace left from the one before.
   useEffect(() => {
     setPreview(null);
     setTrace(EMPTY_TRACE);
     setMinimised(false);
+    if (tool !== undefined) shellStore.getState().showSide("left");
     // Tools that click the map need the plan window on screen.
     if (tool === "pin" || tool === "trace") {
       const s = shellStore.getState();
@@ -68,8 +70,6 @@ export function SitePanel() {
 
   if (tool === undefined || active === null) return null;
   const title = control(active).label;
-  const limit = (v: number, low: number, high: number) =>
-    Math.min(high, Math.max(low, Math.round(v)));
   return (
     <Panel
       id="site"
@@ -77,7 +77,7 @@ export function SitePanel() {
       grip="bottom-right"
       className="dock-site"
       minimised={minimised}
-      {...size}
+      {...(height === undefined ? {} : { height })}
       onMinimise={() => {
         setMinimised(!minimised);
       }}
@@ -86,10 +86,11 @@ export function SitePanel() {
         shellStore.getState().stopTool();
       }}
       onResize={(w, h) => {
-        setSize({
-          width: limit(w, PANEL_LIMITS.minWidth, PANEL_LIMITS.maxWidth),
-          height: limit(h, PANEL_LIMITS.minHeight, PANEL_LIMITS.maxHeight),
-        });
+        const { minHeight, maxHeight } = PANEL_LIMITS;
+        setHeight(Math.min(maxHeight, Math.max(minHeight, Math.round(h))));
+        // Its width is the side's.
+        const { panels, resize } = shellStore.getState();
+        resize("left", w, panels.left.height ?? minHeight);
       }}
     >
       {/* A form that fails shows its message; the rest of the screen goes on (B0.19 R11). */}

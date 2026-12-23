@@ -3611,3 +3611,19 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 9. **The plan was compared with the code.** What the plan promises and the code lacks has a package in § 12.3. Two rules were found without a guard: the history can be changed by the server's database role (INV-03), and an agent of ours can set a height or a level (INV-09b). The rules are not reworded; both are repaired before B0.23 step 4. What a brief asks for is an intent and not a shape, so an agent may pass it on: a target area, a room's size in the programme, and the floor height and gap of a new massing (D-166 item 11). A check over every tool holds this list.
 **Alternatives considered.** A list of differences beside the plan (two documents to read, and the conflict stays). Writing the plan anew (loses its reasons and its numbers).
 **Consequences.** `.claude/rules/docs.md` and `docs/00-START-HERE.md` say the same. Work goes on with B0.23.
+
+## D-180: The one layout as built, and the tests it changes
+
+**Date.** 2026-12-23. **Package.** B0.23, step 4. **Decided** by Claude under the authority the owner gave on 2026-12-23, inside D-172 and D-176.
+**Context.** Building the layout of D-176 brought up one wrong number and some choices the drawings leave open.
+**Decision.**
+1. **One side at a time under 1,240 px, not 1,200.** The panels take 8 + 280 + 320 + 8 = 616 px, and the model keeps half of the width only from 1,232 px on. This corrects D-176 item 3, whose purpose stands.
+2. **An open site tool stands under the browser's panel and takes the room it needs,** in place of hiding that panel. The older tests ask for its three tabs, Minimise and Close to stay in reach (F2, F8), and a typed value is never lost by opening a tab. The same holds for Rules and Reports, which share one place.
+3. **Every panel of a side has the side's width.** Making one wider makes its side wider, and the command line between the two gives way. The model always keeps half of the window: a side made wider than that allows is drawn narrower, down to its usual width. The command line takes at most 40% of the height.
+4. **"Show planned tools" is in the View tab** and is remembered on this browser. It holds everywhere: ribbon, menus, panels, status bar and settings. The floors an element has stay listed in the browser: they are a fact, not a tool.
+5. **A panel never covers the plan's bar, the map's credit, its buttons or the north arrow,** the command line included.
+6. **Two more panel buttons, Rules and Reports,** as § 9.1 of the plan says.
+7. **The command table follows what is built** (§ 9.9, with D-179's note).
+**Changes to tests.** No check is taken out. (a) The left panel is 280 px wide and Arcazar AI 320 px (approved in D-172). (b) The tab reads "Browser" (D-176). (c) The tests of greyed controls press "Show planned tools" first (approved in D-172); the four tests that look for "Report" on a failed panel do the same. (d) Two tests of small windows, 1,024 and 987 px, looked at both sides at once. They now look at each side in turn, with the same demands (item 1 and D-176 item 3).
+**Alternatives considered.** Narrower columns so that both sides fit at 1,024 px (the Rules panel becomes hard to read).
+**Consequences.** V13 tries every combination of the panels at three widths, and of each side at 1,024 px; the planning checks with the left side at 1,366 px; and the largest sizes a person can drag. A ribbon tab with no tool left on the screen is hidden.

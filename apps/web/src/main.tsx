@@ -9,21 +9,31 @@ import "./design/tokens.css";
 import "./design/components.css";
 import "./shell/shell.css";
 import "./app/app.css";
+import { PlannedTools } from "./design/planned.js";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App.js";
 import { unitsGate } from "./shell/unitsGate.js";
-import { applyAppearance, shellStore } from "./shell/useShell.js";
+import { applyAppearance, shellStore, useShell } from "./shell/useShell.js";
 
 applyAppearance(shellStore.getState());
 shellStore.subscribe(applyAppearance);
 // The units function is loaded once, before any screen that formats (B0.18 T7).
 unitsGate.start();
 
+/** The person's choice to see the tools of later phases holds on every page (B0.23 R14). */
+function Root() {
+  return (
+    <PlannedTools.Provider value={useShell((s) => s.plannedTools)}>
+      <App />
+    </PlannedTools.Provider>
+  );
+}
+
 const root = document.getElementById("root");
 if (root === null) throw new Error("The page has no element with the id 'root'.");
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <Root />
   </StrictMode>,
 );

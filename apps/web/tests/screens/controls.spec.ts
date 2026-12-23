@@ -33,7 +33,7 @@ import {
 import { attachSheet } from "../rule-sheet.js";
 import { inStep, linkReady } from "../session.js";
 import { keepInside, openSite, preview, storedPlot, typePin, useSiteTool } from "../site.js";
-import { openWorkspace } from "../workspace.js";
+import { openWorkspace, showPlanned } from "../workspace.js";
 
 // Every test opens a project of its own, so they run side by side: the file is spread over the
 // workers and, on GitHub, over the shards (D-131 item 5), instead of running on one worker.
@@ -79,6 +79,7 @@ test("every greyed control is disabled, names its phase, and does nothing", asyn
   // Over a hundred controls are visited one by one: more time than the default 30 seconds.
   test.setTimeout(180_000);
   await openWorkspace(page);
+  await showPlanned(page);
   const later = controls.filter(
     (c) => laterOf(c) !== undefined && !["Panels", "Settings"].includes(c.tab),
   );
@@ -101,6 +102,7 @@ test("every greyed control is disabled, names its phase, and does nothing", asyn
 
 test("the greyed panel parts and settings name their phase", async ({ page }) => {
   await openWorkspace(page);
+  await showPlanned(page);
   await page.keyboard.press("F2");
   for (const c of controls.filter((x) => laterOf(x) !== undefined && x.tab === "Panels")) {
     if (c.group === "Layers") {
@@ -186,6 +188,23 @@ const EFFECTS: Record<string, (page: Page) => Promise<void>> = {
   },
   "ai.change": async (p) => {
     await expect(p.getByLabel("Ask Arcazar AI", { exact: true })).toHaveValue(/^Change ".+": $/);
+  },
+  "ai.connect": async (p) => {
+    await expect(p.locator('[data-panel="ai"] form').getByRole("textbox").first()).toBeVisible();
+  },
+  "tools.planned": async (p) => {
+    await expect(p.getByRole("tab", { name: "Structure", exact: true })).toBeVisible();
+  },
+  "annotations.show": async (p) => {
+    await expect(
+      p.locator('[data-window="plan"]').getByRole("button", { name: "Annotations", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+  },
+  "settings.annotations": async (p) => {
+    await expect(p.locator("#h-annotations")).toBeFocused();
+  },
+  "rules.byeLaws": async (p) => {
+    await expect(p).toHaveURL(/\/bye-laws$/);
   },
   "panel.statusbar": async (p) => {
     await expect(p.locator('[data-bar="status"]')).toHaveCount(0);
@@ -803,10 +822,26 @@ const NOW: Record<string, Check> = {
   "view.panels.layers": screenCheck(EFFECTS["panel.layers"] as Effect),
   "view.panels.properties": screenCheck(EFFECTS["panel.properties"] as Effect),
   "view.panels.figures": screenCheck(EFFECTS["panel.figures"] as Effect),
+  "view.panels.rules": screenCheck(EFFECTS["panel.rules"] as Effect),
+  "view.panels.reports": screenCheck(EFFECTS["panel.reports"] as Effect),
+  "view.panels.planned-tools": screenCheck(EFFECTS["tools.planned"] as Effect),
+  "view.annotations.show-annotations": screenCheck(EFFECTS["annotations.show"] as Effect),
+  "view.annotations.annotation-settings": screenCheck(EFFECTS["settings.annotations"] as Effect),
+  "site.rules.bye-law-database": screenCheck(EFFECTS["rules.byeLaws"] as Effect),
+  // B0.7: the person's own assistant, in the Team tab: its form opens and asks for a name.
+  "panels.arcazar-ai.connections-to-outside-assistants-through-their-own-subscriptions": async (
+    page,
+    c,
+  ) => {
+    await openWorkspace(page);
+    await page.locator('[data-panel="ai"]').getByRole("tab", { name: "Team" }).click();
+    await page.locator(`[data-control="${c.id}"]`).click();
+    await (EFFECTS["ai.connect"] as Effect)(page);
+  },
   // B0.7 module D: the same panel from the top bar; its box; the same box from Properties, with
   // the chosen element named in it; and its two settings.
   "top-bar.top-bar.arcazar-ai": screenCheck(EFFECTS["panel.ai"] as Effect),
-  "panels.arcazar-ai.chat-attach-voice": async (page, c) => {
+  "panels.arcazar-ai.ask-with-the-agents-work-team-and-log": async (page, c) => {
     // Arcazar AI starts only on a plot with a bye-law and a front (B0.7 R33, D-175).
     await openPrepared(page, "plot");
     await attachSheet(page);

@@ -29,7 +29,7 @@ import type { Entry } from "../../src/state/generated/core-api.js";
 import { ask, blockOnScreen, drag, openPrepared, property, screenOf, useTool } from "../canvas.js";
 import { inStep } from "../session.js";
 import { typePin } from "../site.js";
-import { bothWindows } from "../workspace.js";
+import { bothWindows, showPlanned } from "../workspace.js";
 
 const UP_SINGLE_UNIT = fileURLToPath(
   new URL(
@@ -706,6 +706,9 @@ test("with Sides and angles open in a small window, the Rules panel stays usable
   await useTestC(page);
   await page.locator('[data-bar="tools"] [data-control="site.plot.sides-and-angles"]').click();
   await expect(page.getByRole("region", { name: "Sides and angles" })).toBeVisible();
+  // At this width one side is open at a time (D-176 item 3, D-180): the site tool brought the left
+  // side forward, and the Rules panel comes back from its button.
+  await page.getByRole("button", { name: "Rules panel" }).click();
   // Usable: at least five rows of the panel's 32 px row height, 5 × 32 = 160 px, for the Rules
   // panel; the other open panel gives up its room first and scrolls.
   const box = await panel(page).boundingBox();
@@ -722,8 +725,11 @@ test("with Sides and angles open in a small window, the Rules panel stays usable
   const cardBox = await card.boundingBox();
   const barBox = await page.locator('[data-bar="status"]').boundingBox();
   expect((cardBox?.y ?? 0) + (cardBox?.height ?? 0)).toBeLessThanOrEqual(barBox?.y ?? 0);
-  expect((await panel(page).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(160);
   await page.screenshot({ path: "test-results/rules-small-window.png" });
+  // Put away while Figures shows at the left, the Rules panel comes back as usable as it was.
+  await page.getByRole("button", { name: "Rules panel" }).click();
+  await expect(panel(page)).toBeVisible();
+  expect((await panel(page).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(160);
 });
 
 test("R5 and R13: a block dragged outside the envelope is marked and kept as drawn", async ({
@@ -860,6 +866,7 @@ test("V29: the panel made to throw shows the fault, and the rest of the screen w
   const fault = panel(page).locator('[data-fault="web.rules.failed"]');
   await expect(fault).toContainText("This panel stopped working");
   await expect(fault).toContainText("A fault planted by a test.");
+  await showPlanned(page);
   await expect(fault.getByRole("button", { name: /Report/ })).toBeVisible();
   // A box can still be drawn, and Properties still shows it.
   await blockOnScreen(page, [15, 20], 2);

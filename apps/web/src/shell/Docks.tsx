@@ -1,9 +1,11 @@
 /**
- * The docked panels (D-040, D-045, D-121 item 4): on the left one panel with the tabs Project
- * browser, Layers and Properties, and Figures below it when asked for; on the right the place of
- * Arcazar AI; the command line at the bottom. The Programme is a view, not a panel (B0.18 F7).
+ * The one layout of the panels (B0.23 R13; D-172 item 5, D-176 item 2). Three columns stand side
+ * by side: on the left the browser, layers and properties in one panel, an open site tool, the
+ * planning checks and Figures; on the right Rules and Reports in one panel, above Arcazar AI;
+ * between them, at the foot, the command line. Panels share their column's height and scroll
+ * inside, so none can cover another. The Programme is a view, not a panel (B0.18 F7).
  */
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Panel, type GripCorner } from "../design/Panel.js";
 import { Tabs } from "../design/Tabs.js";
 import { ArcazarAi } from "../agents/ArcazarAi.js";
@@ -40,6 +42,43 @@ const LEFT_TITLES: Record<LeftTab, string> = {
   properties: "Properties",
 };
 
+/** A side's width as chosen. Where the window has no room for it, it gives way, down to its usual
+ * width and no further (`shell.css`, the middle column). */
+const sideWidth = (width: number, side: "left" | "right") => ({
+  width,
+  minWidth: `min(${String(width)}px, var(--column-${side}))`,
+});
+
+/** Rules and Reports, one shown at a time. One that was opened stays behind the other, so a value
+ * half typed in it is still there when its tab is chosen again (D-180 item 2). */
+function Checks({ shown }: { shown: "rules" | "reports" }) {
+  const [opened, setOpened] = useState({ rules: false, reports: false });
+  if (!opened[shown]) setOpened({ ...opened, [shown]: true });
+  return (
+    <>
+      {(opened.rules || shown === "rules") && !isOff("web.rules") && (
+        <div hidden={shown !== "rules"}>
+          <PanelBoundary code="web.rules.failed" message="This panel stopped working." showError>
+            <RulesPanel />
+          </PanelBoundary>
+        </div>
+      )}
+      {(opened.reports || shown === "reports") && (
+        <div hidden={shown !== "reports"}>
+          {/* Switched off, the Reports panel says so in place of its button (B0.8 module E). */}
+          <PanelBoundary
+            code="web.reports.panel_failed"
+            message="This panel stopped working."
+            showError
+          >
+            <ReportsPanel />
+          </PanelBoundary>
+        </div>
+      )}
+    </>
+  );
+}
+
 export function Docks({ actionLog, children }: { actionLog: ActionLog; children?: ReactNode }) {
   const panels = useShell((s) => s.panels);
   const figureLimits = useShell((s) => s.figureLimits);
@@ -53,7 +92,6 @@ export function Docks({ actionLog, children }: { actionLog: ActionLog; children?
     grip,
     className: `dock-${id}`,
     minimised: panels[id].minimised,
-    ...(id === "commandLine" ? {} : { width: panels[id].width }),
     ...(panels[id].height === undefined ? {} : { height: panels[id].height }),
     onMinimise: () => {
       s.minimise(id);
@@ -65,93 +103,78 @@ export function Docks({ actionLog, children }: { actionLog: ActionLog; children?
       s.resize(id, w, h);
     },
   });
+  const narrow = useShell((x) => x.narrow);
+  const side = useShell((x) => x.side);
+  const checks = panels.rules.open && !isOff("web.rules") ? "rules" : "reports";
   const leftTitle = LEFT_TITLES[leftTab];
   return (
-    <>
-      {panels.left.open && (
-        <Panel
-          {...frame("left", leftTitle, "bottom-right")}
-          heading={
-            <Tabs
-              kind="head"
-              label="Left panel"
-              selected={leftTab}
-              onSelect={(id) => {
-                s.setLeftTab(id as LeftTab);
-              }}
-              items={[
-                { id: "browser", label: "Project browser" },
-                {
-                  id: "layers",
-                  label: "Layers",
-                  control:
-                    "panels.layers.the-tree-of-section-7-1-three-deep-with-show-and-hide-solo-set-and-all",
-                },
-                { id: "properties", label: "Properties" },
-              ]}
-            />
-          }
-        >
-          {leftTab === "browser" && <ProjectBrowser />}
-          {leftTab === "layers" && <Layers />}
-          {leftTab === "properties" && (
-            // The Properties panel of `web.properties`, moved as a whole into the left dock.
-            <div data-panel="properties" aria-label="Properties" className="dock-properties">
-              <Tabs
-                kind="body"
-                label="Properties panel"
-                selected={propertiesTab}
-                onSelect={(id) => {
-                  s.setPropertiesTab(id as "values" | "elements");
-                }}
-                items={[
-                  {
-                    id: "values",
-                    label: "Properties",
-                    control:
-                      "panels.properties.the-selected-object-s-values-each-editable-where-the-core-allows",
-                  },
-                  // B0.11 D2 (D-098): the Elements table, a part of the Properties panel.
-                  { id: "elements", label: "Elements" },
-                ]}
-              />
-              {propertiesTab === "values" ? <SelectionProperties /> : <ElementsPanel />}
-            </div>
-          )}
-        </Panel>
-      )}
-      {/* The panels that open over the left dock, below its heading, in one column so none
-          covers another (B0.18 F2, F8): other modules' panels at the top; the planning checks
-          and Figures at the foot. */}
-      {/* B0.6 module J: the rule results, read after every change for the panel, the envelope
-          and the limits; off with its switch. */}
+    <div className="docks">
+      {/* The rule results, read after every change for the panel, the envelope and the limits;
+          off with its switch (B0.6 module J). */}
       {!isOff("web.rules") && (
         <PanelBoundary code="web.rules.failed" message="This panel stopped working." showError>
           <RulesData />
           <RulesOverlay3D />
         </PanelBoundary>
       )}
-      <div className="dock-column">
+      <div
+        className="dock-column dock-column-left"
+        style={sideWidth(panels.left.width, "left")}
+        hidden={narrow && side !== "left"}
+      >
+        {panels.left.open && (
+          <Panel
+            {...frame("left", leftTitle, "bottom-right")}
+            heading={
+              <Tabs
+                kind="head"
+                label="Left panel"
+                selected={leftTab}
+                onSelect={(id) => {
+                  s.setLeftTab(id as LeftTab);
+                }}
+                items={[
+                  { id: "browser", label: "Browser" },
+                  {
+                    id: "layers",
+                    label: "Layers",
+                    control:
+                      "panels.layers.the-tree-of-section-7-1-three-deep-with-show-and-hide-solo-set-and-all",
+                  },
+                  { id: "properties", label: "Properties" },
+                ]}
+              />
+            }
+          >
+            {leftTab === "browser" && <ProjectBrowser />}
+            {leftTab === "layers" && <Layers />}
+            {leftTab === "properties" && (
+              // The Properties panel of `web.properties`, moved as a whole into the left dock.
+              <div data-panel="properties" aria-label="Properties" className="dock-properties">
+                <Tabs
+                  kind="body"
+                  label="Properties panel"
+                  selected={propertiesTab}
+                  onSelect={(id) => {
+                    s.setPropertiesTab(id as "values" | "elements");
+                  }}
+                  items={[
+                    {
+                      id: "values",
+                      label: "Properties",
+                      control:
+                        "panels.properties.the-selected-object-s-values-each-editable-where-the-core-allows",
+                    },
+                    // B0.11 D2 (D-098): the Elements table, a part of the Properties panel.
+                    { id: "elements", label: "Elements" },
+                  ]}
+                />
+                {propertiesTab === "values" ? <SelectionProperties /> : <ElementsPanel />}
+              </div>
+            )}
+          </Panel>
+        )}
         {children}
-        {panels.rules.open && !isOff("web.rules") && (
-          <Panel {...frame("rules", TITLES.rules, "top-right")}>
-            <PanelBoundary code="web.rules.failed" message="This panel stopped working." showError>
-              <RulesPanel />
-            </PanelBoundary>
-          </Panel>
-        )}
-        {/* B0.8 module E: the Reports panel. Switched off, it says so in place of its button. */}
-        {panels.reports.open && (
-          <Panel {...frame("reports", TITLES.reports, "top-right")}>
-            <PanelBoundary
-              code="web.reports.panel_failed"
-              message="This panel stopped working."
-              showError
-            >
-              <ReportsPanel />
-            </PanelBoundary>
-          </Panel>
-        )}
         <div className="dock-column-foot">
           {/* B0.12 module F: the planning checks, while rooms are drawn; off with its switch. */}
           {panels.planning.open && rooms > 0 && !isOff("web.planning") && (
@@ -181,27 +204,57 @@ export function Docks({ actionLog, children }: { actionLog: ActionLog; children?
           )}
         </div>
       </div>
-      {panels.ai.open && (
-        <Panel {...frame("ai", TITLES.ai, "top-left")}>
-          <PanelBoundary
-            code="web.chat.panel_failed"
-            message="This panel stopped working."
-            showError
+      <div className="dock-column dock-column-middle">
+        {panels.commandLine.open && (
+          <Panel {...frame("commandLine", TITLES.commandLine, "top-right")}>
+            <CommandLine
+              log={actionLog}
+              onSelect={(id) => {
+                s.select(id);
+              }}
+            />
+          </Panel>
+        )}
+      </div>
+      <div
+        className="dock-column dock-column-right"
+        style={sideWidth(panels.ai.width, "right")}
+        hidden={narrow && side !== "right"}
+      >
+        {(checks === "rules" || panels.reports.open) && (
+          <Panel
+            {...frame(checks, TITLES[checks], "bottom-left")}
+            heading={
+              <Tabs
+                kind="head"
+                label="Rules and Reports"
+                selected={checks}
+                onSelect={(id) => {
+                  if (id !== checks)
+                    s.runScreenAction(id === "rules" ? "panel.rules" : "panel.reports");
+                }}
+                items={[
+                  ...(isOff("web.rules") ? [] : [{ id: "rules", label: TITLES.rules }]),
+                  { id: "reports", label: TITLES.reports },
+                ]}
+              />
+            }
           >
-            <ArcazarAi />
-          </PanelBoundary>
-        </Panel>
-      )}
-      {panels.commandLine.open && (
-        <Panel {...frame("commandLine", TITLES.commandLine, "top-right")}>
-          <CommandLine
-            log={actionLog}
-            onSelect={(id) => {
-              s.select(id);
-            }}
-          />
-        </Panel>
-      )}
-    </>
+            <Checks shown={checks} />
+          </Panel>
+        )}
+        {panels.ai.open && (
+          <Panel {...frame("ai", TITLES.ai, "top-left")}>
+            <PanelBoundary
+              code="web.chat.panel_failed"
+              message="This panel stopped working."
+              showError
+            >
+              <ArcazarAi />
+            </PanelBoundary>
+          </Panel>
+        )}
+      </div>
+    </div>
   );
 }

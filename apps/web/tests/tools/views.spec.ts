@@ -21,7 +21,7 @@ import {
   useTool,
 } from "../canvas.js";
 import { inStep } from "../session.js";
-import { bothWindows, SCREENS } from "../workspace.js";
+import { bothWindows, SCREENS, showPlanned } from "../workspace.js";
 
 /** Types a value into a field of the tool options and confirms it. */
 async function option(page: Page, name: string, value: string) {
@@ -68,6 +68,7 @@ test("V23: a view opened from the browser and its tab appear and disappear toget
   await expect(page.locator("[data-plan][data-ready]")).toBeVisible();
 
   // Elevations and sections are listed greyed, with their phase.
+  await showPlanned(page);
   const elevations = browser.getByRole("button", { name: /^Elevations/ });
   await expect(elevations).toHaveAttribute("aria-disabled", "true");
   await expect(elevations).toHaveAttribute("data-phase", "B3");
@@ -134,6 +135,7 @@ test("T20: Layers show and hide what the plan and 3D draw; solo, set and all", a
   await expect(page.locator("[data-map]")).toBeVisible();
 
   // Later layers are greyed with their phase.
+  await showPlanned(page);
   await expect(layers.getByRole("button", { name: /^Architecture/ })).toHaveAttribute(
     "data-phase",
     "B2",

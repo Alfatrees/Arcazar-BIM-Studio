@@ -3,7 +3,7 @@
  * open views, the ribbon and the active tool. It holds no model data: figures, objects and the
  * history come from the core through the state link (module C).
  *
- * The appearance (theme, visual styles, density, reduced motion, units) is remembered in the
+ * The appearance (theme, visual styles, density, reduced motion, planned tools) is remembered in the
  * browser's local storage, so it survives a reload (R23).
  */
 import { createStore, type StoreApi } from "zustand";
@@ -11,6 +11,9 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import type { ScreenAction } from "./actions.js";
 import { control, laterOf, type Control } from "./commands.js";
 import type { LayerChoice, LayerScope } from "./layers.js";
+import { useAnnotations } from "../annotations/store.js";
+import { openByeLaws } from "../rules/byeLawsPage.js";
+import { SITE_TOOLS } from "../plot-entry/tools.js";
 import { isOff } from "./switches.js";
 
 export type Theme = "dark" | "light" | "wireframe";
@@ -19,7 +22,9 @@ export type WindowKind = "plan" | "3d";
 export type Density = "compact" | "comfortable";
 export type Screen = "open" | "collapsed" | "viewOnly";
 export type PanelId = "left" | "figures" | "ai" | "commandLine" | "planning" | "rules" | "reports";
-/** The tabs of the left dock: Project browser, Layers and Properties (D-121 item 4). */
+/** The two sides of the one layout (B0.23 R13). */
+export type Side = "left" | "right";
+/** The tabs of the left dock: Browser, Layers and Properties (D-121 item 4, D-176 item 2). */
 export type LeftTab = "browser" | "layers" | "properties";
 /** The Programme panel's tabs, one per Program tool (B0.12 module E). */
 export type ProgrammeTab = "schedule" | "rooms" | "targets" | "matrix";
@@ -38,6 +43,29 @@ export interface PanelState {
 
 /** How small and how large a panel may be made, in CSS pixels. */
 export const PANEL_LIMITS = { minWidth: 200, maxWidth: 560, minHeight: 120, maxHeight: 720 };
+
+/** The side each panel stands on. The command line stands between the two, at the foot. */
+export const SIDE_OF: Partial<Record<PanelId, Side>> = {
+  left: "left",
+  planning: "left",
+  figures: "left",
+  rules: "right",
+  reports: "right",
+  ai: "right",
+};
+
+/** Under this width, in CSS pixels, one side is open at a time, so that the model keeps half of
+ * the width: 8 + 280 + 320 + 8 = 616 px of panels are half of 1,232 (D-180 item 1). */
+export const BOTH_SIDES_FROM = 1240;
+
+/** Whether a panel is on the screen: open, and not on the side put away in a narrow window. */
+export function panelShown(
+  s: Pick<ShellState, "panels" | "narrow" | "side">,
+  id: PanelId,
+): boolean {
+  const side = SIDE_OF[id];
+  return s.panels[id].open && (!s.narrow || side === undefined || side === s.side);
+}
 
 /** What a window shows: the model, as a plan or in 3D, or the Programme's tables. */
 export type ViewKind = WindowKind | "programme";
@@ -102,7 +130,12 @@ export interface ShellState {
   showStatusBar: boolean;
   /** B0.6 module J: the rule sheet's limits shown under the figures. */
   figureLimits: boolean;
+  /** Whether the tools of later phases show, greyed (B0.23 R14, D-172 item 6). */
+  plannedTools: boolean;
   snap: boolean;
+  /** A window too narrow for both sides, and the side it shows. */
+  narrow: boolean;
+  side: Side;
   panels: Record<PanelId, PanelState>;
   leftTab: LeftTab;
   /** The Properties panel's heading tab: the selection's values, or the Elements table (D-098). */
@@ -165,6 +198,9 @@ export interface ShellState {
   /** Lets undo and redo go again, if `owner` is the one holding them. */
   release: (owner: string) => void;
   pressPanelButton: (button: PanelButton) => void;
+  setNarrow: (narrow: boolean) => void;
+  /** Brings a side forward where a narrow window shows one at a time. */
+  showSide: (side: Side) => void;
   isLit: (button: PanelButton) => boolean;
   minimise: (panel: PanelId) => void;
   close: (panel: PanelId) => void;
@@ -219,19 +255,19 @@ export interface Work {
   finish?: string;
 }
 
+/** Every panel of a side has the same width: the side's. */
 const PANELS: Record<PanelId, PanelState> = {
-  left: { open: true, minimised: false, width: 260, height: 560 },
+  left: { open: true, minimised: false, width: 280, height: 480 },
   // D-121 item 4, D-125 item 3: Figures is closed until asked for.
-  figures: { open: false, minimised: false, width: 260 },
-  ai: { open: true, minimised: false, width: 260 },
+  figures: { open: false, minimised: false, width: 280 },
+  ai: { open: true, minimised: false, width: 320 },
   commandLine: { open: false, minimised: false, width: 880, height: 180 },
   // B0.12 module F: shown whenever rooms are drawn, until closed.
-  // B0.18 F8: as wide as the left dock it opens over.
-  planning: { open: true, minimised: false, width: 260 },
+  planning: { open: true, minimised: false, width: 280 },
   // B0.6 module J: the Rules panel, closed until asked for (as Figures, D-121 item 4).
-  rules: { open: false, minimised: false, width: 300 },
-  // B0.8 module E: the Reports panel, closed until asked for.
-  reports: { open: false, minimised: false, width: 300 },
+  rules: { open: false, minimised: false, width: 320 },
+  // B0.8 module E: the Reports panel, closed until asked for. It shares its place with Rules.
+  reports: { open: false, minimised: false, width: 320 },
 };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -248,7 +284,18 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
     persist(
       (set, get) => {
         const setPanel = (id: PanelId, change: Partial<PanelState>) => {
-          set((s) => ({ panels: { ...s.panels, [id]: { ...s.panels[id], ...change } } }));
+          set((s) => {
+            const panels = { ...s.panels, [id]: { ...s.panels[id], ...change } };
+            if (change.open !== true) return { panels };
+            // Rules and Reports are one panel with two tabs: one opens in the other's place.
+            const other = id === "rules" ? "reports" : id === "reports" ? "rules" : null;
+            if (other !== null) panels[other] = { ...panels[other], open: false };
+            return { panels, side: SIDE_OF[id] ?? s.side };
+          });
+        };
+        /** Opens a panel that is not on the screen, and closes one that is. */
+        const toggle = (id: PanelId) => {
+          setPanel(id, panelShown(get(), id) ? { open: false } : { open: true, minimised: false });
         };
         const styleOfActive = (style: VisualStyle) => {
           const view = get().activeView;
@@ -300,7 +347,9 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set({ status: nextWords() ?? s.status, discardAsked: false });
             return;
           }
-          set({ activeTool: c.id, status: prompt });
+          // A site tool's form stands on the left; pressed again, it comes back in sight.
+          const side = SITE_TOOLS[c.id] === undefined ? s.side : "left";
+          set({ activeTool: c.id, status: prompt, side });
         };
         return {
           theme: "dark",
@@ -309,7 +358,10 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           reducedMotion: false,
           showStatusBar: true,
           figureLimits: true,
+          plannedTools: false,
           snap: true,
+          narrow: false,
+          side: "left",
           panels: PANELS,
           leftTab: "browser",
           propertiesTab: "values",
@@ -386,15 +438,17 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               }
               return;
             }
-            const id = panelOf(button);
-            setPanel(
-              id,
-              get().panels[id].open ? { open: false } : { open: true, minimised: false },
-            );
+            toggle(panelOf(button));
+          },
+          setNarrow: (narrow) => {
+            if (narrow !== get().narrow) set({ narrow });
+          },
+          showSide: (side) => {
+            set({ side });
           },
           isLit: (button) => {
             const s = get();
-            const open = s.panels[panelOf(button)].open && s.screen === "open";
+            const open = panelShown(s, panelOf(button)) && s.screen === "open";
             return isLeftTab(button) ? open && s.leftTab === button : open;
           },
           minimise: (id) => {
@@ -405,9 +459,14 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           },
           resize: (id, width, height) => {
             const L = PANEL_LIMITS;
-            setPanel(id, {
-              width: clamp(Math.round(width), L.minWidth, L.maxWidth),
-              height: clamp(Math.round(height), L.minHeight, L.maxHeight),
+            setPanel(id, { height: clamp(Math.round(height), L.minHeight, L.maxHeight) });
+            const wide = clamp(Math.round(width), L.minWidth, L.maxWidth);
+            set((s) => {
+              const panels = { ...s.panels };
+              for (const p of Object.keys(panels) as PanelId[])
+                if (p === id || (SIDE_OF[p] !== undefined && SIDE_OF[p] === SIDE_OF[id]))
+                  panels[p] = { ...panels[p], width: wide };
+              return { panels };
             });
           },
           setPropertiesTab: (propertiesTab) => {
@@ -640,11 +699,15 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
                 return;
               case "ai.ask":
               case "ai.change":
+              case "ai.connect":
                 // The words for the chosen element are written by the control that asks.
                 setPanel("ai", { open: true, minimised: false });
                 return;
               case "panel.statusbar":
                 set({ showStatusBar: !s.showStatusBar });
+                return;
+              case "tools.planned":
+                set({ plannedTools: !s.plannedTools });
                 return;
               case "screen.open":
                 s.setScreen("open");
@@ -665,11 +728,11 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
                 return;
               case "panel.rules":
                 if (isOff("web.rules")) return;
-                setPanel("rules", { open: !s.panels.rules.open, minimised: false });
+                toggle("rules");
                 return;
               case "panel.reports":
                 // Opens even when reports are switched off, to say so (R22).
-                setPanel("reports", { open: !s.panels.reports.open, minimised: false });
+                toggle("reports");
                 return;
               case "rules.edges":
                 if (isOff("web.rules")) return;
@@ -678,6 +741,12 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               case "rules.envelope":
                 if (isOff("web.rules")) return;
                 s.toggleLayer("envelope");
+                return;
+              case "rules.byeLaws":
+                if (!isOff("web.rules")) openByeLaws();
+                return;
+              case "annotations.show":
+                useAnnotations.getState().choose({ on: !useAnnotations.getState().on });
                 return;
               case "figures.limits":
                 set({ figureLimits: !s.figureLimits });
@@ -691,6 +760,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
                 get().openView("programme");
                 return;
               case "settings.appearance":
+              case "settings.annotations":
               case "settings.units":
               case "settings.model":
               case "settings.limits":
@@ -755,6 +825,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           styles: s.styles,
           density: s.density,
           reducedMotion: s.reducedMotion,
+          plannedTools: s.plannedTools,
         }),
       },
     ),

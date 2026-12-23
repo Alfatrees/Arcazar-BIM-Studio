@@ -5,6 +5,7 @@
 import { PlainButton } from "../design/parts.js";
 import { Brand, Icon, IconButton } from "../design/controls.js";
 import { Menu } from "../design/Menu.js";
+import { useOnScreen } from "../design/planned.js";
 import { greyed } from "../design/Tooltip.js";
 import { control } from "./commands.js";
 import type { LinkView } from "./store.js";
@@ -41,6 +42,7 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
     shellStore.getState().setMenu(null);
   };
   const s = shellStore.getState();
+  const onScreen = useOnScreen();
   const later = (name: string) => c(name).phase;
   return (
     <header className="top-bar" data-bar="top">
@@ -93,44 +95,50 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
         {saveWords(link)}
       </PlainButton>
       <div className="top-center">
-        <span
-          className="command-search is-later"
-          role="button"
-          tabIndex={0}
-          aria-label="Search commands"
-          data-control={c("command-search").id}
-          {...greyed("Command search", later("command-search"))}
-        >
-          <Icon name="search" size="sm" />
-          <span className="command-search-text">Search commands and views</span>
-          <span>Ctrl K</span>
-        </span>
+        {onScreen(later("command-search")) && (
+          <span
+            className="command-search is-later"
+            role="button"
+            tabIndex={0}
+            aria-label="Search commands"
+            data-control={c("command-search").id}
+            {...greyed("Command search", later("command-search"))}
+          >
+            <Icon name="search" size="sm" />
+            <span className="command-search-text">Search commands and views</span>
+            <span>Ctrl K</span>
+          </span>
+        )}
       </div>
       <IconButton icon="undo" label="Undo" control={c("undo").id} onClick={use("undo")} />
       <IconButton icon="redo" label="Redo" control={c("redo").id} onClick={use("redo")} />
       <span className="bar-divider" aria-hidden="true" />
-      <PlainButton
-        className="bar-text"
-        aria-label="Issues"
-        data-control={c("issues").id}
-        {...greyed("Issues", later("issues"))}
-      >
-        <Icon name="issues" size="sm" />
-        Issues
-      </PlainButton>
+      {onScreen(later("issues")) && (
+        <PlainButton
+          className="bar-text"
+          aria-label="Issues"
+          data-control={c("issues").id}
+          {...greyed("Issues", later("issues"))}
+        >
+          <Icon name="issues" size="sm" />
+          Issues
+        </PlainButton>
+      )}
       <IconButton
         icon="ai"
         label="Arcazar AI"
         control={c("arcazar-ai").id}
         onClick={use("arcazar-ai")}
       />
-      <PlainButton
-        className="bar-text"
-        data-control={c("share").id}
-        {...greyed("Share", later("share"))}
-      >
-        Share
-      </PlainButton>
+      {onScreen(later("share")) && (
+        <PlainButton
+          className="bar-text"
+          data-control={c("share").id}
+          {...greyed("Share", later("share"))}
+        >
+          Share
+        </PlainButton>
+      )}
       <span className="anchor">
         <PlainButton
           className="bar-text"

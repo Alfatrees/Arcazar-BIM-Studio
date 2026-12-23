@@ -270,11 +270,13 @@
   position: absolute;
   /* Clear of the panels over the window, by their real widths (`useInsets.ts`). */
   left: calc(var(--inset-left, var(--none)) + var(--dock-gap));
-  bottom: var(--dock-gap);
+  bottom: calc(var(--inset-bottom, var(--none)) + var(--dock-gap));
   display: flex;
   /* In a narrow window it stands in two lines, so that no control is cut off. */
   flex-wrap: wrap;
-  max-width: calc(100% - var(--inset-left, var(--none)) - var(--dock-gap) * 2);
+  max-width: calc(
+    100% - var(--inset-left, var(--none)) - var(--inset-right, var(--none)) - var(--dock-gap) * 2
+  );
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-2);
@@ -310,8 +312,11 @@
   border-radius: var(--radius-panel);
   background: var(--glass);
 }
-.workspace[data-screen="open"] .window-programme.is-first .programme-view {
-  left: calc(var(--panel-width) + var(--dock-gap) * 2);
+.window-programme.is-first .programme-view {
+  left: calc(var(--inset-left, var(--none)) + var(--dock-gap));
+}
+.window-programme.is-alone .programme-view {
+  right: calc(var(--inset-right, var(--none)) + var(--dock-gap));
 }
 /* Room at its foot to scroll the last row clear of the Arcazar AI panel, docked bottom right. */
 .programme-view .panel-body {
@@ -326,55 +331,90 @@
 .workspace .panel {
   z-index: 5;
 }
-.dock-left {
-  top: calc(var(--frame-top) + var(--dock-gap));
-  left: var(--dock-gap);
-  /* It ends above the status bar; a long Properties or Elements list scrolls inside. */
-  max-height: calc(100% - var(--frame-top) - var(--status-space) - var(--dock-gap) * 2);
-}
-/* The panels over the left dock, below its heading, in one column so none covers another's
- * heading (B0.18 F2, F8): other modules' panels at the top, the planning checks and Figures at
- * the foot. A panel short of room scrolls inside; its heading stays. */
-.dock-column {
+/* Three columns side by side, so that no panel can cover another (B0.23 R13). Only the panels
+ * take the pointer: the model lies free between and below them. */
+.docks {
   position: absolute;
-  top: calc(var(--frame-top) + var(--dock-gap) * 2 + var(--panel-head-tabs));
+  top: calc(var(--frame-top) + var(--dock-gap));
+  right: var(--dock-gap);
   bottom: calc(var(--status-space) + var(--dock-gap));
   left: var(--dock-gap);
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
   gap: var(--dock-gap);
   pointer-events: none;
+}
+.dock-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dock-gap);
+  min-height: var(--none);
+}
+.dock-column[hidden] {
+  display: none;
+}
+.dock-column-middle {
+  flex: 1;
+  /* The model keeps half of the width: the sides give way to this, however wide they were made
+   * (D-180). With the gap at each side it is half of the window. */
+  min-width: calc(50% - var(--dock-gap));
+  justify-content: flex-end;
+}
+.dock-column-right {
+  margin-left: auto;
 }
 .dock-column-foot {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: var(--dock-gap);
   min-height: var(--none);
   margin-top: auto;
 }
-.dock-column .panel {
+/* Panels share the column's height and scroll inside. They give up their room long before the
+ * foot, which shrinks at 1 (B0.6 T14). A sum of factors under 1 would take only that share of
+ * the shortfall, so the foot is not lowered. */
+.docks .panel {
   position: relative;
-  inset: auto;
-  /* Panels give up their room long before the foot, which shrinks at 1 (B0.6 T14). A sum of
-   * factors under 1 would take only that share of the shortfall, so the foot is not lowered. */
   flex: 0 1000 auto;
+  /* Not `hidden`: a field that takes the keyboard in a short panel would slide its heading away. */
+  overflow: clip;
   min-height: var(--panel-head);
   pointer-events: auto;
 }
-/* Figures gives up its room last: only once every panel above, and the planning checks beside
- * it, are at their least height, in a small window, does it shrink with the foot and scroll
- * inside, so it never runs under the status bar (B0.6 T14). */
-.dock-column .dock-figures {
+/* The browser's panel gives up its room first, and keeps its tabs and some rows; less beside an
+ * open site tool, which is what the person works in. */
+.docks .dock-left {
+  flex-shrink: 1000000;
+}
+.docks .dock-left:has(> .panel-body) {
+  min-height: calc(var(--panel-head) * 5);
+}
+.docks .dock-left:has(> .panel-body):has(~ .dock-site) {
+  min-height: calc(var(--panel-head) * 3);
+}
+.docks .dock-site {
   flex-shrink: 1;
 }
-/* B0.6 module J: the Rules panel gives up its room before the foot, and scrolls, so Figures
-   and its limits stay whole above the status bar; never below five rows (B0.6 T14 try-out), so
-   the other open panels give up theirs too. */
-.dock-column .dock-rules {
-  flex-shrink: 1000000;
+/* The window's own bar, the map's credit and its buttons stand above the command line. */
+.docks .dock-commandLine {
+  max-height: 40%;
+}
+/* Figures gives up its room last: only once every panel above, and the planning checks beside
+ * it, are at their least height does it shrink with the foot and scroll inside, so it never runs
+ * under the status bar (B0.6 T14). */
+.docks .dock-figures {
+  flex-shrink: 1;
+}
+/* Never below five rows (B0.6 T14 try-out). */
+.docks .dock-rules:has(> .panel-body),
+.docks .dock-reports:has(> .panel-body) {
   min-height: calc(var(--panel-head) * 5);
+}
+/* It grows upwards with its work, to half the screen, and then scrolls (plan 9.2). Rules and
+ * Reports, which scroll, give up their room first, so its question box stays whole. */
+.docks .dock-ai {
+  flex-shrink: 1;
+  max-height: var(--panel-ai-most);
+  margin-top: auto;
 }
 /* The left dock's three tabs fit its heading on one line each (D-121 item 4). */
 .dock-left .tabs-head .tab {
@@ -395,17 +435,6 @@
 /* The Properties panel as the left dock's third tab (D-121 item 4): its own tabs on top. */
 .dock-properties > .tabs {
   margin-bottom: var(--space-4);
-}
-/* It grows upwards with its work, to half the screen, and then scrolls (plan 9.2). */
-.dock-ai {
-  max-height: var(--panel-ai-most);
-  right: var(--dock-gap);
-  bottom: calc(var(--status-space) + var(--dock-gap));
-}
-.dock-commandLine {
-  bottom: calc(var(--status-space) + var(--dock-gap));
-  left: calc(var(--panel-width) + var(--dock-gap) * 2);
-  right: calc(var(--panel-width) + var(--dock-gap) * 2);
 }
 .search-box {
   display: flex;

@@ -33,7 +33,7 @@ import {
   signInByScreen,
   signInPage,
 } from "../session.js";
-import { SCREENS } from "../workspace.js";
+import { SCREENS, showPlanned } from "../workspace.js";
 
 /**
  * The block made on screen (B0.18 R32): Concept > Box with Width 10 m and Depth 12.5 m typed in
@@ -401,6 +401,7 @@ test("V27: a fault in the table shows its message with Report; switched off, it 
   const fault = panel(page).locator('[data-fault="web.elements.failed"]');
   await expect(fault).toContainText("This panel stopped working");
   await expect(fault).toContainText("A fault planted by a test.");
+  await showPlanned(page);
   await expect(fault.getByRole("button", { name: "Report" })).toBeVisible();
   await expect(table(page).locator("[data-element-row]")).toHaveCount(0);
   // The canvas and the Properties panel still work, and editing goes on.

@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { controls, laterOf } from "./commands.js";
-import { createShellStore, PANEL_LIMITS, shownViews } from "./store.js";
+import { createShellStore, PANEL_LIMITS, panelShown, shownViews } from "./store.js";
 
 /** A stand-in for the browser's local storage, kept between two stores to act as a reload. */
 function memoryStorage(): Storage {
@@ -731,5 +731,37 @@ describe("the discard question goes stale with what is on screen (B0.19 review)"
     s().discard();
     expect(s().works).toEqual({});
     expect(s().activeTool).toBe("concept.sketch.free-shape");
+  });
+});
+
+describe("one layout (B0.23 R13, R14, D-180)", () => {
+  test("Rules and Reports share one place: opening one closes the other", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().runScreenAction("panel.rules");
+    store.getState().runScreenAction("panel.reports");
+    expect(store.getState().panels.reports.open).toBe(true);
+    expect(store.getState().panels.rules.open).toBe(false);
+  });
+
+  test("a narrow window shows one side; opening a panel brings its side forward", () => {
+    const store = createShellStore(memoryStorage());
+    store.getState().setNarrow(true);
+    expect(panelShown(store.getState(), "left")).toBe(true);
+    expect(panelShown(store.getState(), "ai")).toBe(false);
+    store.getState().runScreenAction("panel.rules");
+    expect(panelShown(store.getState(), "rules")).toBe(true);
+    expect(panelShown(store.getState(), "left")).toBe(false);
+    // Nothing was closed: in a wide window both sides are back.
+    store.getState().setNarrow(false);
+    expect(panelShown(store.getState(), "left")).toBe(true);
+    expect(panelShown(store.getState(), "rules")).toBe(true);
+  });
+
+  test("planned tools are hidden at first, and the choice is remembered", () => {
+    const storage = memoryStorage();
+    const first = createShellStore(storage);
+    expect(first.getState().plannedTools).toBe(false);
+    first.getState().runScreenAction("tools.planned");
+    expect(createShellStore(storage).getState().plannedTools).toBe(true);
   });
 });

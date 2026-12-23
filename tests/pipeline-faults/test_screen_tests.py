@@ -176,6 +176,7 @@ NOT_TRYOUT = tuple(
         "foundation",
         "drawings",
         "parts",
+        "one-layout",
     )
 )
 

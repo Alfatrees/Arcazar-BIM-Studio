@@ -4,6 +4,7 @@
  * focus goes back to the control that opened it.
  */
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useOnScreen } from "./planned.js";
 import { greyed } from "./Tooltip.js";
 
 /** Closes on Escape, Tab and a click outside; returns focus to the opener when it closes. */
@@ -67,6 +68,7 @@ interface MenuProps {
 /** A menu of choices. Choosing one runs it and closes the menu. */
 export function Menu({ label, items, onClose, className, children }: MenuProps) {
   const { ref, onKeyDown } = useDismiss<HTMLDivElement>(onClose, "[role^=menuitem]");
+  const onScreen = useOnScreen();
   return (
     <div
       ref={ref}
@@ -76,29 +78,31 @@ export function Menu({ label, items, onClose, className, children }: MenuProps) 
       onKeyDown={onKeyDown}
     >
       {children}
-      {items.map((item) => (
-        <div key={item.id} className={item.separatorBefore === true ? "menu-group" : undefined}>
-          <button
-            type="button"
-            role={item.checked === undefined ? "menuitem" : "menuitemradio"}
-            aria-checked={item.checked}
-            className="menu-item"
-            data-control={item.control}
-            {...greyed(item.label, item.later)}
-            onClick={
-              item.later === undefined
-                ? () => {
-                    onClose();
-                    item.onSelect?.();
-                  }
-                : undefined
-            }
-          >
-            <span className="menu-label">{item.label}</span>
-            <span className="menu-hint">{item.later ?? item.hint ?? ""}</span>
-          </button>
-        </div>
-      ))}
+      {items
+        .filter((i) => onScreen(i.later))
+        .map((item) => (
+          <div key={item.id} className={item.separatorBefore === true ? "menu-group" : undefined}>
+            <button
+              type="button"
+              role={item.checked === undefined ? "menuitem" : "menuitemradio"}
+              aria-checked={item.checked}
+              className="menu-item"
+              data-control={item.control}
+              {...greyed(item.label, item.later)}
+              onClick={
+                item.later === undefined
+                  ? () => {
+                      onClose();
+                      item.onSelect?.();
+                    }
+                  : undefined
+              }
+            >
+              <span className="menu-label">{item.label}</span>
+              <span className="menu-hint">{item.later ?? item.hint ?? ""}</span>
+            </button>
+          </div>
+        ))}
     </div>
   );
 }

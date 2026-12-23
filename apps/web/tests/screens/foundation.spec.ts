@@ -17,7 +17,7 @@ import {
 import { attachSheet } from "../rule-sheet.js";
 import { inStep } from "../session.js";
 import { keepInside, typePin, useSiteTool } from "../site.js";
-import { chooseTheme, SCREENS } from "../workspace.js";
+import { chooseTheme, SCREENS, showPlanned } from "../workspace.js";
 
 /** A figure in metres. A word boundary does not follow a raised 2. */
 const METRES = /\d\s?(m²|m2|mm|m)(?![a-z])/;
@@ -75,6 +75,7 @@ test("V2: a tooltip goes when its control is pressed, closes or leaves the scree
   await page.mouse.up();
   await expect(words).toHaveCount(0);
   // A greyed control keeps its words: they are its only answer.
+  await showPlanned(page);
   const later = page.locator('[data-bar="top"]').getByRole("button", { name: "Share" });
   await later.hover();
   await page.mouse.down();
@@ -132,8 +133,8 @@ for (const size of [
     await openPrepared(page, "plot");
     await attachSheet(page);
     await typePin(page, "26.85", "80.95");
-    await page.setViewportSize(size);
     await openPanels(page);
+    await page.setViewportSize(size);
     await page.getByRole("tab", { name: "Site", exact: true }).click();
     const covered = () =>
       page.evaluate(() => {
@@ -160,7 +161,22 @@ for (const size of [
     await expect(page.locator(".maplibregl-ctrl-attrib")).toBeVisible();
     await expect(page.locator(".window-bar [data-plan-scale]")).toBeVisible();
     await expect.poll(covered).toEqual([]);
+    // A long Rules panel gives way: a question can still be asked under it (B0.23 R13).
+    const question = ai(page).getByRole("textbox", { name: "Ask Arcazar AI" });
+    if (size.width >= 1240) await expect(question).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: `${SCREENS}/foundation-panels-${String(size.width)}.png` });
+    // Under 1,240 px one side is open at a time (D-176 item 3, D-180): the other side as well.
+    if (size.width < 1240) {
+      await expect(page.locator('[data-panel="figures"]')).toBeVisible();
+      await expect(page.locator('[data-panel="rules"]')).toBeHidden();
+      await page.getByRole("button", { name: "Arcazar AI panel" }).click();
+      await expect(page.locator('[data-panel="rules"]')).toBeVisible();
+      await expect(question).toBeInViewport({ ratio: 1 });
+      await expect.poll(covered).toEqual([]);
+      await page.screenshot({
+        path: `${SCREENS}/foundation-panels-${String(size.width)}-right.png`,
+      });
+    }
   });
 }
 
@@ -243,7 +259,7 @@ test("V8: the project browser lists the floors there are", async ({ page }) => {
   await expect(browser).not.toContainText("Level 1");
   await blockOnScreen(page, [15, 20], 7, { width: "10", depth: "10" });
   await expect(property(page, "Floors")).toHaveValue("7");
-  await browser.getByRole("tab", { name: "Project browser" }).click();
+  await browser.getByRole("tab", { name: "Browser" }).click();
   // The ground and six levels above it: seven floors.
   await expect(browser).toContainText("Level 1 to 6");
 });

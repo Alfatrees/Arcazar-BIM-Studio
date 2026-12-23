@@ -9,14 +9,19 @@ export interface Insets {
   bottom: number;
 }
 
+/** The Programme is a view in a window of its own, not a panel over one (D-130). */
+const PANELS = '[data-panel]:not([data-panel="programme"])';
+
 export function panelInsets(window: HTMLElement): Insets {
   const r = window.getBoundingClientRect();
   const insets = { left: 0, right: 0, top: 0, bottom: 0 };
-  for (const p of document.querySelectorAll<HTMLElement>("[data-panel]")) {
+  for (const p of document.querySelectorAll<HTMLElement>(PANELS)) {
     const b = p.getBoundingClientRect();
     if (b.width === 0 || b.right <= r.left || b.left >= r.right) continue;
     if (b.bottom <= r.top || b.top >= r.bottom) continue;
-    if (b.left + b.width / 2 < r.left + r.width / 2) {
+    // The command line is a strip at the foot, between the two sides.
+    if (p.dataset.panel === "commandLine") insets.bottom = r.bottom - b.top;
+    else if (b.left + b.width / 2 < r.left + r.width / 2) {
       insets.left = Math.max(insets.left, b.right - r.left);
     } else insets.right = Math.max(insets.right, r.right - b.left);
   }
@@ -24,9 +29,11 @@ export function panelInsets(window: HTMLElement): Insets {
 }
 
 /** The same for zoom-to-fit, which also keeps clear of the window's own bar at its foot, and of
- * as much at its head, where a tool's options stand. */
+ * the bar's room at its head, where a tool's options stand. */
 export function fitInsets(window: HTMLElement): Insets {
   const bar = window.closest(".window")?.querySelector(".window-bar")?.getBoundingClientRect();
   const foot = bar === undefined ? 0 : Math.max(0, window.getBoundingClientRect().bottom - bar.top);
-  return { ...panelInsets(window), top: foot, bottom: foot };
+  // The bar stands above the command line, whose height belongs to the foot alone.
+  const insets = panelInsets(window);
+  return { ...insets, top: Math.max(0, foot - insets.bottom), bottom: foot };
 }
