@@ -239,6 +239,10 @@ test("V5: the words on the buildable area wrap, clear of the panels", async ({ p
     page.evaluate(() => {
       const a = document.querySelector("[data-envelope-label]")?.getBoundingClientRect();
       if (a === undefined) return "no words";
+      const plan = document.querySelector(".window-bar")?.parentElement?.getBoundingClientRect();
+      if (plan === undefined) return "no plan";
+      if (a.left < plan.left || a.right > plan.right || a.top < plan.top || a.bottom > plan.bottom)
+        return "past the edge of the plan";
       const under = [...document.querySelectorAll("[data-panel]")].filter((p) => {
         const b = p.getBoundingClientRect();
         return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;

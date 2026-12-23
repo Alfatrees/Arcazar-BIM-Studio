@@ -29,6 +29,48 @@ const GALLERY_PARTS = [
   "Icons",
 ];
 
+const part = (name: string) => `[data-gallery-part="${name}"]`;
+const GALLERY_STATES: [string, string][] = [
+  ["a button", `${part("Button")} .tone-chip:not([aria-disabled]):not([aria-pressed])`],
+  ["a main button", `${part("Button")} .tone-accent:not([aria-disabled])`],
+  ["a quiet button", `${part("Button")} .tone-quiet`],
+  ["a chosen button", `${part("Button")} [aria-pressed="true"]`],
+  ["a button not ready", `${part("Button")} [aria-disabled="true"]:has-text("Apply")`],
+  ["a button of a later phase", `${part("Button")} [aria-disabled="true"]:has-text("AI")`],
+  ["a tool", `${part("IconButton")} .kind-tool:not(.is-active):not([aria-disabled])`],
+  ["the tool in use", `${part("IconButton")} .kind-tool.is-active`],
+  ["a tool of a later phase", `${part("IconButton")} .kind-tool[aria-disabled="true"]`],
+  ["a panel's button, on", `${part("IconButton")} .kind-panel[aria-pressed="true"]`],
+  ["a panel's button, off", `${part("IconButton")} .kind-panel[aria-pressed="false"]`],
+  ["a button of the top bar", `${part("IconButton")} .kind-bar`],
+  ["ribbon tabs", `${part("Tabs")} .tabs-ribbon [aria-selected="true"]`],
+  ["a ribbon tab not chosen", `${part("Tabs")} .tabs-ribbon [aria-selected="false"]`],
+  ["tabs in a panel's heading", `${part("Panel")} .tabs-head [aria-selected="true"]`],
+  ["tabs in a panel's body", `${part("Panel")} .tabs-body [aria-selected="true"]`],
+  ["an open panel", `${part("Panel")} .panel:has(.panel-body)`],
+  ["a minimised panel", `${part("Panel")} .panel:not(:has(.panel-body))`],
+  ["a figure to change", `${part("Field")} input:not([readonly])`],
+  ["a figure to read", `${part("Field")} :is(input[readonly], output, .field-value)`],
+  ["a typed value", `${part("Form")} input:not([type]):not([aria-invalid])`],
+  ["a value that is refused", `${part("Form")} input[aria-invalid="true"]`],
+  ["a box ticked", `${part("Form")} input[type="checkbox"]:checked`],
+  ["a box not ticked", `${part("Form")} input[type="checkbox"]:not(:checked)`],
+  ["a line closed", `${part("List")} [aria-expanded="false"]`],
+  ["a line open", `${part("List")} [aria-expanded="true"]`],
+  ["a line that cannot be pressed", `${part("List")} [aria-disabled="true"]`],
+  ["a plain notice", `${part("Notice")} .notice:not(.is-good):not(.is-warn)`],
+  ["a good notice", `${part("Notice")} .notice.is-good`],
+  ["a warning", `${part("Notice")} .notice.is-warn`],
+  ["a menu's choice", `${part("Menu")} [aria-checked="true"]`],
+  ["a menu's other choice", `${part("Menu")} [aria-checked="false"]`],
+  ["a menu's later item", `${part("Menu")} [aria-disabled="true"]`],
+  ["a tree's chosen row", `${part("Tree")} [aria-current="true"]`],
+  ["a tree's row, open", `${part("Tree")} [aria-expanded="true"]`],
+  ["a tree's row, closed", `${part("Tree")} [aria-expanded="false"]`],
+  ["a tree's row, on the plan", `${part("Tree")} [aria-pressed="true"]`],
+  ["a tree's row of a later phase", `${part("Tree")} .is-later`],
+];
+
 test("the gallery shows every component in all three themes and passes contrast", async ({
   page,
 }) => {
@@ -42,6 +84,10 @@ test("the gallery shows every component in all three themes and passes contrast"
         section.locator(`[data-gallery-part="${part}"]`),
         `${theme} ${part}`,
       ).toBeVisible();
+    }
+    // Every state a part can be in (B0.23 V11).
+    for (const [state, where] of GALLERY_STATES) {
+      await expect(section.locator(where).first(), `${theme}: ${state}`).toBeVisible();
     }
     const result = await new AxeBuilder({ page })
       .include(`[data-gallery-theme="${theme}"]`)
