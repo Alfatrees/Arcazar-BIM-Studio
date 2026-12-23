@@ -932,3 +932,23 @@ def test_second_check_what_a_person_drew_while_the_agent_worked_is_judged(agents
     assert drawn and result["passed"] is False and result["programme"]["alone"] is False
     kept = agents.act(run["id"], "keep")
     assert kept.status_code == 409, kept.text
+
+
+def test_review_a_long_heading_is_not_searched_again_for_every_row():
+    """The security check of 85a861d6: a heading of 19,000 characters over many short rows."""
+    import time
+
+    text = "1 no a " * 2700 + ":\n" + "gym\n" * 200
+    reader = Reader(text, [])
+    before = time.perf_counter()
+    for _ in range(60):
+        reader.row({"words": "gym", "type": "store"})
+    assert time.perf_counter() - before < 1.0
+
+
+def test_review_a_heading_against_is_still_seen_at_the_end_of_a_long_line():
+    out = _rows_of(
+        "We like light. " * 60 + "Not required:\n- gym", {"words": "gym", "type": "store"}
+    )
+    noted = [n for o in out.of for n in o["notes"] if "look at it" in n]
+    assert noted or out.refused, out

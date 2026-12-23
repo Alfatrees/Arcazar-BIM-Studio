@@ -479,6 +479,7 @@ class Reader:
         self.ends = [f.end for f in self.figures]
         # What was found before each word, so that no place is searched twice.
         self.no_at: dict[int, bool] = {}
+        self.some_no: dict[tuple[int, int], bool] = {}
         # Words an earlier row stands on; for a BHK figure, the type that took it.
         self.used = [self._span(u) for u in used]
         self.out = Read()
@@ -521,13 +522,19 @@ class Reader:
         heading = self.lines.rfind(":\n", max(0, start - 1500), start)
         beside = [(first, last)]
         if heading >= 0:
-            beside.append((self.lines.rfind("\n", 0, heading) + 1, heading))
-        for a, b in beside:
-            for no in _SOME_NO.finditer(self.lines, a, b):
-                counted = no.group().lower() == "no" and _ONE_NO.search(self.lines[a : no.start()])
-                if not counted:
-                    return "near"
-        return None
+            # The end of a long line is its heading, as a sentence is bounded.
+            beside.append((max(self.lines.rfind("\n", 0, heading) + 1, heading - 300), heading))
+        return "near" if any(self._some_no(a, b) for a, b in beside) else None
+
+    def _some_no(self, a: int, b: int) -> bool:
+        """Whether any sign of a wish against stands between two places; each is searched once."""
+        if (a, b) not in self.some_no:
+            self.some_no[a, b] = any(
+                no.group().lower() != "no"
+                or not _ONE_NO.search(self.lines[max(a, no.start() - 20) : no.start()])
+                for no in _SOME_NO.finditer(self.lines, a, b)
+            )
+        return self.some_no[a, b]
 
     def _given(self, start: int, end: int, said: str, what: str) -> tuple[int, int]:
         """Where a figure the model gives stands in the row's own words."""
