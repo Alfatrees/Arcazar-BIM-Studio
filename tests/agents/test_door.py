@@ -85,6 +85,90 @@ def test_v2_no_tool_names_a_project_an_account_or_an_option():
             assert tool.label not in (tools.GEOMETRY, tools.PERSON, tools.SCREEN), tool.name
 
 
+def test_ff18b_an_agent_of_ours_gives_no_height_level_size_or_layout(agents):
+    """INV-09b: `object.set_parameter` takes the floors, not a height or a level, and the
+    questions about a layout take a level of the model, never positions."""
+    element, option, one, _ = _one_element(agents)
+    agents.door(one, 1, 1, "object", id=element)
+    before = agents.state(option)["state_hash"]
+    for n, name in enumerate(("floor_height", "base_level", "elevation", "area"), 2):
+        answer = agents.door(one, 1, n, "object.set_parameter", id=element, name=name, value=9)
+        assert answer.json()["state"] == "refused", name
+        assert answer.json()["result"]["error"]["code"] == "agents.runtime.tool_refused"
+    assert agents.state(option)["state_hash"] == before
+    good = agents.door(one, 1, 6, "object.set_parameter", id=element, name="floors", value=3)
+    assert good.json()["state"] == "done"
+
+
+def test_ff18b_what_our_agents_are_shown_is_narrower_than_an_outside_assistant_is():
+    from api.agents import connections, profiles, tools
+
+    mine = profiles.Agent("a", "1", "worker", "A", "p", "m", list(tools.NARROW), 5, False)
+    ours = {t.name: t.parameters["properties"] for t in mine.offered()}
+    theirs = {t.name: t.parameters["properties"] for t in connections._assistant("x").offered()}
+    assert "floor_height" not in ours["object.set_parameter"]["name"]["enum"]
+    assert "enum" not in theirs["object.set_parameter"]["name"]
+    for name in ("layout.check", "adjacency.score"):
+        assert ours[name]["layout"]["type"] == "string"
+        assert "type" not in theirs[name]["layout"]
+    assert set(theirs["grid.propose"]) - set(ours["grid.propose"]) == {"footprint", "wall"}
+    # A tool relabelled after the agent was stored is no longer its own.
+    late = profiles.Agent("a", "1", "worker", "A", "p", "m", ["site", "block.add"], 5, False)
+    assert [t.name for t in late.offered()] == ["site", "task.finish"]
+    given = {"layout": {"spaces": []}}
+    tool = next(t for t in mine.offered() if t.name == "layout.check")
+    assert tools.fault(tool.parameters, given) == "layout must be string"
+
+
+# What a brief may ask for, passed on by an agent: the floor height and the gap of a new proposal
+# (D-166 item 11), and the size of a room in the programme. The core makes every shape from them.
+ASKED = {
+    "massing.propose.floor_height",
+    "massing.propose.gap",
+    *(
+        f"{tool}.programme.rows.size{part}"
+        for tool in ("programme.set", "programme.totals", "grid.propose")
+        for part in ("", ".area", "[]")
+    ),
+}
+SIZES = {
+    *("floor_height", "base_level", "elevation", "height", "gap", "width", "depth", "wall"),
+    *("size", "area", "outline", "footprint", "centre", "point", "points", "rotation"),
+}
+
+
+def _sizes(node, defs, path, inside=()):
+    """Every argument, however deep, that is named as a size or is a list of numbers."""
+    found = set()
+    if ref := node.get("$ref"):
+        name = ref.removeprefix("#/$defs/")
+        if name not in inside:
+            found |= _sizes(defs[name], defs, path, (*inside, name))
+    for name, inner in node.get("properties", {}).items():
+        if name in SIZES:
+            found.add(f"{path}.{name}")
+        found |= _sizes(inner, defs, f"{path}.{name}", inside)
+    items = node.get("items", {})
+    if items.get("type") in ("number", "integer"):
+        found.add(f"{path}[]")
+    several = [items] if items else []
+    for inner in (*several, *(x for k in ("anyOf", "oneOf", "allOf") for x in node.get(k, []))):
+        found |= _sizes(inner, defs, path, inside)
+    return found
+
+
+def test_ff18b_no_tool_of_our_agents_takes_a_size_but_those_a_brief_asks_for():
+    from api.agents import tools
+
+    def of(all_tools):
+        shapes = [(t.name, t.parameters) for t in all_tools]
+        return set().union(*(_sizes(p, p.get("$defs", {}), name) for name, p in shapes))
+
+    assert of(tools.narrowed(t) for t in tools.choices()) == ASKED
+    # The check can fail: the whole tools take more.
+    assert {"grid.propose.footprint", "grid.propose.wall"} <= of(tools.choices())
+
+
 def test_v19_a_command_without_a_label_is_named_and_not_offered(monkeypatch):
     from api.agents import tools
 
@@ -173,8 +257,9 @@ def test_v3_every_tool_finds_nothing_of_another_project(agents, planted, monkeyp
 
     everything = [t.name for t in tools.registry().values()]
     agents.env.admin(
-        "UPDATE app.agent_tasks SET profile = jsonb_set(profile, '{tools}', $1::jsonb)"
-        " WHERE project_id = $2::uuid RETURNING 1",
+        # As an outside assistant has them: whole, and those that take a shape too.
+        "UPDATE app.agent_tasks SET profile = jsonb_set(jsonb_set(profile, '{tools}', $1::jsonb),"
+        " '{id}', '\"outside-assistant\"') WHERE project_id = $2::uuid RETURNING 1",
         json.dumps(everything),
         agents.project,
     )
