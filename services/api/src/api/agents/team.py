@@ -364,6 +364,22 @@ async def discard(c: Conn, project: str, run: str, confirmed: bool) -> None:
     )
 
 
+async def only_rows(c: Conn, task: dict[str, Any], last: int) -> bool:
+    """Whether an option, at its change `last`, holds nothing but what this task read from a brief:
+    then no bye-law has anything to say of it (B0.15 R23). A person may have drawn in it, also
+    while the agent was at work."""
+    if not toolbox.only_brief(json.loads(task["profile"])["tools"]):
+        return False
+    own = await c.fetchval(
+        "SELECT count(DISTINCT s) FROM app.agent_calls, unnest(sequences) AS s"
+        " WHERE task_id = $1::uuid AND option_id = $2::uuid AND tool = $3",
+        task["task_id"],
+        task["option_id"],
+        toolbox.FROM_BRIEF,
+    )
+    return bool(own == last)
+
+
 async def keep(
     svc: Services, account: str, project: str, run: str, number: int | None, confirmed: bool
 ) -> str:
@@ -388,8 +404,7 @@ async def keep(
             raise not_waiting("Choose a finished task with an option of its own")
         option = await option_row(c, project, task["option_id"], lock=True)
         last = option["last_sequence"]
-        checked = (json.loads(task["result"]) if task["result"] else {}).get("sequence")
-        if toolbox.only_brief(json.loads(task["profile"])["tools"]) and checked == last:
+        if await only_rows(c, task, last):
             verdict = checks.NO_RULES
         else:
             # Somebody went on from what was read of the brief: it is judged as it stands now.

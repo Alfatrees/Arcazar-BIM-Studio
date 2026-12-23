@@ -384,7 +384,8 @@ async def _checked(
     c = ctx.conn
     model, row = await _model(ctx, task["option_id"])
     asked = json.loads(task["request"]).get("asked") or {}
-    verdict = checks.NO_RULES if _only_brief(task) else await checks.verify(model)
+    alone = await team.only_rows(c, task, row["last_sequence"])
+    verdict = checks.NO_RULES if alone else await checks.verify(model)
     sources = [*sources, verdict]
     checked = await checks.check(c, model, task["task_id"], row["option_id"], asked)
     now = {**answers, "option.check": verdict, "massing.met": checked["figures"]}
@@ -561,13 +562,17 @@ async def _rows(c: Conn, task: dict[str, Any]) -> dict[str, Any]:
     results = [json.loads(r["result"]) for r in found]
     done = [x for x, r in zip(results, found, strict=True) if r["state"] == "done"]
     shares = [d["circulation"] for d in done if d["circulation"] is not None]
+    last = await c.fetchval(
+        "SELECT last_sequence FROM app.options WHERE option_id = $1::uuid", task["option_id"]
+    )
+    alone = await team.only_rows(c, task, last)
     return {
         "programme": {
             "added": [row for d in done for row in d["added"]],
             "refused": [row for x in results for row in x.get("refused", [])],
             "circulation": shares[-1] if shares else None,
             # Nothing else was made: no design to show, and no rule that was checked.
-            "alone": _only_brief(task),
+            "alone": alone,
         }
     }
 

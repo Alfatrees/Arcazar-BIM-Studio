@@ -231,6 +231,7 @@ def _one(text, **row):
     return of["count"], cells[1], cells[2], of["notes"]
 
 
+HOMES = "“4 nos 3 BHK” is taken as 4 homes of 3 BHK."
 M = "No size was given: the library's size M is taken."
 
 
@@ -240,7 +241,7 @@ M = "No size was given: the library's size M is taken."
         ("three bedrooms", {"count": "three"}, (3, "M", "", [M])),
         ("१२ कमरे", {"count": "१२"}, (12, "M", "", [M])),
         ("twenty-four bedrooms", {"count": "twenty-four"}, (24, "M", "", [M])),
-        ("4 nos 3 BHK", {"count": "3"}, (12, "M", "", [M])),
+        ("4 nos 3 BHK", {"count": "3"}, (12, "M", "", [HOMES, M])),
         ("3BHK", {"count": "3"}, (3, "M", "", [M])),
         ("2 bedrooms of 12 x 10 ft", {"count": "2", "size": "12 x 10 ft"}, None),
         (
@@ -478,13 +479,13 @@ def test_review_what_is_not_wanted_is_refused(brief, words):
             ("No gym. a kitchen", False),
         ),
         *(("a kitchen of not less than 100 sq ft", False), ("No gym\na kitchen", False)),
-        ("a kitchen and no gym is required", False),
+        ("a kitchen and no gym is required", True),
     ],
 )
 def test_review_what_is_wanted_beside_it_is_taken(brief, noted):
     out = _rows_of(brief, {"words": "a kitchen", "type": "kitchen", "count": "a"})
     assert len(out.of) == 1, out.refused
-    assert any("not wanted" in n for n in out.of[0]["notes"]) is noted
+    assert any("look at it" in n for n in out.of[0]["notes"]) is noted
 
 
 # H7: words are one row's.
@@ -726,3 +727,208 @@ def test_review_two_rooms_of_one_name_say_why():
     _, result = _core("a Puja room and the Puja corner", *rows)
     assert len(result["added"]) == 1
     assert result["refused"][0]["why"] == "Another row has the same name"
+
+
+# The second check of 2026-12-23 (H1 to H3, M1 to M5): close variants of the forms above.
+@pytest.mark.parametrize(
+    ("words", "area", "count", "wanted"),
+    [
+        ("kitchen 8 x 10 in the south", "8 x 10", None, ("8 x 10", 1)),
+        ("3 bedrooms 10x12 in first floor", "10x12", "3", ("10 x 12", 3)),
+        ("Bedroom - 12'x14' - 2 nos", "12'x14'", "2", ("12 ft x 14 ft", 2)),
+        ("Bedroom 12' x 14' 2 nos", "12' x 14'", "2", ("12 ft x 14 ft", 2)),
+        ("bedroom 14ft6in x 12ft", "14ft6in x 12ft", None, ("14'6\" x 12 ft", 1)),
+        ("bedroom 14ft6 x 12ft", "14ft6 x 12ft", None, ("14'6\" x 12 ft", 1)),
+        ("bedroom 14`6 x 12`", "14`6 x 12`", None, ("14'6\" x 12 ft", 1)),
+        ("Bedroom 2 - 10x12 ft", "10x12 ft", None, ("10 x 12 ft", 1)),
+        ("3 bedrooms of 150 sq ft, total area 1500 sq ft", "150 sq ft", "3", ("150 sq ft", 3)),
+        ("L shaped kitchen", "L", None, ("M", 1)),
+    ],
+)
+def test_second_check_sizes(words, area, count, wanted):
+    row = {"words": words, "type": "bedroom", "area": area} | ({"count": count} if count else {})
+    out = _rows_of(words, row)
+    assert (out.cells[0][1], out.of[0]["count"]) == wanted, out
+
+
+def test_second_check_a_third_height_is_no_inches():
+    size, _, _ = _size("Bedroom 10' x 12' 10' high", "10' x 12'")
+    assert size in ("10 ft x 12 ft", "M")
+
+
+@pytest.mark.parametrize(
+    ("brief", "words"),
+    [
+        *(("Not required:\n- servant room\n- gym", "gym"), ("Rooms we don't want:\n1. gym", "gym")),
+        *(("Avoid:\ngym", "gym"), ("Not needed: gym, 2 bars, and a pool", "2 bars")),
+        *(("We dont want a gym", "a gym"), ("we don`t want a gym", "a gym")),
+        *(("Please don't make a gym", "a gym"), ("Do not build a gym", "a gym")),
+        *(("Don't put a gym", "a gym"), ("We are not interested in a gym", "a gym")),
+        *(("We do not wish to have a gym", "a gym"), ("Please remove the gym", "gym")),
+        *(("Drop the gym", "the gym"), ("A garden instead of a gym", "a gym")),
+        *(
+            ("A gym isnt needed", "A gym"),
+            ("Gym, no", "Gym"),
+            ("Gym – no", "Gym"),
+            ("0 gym", "gym"),
+        ),
+        *(("Gym - 0 nos", "Gym"), ("Gym mat banaiye", "Gym"), ("Gym ke bina", "Gym")),
+        *(("Bina gym ke ghar", "gym"), ("Gym na ho", "Gym"), ("जिम न हो", "जिम")),
+        *(("जिम न बनाएं", "जिम"), ("जिम नही चाहिए", "जिम"), ("बगैर जिम के", "जिम")),
+        *(("Gym | No", "Gym"), ("Bedroom | 12 x 14 ft | No", "Bedroom | 12 x 14 ft")),
+        ("We would hate a gym, never a gym", "a gym"),
+    ],
+)
+def test_second_check_no_sign_of_a_wish_against_is_silent(brief, words):
+    out = _rows_of(brief, {"words": words, "type": "store"})
+    noted = [n for o in out.of for n in o["notes"] if "look at it" in n]
+    refused = [r for r in out.refused if "not wanted" in r["why"]]
+    assert noted or refused, out
+
+
+@pytest.mark.parametrize(
+    ("brief", "words", "count", "n"),
+    [
+        *(("Kitchen: 1 no", "Kitchen: 1 no", "1", 1), ("Kitchen - 1 no", "Kitchen - 1 no", "1", 1)),
+        *(
+            ("Bedroom 3 nos, kitchen 1 no, toilet 2 nos", w, c, int(c))
+            for w, c in (("Bedroom 3 nos", "3"), ("kitchen 1 no", "1"), ("toilet 2 nos", "2"))
+        ),
+        *(
+            ("No of bedrooms: 3", "bedrooms: 3", "3", 3),
+            ("Plot no 45 needs 4 bedrooms", "4 bedrooms", "4", 4),
+        ),
+        *(
+            ("2 guest bedrooms", "2 guest bedrooms", "2", 2),
+            ("2 family rooms", "2 family rooms", "2", 2),
+        ),
+        *(
+            ("2 staff toilets", "2 staff toilets", "2", 2),
+            ("2 wide balconies", "2 wide balconies", "2", 2),
+        ),
+        *(("Money is no issue, give me 5 bedrooms", "5 bedrooms", "5", 5),),
+        *(("No budget limit - 5 bedrooms", "5 bedrooms", "5", 5),),
+        *(("House without basement having 3 bedrooms", "3 bedrooms", "3", 3),),
+        *(
+            ("Bedrooms | 3 | 150 sq ft", "Bedrooms | 3 | 150 sq ft", "3", 3),
+            ("Bedroom x 3", "Bedroom x 3", "3", 3),
+        ),
+        *(("three (3) bedrooms", "three (3) bedrooms", "three", 3),),
+    ],
+)
+def test_second_check_clear_wishes_are_taken(brief, words, count, n):
+    out = _rows_of(brief, {"words": words, "type": "bedroom", "count": count})
+    assert out.refused == []
+    assert out.of[0]["count"] == n, out.of
+
+
+@pytest.mark.parametrize(
+    ("brief", "words"),
+    [
+        ("Bedrooms should have no beam overhead and kitchen should face east", "kitchen"),
+        ("Kitchen should not be less than 100 sq ft", "Kitchen"),
+        ("Toilet not to be near the puja room", "Toilet"),
+        ("Present house does not have a study, add one study", "one study"),
+    ],
+)
+def test_second_check_a_no_about_something_else_refuses_nothing(brief, words):
+    assert _rows_of(brief, {"words": words, "type": "store"}).refused == []
+
+
+@pytest.mark.parametrize(
+    ("words", "count"),
+    [
+        *(
+            ("10 seater dining", "10"),
+            ("20 bed ward", "20"),
+            ("Living room with 8 seater sofa", "8"),
+        ),
+        *(
+            ("6 burner kitchen", "6"),
+            ("bedroom with 2 wardrobes", "2"),
+            ("two wheeler parking", "two"),
+        ),
+        *(("50k kitchen", "50"), ("Pin 226010 bedroom", "226010")),
+    ],
+)
+def test_second_check_what_a_number_describes_is_no_count(words, count):
+    out = _rows_of(words, {"words": words, "type": "store", "count": count})
+    assert out.of[0]["count"] == 1 and any("could not be read" in n for n in out.of[0]["notes"])
+
+
+@pytest.mark.parametrize(
+    ("brief", "words"),
+    [
+        *(("Ward 12 3 BHK flat", "12 3 BHK flat"), ("1 3 BHK flat\n2 2 BHK flat", "2 2 BHK flat")),
+        *(
+            ("3 BHK (12 flats)", "3 BHK"),
+            ("12 flats, all 3 BHK", "3 BHK"),
+            ("2 BHK 40 flats", "2 BHK"),
+        ),
+        *(
+            ("2 bedrooms on each floor", "2 bedrooms"),
+            ("10 flats, each with 2 bedrooms", "2 bedrooms"),
+        ),
+    ],
+)
+def test_second_check_many_homes_are_never_silent(brief, words):
+    out = _rows_of(brief, {"words": words, "type": "bedroom"})
+    said = " ".join(out.of[0]["notes"])
+    assert "homes of" in said or "not multiplied" in said or "not used" in said, out.of
+
+
+@pytest.mark.parametrize(
+    ("brief", "said"),
+    [
+        ("GST 18%. Circulation as needed", "GST 18%"),
+        ("ground coverage 40%. circulation must be low", "ground coverage 40%"),
+        ("15% passage and 5% walls", "5% walls"),
+    ],
+)
+def test_second_check_another_share_is_no_circulation(brief, said):
+    assert Reader(brief, []).circulation(said) is None
+
+
+def test_second_check_a_hostile_row_is_read_fast():
+    import time
+
+    cases = [
+        ("a " + "a" * 19_998, {"words": "a", "type": "store", "unit": "/".join("a" * 40)}),
+        ("1 a, " * 4000, {"words": ("1 a, " * 60)[:299], "type": "store", "count": "1"}),
+        ("2 bhk a, no " * 1600, {"words": ("2 bhk a, no " * 25)[:296], "type": "bedroom"}),
+    ]
+    for text, row in cases:
+        before = time.perf_counter()
+        reader = Reader(text, [])
+        for _ in range(60):
+            reader.row(row)
+        assert time.perf_counter() - before < 2.0, text[:20]
+
+
+@pytest.mark.database
+def test_second_check_what_a_person_drew_while_the_agent_worked_is_judged(agents, monkeypatch):
+    """H4: the option's head when the agent ends is not the agent's own last change."""
+    from api.agents import engine
+
+    agents.site()
+    agents.script({"brief-reader": _reads(ROWS[0])})
+    add = {
+        "footprint": {"box": {"centre": [15.0, 20.0], "width": 8.0, "depth": 8.0, "rotation": 0}}
+    }
+    add |= {"parent": "site", "name": "Tall", "base_level": 0.0}
+    add |= {"floors": 20, "floor_height": 3.0, "id": uuid.uuid4().hex}
+    finish_, drawn = engine._finish, []
+
+    async def late(ctx, task_, step, summary):
+        if not drawn:
+            drawn.append(1)
+            command = {"name": "block.add", "version": 2, "args": add}
+            await asyncio.to_thread(agents.command, command, str(task_["option_id"]))
+        await finish_(ctx, task_, step, summary)
+
+    monkeypatch.setattr(engine, "_finish", late)
+    run = agents.run(task("brief-reader"), request=BRIEF)
+    result = run["tasks"][0]["result"]
+    assert drawn and result["passed"] is False and result["programme"]["alone"] is False
+    kept = agents.act(run["id"], "keep")
+    assert kept.status_code == 409, kept.text

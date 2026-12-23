@@ -18,7 +18,7 @@ from api.agents import AgentError
 LONGEST = 20_000  # characters of a brief
 WORDS = 300  # characters of one row's words
 NOTES = 1000  # characters of a row's notes, as the core takes them
-PLACES = 200  # how many times the same words are looked at
+PLACES = 40  # how many times the same words are looked at
 MOST = 10**9  # a longer number is a telephone or an account, not a size
 NOT_THERE = "agents.programme.not_in_brief"
 NOT_READ = "agents.programme.not_read"
@@ -77,16 +77,19 @@ _AREAS = (
     (rf"(?:{_SQ}(?:yards?|yds?)|gaj)\b\.?|(?:वर्ग *)?{_YARD}{_ENDS}", "sq yd"),
 )
 _LENGTHS = (
-    (rf"'(?!')|(?:ft|feet|foot)\b\.?|(?:{_FEET}){_ENDS}", "ft"),
-    (r"\"|''|(?:inch(?:es)?|in)\b\.?", "in"),
+    (rf"'(?!')|(?:ft|feet|foot)(?![a-z])\.?|(?:{_FEET}){_ENDS}", "ft"),
+    (r"\"|''|inch(?:es)?\b\.?", "in"),
     (r"mm\b", "mm"),
     (r"cm\b", "cm"),
     (rf"(?:met(?:re|er)s?|mtrs?|mts?|m)\b\.?|{_METRE}{_ENDS}", "m"),
 )
 _AREA_AT = [(re.compile(rf" *-? *(?:{form})", re.IGNORECASE), unit) for form, unit in _AREAS]
 _LENGTH_AT = [(re.compile(rf" *-? *(?:{form})", re.IGNORECASE), unit) for form, unit in _LENGTHS]
+# After feet: a number with its mark, or written tight against the feet and before nothing it counts.
 _INCHES = re.compile(
-    r" *-? *(\d+(?:\.\d+)?)(?: *(?:\"|''|(?:inch(?:es)?|in)\b\.?))?", re.IGNORECASE
+    r" *-? *(\d+(?:\.\d+)?) *(?:\"|''|inch(?:es)?\b\.?|in\b\.?(?= *(?:x|×|by\b|[,;)\n]|$)))"
+    r"|-?(\d+(?:\.\d+)?)(?= *(?:x|×|\*|by\b|[,;)\n]|$)|\.(?!\d))(?! *x? *nos?\b)",
+    re.IGNORECASE,
 )
 _BY = re.compile(rf" *(?:x|×|\*|by\b|गुणा{_ENDS}) *", re.IGNORECASE)
 # Two figures with only this between them are a range or a choice, and no one figure.
@@ -98,33 +101,53 @@ _HOMES = re.compile(
     re.IGNORECASE,
 )
 _TOWER = re.compile(
-    r"\b(?:tower|block|wing|building|phase|type|plot|sector|floor|level|no\.|number) *-? *$", re.I
+    r"\b(?:tower|block|wing|building|phase|type|plot|sector|ward|floor|level|no\.?|number) *-? *$",
+    re.IGNORECASE,
+)
+_MANY_HOMES = re.compile(
+    r"\b\d+ (?:nos\.? |more |such )?(?:flats|apartments|homes|villas|houses|units|dwelling units)\b"
+    r"|\b(?:each|every|per|both|all|typical) (?:\w+ )?(?:floors?|flats?|apartments?|homes?|villas?"
+    r"|units?|houses?)\b|(?:हर|प्रत्येक) (?:मंजिल|मंज़िल|फ्लैट)",
+    re.IGNORECASE,
 )
 _ORDINAL = re.compile(r"(?:st|nd|rd|th)\b", re.IGNORECASE)
 _HALF = re.compile(r" *(?:[½¼¾]|and a half\b)", re.IGNORECASE)
 _SHARE = re.compile(r" *(?:%|per ?cent\b|प्रतिशत)", re.IGNORECASE)
 
-# A wish against: before the words, or after them.
+# A wish against that is certain: it goes straight to the words, or stands straight after them.
+_LINK = (
+    r"is|are|be|was|were|should|must|having|has|have|had|need|needs|want|wants|give|so|but|and|we|i"
+    r"|for|in|on|to|under|over|above|below|near|than|less|more|issue|problem|limit|budget|please"
+    r"|only|because|add|include|provide|make|with|where|which|that|as|if|when|matter|objection|doubt"
+)
+_SMALL = r"(?:(?:need|requirement|provision) (?:of|for) )?"
 _AGAINST = re.compile(
-    r"\b(?:no|nor|neither|without|except|excluding|avoid|skip|omit)\b"
-    r"(?!\.|s\b| (?:less|more|fewer|later|problem|objection|doubt|compromise)\b)"
-    r"|(?:\b(?:do|does|did|would|will|shall|is|are) ?not|n't|\bnot) (?:really |actually )?"
-    r"(?:need|want|require|like|include|add|provide|have|be)\b"
-    rf"|बिना{_ENDS}",
+    r"(?:\b(?:no(?!t\b|w\b)|nor|neither|without|except|excluding|excludes?|avoid|skip|omit|bina"
+    r"|remove|delete|drop|instead of|rather than|interested in)\b(?! *\.| of\b)|(?<![\d.,])0(?![\d.,])|(?:बिना|बगैर)(?!\w)"
+    r"|(?:\b(?:do|does|did|would|will|shall) ?not|\b(?:do|does|did|would|will|wo)n'?t|\bnot)"
+    r"(?: really| actually| wish to| want to)*"
+    r" (?:need|want|require|like|include|add|provide|make|build|put|give|keep|have|construct|plan)\b)"
+    rf" *{_SMALL}(?:(?!(?:{_LINK})\b)[^\W\d_]+[ ,/]+){{0,6}}$",
     re.IGNORECASE,
 )
 _AGAINST_AFTER = re.compile(
-    r"(?:\bnot|n't)\b(?: be)?(?: really)? (?:needed|required|wanted|necessary|desired|to be)\b"
-    r"|^ *[:=(-]+ *(?:no|not|nil|none|na)\b|\bno need\b|\bnah?in?\b"
-    rf"|नहीं{_ENDS}|मत{_ENDS}",
+    r" *,?(?: (?:is|are|was|will|would|shall|be|should)|(?<=\w)n't)* *[-–:]? *"
+    r"(?:not|isn'?t|aren'?t|won'?t be)(?: be)?(?: really)? (?:needed|required|wanted|necessary|desired)\b"
+    r"| *[:=(|,–-]+ *(?:no|not|nil|none|na|0)\b(?! *(?:\.? *(?:\d|of\b)|nos?\b\.? *[1-9]|than|more|less|[a-z]))"
+    r"| *[:=(|,–-]* *0 *nos?\b| (?:ke )?bina\b"
+    r"|(?: [^\W\d_]+){0,2} (?:nahi|nahin|nai|mat)\b"
+    rf"|(?: [\w{_MARK}]+){{0,4}} (?:नहीं|नही|मत){_ENDS}| (?:के )?(?:बिना|बगैर){_ENDS}",
     re.IGNORECASE,
 )
-# After one of these, what was said against ends.
-_TURNS = re.compile(
-    r"\b(?:but|so|however|instead|because|only|we|i|please|should|must|with|plus)\b"
-    rf"|(?:,|\band\b|&) *(?:an?\b|\d|(?:{_ALL}){_ENDS})|लेकिन|मगर",
+# Any other sign of a wish against, near the words: the row is taken and says so.
+_SOME_NO = re.compile(
+    r"\b(?:no(?! *(?:\.|of\b|\d|less\b|more\b|later\b))|nor|neither|never|none|nil|without|except"
+    r"|excluding|avoid|skip|omit|remove|delete|drop|instead|rather|dont|donot|doesnt|isnt|arent|wont"
+    r"|cannot|bina|mat|nahi|nahin|nai|na|not(?! (?:be )?(?:less|more|smaller|bigger|below|exceeding)\b))\b"
+    rf"|n't\b|(?<![\w{_MARK}])(?:नहीं|नही|न|ना|मत|बिना|बगैर){_ENDS}",
     re.IGNORECASE,
 )
+_ONE_NO = re.compile(r"(?:\d|\b(?:plot|flat|house|room|sr|s|serial|sector|survey|khasra)) *$", re.I)
 _STOP = re.compile(r"[;!?\n।]|\.(?=(?: *[A-Z\u0904-\u0939\n]| +\d| *$))")
 
 _WITH_EACH = re.compile(
@@ -132,26 +155,42 @@ _WITH_EACH = re.compile(
 )
 _EACH_WITH = re.compile(rf"(?:\beach\b|\bevery\b|प्रत्येक|हर{_ENDS})[^.;\d\n]{{0,25}}$", re.IGNORECASE)
 _WITH_TOTAL = re.compile(
-    r" *,? *(?:\(?(?:in )?total\b|in all\b|altogether\b|combined\b|overall\b|together\b|कुल)", re.I
+    r" *,? *(?:\(?(?:in )?total\b(?! *(?:built|carpet|plot|site|area|floor))|in all\b|altogether\b|combined\b|overall\b|together\b|कुल)",
+    re.I,
 )
 _TOTAL_WITH = re.compile(
-    r"(?:\btotal(?:l?ing)?\b|\bcombined\b|\boverall\b|कुल)[^.;\d\n]{0,25}$", re.IGNORECASE
+    r"(?:\btotal(?:l?ing)?\b(?! *(?:built|carpet|plot|site|floor))|\bcombined\b|\boverall\b|कुल)[^.;\d\n]{0,25}$",
+    re.IGNORECASE,
 )
 # What a number before it is not a count of rooms of.
 _NO_ROOM = re.compile(
-    r"(?:people|persons?|pax|members?|guests?|users?|children|kids|adults|staff|students?|family"
-    r"|families|generations?|years?|months?|weeks?|days?|hours?|january|february|march|april|may"
-    r"|june|july|august|september|october|november|december|rs|inr|rupees?|lakhs?|crores?|floors?"
-    r"|stor(?:e?ys?|ies)|levels?|wide|long|deep|high|by|on|in|at|for|of|to|and|or|with|as|is|are"
-    r"|the|from|no|not|only|total|each|per|hp|kw|kva|tons?|litres?|लोग|सदस्य|साल|मंजिल)\b",
+    r"(?:people|persons?|pax|generations?|years?|months?|weeks?|days?|hours?|january|february|march"
+    r"|april|may|june|july|august|september|october|november|december|rs|inr|rupees?|k|lakhs?|crores?"
+    r"|floors?|stor(?:e?ys?|ies)|levels?|by|on|in|at|for|of|to|and|or|with|as|is|are|the|from|no|not"
+    r"|only|total|each|per|hp|kw|kva|tons?|litres?|seats?|seaters?|beds?|bedded|burners?|wheelers?"
+    r"|doors?|windows?|wardrobes?|sofas?|tables?|chairs?|लोग|सदस्य|साल|मंजिल)\b",
+    re.IGNORECASE,
+)
+# These are the room's own words before a room, "2 guest bedrooms", and else something counted.
+_WHOSE = re.compile(
+    r"(?:members?|guests?|users?|children|kids|adults|staff|students?|famil(?:y|ies)|wide|long|deep"
+    r"|high)\b",
+    re.IGNORECASE,
+)
+_ROOMS = re.compile(
+    r"(?:\w+[ -]){0,3}?(?:\w*(?:rooms?|baths?|toilets?|wcs?|kitchens?|halls?|stores?|parkings?"
+    r"|balcon(?:y|ies)|terraces?|verandahs?|lobb(?:y|ies)|offices?|shops?|studios?|stud(?:y|ies)"
+    r"|pantr(?:y|ies)|wards?|labs?|librar(?:y|ies)|cabins?|suites?|cars?|garages?|lifts?|stairs?"
+    r"|staircases?|courts?|gardens?|lounges?|gyms?|temples?|utilit(?:y|ies)|spaces?|areas?)\b"
+    r"|कमर|रसोई|शौचालय|दुकान|बेडरूम|बाथरूम)",
     re.IGNORECASE,
 )
 _NOT_COUNT_BEFORE = re.compile(
     r"(?:\brs\.?|\binr|₹|\bfloor|\blevel|\btower|\bblock|\bwing|\bplot|\bphase|\bsector|\bphone"
-    r"|\bcall|\bmobile|\bflat no\.?|\broom no\.?|\btype|#) *$",
+    r"|\bcall|\bmobile|\bpin(?: ?code)?|\bward|(?:\bflat|\broom|\bplot|\bhouse) no\.?|\btype|#) *$",
     re.IGNORECASE,
 )
-_LISTED = re.compile(r"(?:[:=(]| [-–]) *$")
+_LISTED = re.compile(r"(?:[:=(|]| [-–]| x) *$", re.IGNORECASE)
 _NOS = re.compile(r" *(?:nos?\b\.?|numbers?\b|x\b|×|units?\b|pcs\b)", re.IGNORECASE)
 _ABOUT = re.compile(
     r"\b(?:at ?least|minimum|min\.?|up ?to|maximum|max\.?|at most|not (?:more|less) than|no (?:more"
@@ -161,6 +200,7 @@ _ABOUT = re.compile(
 _OR_MORE = re.compile(r" *(?:or|and) (?:more|above|less)\b|\+", re.IGNORECASE)
 _SEVERAL = re.compile(r" *(?:dozen|couple|pair|few|number|set|lot|handful|group|row)\b", re.I)
 _ROOM_WORD = re.compile(r"\b(?:bed ?)?rooms?\b|\bkitchens?\b|कमर|रसोई", re.IGNORECASE)
+_LIBRARY_SIZE = re.compile(r"\bsize *[:=-]? *$", re.IGNORECASE)
 _LEVEL = re.compile(
     r"\b(?:floors?|levels?|stor(?:e?ys?|ies)|ground|basement|terrace|roof|stilt|podium|mezzanine|attic"
     r"|upper|lower|first|second|third|fourth|fifth)\b|मंज़?िल|तल|भूतल|छत",
@@ -169,7 +209,7 @@ _LEVEL = re.compile(
 _CIRCULATION = re.compile(r"circulation|passages?|corridors?|सर्कुलेशन|गलियार\w*", re.IGNORECASE)
 _TO_CIRCULATION = re.compile(
     r"(?:for|of|as|towards|extra|area|space|areas|is|at|be|to|should|about|around|approx|the"
-    r"|maximum|minimum|only|max|min|and|keep|allow|[ .:=()-])*",
+    r"|maximum|minimum|only|max|min|keep|allow|[ :=()-])*",
     re.IGNORECASE,
 )
 
@@ -179,7 +219,9 @@ OF_BHK = ("bedroom", "living_room", "kitchen")
 def plain(text: str) -> str:
     """The text as it is searched: one blank for any run of them, one way of writing each letter,
     quotation mark and digit."""
-    text = _nfc(text).translate({0x2019: "'", 0x2032: "'", 0x201D: '"', 0x2033: '"', 0x201C: '"'})
+    text = _nfc(text).translate(
+        {0x2019: "'", 0x2032: "'", 0x60: "'", 0x201D: '"', 0x2033: '"', 0x201C: '"'}
+    )
     text = "".join(
         c if c.isascii() or (n := unicodedata.decimal(c, None)) is None else str(n) for c in text
     )
@@ -318,14 +360,10 @@ def _side(text: str, f: Figure) -> tuple[int, str, bool] | None:
         return f.end, f.text, False
     end, name = unit
     if name == "ft" and (inches := _INCHES.match(text, end)):
-        after = inches.end()
-        # "10 ft 12 rooms" has no inches: they have a mark, or follow one of feet.
-        marked = not inches.group().rstrip()[-1].isdigit()
-        if (marked or text[f.end : end].strip() == "'") and float(inches[1]) < 12:
-            if not f.text.replace(",", "").isdigit():
-                return None
-            whole = f"{f.text}'" + (f'{inches[1]}"' if float(inches[1]) else "")
-            return after, whole, True
+        more = inches[1] or inches[2]
+        if float(more) >= 12 or not f.text.replace(",", "").isdigit():
+            return None
+        return inches.end(), f"{f.text}'" + (f'{more}"' if float(more) else ""), True
     return end, f"{f.text} {name}", True
 
 
@@ -397,7 +435,11 @@ def figures(text: str) -> list[Figure]:
         between = (
             text[a.end : b.start].lower() == " and " and text[: a.start][-8:].lower() == "between "
         )
-        if _RANGE.fullmatch(text, a.end, b.start) or between:
+        # "Bedroom 2 - 10x12 ft" is a room's number and then its size.
+        # And "12 x 14 - 2 nos" is a size and then a count.
+        sizes = " x " in (a.measure or "") or " x " in (b.measure or "")
+        apart = sizes and a.unit != b.unit and text[a.end : b.start].startswith(" ")
+        if (_RANGE.fullmatch(text, a.end, b.start) and not apart) or between:
             a.value = b.value = a.measure = b.measure = None
             a.unit = b.unit = a.unit or b.unit
             a.share = b.share = a.share or b.share
@@ -435,6 +477,8 @@ class Reader:
         self.lines = "\n".join(lines)
         self.figures = figures(self.lines)
         self.ends = [f.end for f in self.figures]
+        # What was found before each word, so that no place is searched twice.
+        self.no_at: dict[int, bool] = {}
         # Words an earlier row stands on; for a BHK figure, the type that took it.
         self.used = [self._span(u) for u in used]
         self.out = Read()
@@ -461,21 +505,29 @@ class Reader:
         return stops[-1], after.start() if after else high
 
     def _against(self, start: int, end: int) -> str | None:
-        """What the brief says against the words: "no", or "near" when it may be about others."""
+        """What the brief says against the words: "no" where it is certain, "near" where any other
+        sign of it stands in the same sentence, or in the heading of the list."""
         first, last = self._sentence(start, end)
-        before = list(_AGAINST.finditer(self.lines, first, end))
-        if before:
-            no = before[-1]
-            turn = _TURNS.search(self.lines, no.end(), end)
-            if no.start() >= start or turn is None or turn.start() >= start:
+        inside = self.lines[start:end]
+        # "no kitchen" given as the words themselves.
+        for m in re.finditer(r"[^ ]+", inside):
+            at = start + m.start()
+            if at not in self.no_at:
+                self.no_at[at] = bool(_AGAINST.search(self.lines[max(first, at - 100) : at]))
+            if self.no_at[at]:
                 return "no"
-        if after := _AGAINST_AFTER.search(self.lines[end:last]):
-            if not re.search(
-                r"[,&]|\b(?:and|but|so|with)\b", self.lines[end : end + after.start()]
-            ):
-                return "no"
-            return "near"
-        return "near" if before else None
+        if _AGAINST_AFTER.match(self.lines[end:last]):
+            return "no"
+        heading = self.lines.rfind(":\n", max(0, start - 1500), start)
+        beside = [(first, last)]
+        if heading >= 0:
+            beside.append((self.lines.rfind("\n", 0, heading) + 1, heading))
+        for a, b in beside:
+            for no in _SOME_NO.finditer(self.lines, a, b):
+                counted = no.group().lower() == "no" and _ONE_NO.search(self.lines[a : no.start()])
+                if not counted:
+                    return "near"
+        return None
 
     def _given(self, start: int, end: int, said: str, what: str) -> tuple[int, int]:
         """Where a figure the model gives stands in the row's own words."""
@@ -492,12 +544,14 @@ class Reader:
         if _NOT_COUNT_BEFORE.search(before):
             return False
         if nos := _NOS.match(after):
-            return not _NO_ROOM.match(after[nos.end() :].lstrip(" ")) or after[
-                nos.end() :
-            ].lstrip().lower().startswith("of ")
+            after = after[nos.end() :]
+            if not re.match(r" *[^\W\d_]", after) or after.lstrip().lower().startswith("of "):
+                return True
+        after = re.sub(r"^ *\(\d+\)", "", after)
         follows = after.lstrip(" -")
-        if follows and (follows[0].isalpha()) and "\n" not in after[: len(after) - len(follows)]:
-            return not _NO_ROOM.match(follows)
+        if follows[:1].isalpha():
+            whose = _WHOSE.match(follows)
+            return not _NO_ROOM.match(follows) and (whose is None or bool(_ROOMS.match(follows)))
         return bool(_LISTED.search(before)) and not follows[:1].isdigit()
 
     def _count(
@@ -517,6 +571,9 @@ class Reader:
                     said = self.text[(f.homes or f).start : f.end]
                     notes.append(f"“{said}” could not be read: 1 is taken.")
                     return 1, f
+                if each > 1:
+                    said = self.text[f.homes.start if f.homes else f.start : f.end]
+                    notes.append(f"“{said}” is taken as {each} homes of {n} BHK.")
                 return (n if row["type"] == "bedroom" else 1) * each, f
         if span is None:
             notes.append("No count was given: 1 is taken.")
@@ -533,6 +590,10 @@ class Reader:
             notes.append(f"The count “{said[:60]}” could not be read: 1 is taken.")
             return 1, None
         self._bounds(found[0], notes)
+        follows = self.lines[found[0].end : found[0].end + 60].lstrip(" -")
+        kind = row["type"].split("_")[0]
+        if follows[:1].isalpha() and not (_ROOMS.match(follows) or kind in follows.lower()):
+            notes.append(f"“{said[:60]}” is taken as the count of these rooms: look at it.")
         return n, found[0]
 
     def _bounds(self, f: Figure, notes: list[str]) -> None:
@@ -554,7 +615,7 @@ class Reader:
             notes.append(f"No size was given: {medium}")
             return "M", "", None
         span = self._given(start, end, said, "size")
-        if said in ("S", "M", "L"):
+        if said in ("S", "M", "L") and _LIBRARY_SIZE.search(self.text[start : span[0]]):
             return said, "", None
         found = [f for f in self._in(*span) if f.unit]
         measure = found[0].measure if len(found) == 1 else None
@@ -603,7 +664,7 @@ class Reader:
 
     def _unit(self, row: dict[str, Any], start: int, end: int, notes: list[str]) -> str:
         """The department, each part of it in the brief."""
-        parts = _parts(plain(str(row.get("unit") or "")))
+        parts = _parts(plain(str(row.get("unit") or "")))[:4]
         kept = [p for p in parts if any(c.isalpha() for c in p) and _places(self.low, p)]
         if len(kept) != len(parts):
             notes.append("The department given is not in the brief: it is left out.")
@@ -654,7 +715,15 @@ class Reader:
                 if not any(said in n for n in notes):
                     notes.append(f"“{said}” was not used.")
             if against == "near":
-                notes.append("The brief says beside this that something is not wanted: look at it.")
+                notes.append("The brief says “no” to something beside this: look at it.")
+            first, last = self._sentence(start, end)
+            many = [m for m in _MANY_HOMES.finditer(self.lines, first, last)]
+            homes = of.homes if of is not None else None
+            many = [m for m in many if homes is None or m.start() != homes.start]
+            if many:
+                notes.append(
+                    f"“{many[0].group()}” stands beside this: the rooms are not multiplied."
+                )
             level = self._level(row, start, end, notes)
             unit = self._unit(row, start, end, notes)
             place = f"{start}:{end}:{row['type'] if of is not None and of.bhk else ''}"
