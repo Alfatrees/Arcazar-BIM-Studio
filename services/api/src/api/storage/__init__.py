@@ -2,6 +2,7 @@
 Cloud Storage for the deployment (D-037), S3 kept for an AWS deployment (D-033). Paths are built only here: `accounts/<account>/projects/<project>/…`
 (specification section 5, item 5). No path from a caller is ever used."""
 
+import hashlib
 import re
 from typing import Protocol
 
@@ -34,6 +35,33 @@ class Damaged(StorageError):
 
     def __init__(self) -> None:
         super().__init__("a stored file is damaged: its content does not match its name")
+
+
+class NotRestorable(StorageError):
+    """A file that `restore` may not touch (B0.9)."""
+
+    code = "server.files.not_restorable"
+
+    def __init__(self) -> None:
+        super().__init__("This file cannot be put back.")
+
+
+# A saved state named by its content (R19): `<sequence>-<sha256>.json`.
+CONTENT_NAMED = re.compile(r"-([0-9a-f]{64})\.json$")
+
+
+async def check_restorable(storage: Storage, path: str, data: bytes) -> None:
+    """Refuses unless the path is named by its content, `data` is that content, and what is
+    stored there now is not (a file that is missing is not)."""
+    named = CONTENT_NAMED.search(path)
+    if named is None or hashlib.sha256(data).hexdigest() != named.group(1):
+        raise NotRestorable()
+    try:
+        present = await storage.get(path)
+    except StorageError:
+        return
+    if hashlib.sha256(present).hexdigest() == named.group(1):
+        raise NotRestorable()
 
 
 def project_prefix(account: str, project: str) -> str:
@@ -73,6 +101,10 @@ class Storage(Protocol):
         keeps them; the same bytes again succeed and change nothing."""
 
     async def get(self, path: str) -> bytes: ...
+
+    async def restore(self, path: str, data: bytes) -> None:
+        """Replaces a file named by its content, only when `data` is that content and the
+        present bytes are not; else NotRestorable (B0.9, a kept repair)."""
 
     async def delete_prefix(self, prefix: str) -> None: ...
 

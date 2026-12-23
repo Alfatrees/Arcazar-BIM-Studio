@@ -14,7 +14,7 @@ from google.auth.exceptions import GoogleAuthError
 from google.cloud import storage
 from google.resumable_media.common import DataCorruption
 
-from api.storage import AlreadyStored, StorageError
+from api.storage import AlreadyStored, StorageError, check_restorable
 
 
 class GcsStorage:
@@ -36,6 +36,13 @@ class GcsStorage:
 
         if not await self._run(upload) and await self.get(path) != data:
             raise AlreadyStored()
+
+    async def restore(self, path: str, data: bytes) -> None:
+        await check_restorable(self, path, data)
+        blob = self._bucket.blob(path)
+        await self._run(
+            lambda: blob.upload_from_string(data, content_type="application/octet-stream")
+        )
 
     async def get(self, path: str) -> bytes:
         result: bytes = await self._run(lambda: self._bucket.blob(path).download_as_bytes())
