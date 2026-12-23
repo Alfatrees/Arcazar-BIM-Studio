@@ -103,6 +103,8 @@ OPTION_ROUTES = {
     "POST /api/v1/projects/{project}/governing",
     # B0.7: the trace of a change in an option.
     "GET /api/v1/projects/{project}/trace/{sequence}",
+    # B0.9: the ready list of an option.
+    "GET /api/v1/projects/{project}/ready",
 }
 
 # Routes that name a sheet of the account's library (B0.6 module F), `sheet` in the identities:
@@ -132,6 +134,10 @@ ACCOUNT_ROUTES = {
     "GET /api/v1/bye-laws/{sheet}",
     # B0.8 module D2: the reports' health check (template and builders).
     "GET /api/v1/health/reports",
+    # B0.9: the self-audit's switch for the account, and its health.
+    "GET /api/v1/audit/switch",
+    "PUT /api/v1/audit/switch",
+    "GET /api/v1/audit/health",
 }
 
 CASES: dict[str, Case] = {
@@ -354,6 +360,53 @@ CASES: dict[str, Case] = {
         f"/projects/{i['project']}/agent/tools",
         json={"step": 1, "call": 1, "tool": "site_totals", "arguments": {}},
     ),
+    # B0.9: the self-audit. The leak test offers an issue and a repair of A1.
+    "GET /api/v1/projects/{project}/issues": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/issues"
+    ),
+    "GET /api/v1/projects/{project}/issues/counts": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/issues/counts"
+    ),
+    "GET /api/v1/projects/{project}/issues/{issue}": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/issues/{i.get('issue', NO_SUCH)}"
+    ),
+    "POST /api/v1/projects/{project}/issues/{issue}/fix": lambda c, i: c(
+        "POST", f"/projects/{i['project']}/issues/{i.get('issue', NO_SUCH)}/fix"
+    ),
+    "POST /api/v1/projects/{project}/issues/{issue}/dismiss": lambda c, i: c(
+        "POST",
+        f"/projects/{i['project']}/issues/{i.get('issue', NO_SUCH)}/dismiss",
+        json={"reason": "Probe"},
+    ),
+    "POST /api/v1/projects/{project}/issues/{issue}/reopen": lambda c, i: c(
+        "POST", f"/projects/{i['project']}/issues/{i.get('issue', NO_SUCH)}/reopen"
+    ),
+    "POST /api/v1/projects/{project}/issues/{issue}/open-earlier": lambda c, i: c(
+        "POST", f"/projects/{i['project']}/issues/{i.get('issue', NO_SUCH)}/open-earlier"
+    ),
+    "GET /api/v1/projects/{project}/repairs": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/repairs"
+    ),
+    "POST /api/v1/projects/{project}/repairs/{number}/keep": lambda c, i: c(
+        "POST", f"/projects/{i['project']}/repairs/{i.get('repair', NO_SUCH)}/keep"
+    ),
+    "POST /api/v1/projects/{project}/repairs/{number}/refuse": lambda c, i: c(
+        "POST", f"/projects/{i['project']}/repairs/{i.get('repair', NO_SUCH)}/refuse"
+    ),
+    "POST /api/v1/projects/{project}/audits": lambda c, i: c(
+        "POST", f"/projects/{i['project']}/audits"
+    ),
+    "POST /api/v1/projects/{project}/faults": lambda c, i: c(
+        "POST",
+        f"/projects/{i['project']}/faults",
+        json={"module": "web.rules", "code": "web.rules.panel_failed"},
+    ),
+    "GET /api/v1/projects/{project}/ready": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/ready{_opt(i)}"
+    ),
+    "GET /api/v1/audit/switch": lambda c, i: c("GET", "/audit/switch"),
+    "PUT /api/v1/audit/switch": lambda c, i: c("PUT", "/audit/switch", json={"on": True}),
+    "GET /api/v1/audit/health": lambda c, i: c("GET", "/audit/health"),
 }
 
 

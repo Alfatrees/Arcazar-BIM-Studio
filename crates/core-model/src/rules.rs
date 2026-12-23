@@ -1,7 +1,8 @@
 //! The project's rules (B0.6, `core.model`): the rule sheet attached to the project, the
 //! site facts the rules need beyond the plot's edges, and the commands that change them:
 //! `rules.attach`, `rules.set_facts`, `rules.confirm`, `rules.correct`, `rules.update` and
-//! `rules.detach`, and `rules.govern` (B0.20). The sheet is validated and every figure computed by `core.rules` (D-147
+//! `rules.detach`, `rules.govern` (B0.20), and `rules.restore` and `rules.mark_unverified`
+//! (B0.9). The sheet is validated and every figure computed by `core.rules` (D-147
 //! item 8); this module keeps the record and derives the results from the model on request,
 //! so no stored result can go stale.
 //!
@@ -204,6 +205,28 @@ pub struct Govern {
     pub sheet: Option<Sheet>,
     /// The authority.
     pub authority: String,
+}
+
+/// `rules.restore`: puts one value back as the library has it (B0.9). The core cannot tell a
+/// library's value from another, so the server brings it, as it does the sheet of
+/// `rules.attach`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Restore {
+    /// The value's key.
+    pub key: String,
+    /// The value, whole, as in the library.
+    pub value: core_rules::Value,
+}
+
+/// `rules.mark_unverified`: a value goes back to `unverified` and names no confirmer (B0.9).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct MarkUnverified {
+    /// The value's key.
+    pub key: String,
 }
 
 /// The longest name of a person who confirms or corrects, in characters.
@@ -585,6 +608,46 @@ pub(crate) fn plan_correct(m: &Model, a: &Correct, author: &Author) -> Result<Ch
         on: a.date.clone(),
         note: a.note.clone(),
     });
+    r.attached = Some(at);
+    Ok(change_rules(m, r))
+}
+
+pub(crate) fn plan_restore(m: &Model, a: &Restore, author: &Author) -> Result<Change, ModelError> {
+    person(author, "restore")?;
+    let (mut r, mut at) = attached(m)?;
+    let i = value_index(&at.sheet, &a.key)?;
+    if a.value.key != a.key {
+        return Err(invalid(format!(
+            "the value given is {}, not {}",
+            a.value.key, a.key
+        )));
+    }
+    if at.sheet.values[i] == a.value {
+        return Err(nothing(format!("{} is so already", a.key)));
+    }
+    at.sheet.values[i] = a.value.clone();
+    sound(&at.sheet)?;
+    at.corrections.retain(|c| c.key != a.key);
+    r.attached = Some(at);
+    Ok(change_rules(m, r))
+}
+
+pub(crate) fn plan_mark_unverified(
+    m: &Model,
+    a: &MarkUnverified,
+    author: &Author,
+) -> Result<Change, ModelError> {
+    person(author, "mark")?;
+    let (mut r, mut at) = attached(m)?;
+    let i = value_index(&at.sheet, &a.key)?;
+    let v = &mut at.sheet.values[i];
+    if !checked(v) {
+        return Err(nothing(format!("{} is unverified already", a.key)));
+    }
+    v.status = Status::Unverified;
+    v.assurance = v.assurance.min(core_rules::Assurance::A1);
+    v.confirmed_by = None;
+    v.confirmed_on = None;
     r.attached = Some(at);
     Ok(change_rules(m, r))
 }

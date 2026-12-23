@@ -531,3 +531,17 @@ fn v14_reaches_agrees_with_the_circulation_check_on_every_planning_test_layout()
         layouts.len()
     );
 }
+
+/// The model's audit looks for stored computed links by the same names (B0.9, R27).
+#[test]
+fn the_models_list_of_computed_links_is_this_ones() {
+    let mut own: Vec<String> = Link::ALL
+        .iter()
+        .filter(|k| k.is_computed())
+        .map(|k| k.name().replace('_', "").to_lowercase())
+        .collect();
+    own.sort();
+    let mut models = core_model::links::COMPUTED.to_vec();
+    models.sort_unstable();
+    assert_eq!(own, models);
+}

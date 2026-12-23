@@ -27,12 +27,18 @@ MAX_HOPS = 5
 # One fetch, all its hops and reads together, ends within this many seconds; a server that
 # trickles bytes is given up (review finding 6).
 TOTAL_SECONDS = 60
+# Whether a link still stands is asked in less: many of them are, one beside the other (B0.9).
+LINK_SECONDS = 10
 # A PDF with more pages than this is not read (review finding 5).
 MAX_PAGES = 2000
 
 
 class Unreadable(Exception):
-    """The source could not be opened or read."""
+    """The source could not be opened or read. `status`: what the site answered, if it did."""
+
+    def __init__(self, why: str, status: int | None = None) -> None:
+        super().__init__(why)
+        self.status = status
 
 
 class _Text(HTMLParser):
@@ -165,7 +171,9 @@ def read_within(answer: object, deadline: float, sock: object = None) -> bytes:
             raise Unreadable("too large")
 
 
-def _open(target: Target, path: str, deadline: float) -> tuple[int, dict[str, str], bytes]:
+def _open(
+    target: Target, path: str, deadline: float, body: bool = True
+) -> tuple[int, dict[str, str], bytes]:
     """One request to the checked address, never following a redirect itself."""
     left = deadline - time.monotonic()
     if left <= 0:
@@ -194,7 +202,7 @@ def _open(target: Target, path: str, deadline: float) -> tuple[int, dict[str, st
             )
             answer = connection.getresponse()
             headers = {k.lower(): v for k, v in answer.getheaders()}
-            data = read_within(answer, deadline, raw)
+            data = read_within(answer, deadline, raw) if body else b""
         finally:
             timer.cancel()
         if time.monotonic() > deadline:
@@ -264,9 +272,37 @@ async def fetch(settings: Settings, url: str) -> str:
         pages = json.loads(Path(settings.fake_sources).read_text(encoding="utf-8"))
         page = pages.get(url)
         if page is None or isinstance(page, dict):
-            raise Unreadable("the fake source fails")
+            raise Unreadable("the fake source fails", (page or {}).get("status"))
         return html_text(str(page))
     return await asyncio.to_thread(_get, url)
+
+
+async def link_state(settings: Settings, url: str) -> str:
+    """Whether a source still stands: `works`, `gone` when its site says so (404 or 410), or
+    `unknown` for a site that is slow, closed or refuses, which proves nothing (B0.9)."""
+    try:
+        if settings.fake_sources or not url.startswith(("https://", "http://")):
+            await fetch(settings, url)
+            return "works"
+        # The address of a slow name is looked up outside the link's own deadline.
+        status = await asyncio.wait_for(asyncio.to_thread(_status, url), LINK_SECONDS + 5)
+    except Unreadable as error:
+        status = error.status or 0
+    except TimeoutError, ValueError:  # too slow, or sent on to what is no address
+        status = 0
+    return "works" if status == 200 else "gone" if status in (404, 410) else "unknown"
+
+
+def _status(url: str) -> int:
+    """What the site answers, without reading the page, by the same checked way."""
+    deadline = time.monotonic() + LINK_SECONDS
+    for _ in range(MAX_HOPS + 1):
+        target = vet(url)
+        status, headers, _ = _open(target, target.path, deadline, body=False)
+        if status not in (301, 302, 303, 307, 308) or not headers.get("location"):
+            return status
+        url = urllib.parse.urljoin(url, headers["location"])
+    return 0
 
 
 def _get(url: str) -> str:
@@ -284,7 +320,7 @@ def _get(url: str) -> str:
             url = urllib.parse.urljoin(url, headers["location"])
             continue
         if status != 200:
-            raise Unreadable(f"answered {status}")
+            raise Unreadable(f"answered {status}", status)
         if len(data) > MAX_BYTES:
             raise Unreadable("too large")
         kind = headers.get("content-type", "").split(";")[0].strip().lower()

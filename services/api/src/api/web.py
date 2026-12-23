@@ -21,13 +21,13 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from api.agents import connections, door
+from api.agents import connections, door, run_checks
 from api.agents import tokens as agent_tokens
 from api.agents.tool_server import ToolServer
 from api.auth.tokens import JwksKeys, KeySource, TokenError, Verifier
 from api.config import Settings
 from api.db import Database
-from api.errors import ApiError, Invalid
+from api.errors import ApiError
 from api.history.cache import ModelCache
 from api.jobs.waker import Waker, make_waker
 from api.library import store_standard
@@ -87,6 +87,7 @@ def error_answer(
 
 def create_app(settings: Settings, key_source: KeySource | None = None) -> FastAPI:
     """The server. `key_source` replaces the sign-in service's key address (tests)."""
+    run_checks.hand_in()
     keys = key_source or JwksKeys(settings.jwks_url)
     svc = Services(
         settings=settings,
@@ -192,7 +193,7 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
 
     @app.exception_handler(ApiError)
     async def api_error(request: Request, error: ApiError) -> Response:
-        module = error.module if isinstance(error, Invalid) else None
+        module = getattr(error, "module", None)
         return error_answer(
             error.status, error.code, error.message, _rid(request), error.details, module
         )
@@ -230,6 +231,7 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
         files,
         governing,
         history,
+        issues,
         jobs,
         library,
         projects,
@@ -246,6 +248,7 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
         elements,
         files,
         jobs,
+        issues,
         library,
         rule_sheets,
         governing,

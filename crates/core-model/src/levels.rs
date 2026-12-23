@@ -68,7 +68,9 @@ pub(crate) fn fixed(m: &Model, level: &Object) -> Result<(), ModelError> {
     let block = match &level.parent {
         Parent::Object(b) => match m.objects.get(b).map(|o| &o.body) {
             Some(Body::Block { name, .. }) => name.as_str(),
-            _ => "its block",
+            Some(_) => "its block",
+            // Left behind by a fault: no floors bring it or take it away (B0.9, fault 5).
+            None => return Ok(()),
         },
         Parent::Site => "its block",
     };

@@ -80,7 +80,7 @@ async def export_job(ctx: JobContext) -> str:
     files["summary.txt"] = _summary(project, options, uploads).encode("utf-8")
     manifest = {
         "format": FORMAT,
-        "export_name": ctx.arguments.get("name", ""),
+        "export_name": ctx.texts.get("name", ""),
         "project": {
             "id": project["project_id"],
             "name": project["name"],
@@ -128,7 +128,7 @@ async def export_job(ctx: JobContext) -> str:
         ctx.account,
         ctx.project,
         ctx.job,
-        ctx.arguments.get("name", "") or project["name"],
+        ctx.texts.get("name", "") or project["name"],
         len(data),
         hashlib.sha256(data).hexdigest(),
         path,

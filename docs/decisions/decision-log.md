@@ -4,7 +4,7 @@ title: "Decision log"
 type: decision-log
 status: living
 owner: Prakash
-updated: 2026-12-23
+updated: 2026-12-24
 summary: "Decisions already taken, with reasons. A session does not reopen one: it follows it, or raises a new decision for the owner."
 read_when: "Before any design choice, and whenever a specification cites a decision."
 ---
@@ -3696,3 +3696,32 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 31. **A row read as a total is always named on the screen, also without a figure, and a click makes it a room.** "Total gym" and "योग कक्ष" may be rooms. An empty programme now says "Not done" (R28).
 **Alternatives considered.** An exception in the core's check for the spreadsheet libraries' clock and random numbers (the check is what keeps the core the same everywhere). openpyxl on the server (needs the sandboxed process first, and the file leaves the person's computer). The model reading the table itself (it could invent or drop a row).
 **Consequences.** Plan § 12.3 and § 12.14 are amended in the same change.
+
+## D-184: The self-audit's specification is revised to what is built
+
+**Date.** 2026-12-24. **Package.** B0.9, specification. **Decided** by Claude under the full authority the owner gave on 2026-12-24 for B0.9, B0.16 and B0.17, inside D-103, D-172 and D-179.
+**Context.** The specification was written on 2026-12-12. Since then the history became unchangeable (migration 0014), saved states lost their derived values, the bye-law is chosen from the site, and repairs of project data wait for a person. Damaged projects were made in memory and opened with the core: most open, and the ordinary commands repair them; a crossing boundary or a width of zero stops the project from opening.
+**Decision.**
+1. **All 25 checks stand.** Added: the five of plan § 12.14 (V26 to V30), Ready to submit (V31, V32), a project that does not open (V33), Report and links (V34), and what § 12.3 handed to B0.9 (V35 to V37).
+2. **Nothing changes until a person presses Keep,** whatever the kind of repair. The job only prepares, on a copy in memory, so no option appears in the list of options. A Refuse is added. The database refuses a Keep from the job worker.
+3. **A repair adds; it never rewrites the history.** The one file ever put back in place is a saved state's, and only when the replay gives the very content its name states; `server.files` gets that one act. Rule results get a newer row, and a report made again gets new files and a newer record; the old ones stay stored.
+4. **Changes to the test data,** because the old way cannot happen or cannot be planted any more. Faults 1 to 6, 10 to 12 and 14 are planted as a wrong entry at the end of the history, 8 in the file. Fault 1 is a boundary with one edge fewer than its corners. Fault 9 stands in the elements table, so its module is `server.register`; fault 13 in the stored results, so its module is `server.projects`. Fault 14's remedy is to choose the governing bye-law. Fault 8 needs a second saved state, which the harness stores; fault 20 a live lease, since the worker takes back a job without one. Fault 12 restores from the library's copy, as `TEST-A` is not a shipped sheet. No fault, severity, kind or count changes.
+5. **Changes to checks, each named.** V2 names its projects, since the reference projects come with B0.17, whose exit test runs the audit on each. V6 asks for undo of the repairs that are commands (1, 4, 5, 10, 12); the first writing said every project repair, but putting back a file, a table, a report or a summary changes no design and has no undo, so for those V6 asks that the design and its history are untouched and that what was replaced can still be read, where it was or in the repair's record; of a damaged file, only its size and fingerprint are kept. V8 adds the report. V11 says it is the audit after a save. V13 adds keyboard, touch and themes. V18 says "every other check" in place of "the other eight". V21 adds that no row of the history changes. V22 says "all other checks". Of "Done when", the owner's own try stays, as an owner's check that holds back no package (D-153), and "the B0 exit test is recorded" goes to B0.17, the package of the exit test.
+6. **When an audit starts after a save:** when the work pauses for one minute, or ten minutes after the first unaudited change. A saved state is written only every 200 changes, which would be too seldom, and a mark of one row per project, written by the database, says when. The worker may read that table, and only it, across accounts, through one function that returns identities.
+7. **A dead link is a finding only when the site answers "not found" or "gone",** on request and at night. This replaces "three times over a day": a definite answer needs no second try, and any other answer is no finding.
+8. **Two commands are added to the core,** `rules.restore` and `rules.mark_unverified`, both a person's. A level whose element is gone may be deleted.
+9. **Ready to submit is a list made by code,** in the Issues panel and without an AI model. The agent explains the same list and has no tool that changes anything.
+10. **The switch of the self-audit for an account is the person's own,** in Settings; for everyone it is the operator's.
+11. **One fault gives one issue.** The checks have an order, and one that needs what an earlier finding spoilt answers "not run". What counts as a claim in a run's summary is a list of words in the specification, since no AI reads it.
+12. **A design that no longer opens can be opened as it was before the fault,** as a new option.
+13. **Jobs carry ids only:** what a person typed for a job is kept in a table of `server.jobs`.
+**Alternatives considered.** A repair as a branch in the list of options (clutters the comparison, and leaves options behind). Letting the job apply a harmless repair such as a stuck job (the owner's rule has no exception).
+**Consequences.** Plan § 8.6, § 12.3 and the section of B0.9 in chapter 12 are amended in the same change. A fresh review found ten points to settle before building; all are settled in the specification.
+
+## D-185: Undoing the newest change gives back exactly what stood before it
+
+**Date.** 2026-12-24. **Package.** B0.9, `core.model`. **Decided** by Claude under the full authority the owner gave on 2026-12-24 for B0.9, B0.16 and B0.17.
+**Context.** The core refuses an undo that would leave an element without its parent (B0.14, V27): it guards against taking away a parent that a later element stands in. The self-audit repairs an element whose parent is gone, and requirement R6 of B0.9 says that a kept repair can be undone. The guard refused that undo, and its words were wrong there: the undo takes no parent away, it was gone before.
+**Decision.** When the step to undo is one single step and the newest change of the history, the guard is not asked, since the undo can only give back the design as it stood one change earlier. For every other undo, and for every redo, the guard stands as it was. No expected value of an older test changes.
+**Alternatives considered.** Changing the check V6 so that these two repairs cannot be undone (a repair that cannot be taken back is what R6 rules out).
+**Consequences.** A kept repair of a missing parent can be undone at once; once another change stands on it, the undo is refused with the reason, as before.

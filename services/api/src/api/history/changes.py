@@ -7,7 +7,7 @@ from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Any
 
 from api import library, register
-from api.core import CoreError
+from api.core import CoreError, Model
 from api.db import Conn
 from api.errors import Invalid
 from api.history.store import append, open_model, option_row, store_state
@@ -69,24 +69,39 @@ async def make_option(
             model, _ = await open_model(
                 c, svc.storage, account, project, row["option_id"], row["last_sequence"]
             )
-        try:
-            made = await model.branch(new, name)
-        except CoreError as error:
-            raise Invalid(error.code, error.message) from None
-        record = made["option"]
-        await c.execute(
-            "INSERT INTO app.options (account_id, project_id, option_id, name, parent_option,"
-            " branched_at) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5::uuid, $6)",
-            account,
-            project,
-            new,
-            record["name"],
-            row["option_id"],
-            record["branched_at"],
-        )
-        opened = await library.open_pinned(c, svc.storage, project, new, made["saved_state"])
-        await store_state(c, svc.storage, account, project, new, 0, opened, made["saved_state"])
-        await register.write_all(c, svc.settings, account, new, opened)
+        made = await add_option(c, svc, account, project, row, model, new, name)
         if also is not None:
             await also(c)
-        return await option_row(c, project, new, lock=False)
+        return made
+
+
+async def add_option(
+    c: Conn,
+    svc: Services,
+    account: str,
+    project: str,
+    row: dict[str, Any],
+    model: Model,
+    new: str,
+    name: str,
+) -> dict[str, Any]:
+    """The new option `new` from `model`, which is the option of `row` as it stands or stood."""
+    try:
+        made = await model.branch(new, name)
+    except CoreError as error:
+        raise Invalid(error.code, error.message) from None
+    record = made["option"]
+    await c.execute(
+        "INSERT INTO app.options (account_id, project_id, option_id, name, parent_option,"
+        " branched_at) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5::uuid, $6)",
+        account,
+        project,
+        new,
+        record["name"],
+        row["option_id"],
+        record["branched_at"],
+    )
+    opened = await library.open_pinned(c, svc.storage, project, new, made["saved_state"])
+    await store_state(c, svc.storage, account, project, new, 0, opened, made["saved_state"])
+    await register.write_all(c, svc.settings, account, new, opened)
+    return await option_row(c, project, new, lock=False)

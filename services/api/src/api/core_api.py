@@ -1149,6 +1149,12 @@ class LookAnswer(TypedDict):
     odd: list[str]
 
 
+class MarkUnverified(TypedDict):
+    """`rules.mark_unverified`: a value goes back to `unverified` and names no confirmer (B0.9)."""
+
+    key: str
+
+
 class MassingAnswer(TypedDict):
     """`massing.propose`'s answer."""
 
@@ -1949,6 +1955,13 @@ class Resolved(TypedDict):
     reason: NotRequired[RuleError | None]
     trace: Trace
     value: NotRequired[Amount | None]
+
+
+class Restore(TypedDict):
+    """`rules.restore`: puts one value back as the library has it (B0.9). The core cannot tell a library's value from another, so the server brings it, as it does the sheet of `rules.attach`."""
+
+    key: str
+    value: Value
 
 
 class Retire(TypedDict):
@@ -2929,6 +2942,8 @@ CommandArgs = TypedDict(
         "rules.correct": "Correct",
         "rules.detach": "Detach",
         "rules.govern": "Govern",
+        "rules.mark_unverified": "MarkUnverified",
+        "rules.restore": "Restore",
         "rules.set_facts": "SetFacts",
         "rules.update": "Update",
         "site.set_edge": "SetEdge",
@@ -2970,6 +2985,8 @@ type CommandName = Literal[
     "rules.correct",
     "rules.detach",
     "rules.govern",
+    "rules.mark_unverified",
+    "rules.restore",
     "rules.set_facts",
     "rules.update",
     "site.set_edge",

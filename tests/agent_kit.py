@@ -6,6 +6,8 @@ import json
 import sys
 import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -198,6 +200,13 @@ class Agents:
 
 @pytest.fixture
 def agents(server_env: ServerEnv, tmp_path: Path) -> Any:
+    with serving(server_env, tmp_path) as made:
+        yield made
+
+
+@contextmanager
+def serving(server_env: ServerEnv, tmp_path: Path, **changes: Any) -> Iterator[Agents]:
+    """A real server on a local port with one person's project; `changes`: other settings."""
     from api.web import create_app
 
     global _closed
@@ -211,6 +220,7 @@ def agents(server_env: ServerEnv, tmp_path: Path) -> Any:
         ai_provider="fake",
         fake_model=str(script),
         server_url=f"http://127.0.0.1:{port}",
+        **changes,
     )
     app = create_app(settings, key_source=server_env.issuer.key_source())
     server = uvicorn.Server(
@@ -225,6 +235,7 @@ def agents(server_env: ServerEnv, tmp_path: Path) -> Any:
     try:
         made = Agents(server_env, script, port)
         made.app = app  # type: ignore[attr-defined]
+        made.settings = settings
         yield made
     finally:
         _closed = False

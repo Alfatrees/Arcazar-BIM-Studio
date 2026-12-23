@@ -314,3 +314,35 @@ def test_local_a_path_leaving_the_storage_folder_is_refused(tmp_path):
     assert [p.name for p in tmp_path.rglob("*") if p.is_file()] == []
     asyncio.run(store.put("a/b.json", b"x"))
     assert asyncio.run(store.get("a/b.json")) == b"x"
+
+
+def test_b09_a_damaged_file_is_put_back_only_with_the_very_content_its_name_states(storage):
+    """B0.9 (`server.files`, R3, V21): `restore` replaces a file named by its content when the
+    present bytes do not match the name and the new ones do, and nothing else, in every store."""
+    from api.storage import NotRestorable, project_path
+
+    good, other = b'{"sequence":3}', b'{"sequence":4}'
+    path = _content_name(good)
+    missing = _content_name(other)
+    plain = project_path(A, P1, "uploads", "f" * 32)
+
+    async def go():
+        # Damaged from the start: a store's own `put` takes any bytes for a free name.
+        await storage.put(path, b"damaged")
+        await storage.put(plain, b"an upload")
+        # Bytes that are not what the name states; then a file whose name states nothing.
+        for where, data in ((path, other), (path, b"damaged"), (plain, b"new")):
+            with pytest.raises(NotRestorable):
+                await storage.restore(where, data)
+        assert await storage.get(path) == b"damaged"
+        assert await storage.get(plain) == b"an upload"
+        await storage.restore(path, good)
+        assert await storage.get(path) == good
+        # Whole now, so there is nothing to put back.
+        with pytest.raises(NotRestorable):
+            await storage.restore(path, good)
+        # A file that is gone comes back the same way.
+        await storage.restore(missing, other)
+        assert await storage.get(missing) == other
+
+    asyncio.run(go())

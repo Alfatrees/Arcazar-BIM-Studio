@@ -9,7 +9,7 @@ from typing import Any
 import boto3
 import botocore.exceptions
 
-from api.storage import AlreadyStored, StorageError
+from api.storage import AlreadyStored, StorageError, check_restorable
 
 
 class S3Storage:
@@ -31,6 +31,10 @@ class S3Storage:
 
         if not await self._run(write) and await self.get(path) != data:
             raise AlreadyStored()
+
+    async def restore(self, path: str, data: bytes) -> None:
+        await check_restorable(self, path, data)
+        await self._run(self._s3.put_object, Bucket=self._bucket, Key=path, Body=data)
 
     async def get(self, path: str) -> bytes:
         def read() -> bytes:

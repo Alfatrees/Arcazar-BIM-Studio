@@ -43,6 +43,8 @@ COMMANDS: dict[str, str] = {
     "rules.correct": PERSON,
     "rules.detach": PERSON,
     "rules.govern": PERSON,
+    "rules.mark_unverified": PERSON,
+    "rules.restore": PERSON,
     "rules.set_facts": PERSON,
     "rules.update": PERSON,
     "site.set_edge": PERSON,

@@ -626,7 +626,7 @@ pub fn test_sheet() -> Value {
 }
 
 /// A random valid rule command for the present state: attach, set the facts, confirm,
-/// correct, update to another version, or detach (B0.6).
+/// correct, update to another version, or detach (B0.6); restore or mark unverified (B0.9).
 fn rules_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
     let rules = s
         .model()
@@ -657,19 +657,29 @@ fn rules_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
         }
         return facts(rng);
     };
-    match rng.int(0, 5) {
+    // Read through JSON, so the crates that share these helpers need no rule crate.
+    let rear = |sheet: &Value| {
+        sheet["values"]
+            .as_array()
+            .and_then(|v| v.iter().find(|v| v["key"] == "setback.rear"))
+            .cloned()
+            .unwrap_or(Value::Null)
+    };
+    let held = rear(&serde_json::to_value(&a.sheet).unwrap());
+    match rng.int(0, 7) {
+        // Only what there is to put back, and only a value someone has checked.
+        6 if held["value"].as_f64() != rear(&test_sheet())["value"].as_f64() => {
+            json!({"name": "rules.restore", "version": 1, "args": {"key": "setback.rear", "value": rear(&test_sheet())}})
+        }
+        7 if held["status"] != "unverified" => {
+            json!({"name": "rules.mark_unverified", "version": 1, "args": {"key": "setback.rear"}})
+        }
         0 => {
             *n += 1;
             json!({"name": "rules.confirm", "version": 1, "args": {"key": "coverage.max", "name": format!("person {n}"), "date": "2026-12-20"}})
         }
         1 => {
-            // Read through JSON, so the crates that share these helpers need no rule crate.
-            let sheet = serde_json::to_value(&a.sheet).unwrap();
-            let now = sheet["values"]
-                .as_array()
-                .and_then(|v| v.iter().find(|v| v["key"] == "setback.rear"))
-                .and_then(|v| v["value"].as_f64())
-                .unwrap_or(3.0);
+            let now = held["value"].as_f64().unwrap_or(3.0);
             let mut to = r3(rng.range(2.0, 6.0));
             if to == now {
                 to += 0.5;

@@ -6,6 +6,7 @@ no row of A1 is returned from any table; with no settings, no row at all (log se
 """
 
 import asyncio
+import uuid
 
 import asyncpg
 import pytest
@@ -171,6 +172,15 @@ REQUIRED_TABLES = {
     "agent_steps",
     "agent_calls",
     "agent_tokens",
+    # B0.9 migration 0016 (R19, V14, V20): the self-audit, and what a kept repair needs.
+    "job_texts",
+    "audit_switch",
+    "audit_marks",
+    "audit_runs",
+    "issues",
+    "issue_messages",
+    "repairs",
+    "report_remakes",
 }
 APP_TABLES = (
     "SELECT c.relname AS name, c.relrowsecurity AS on, c.relforcerowsecurity AS forced"
@@ -517,3 +527,254 @@ def test_ff14_the_history_is_only_ever_added_to(three, server_env, person):
     for table in ("options", "commands", "snapshots"):
         left = f"SELECT count(*) AS n FROM app.{table} WHERE project_id = $1::uuid"
         assert server_env.admin(left, three["a1"])[0]["n"] == 0, table
+
+
+# B0.9 (`server.audit`), checks V14 and V29 (R14, R30; D-184).
+
+
+def _plant_audit(server_env, three):
+    """One row of A1 in each table of 0016 (the switch is the account's), as the superuser."""
+    a, a1 = three["a"], three["a1"]
+    job = server_env.admin("SELECT job_id::text AS j FROM app.jobs WHERE project_id = $1::uuid", a1)
+    job = job[0]["j"]
+    new = "gen_random_uuid()"
+    server_env.admin(
+        "INSERT INTO app.job_texts (account_id, project_id, job_id, field, text)"
+        " VALUES ($1::uuid, $2::uuid, $3::uuid, 'planted', 'planted') RETURNING 1",
+        a,
+        a1,
+        job,
+    )
+    server_env.admin(
+        "INSERT INTO app.audit_switch (account_id, is_off) VALUES ($1::uuid, false) RETURNING 1", a
+    )
+    server_env.admin(
+        "INSERT INTO app.audit_runs (account_id, project_id, audit_id, reason, whole, state)"
+        f" VALUES ($1::uuid, $2::uuid, {new}, 'request', true, 'done') RETURNING 1",
+        a,
+        a1,
+    )
+    issue = server_env.admin(
+        "INSERT INTO app.issues (account_id, project_id, issue_id, number, matched_by, check_id,"
+        " module, kind, severity, place, evidence, repairable, state) VALUES ($1::uuid, $2::uuid,"
+        f" {new}, 1, 'x', 'x', 'core.model', 'project', 'low', 'site', '{{}}', 'yes', 'open')"
+        " RETURNING issue_id::text AS i",
+        a,
+        a1,
+    )[0]["i"]
+    server_env.admin(
+        "INSERT INTO app.issue_messages (account_id, project_id, issue_id, state, words)"
+        " VALUES ($1::uuid, $2::uuid, $3::uuid, 'open', 'planted') RETURNING 1",
+        a,
+        a1,
+        issue,
+    )
+    repair = server_env.admin(
+        "INSERT INTO app.repairs (account_id, project_id, repair_id, issue_id, asked_by, state)"
+        f" VALUES ($1::uuid, $2::uuid, {new}, $3::uuid, $1::uuid, 'proposed')"
+        " RETURNING repair_id::text AS r",
+        a,
+        a1,
+        issue,
+    )[0]["r"]
+    server_env.admin(
+        "INSERT INTO app.reports (account_id, project_id, report_id, option_id, sequence,"
+        " state_hash, template_id, template_version, pdf_path, xlsx_path, manifest_path)"
+        f" VALUES ($1::uuid, $2::uuid, $3::uuid, {new}, 1, 'h', 't', '1', 'p', 'x', 'm')"
+        " RETURNING 1",
+        a,
+        a1,
+        job,
+    )
+    server_env.admin(
+        "INSERT INTO app.report_remakes (account_id, project_id, report_id, repair_id, pdf_path,"
+        " xlsx_path, manifest_path) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 'p', 'x', 'm')"
+        " RETURNING 1",
+        a,
+        a1,
+        job,
+        repair,
+    )
+    return issue, repair, job
+
+
+IN_PROJECT = (
+    "job_texts",
+    "audit_marks",
+    "audit_runs",
+    "issues",
+    "issue_messages",
+    "repairs",
+    "report_remakes",
+)
+
+
+def test_v14_the_audits_tables_are_read_in_their_own_project_only(three, server_env):
+    a, b, a1, a2 = three["a"], three["b"], three["a1"], three["a2"]
+    _plant_audit(server_env, three)
+    worker = server_env.cluster.dsn(server_env.database, "arcazar_worker")
+    for table in IN_PROJECT:
+        own = f"SELECT count(*) AS n FROM app.{table} WHERE project_id = $1::uuid"
+        assert server_env.as_app(own, a1, context=(a, a1))[0]["n"] > 0, table
+        for context in ((a, a2), (a, ""), (b, a1), None):
+            assert server_env.as_app(own, a1, context=context)[0]["n"] == 0, (table, context)
+            assert run_sql(worker, own, a1, context=context)[0]["n"] == 0, (table, context)
+        # Nothing of A1 is written from A2 or from B.
+        copy = f"INSERT INTO app.{table} SELECT * FROM jsonb_populate_record(NULL::app.{table}, $1)"
+        row = server_env.admin(
+            f"SELECT to_jsonb(t)::text AS r FROM app.{table} AS t WHERE project_id = $1::uuid", a1
+        )[0]["r"]
+        for context in ((a, a2), (b, a1)):
+            with pytest.raises(Exception, match="row-level security|non-DEFAULT value"):
+                server_env.as_app(copy + " RETURNING 1", row, context=context)
+    # The switch is the account's own.
+    switch = "SELECT count(*) AS n FROM app.audit_switch"
+    assert server_env.as_app(switch, context=(a, ""))[0]["n"] == 1
+    assert server_env.as_app(switch, context=(b, ""))[0]["n"] == 0
+    with pytest.raises(Exception, match="row-level security"):
+        server_env.as_app(
+            "INSERT INTO app.audit_switch (account_id, is_off) VALUES ($1::uuid, true) RETURNING 1",
+            a,
+            context=(b, ""),
+        )
+
+
+def test_v14_what_is_due_is_named_to_the_worker_alone_and_by_identity_only(three, server_env):
+    a, a1 = three["a"], three["a1"]
+    worker = server_env.cluster.dsn(server_env.database, "arcazar_worker")
+    due = "SELECT * FROM app.audits_due(false)"
+    with pytest.raises(Exception, match="permission denied"):
+        server_env.as_app(due)
+    # The fixture's export asked for an audit when it ended; here the saves alone count.
+    server_env.admin("UPDATE app.audit_marks SET asked = NULL RETURNING 1")
+    assert run_sql(worker, due) == [], "nothing has waited a minute yet"
+
+    def waits(first, last, project=a1):
+        server_env.admin(
+            "UPDATE app.audit_marks SET first_change = now() - $2::int * interval '1 second',"
+            " last_change = now() - $3::int * interval '1 second' WHERE project_id = $1::uuid"
+            " RETURNING 1",
+            project,
+            first,
+            last,
+        )
+
+    named = [{"account_id": uuid.UUID(a), "project_id": uuid.UUID(a1)}]
+    waits(61, 61)
+    assert run_sql(worker, due) == named
+    # Work that goes on is audited after ten minutes all the same.
+    waits(599, 5)
+    assert run_sql(worker, due) == []
+    waits(601, 5)
+    assert run_sql(worker, due) == named
+    # The flag ends with the call: in the same transaction nothing else is open, and what the
+    # function opens is that one table.
+    after = run_sql(
+        worker,
+        "WITH d AS MATERIALIZED (SELECT * FROM app.audits_due(false))"
+        " SELECT (SELECT count(*) FROM d) AS due, current_setting('app.audit_due', true) AS flag",
+    )
+    assert after == [{"due": 1, "flag": ""}]
+    assert run_sql(worker, "SELECT count(*) AS n FROM app.audit_marks")[0]["n"] == 0
+    # One queued by the worker that still waits holds the others back.
+    server_env.admin("UPDATE app.audit_marks SET waiting_since = now() RETURNING 1")
+    assert run_sql(worker, due) == []
+    server_env.admin(
+        "UPDATE app.audit_marks SET waiting_since = NULL, audited = changes RETURNING 1"
+    )
+    assert run_sql(worker, due) == []
+    # What has ended and asks is due at once.
+    server_env.admin(
+        "UPDATE app.audit_marks SET asked = 'report' WHERE project_id = $1::uuid RETURNING 1", a1
+    )
+    assert run_sql(worker, due) == named
+    server_env.admin("UPDATE app.audit_marks SET asked = NULL RETURNING 1")
+    # The night's: a day after the last whole audit, and only when something changed since.
+    night = "SELECT * FROM app.audits_due(true)"
+    assert run_sql(worker, night) == []
+    server_env.admin(
+        "UPDATE app.audit_marks SET whole_at = now() - interval '25 hours'"
+        " WHERE project_id = $1::uuid RETURNING 1",
+        a1,
+    )
+    assert run_sql(worker, night) == named
+
+
+def test_v29_the_worker_cannot_keep_a_repair_nor_put_a_report_in_use(three, server_env):
+    a, a1 = three["a"], three["a1"]
+    issue, repair, job = _plant_audit(server_env, three)
+    worker = server_env.cluster.dsn(server_env.database, "arcazar_worker")
+    for state in ("kept", "refused"):
+        with pytest.raises(asyncpg.InsufficientPrivilegeError, match="person_only"):
+            run_sql(
+                worker,
+                "UPDATE app.repairs SET state = $2, decided_by = $3::uuid"
+                " WHERE repair_id = $1::uuid RETURNING 1",
+                repair,
+                state,
+                a,
+                context=(a, a1),
+            )
+        with pytest.raises(asyncpg.InsufficientPrivilegeError, match="person_only"):
+            run_sql(
+                worker,
+                "INSERT INTO app.repairs (account_id, project_id, repair_id, issue_id, asked_by,"
+                " state, decided_by) VALUES ($1::uuid, $2::uuid, gen_random_uuid(), $3::uuid,"
+                " $1::uuid, $4, $1::uuid) RETURNING 1",
+                a,
+                a1,
+                issue,
+                state,
+                context=(a, a1),
+            )
+    with pytest.raises(asyncpg.InsufficientPrivilegeError, match="person_only"):
+        run_sql(
+            worker,
+            "INSERT INTO app.report_remakes (account_id, project_id, report_id, repair_id,"
+            " pdf_path, xlsx_path, manifest_path) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid,"
+            " 'p', 'x', 'm') RETURNING 1",
+            a,
+            a1,
+            job,
+            repair,
+            context=(a, a1),
+        )
+    states = server_env.admin("SELECT state FROM app.repairs")
+    assert states == [{"state": "proposed"}]
+    # The server's login, which acts on a person's request, may.
+    server_env.as_app(
+        "UPDATE app.repairs SET state = 'kept', decided_by = $2::uuid WHERE repair_id = $1::uuid"
+        " RETURNING 1",
+        repair,
+        a,
+        context=(a, a1),
+    )
+    # Who decided is not the worker's to write either; and what is decided is final, for the
+    # worker, for the server and for the superuser alike.
+    other = server_env.admin(
+        "INSERT INTO app.repairs (account_id, project_id, repair_id, issue_id, asked_by, state)"
+        " VALUES ($1::uuid, $2::uuid, gen_random_uuid(), $3::uuid, $1::uuid, 'proposed')"
+        " RETURNING repair_id::text AS r",
+        a,
+        a1,
+        issue,
+    )[0]["r"]
+    with pytest.raises(asyncpg.InsufficientPrivilegeError, match="person_only"):
+        run_sql(
+            worker,
+            "UPDATE app.repairs SET decided_by = $2::uuid WHERE repair_id = $1::uuid RETURNING 1",
+            other,
+            a,
+            context=(a, a1),
+        )
+    for state in ("running", "proposed", "refused", "not fixed"):
+        change = "UPDATE app.repairs SET state = $2 WHERE repair_id = $1::uuid RETURNING 1"
+        for act in (
+            lambda: run_sql(worker, change, repair, state, context=(a, a1)),  # noqa: B023
+            lambda: server_env.as_app(change, repair, state, context=(a, a1)),  # noqa: B023
+            lambda: server_env.admin(change, repair, state),  # noqa: B023
+        ):
+            with pytest.raises(asyncpg.InsufficientPrivilegeError, match="decided"):
+                act()
+    kept = server_env.admin("SELECT state FROM app.repairs WHERE repair_id = $1::uuid", repair)
+    assert kept == [{"state": "kept"}]

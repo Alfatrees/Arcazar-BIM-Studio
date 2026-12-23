@@ -5,7 +5,7 @@ type: plan
 section: 8
 status: approved
 owner: Prakash
-updated: 2026-12-23
+updated: 2026-12-24
 summary: "The agent loop, agent profiles, Agent Studio, project isolation, context packs, self-audit and repair, outside assistants; agent forms, autonomy tiers T0 to T3, approvals Keep, Confirm and Issue, the instruction boundary, the workflow engine, caps and evaluation"
 read_when: "Building the agent runtime (B0.7), isolation (B0.4, B0.13), the self-audit (B0.9) or the repair pipeline (B1)"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 08; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
@@ -149,7 +149,7 @@ This section (D-011) stands and is built in work package B0.9, in the module `se
 1. **Audit**: After every run, save and export, and on a schedule
 2. **Issue**: Logged with its severity, where it is and the evidence. A badge and a message notify you.
 3. **Fix and report**: One button on the issue
-4. **Diagnose**: A repair agent reproduces the fault and works out what kind it is
+4. **Diagnose**: The fault is reproduced and its kind worked out; in B0 by ordinary code, without AI (D-184)
 5. **Repair and re-audit**: The fix is applied by the route for that kind, then the same check runs again
 6. **Report and log**: Fixed, partly fixed or not fixed, and what it would take
 
@@ -160,7 +160,7 @@ This section (D-011) stands and is built in work package B0.9, in the module `se
 | **Instant checks** | On every edit | Inside the core, as part of rebuilding what changed | Nothing added. These are the rule and geometry checks the model already makes. |
 | **Background audit** | After an agent run, a save or an export | A separate background worker, on a saved copy of the model | None. The designer keeps working on the live model. The audit checks only what changed since the last one, and gives way whenever the designer is active. |
 | **Deep audit** | On a schedule, and on request | A server job | None. It never runs on the designer's device. |
-| **Fix and report** | When the button is pressed | A server job, working on a branch of the project | None. The designer keeps working. The finished fix is offered as a proposal, and is checked again first if the same elements changed in the meantime. |
+| **Fix and report** | When the button is pressed | A server job, working on a copy in memory; no option is added (D-184) | None. The designer keeps working. The finished fix is offered as a proposal, and is checked again first if the same elements changed in the meantime. |
 | **Application repair** | When a defect in the application is reported | Build servers, separate from the product | None. A running session is never changed underneath its user. A person approves every release (D-103). A released fix arrives the next time the application starts. |
 
 The audit's checks are ordinary code, not AI calls, so they cost almost nothing to run. AI is used only after Fix and report is pressed, and inside a budget. Phase B0 tests this directly: editing must be as smooth with the audit running as with it switched off.
@@ -199,7 +199,7 @@ The cheapest tests run first and stop a bad fix early. The complete suite runs o
 ### Rules for repair
 
 1. **Nothing is fixed silently.** Every repair is logged with what was wrong, what changed and the check before and after.
-2. **Project repairs can be undone.** They are commands in the project history like any other.
+2. **Project repairs can be undone.** A repair to the model is a command in the project history like any other. Putting right a report, a stored result, a table or a file changes no design; what it replaced is kept, there or in the repair's record (D-184).
 3. **Application repairs never go straight to users.** A person approves each release. It passes the test suite and a staged release, and rolls back by itself if the audits get worse.
 4. **A repair has a budget** of time and AI use. When it runs out, the repair stops and reports.
 5. **A failed repair still reports.** It says what it tried and what it would take: a decision from you, missing information, or a larger change.

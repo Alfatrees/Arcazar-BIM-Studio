@@ -21,14 +21,16 @@ import json
 import logging
 import sys
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from api.config import ConfigError, Settings
 from api.db import Conn, Database, Row
+from api.jobs.queue import texts_of
 from api.storage import Storage, make_storage
 
 log = logging.getLogger("api.worker")
+AUDIT_LOOK_S = 10.0  # how often it is asked which audits are due (B0.9)
 LANE_FAULTS, LANE_PAUSE_S = 5, 0.5  # faults in a row before a lane gives up; the pause between
 
 
@@ -48,6 +50,8 @@ class JobContext:
     # The database, for work that must outlast the job's own transaction, such as the
     # gateway's usage records (B0.6 module H).
     db: Database | None = None
+    # What a person typed for the job (B0.9 R38).
+    texts: dict[str, str] = field(default_factory=dict)
 
     async def fetch(self, sql: str, *args: Any) -> list[Row]:
         return await self.conn.fetch(sql, *args)
@@ -72,17 +76,23 @@ Handler = Callable[[JobContext], Awaitable[str | None]]
 
 
 def default_handlers() -> dict[str, Handler]:
+    from api import audit
+    from api.agents import run_checks
     from api.agents.engine import close_job, step_job
     from api.export.archive import export_job
     from api.reports import report_job
     from api.research import research_job
 
+    run_checks.hand_in()
     return {
         "export": export_job,
         "rules.research": research_job,
         "report": report_job,
         "agent.step": step_job,
         "agent.close": close_job,
+        "audit.run": audit.run_job,
+        "audit.nightly": audit.run_job,
+        "audit.repair": audit.repair_job,
     }
 
 
@@ -103,9 +113,17 @@ Ending = Callable[[Conn, Ended], Awaitable[None]]
 
 
 def default_endings() -> dict[str, Ending]:
+    from api import audit
     from api.agents.engine import close_ended, report_ended, step_ended
 
-    return {"agent.step": step_ended, "agent.close": close_ended, "report": report_ended}
+    return {
+        "agent.step": step_ended,
+        "agent.close": close_ended,
+        "report": report_ended,
+        "audit.run": audit.run_ended,
+        "audit.nightly": audit.run_ended,
+        "audit.repair": audit.repair_ended,
+    }
 
 
 def _ended(row: Row, failed: bool) -> Ended:
@@ -233,7 +251,7 @@ async def _attempt(
                 " error = $3 || 'The job failed on attempt ' || attempts || ' of ' || max_attempts"
                 " || '.', lease_until = NULL,"
                 " finished_at = CASE WHEN attempts >= max_attempts THEN now() END"
-                " WHERE job_id = $1::uuid AND attempts = $2 RETURNING state",
+                " WHERE job_id = $1::uuid AND state = 'running' AND attempts = $2 RETURNING state",
                 job,
                 attempt,
                 coded,
@@ -267,21 +285,61 @@ async def _run_handler(
             storage,
             settings,
             db,
+            await texts_of(c, job),
         )
         result = await handler(ctx)
         owned = await c.fetchval(
             "UPDATE app.jobs SET state = 'succeeded', result_path = $2, error = NULL,"
             " lease_until = NULL, finished_at = now()"
-            " WHERE job_id = $1::uuid AND attempts = $3 RETURNING job_id",
+            " WHERE job_id = $1::uuid AND state = 'running' AND attempts = $3 RETURNING job_id",
             job,
             result,
             claimed["attempts"],
         )
         if owned is None:
-            # Another worker took the job over: undo this attempt's writes.
+            # Another worker took the job over, or a person's kept repair ended it (B0.9): undo
+            # this attempt's writes.
             raise JobLost()
         if claimed["kind"] in endings:
             await endings[claimed["kind"]](c, _ended(claimed, False))
+        await _tell_audit(c, claimed)
+
+
+async def _tell_audit(c: Conn, claimed: Row) -> None:
+    """Tells the self-audit that a job is done. It never changes the job's outcome (B0.9)."""
+    from api import audit
+
+    try:
+        async with c.savepoint():
+            await audit.job_done(c, claimed["account_id"], claimed["project_id"], claimed["kind"])
+    except Exception as error:
+        log.warning("server.jobs.event_not_sent kind=%s %s", claimed["kind"], type(error).__name__)
+
+
+def stuck_after(settings: Settings) -> int:
+    """The seconds after its start at which a running job is stuck: an attempt is stopped at
+    `job_seconds`, so one that still runs at twice that is held by nobody."""
+    return settings.job_seconds * 2
+
+
+async def fail_stuck(c: Conn, settings: Settings, job: str) -> bool:
+    """Marks a job failed that is past its limit, and tells its module, as for any failed job
+    (B0.9, a kept repair). False when it is not stuck. A worker still busy with it can no longer
+    finish it: every final write asks for a job that is running."""
+    row = await c.fetchrow(
+        "UPDATE app.jobs SET state = 'failed', lease_until = NULL, finished_at = now(),"
+        " error = 'The job ran past its time limit and was ended.'"
+        " WHERE job_id = $1::uuid AND state = 'running'"
+        " AND started_at < clock_timestamp() - make_interval(secs => $2::integer) RETURNING *",
+        job,
+        stuck_after(settings),
+    )
+    if row is None:
+        return False
+    endings = default_endings()
+    if row["kind"] in endings:
+        await endings[row["kind"]](c, _ended(row, True))
+    return True
 
 
 async def _keep_lease(
@@ -305,7 +363,33 @@ async def _keep_lease(
             log.warning("lease not renewed job=%s type=%s", job, type(error).__name__)
 
 
+async def ask_what_is_due(settings: Settings) -> None:
+    """Queues the self-audit that is due, if any (B0.9). A fault here stops nothing else."""
+    from api import audit
+
+    db = Database(settings.database_url, size=1)
+    try:
+        await db.open()
+        await audit.queue_due(db, settings)
+    except Exception as error:
+        log.warning("the audits that are due were not asked for type=%s", type(error).__name__)
+    finally:
+        await db.close()
+
+
+async def _every(seconds: float, act: Callable[[], Awaitable[None]]) -> None:
+    while True:
+        await act()
+        await asyncio.sleep(seconds)
+
+
 async def run_forever(settings: Settings, pause_seconds: float = 2.0) -> None:
+    async with asyncio.TaskGroup() as group:
+        group.create_task(_every(AUDIT_LOOK_S, lambda: ask_what_is_due(settings)))
+        await _run_rounds(settings, pause_seconds)
+
+
+async def _run_rounds(settings: Settings, pause_seconds: float) -> None:
     while True:
         try:
             await run_pending(settings)
@@ -327,6 +411,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"the worker cannot start: {error}", file=sys.stderr)
         return 2
     if args == ["--once"]:
+        asyncio.run(ask_what_is_due(settings))
         attempts = asyncio.run(run_pending(settings))
         log.info("worker finished attempts=%s", attempts)
     else:

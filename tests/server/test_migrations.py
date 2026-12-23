@@ -66,6 +66,15 @@ def test_migrations_build_the_schema_from_empty(pg_cluster):
         "agent_steps",
         "agent_calls",
         "agent_tokens",
+        # B0.9 migration 0016: the self-audit, and what a kept repair needs.
+        "job_texts",
+        "audit_switch",
+        "audit_marks",
+        "audit_runs",
+        "issues",
+        "issue_messages",
+        "repairs",
+        "report_remakes",
     }
     assert migrate_sync(owner, MIGRATIONS) == [], "a second run applies nothing"
 
@@ -617,3 +626,107 @@ def test_0009_on_existing_data(pg_cluster, tmp_path):
     ]
     with pytest.raises(asyncpg.CheckViolationError):
         run_sql(admin, define, account, project, option, "xyz.thing")
+
+
+def test_v20_0016_on_existing_data(pg_cluster, tmp_path):
+    """B0.9 V20 (R19): 0016 on a database holding a project with a change and a rule result. Every
+    row of the earlier tables stays as it was, the new tables are forced, a further result at the
+    same change is taken and is the newest, and a change is counted from now on."""
+    from api.migrate import migrate_sync
+
+    files = _files()
+    _copy([f for f in files if f.name < "0016"], tmp_path / "before")
+    _copy([f for f in files if f.name < "0017"], tmp_path / "all")
+    name = new_database(pg_cluster, migrate=False)
+    owner, admin = pg_cluster.dsn(name, "arcazar_owner"), pg_cluster.dsn(name)
+    migrate_sync(owner, tmp_path / "before")
+    account, project, option = (
+        run_sql(admin, "SELECT gen_random_uuid()::text AS u")[0]["u"] for _ in range(3)
+    )
+    where = (account, project, option)
+    run_sql(
+        admin,
+        "INSERT INTO app.projects (account_id, project_id, name, current_option)"
+        " VALUES ($1::uuid, $2::uuid, 'P', $3::uuid) RETURNING 1",
+        *where,
+    )
+    run_sql(
+        admin,
+        "INSERT INTO app.options (account_id, project_id, option_id, name)"
+        " VALUES ($1::uuid, $2::uuid, $3::uuid, 'Main') RETURNING 1",
+        *where,
+    )
+    change = (
+        "INSERT INTO app.commands (account_id, project_id, option_id, sequence, author_person,"
+        " kind, entry, time_ms) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $1::uuid, 'command',"
+        " '{}', 0) RETURNING 1"
+    )
+    result = (
+        "INSERT INTO app.project_rule_result (account_id, project_id, option_id, sequence,"
+        " core_version, state, error_code) VALUES ($1::uuid, $2::uuid, $3::uuid, 1, 'x',"
+        " 'not_computed', $4) RETURNING 1"
+    )
+    run_sql(admin, change, *where, 1)
+    run_sql(admin, result, *where, "first")
+    tables = [
+        r["t"]
+        for r in run_sql(
+            admin, "SELECT tablename::text AS t FROM pg_tables WHERE schemaname = 'app'"
+        )
+    ]
+
+    def rows():
+        # The two columns 0016 adds beside existing rows are left out of the comparison.
+        return {
+            t: run_sql(
+                admin,
+                "SELECT to_jsonb(r) - 'result_row' - 'state_hash' - 'result_hash' AS r"
+                f" FROM app.{t} AS r ORDER BY 1",
+            )
+            for t in tables
+        }
+
+    before = rows()
+    assert migrate_sync(owner, tmp_path / "all") == ["0016_audit.sql"]
+    assert rows() == before
+    unforced = run_sql(
+        admin,
+        "SELECT relname::text FROM pg_class WHERE relnamespace = 'app'::regnamespace"
+        " AND relkind = 'r' AND NOT (relrowsecurity AND relforcerowsecurity)",
+    )
+    assert unforced == []
+    run_sql(admin, result, *where, "second")
+    newest = run_sql(
+        admin,
+        "SELECT error_code FROM app.project_rule_result ORDER BY sequence DESC, result_row DESC",
+    )
+    assert [r["error_code"] for r in newest] == ["second", "first"]
+    assert run_sql(admin, "SELECT 1 FROM app.audit_marks") == []
+    run_sql(admin, change, *where, 2)
+    run_sql(admin, change, *where, 3)
+    marks = run_sql(admin, "SELECT changes, audited, audited_whole FROM app.audit_marks")
+    assert marks == [{"changes": 2, "audited": 0, "audited_whole": 0}]
+
+
+def test_b09_a_change_is_stored_when_counting_it_fails(pg_cluster):
+    """The count of changes never stops a save, and several changes of one save count once."""
+    name = new_database(pg_cluster)
+    admin = pg_cluster.dsn(name)
+    ids = [run_sql(admin, "SELECT gen_random_uuid()::text AS u")[0]["u"] for _ in range(3)]
+    save = (
+        "INSERT INTO app.commands (account_id, project_id, option_id, sequence, author_person,"
+        " kind, entry, time_ms) SELECT '{0}', '{1}', '{2}', n, '{0}', 'command', '{{}}', 0"
+        " FROM generate_series({3}, {4}) AS n;"
+    )
+    run_sql(
+        admin,
+        "INSERT INTO app.projects (account_id, project_id, name, current_option)"
+        f" VALUES ('{ids[0]}', '{ids[1]}', 'P', '{ids[2]}');"
+        "INSERT INTO app.options (account_id, project_id, option_id, name)"
+        f" VALUES ('{ids[0]}', '{ids[1]}', '{ids[2]}', 'Main');",
+    )
+    run_sql(admin, save.format(*ids, 1, 50))
+    assert run_sql(admin, "SELECT changes FROM app.audit_marks") == [{"changes": 1}]
+    run_sql(admin, "ALTER TABLE app.audit_marks RENAME COLUMN changes TO broken")
+    run_sql(admin, save.format(*ids, 51, 51))
+    assert run_sql(admin, "SELECT count(*) AS n FROM app.commands") == [{"n": 51}]

@@ -12,18 +12,19 @@ import asyncio
 import datetime
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from api import documents
 from api.config import Settings
-from api.core import CoreError
+from api.core import CoreError, Model
 from api.db import Conn
 from api.errors import ApiError
 from api.history.store import open_model, option_row
 from api.jobs.queue import enqueue
 from api.jobs.worker import JobContext, JobFault
-from api.storage import project_path
+from api.storage import Storage, project_path
 
 MODULE = "web.reports"  # the operator's switch for reports, screen and server alike
 SHIPPED = Path(__file__).resolve().parents[5] / "packs" / "report-templates" / "feasibility-1"
@@ -33,6 +34,7 @@ VIEW_NAMES = {"plan": "the plot plan", "axonometric": "the massing view"}
 
 SWITCHED_OFF = "server.reports.switched_off"
 NOT_FOUND = "server.reports.not_found"
+OTHER_VERSION = "server.reports.other_version"
 
 
 def template_path(settings: Settings) -> Path:
@@ -123,8 +125,8 @@ async def begin(
         raise switched_off()
     today = datetime.date.today()
     date = f"{today.day} {MONTHS[today.month - 1]} {today.year}"
-    arguments = {"option": option, "author": author, "date": date}
-    return await enqueue(c, account, project, "report", arguments)
+    arguments = {"option": option, "date": date}
+    return await enqueue(c, account, project, "report", arguments, {"author": author})
 
 
 async def report_job(ctx: JobContext) -> str:
@@ -141,6 +143,46 @@ async def report_job(ctx: JobContext) -> str:
     model, _ = await open_model(
         c, ctx.storage, ctx.account, ctx.project, option, row["last_sequence"]
     )
+    data, report = await _make(
+        model, option, template, ctx.texts.get("author", ""), str(ctx.arguments.get("date", ""))
+    )
+    # Each attempt writes its own files, `reports/<report>/<attempt>/<report>.<kind>`, so an attempt
+    # whose lease ran out never mixes its files with the attempt that is recorded; and an
+    # attempt that fails after writing removes its own (review of D2, findings 1 and 2).
+    report_id = ctx.job.replace("-", "")
+    attempt = format(ctx.attempt, "x")
+    try:
+        paths = await _put(ctx.storage, ctx.account, ctx.project, report_id, attempt, report)
+        await _record(ctx, option, data, template, paths)
+    except BaseException:
+        folder = project_path(ctx.account, ctx.project, "reports", report_id, attempt)
+        await ctx.storage.delete_prefix(folder + "/")
+        raise
+    return paths["pdf"]
+
+
+async def _put(
+    storage: Storage,
+    account: str,
+    project: str,
+    report_id: str,
+    folder: str,
+    report: documents.Report,
+) -> dict[str, str]:
+    """Stores a report's three files in a folder of their own; their paths."""
+    manifest = json.dumps(report.manifest, indent=1, ensure_ascii=False).encode("utf-8")
+    paths = {}
+    for kind, body in (("pdf", report.pdf), ("xlsx", report.xlsx), ("json", manifest)):
+        name = f"{report_id}.{kind}"
+        paths[kind] = project_path(account, project, "reports", report_id, folder, name)
+        await storage.put(paths[kind], body)
+    return paths
+
+
+async def _make(
+    model: Model, option: str, template: documents.Template, author: str, date: str
+) -> tuple[dict[str, Any], documents.Report]:
+    """The report of an open model, read back against its manifest, and the core's data."""
     frame = [float(v) for v in template["drawing_frame_mm"]]
     try:
         data = await model.report_data(option.replace("-", ""))
@@ -175,35 +217,102 @@ async def report_job(ctx: JobContext) -> str:
             data,
             drawings,
             template,
-            author=str(ctx.arguments.get("author", "")),
-            date=str(ctx.arguments.get("date", "")),
+            author=author,
+            date=date,
         )
     except documents.DocumentError as error:
         raise JobFault(error.code, error.message) from None
     faults = await asyncio.to_thread(documents.read_back, report.pdf, report.xlsx, report.manifest)
     if faults:
         raise JobFault(faults[0].code, faults[0].message)
-    # Each attempt writes its own files, `reports/<report>/<attempt>/<report>.<kind>`, so an attempt
-    # whose lease ran out never mixes its files with the attempt that is recorded; and an
-    # attempt that fails after writing removes its own (review of D2, findings 1 and 2).
-    report_id = ctx.job.replace("-", "")
-    attempt = format(ctx.attempt, "x")
-    paths = {
-        kind: project_path(
-            ctx.account, ctx.project, "reports", report_id, attempt, f"{report_id}.{kind}"
-        )
-        for kind in ("pdf", "xlsx", "json")
-    }
-    manifest = json.dumps(report.manifest, indent=1, ensure_ascii=False).encode("utf-8")
+    return data, report
+
+
+FILES = {"pdf": "pdf_path", "xlsx": "xlsx_path", "json": "manifest_path"}
+
+
+async def files_of(c: Conn, report: str) -> dict[str, str] | None:
+    """The paths of a report's files, `pdf`, `xlsx` and `json`: those of its newest remake
+    (B0.9), or the first ones. None when there is no such report."""
+    columns = ", ".join(FILES.values())
+    row = await c.fetchrow(
+        f"SELECT {columns} FROM app.report_remakes WHERE report_id = $1::uuid"
+        " ORDER BY remake_row DESC LIMIT 1",
+        report,
+    ) or await c.fetchrow(f"SELECT {columns} FROM app.reports WHERE report_id = $1::uuid", report)
+    return None if row is None else {kind: str(row[column]) for kind, column in FILES.items()}
+
+
+@dataclass(frozen=True)
+class Again:
+    """A stored report as the model gives it now, at the report's own change."""
+
+    report: documents.Report
+    mark: str  # the word printed at an unverified value
+
+
+async def again(
+    c: Conn,
+    storage: Storage,
+    settings: Settings,
+    project: str,
+    report: str,
+    damaged: int | None = None,
+) -> Again:
+    """Makes a stored report again, in memory, from the model at the report's own change, with
+    its author and date (B0.9). `server.reports.other_version` when the template in use is not
+    the one it was made with: the two are then not to be compared. `damaged`: a saved state not to
+    be read (`history.repair.model_at`)."""
+    from api.history.repair import model_at
+    from api.jobs.queue import texts_of
+
+    row = await c.fetchrow(
+        "SELECT r.option_id, r.sequence, r.template_id, r.template_version, j.arguments"
+        " FROM app.reports r JOIN app.jobs j ON j.job_id = r.report_id"
+        " WHERE r.report_id = $1::uuid",
+        report,
+    )
+    if row is None:
+        raise not_found()
     try:
-        for kind, body in (("pdf", report.pdf), ("xlsx", report.xlsx), ("json", manifest)):
-            await ctx.storage.put(paths[kind], body)
-        await _record(ctx, option, data, template, paths)
-    except BaseException:
-        folder = project_path(ctx.account, ctx.project, "reports", report_id, attempt)
-        await ctx.storage.delete_prefix(folder + "/")
-        raise
-    return paths["pdf"]
+        template = template_in_use(settings)
+    except documents.DocumentError as error:
+        raise JobFault(error.code, error.message) from None
+    if (template["id"], template["version"]) != (row["template_id"], row["template_version"]):
+        raise JobFault(OTHER_VERSION, "This report was made with another version of its template.")
+    arguments = json.loads(row["arguments"])
+    texts = await texts_of(c, report)
+    # A report made before B0.9 has its author among the job's arguments.
+    author = texts.get("author", str(arguments.get("author", "")))
+    option = str(row["option_id"])
+    model = await model_at(c, storage, project, option, int(row["sequence"]), damaged)
+    _, made = await _make(model, option, template, author, str(arguments.get("date", "")))
+    return Again(made, str(template["unverified_mark"]))
+
+
+async def prepare_again(
+    storage: Storage, account: str, project: str, report: str, repair: str, made: Again
+) -> dict[str, str]:
+    """Stores a report made again in a folder of the repair's own, which nothing points to
+    until a person keeps the repair. Its files' paths."""
+    return await _put(storage, account, project, report, repair, made.report)
+
+
+async def use_again(c: Conn, account: str, project: str, report: str, repair: str) -> None:
+    """Makes the files of `prepare_again` the report's files. The old ones stay stored."""
+    paths = [
+        project_path(account, project, "reports", report, repair, f"{report}.{kind}")
+        for kind in FILES
+    ]
+    await c.execute(
+        "INSERT INTO app.report_remakes (account_id, project_id, report_id, repair_id, pdf_path,"
+        " xlsx_path, manifest_path) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6, $7)",
+        account,
+        project,
+        report,
+        repair,
+        *paths,
+    )
 
 
 async def _record(

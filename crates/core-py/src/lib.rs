@@ -123,6 +123,12 @@ mod python {
         py.detach(|| core_api::params_hash(request))
     }
 
+    /// The read-only audit of a branch as stored (B0.9): see `core_api::audit`.
+    #[pyfunction]
+    fn audit(py: Python<'_>, request: &str) -> String {
+        py.detach(|| core_api::audit(request))
+    }
+
     /// The PDF writer's error as `ValueError` with the error JSON text
     /// `{"code": ..., "message": ...}`.
     fn pdf_error(e: interop::pdf::PdfError) -> PyErr {
@@ -185,6 +191,7 @@ mod python {
         module.add_function(wrap_pyfunction!(accepts, module)?)?;
         module.add_function(wrap_pyfunction!(params_hash, module)?)?;
         module.add_function(wrap_pyfunction!(rules, module)?)?;
+        module.add_function(wrap_pyfunction!(audit, module)?)?;
         module.add_function(wrap_pyfunction!(standard_bundle, module)?)?;
         module.add_function(wrap_pyfunction!(preview_layers, module)?)?;
         module.add_function(wrap_pyfunction!(pdf_write, module)?)?;

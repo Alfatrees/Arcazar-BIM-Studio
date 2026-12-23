@@ -262,6 +262,19 @@ paths = [
 depends_on = ["core.api", "server.jobs", "server.files", "server.projects", "server.accounts"]
 pytest = ["tests/reports/"]
 
+[modules."server.audit"]
+group = "server"
+# The self-audit: its checks, the issues, Fix and report, the ready list and its routes (B0.9).
+paths = [
+    "services/api/src/api/audit/",
+    "services/api/src/api/routes/issues.py",
+    "infra/migrations/0016_audit.sql",
+    "tests/audit-faults/",
+    "tests/audit_bench.py",
+]
+depends_on = ["core.api", "server.app", "server.accounts", "server.jobs", "server.files", "server.library", "server.projects", "server.register", "server.reports", "server.research", "infra.migrations"]
+pytest = ["tests/audit-faults/"]
+
 [modules."server.research"]
 group = "server"
 # Rule sheet research through the gateway, every value checked against its source (B0.6
@@ -294,7 +307,7 @@ paths = [
     "tests/agents/",
     "tests/agent_kit.py",
 ]
-depends_on = ["agents.profiles", "server.gateway", "server.jobs", "server.projects", "server.reports", "server.accounts", "core.api"]
+depends_on = ["agents.profiles", "server.gateway", "server.jobs", "server.projects", "server.reports", "server.accounts", "server.audit", "core.api"]
 pytest = ["tests/agents/"]
 
 [modules."agents.tool_server"]

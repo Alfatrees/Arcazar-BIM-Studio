@@ -215,7 +215,7 @@ fn no_params() -> String {
 
 /// True when property `p` holds free text: a catalogue property or one the project
 /// defines, of type `text`.
-fn holds_text(m: &Model, p: &str) -> bool {
+pub(crate) fn holds_text(m: &Model, p: &str) -> bool {
     m.catalogue()
         .property(p)
         .map(|d| d.data_type == "text")
@@ -845,7 +845,8 @@ impl Session {
     /// `NothingToUndo` when the branch has no step; `core.model.undo_conflict` naming the
     /// change in the way when a step's value no longer holds (stacks handed back out of step
     /// with the history), or the result would leave an object without its parent or with bad
-    /// geometry. Nothing changes then.
+    /// geometry. Nothing changes then. The newest change alone may be undone to an object
+    /// without its parent, since that is how the model stood before it.
     pub fn undo(&mut self, ctx: &Context) -> Result<Applied, ModelError> {
         self.step(ctx, false)
     }
@@ -968,7 +969,14 @@ impl Session {
             }
         }
         let all = compose(&done);
-        let orphan = undo::orphan(&self.model, &all);
+        // Undoing the newest change gives back exactly what stood before it, which is no new
+        // fault: so a repair of the self-audit can be taken back (B0.9 R6).
+        let newest = !forward && run.len() == 1 && run[0].sequence == self.sequence;
+        let orphan = if newest {
+            None
+        } else {
+            undo::orphan(&self.model, &all)
+        };
         for c in done.iter().rev() {
             c.apply(&mut self.model, false);
         }

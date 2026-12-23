@@ -28,8 +28,10 @@ from typing import Any
 from api import gateway
 from api.core import CoreError, load_sheet
 from api.jobs.worker import JobContext, JobFault
-from api.research.sources import Unreadable, document_text, fetch, plain
+from api.research.sources import Unreadable, document_text, fetch, link_state, plain
 from api.storage import StorageError, project_path
+
+__all__ = ["link_state", "research_job"]
 
 MODULE = "server.research"
 UNREACHABLE = "server.research.source_unreachable"
@@ -64,7 +66,7 @@ TOPICS = (
 @dataclass(frozen=True)
 class ResearchAsk:
     """What the person asks for: a place and a building category, or an uploaded document.
-    Checked by the route's body; read again here from the job's arguments."""
+    Checked by the route's body; read again here from what is kept beside the job."""
 
     state: str
     city: str
@@ -284,7 +286,7 @@ async def research_job(ctx: JobContext) -> str | None:
 
 
 async def _research(ctx: JobContext) -> str | None:
-    ask = ResearchAsk(**ctx.arguments)
+    ask = ResearchAsk(**ctx.texts, upload=ctx.arguments.get("upload"))
     document = await _document(ctx, ask.upload) if ask.upload else None
     checked = plain(document) if document is not None else None
     today = datetime.date.today().isoformat()

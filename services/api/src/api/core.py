@@ -138,6 +138,13 @@ async def accepts(engine: str) -> dict[str, Any]:
     return cast(dict[str, Any], _answer(text))
 
 
+async def audit(request: dict[str, Any]) -> dict[str, Any]:
+    """The core's audit of an option as it is stored, without the refusals of opening it (B0.9):
+    `{format, sequence, checks, counts, opens, restored}`."""
+    text = await asyncio.to_thread(core_py.audit, json.dumps(request))
+    return cast(dict[str, Any], _answer(text))
+
+
 async def params_hash(args: Any) -> str:
     """The parameter hash of a command's arguments as sent, as its entry records it (B0.14
     R13), so a resend is checked against an entry stored before the model's saved state."""

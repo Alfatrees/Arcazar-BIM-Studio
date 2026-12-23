@@ -69,6 +69,8 @@ def test_v19_every_core_py_method_releases_the_lock() -> None:
     expected |= {"rules"}
     # B0.8 revision 2 (D-159): the PDF writer, its text measure and wrap.
     expected |= {"pdf_write", "pdf_text_width", "pdf_wrap"}
+    # B0.9: the audit of a branch as stored.
+    expected |= {"audit"}
     assert set(names) == expected, f"methods found: {sorted(names)}"
     holding = [n for n in names if ".detach(" not in bodies[n]]
     print(f"V19 scan: {len(names)} methods, holding the lock: {holding or 'none'}")

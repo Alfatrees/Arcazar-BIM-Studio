@@ -70,7 +70,8 @@ class Settings:
     ai_provider: str = ""
     ai_key: str = field(default="", repr=False)
     fake_model: str = ""
-    # The research job's source pages for tests, a JSON file `{url: text | {"fail": true}}`;
+    # The research job's source pages for tests, a JSON file `{url: text | {"fail": true} |
+    # {"status": 404}}`;
     # empty: pages are fetched from the web.
     fake_sources: str = ""
     # The report template (B0.8 module D2): the path of its template.json; empty, the shipped
@@ -90,6 +91,9 @@ class Settings:
     job_lanes: int = 4
     # Where the job worker finds the server's agent door.
     server_url: str = "http://127.0.0.1:8000"
+    # The self-audit (B0.9): the longest one check may take, and one repair.
+    audit_check_seconds: float = 60.0
+    repair_seconds: float = 120.0
     # The names this server is reached by, for outside assistants (B0.7 R22): `host` or
     # `host:*` for any port.
     hosts: tuple[str, ...] = ("127.0.0.1:*", "localhost:*")
@@ -145,7 +149,8 @@ class Settings:
         )
 
 
-_MODULE = re.compile(r"^web\.[a-z0-9_]{1,40}$")
+# The screen modules, and the self-audit (B0.9 R24).
+_MODULE = re.compile(r"^(web\.[a-z0-9_]{1,40}|server\.audit)$")
 
 
 def _modules_off(env: Mapping[str, str]) -> tuple[str, ...]:
