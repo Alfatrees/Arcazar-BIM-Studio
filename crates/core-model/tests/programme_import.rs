@@ -221,3 +221,38 @@ fn v5_the_rooms_of_a_row_follow_it_and_one_undo_brings_all_back() {
         assert_eq!(e.module_code, Some("core.model.invalid_programme"), "{e}");
     }
 }
+
+/// Without field names a typed word would pass the hiding of the log, and a height the check
+/// of an agent's arguments (security review of 2026-12-23).
+#[test]
+fn v13_a_record_given_without_its_field_names_is_refused() {
+    let mut h = Host::new(Bundle::standard());
+    let row = json!({"name": "Bed", "type": "bedroom", "count": 1, "size": "M"});
+    let listed = json!([
+        "PLANTED",
+        "bedroom",
+        1,
+        "M",
+        null,
+        null,
+        null,
+        9.0,
+        null,
+        []
+    ]);
+    let mut tagged = row.clone();
+    tagged["tags"] = json!([["PLANTED", "1"]]);
+    let whole = |programme: Value| json!({"name": "programme.set", "version": 2, "args": {"programme": programme}});
+    let zone = "0193c000000070008000000100000009";
+    for c in [
+        set(json!([listed])),
+        set(json!([tagged])),
+        whole(json!([null, 0.2, [row]])),
+        json!({"name": "programme.set", "version": 2, "args": [{"circulation": 0.2, "rows": [row]}]}),
+        json!({"name": "zone.add", "version": 1, "args": [zone, "site", "PLANTED", "x"]}),
+    ] {
+        let e = h.apply(&author(), &c).unwrap_err();
+        assert!(e.message.contains("field names"), "{c}: {e}");
+    }
+    h.apply(&author(), &set(json!([row]))).unwrap();
+}

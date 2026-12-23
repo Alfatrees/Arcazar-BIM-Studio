@@ -140,11 +140,15 @@ def test_a_wanted_height_is_a_persons_and_an_agent_keeps_it(agents):
         answer = agents.door(one, 1, n, name, **args({**ward, "height": 9.0}))
         assert answer.json()["state"] == "refused", name
         assert answer.json()["result"]["error"]["code"] == "agents.runtime.tool_refused"
-    assert agents.door(one, 1, 4, "programme.set", **args(ward, more)).json()["state"] == "done"
+    listed = ["Ward", "store", 1, {"area": 40.0}, "ground", None, None, 9.0]
+    for n, programme in enumerate((args(listed)["programme"], [0.2, [listed]]), 10):
+        answer = agents.door(one, 1, n, "programme.totals", programme=programme).json()
+        assert answer["result"]["error"]["code"] == "agents.runtime.tool_refused"
+    assert agents.door(one, 1, 14, "programme.set", **args(ward, more)).json()["state"] == "done"
     rows = agents.history(option)[-1]["command"]["args"]["programme"]["rows"]
     assert [r.get("height") for r in rows] == [3.6, None]
     agents.command({**given, "args": args(ward)}, option)
-    late = agents.door(one, 1, 5, "programme.set", **args(more)).json()
+    late = agents.door(one, 1, 15, "programme.set", **args(more)).json()
     assert late["state"] == "refused"
     assert late["result"]["error"]["code"] == "core.authority.stale_base"
 

@@ -472,7 +472,7 @@ async def _carry_out(call: Call, name: str, arguments: dict[str, Any]) -> dict[s
         raise AgentError(422, "agents.runtime.tool_refused", f"{name}: {wrong}.")
     who = call.who
     if call.agent.id != profiles.OUTSIDE and tools.gives_height(name, arguments):
-        said = "leave the height of a row out; a person gives it, and it is kept"
+        said = "give rows with their field names, and no height: a person gives it, and it is kept"
         raise AgentError(422, "agents.runtime.tool_refused", f"{name}: {said}.")
     if tool.kind == tools.COMMAND:
         result: Any = await call.command(name, arguments)

@@ -353,7 +353,15 @@ def _rows(arguments: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def gives_height(name: str, arguments: dict[str, Any]) -> bool:
-    return name in WITH_ROWS and any("height" in r for r in _rows(arguments))
+    """Whether a row gives a height, or is written so that it cannot be seen that none does: a
+    question of the core would take a programme or a row without its field names."""
+    if name not in WITH_ROWS or arguments.get("programme") is None:
+        return False
+    programme = arguments["programme"]
+    rows = programme.get("rows") if isinstance(programme, dict) else None
+    if not isinstance(rows, list):
+        return True
+    return any(not isinstance(r, dict) or "height" in r for r in rows)
 
 
 def keep_heights(arguments: dict[str, Any], now: dict[str, Any]) -> dict[str, Any]:

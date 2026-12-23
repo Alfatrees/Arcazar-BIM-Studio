@@ -1,6 +1,6 @@
 //! The command registry: names, format versions, readers and upgrade steps (D3, R6).
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::command::{Command, TestLabel, args};
@@ -106,7 +106,7 @@ fn reads_older(name: &str) -> bool {
 }
 
 /// The test command of check V5 at version 1: `label` was renamed `text` in version 2.
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct TestLabelV1 {
     id: ObjectId,

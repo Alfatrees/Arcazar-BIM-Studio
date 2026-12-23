@@ -481,8 +481,32 @@ pub enum Command {
 }
 
 /// Reads typed arguments, turning any shape error into `InvalidArgument`.
-pub(crate) fn args<T: for<'de> Deserialize<'de>>(name: &str, v: &Value) -> Result<T, ModelError> {
-    T::deserialize(v).map_err(|e| invalid(format!("{name}: {e}")))
+pub(crate) fn args<T: for<'de> Deserialize<'de> + Serialize>(
+    name: &str,
+    v: &Value,
+) -> Result<T, ModelError> {
+    let read = T::deserialize(v).map_err(|e| invalid(format!("{name}: {e}")))?;
+    let written = serde_json::to_value(&read).map_err(|e| invalid(format!("{name}: {e}")))?;
+    if unnamed(v, &written) {
+        return Err(invalid(format!(
+            "{name}: give each record with its field names, not as a list"
+        )));
+    }
+    Ok(read)
+}
+
+/// True when `given` holds a record as a plain list of its values, which the reader would
+/// take. What finds a field by its name, the hiding of free text (`texts`) and the check of
+/// an agent's arguments, would not see into it (security review of 2026-12-23).
+fn unnamed(given: &Value, read: &Value) -> bool {
+    match (given, read) {
+        (Value::Array(_), Value::Object(_)) => true,
+        (Value::Object(g), Value::Object(r)) => g
+            .iter()
+            .any(|(k, x)| r.get(k).is_some_and(|y| unnamed(x, y))),
+        (Value::Array(g), Value::Array(r)) => g.iter().zip(r).any(|(x, y)| unnamed(x, y)),
+        _ => false,
+    }
 }
 
 fn finite(v: f64, what: &str, lo: f64, hi: f64) -> Result<(), ModelError> {
