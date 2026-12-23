@@ -3,6 +3,8 @@
  * the pin, and set north. Each stores the site pin with `site.set_location`. The place chosen in
  * the search is also kept as the project's address (B0.18 R27).
  */
+import { TextInput } from "../design/parts.js";
+import { Button } from "../design/controls.js";
 import { useEffect, useMemo, useState } from "react";
 import { formatAngle, formatPlace } from "../format.js";
 import { createSearcher, type AddressResult } from "../map/address-search.js";
@@ -42,7 +44,8 @@ export function SearchForm() {
   return (
     <div className="site-form">
       <label className="search-box site-search">
-        <input
+        <TextInput
+          look="bare"
           type="search"
           aria-label="Search an address"
           placeholder="Street, area or city"
@@ -119,10 +122,10 @@ export function CoordinatesForm() {
       <TextBox label="Latitude" value={lat} onChange={setLat} wide />
       <TextBox label="Longitude" value={lng} onChange={setLng} wide />
       <Problem text={problem} />
-      <div className="site-actions">
-        <button type="button" className="button tone-accent" onClick={() => void apply()}>
+      <div className="actions">
+        <Button tone="accent" onClick={() => void apply()}>
           Set the pin
-        </button>
+        </Button>
       </div>
     </div>
   );

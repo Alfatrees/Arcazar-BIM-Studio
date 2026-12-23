@@ -14,6 +14,8 @@
  * The map and the Site panel (module D) work on the same worker and link: their commands are
  * queued and sent like any other, and what they show is asked of the worker.
  */
+import { Notice } from "../design/parts.js";
+import { Button } from "../design/controls.js";
 import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { setServerOff } from "../shell/switches.js";
 import { ReportsProvider, type ReportsServer } from "../reports/reportsContext.js";
@@ -374,9 +376,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
     return (
       <main className="entry" data-page="refused">
         <section className="entry-card">
-          <p className="entry-alert" role="alert">
-            {screen.message}
-          </p>
+          <Notice role="alert">{screen.message}</Notice>
           <a
             href="/"
             onClick={(e) => {
@@ -398,9 +398,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
     return (
       <main className="entry" data-page="waiting">
         <section className="entry-card">
-          <p className="entry-waiting" role="status">
-            The server cannot be reached. Trying again.{kept}
-          </p>
+          <Notice>The server cannot be reached. Trying again.{kept}</Notice>
         </section>
       </main>
     );
@@ -410,23 +408,20 @@ export function ProjectScreen(props: ProjectScreenProps) {
     return (
       <main className="entry" data-page="failed">
         <section className="entry-card">
-          <p className="entry-alert" role="alert">
-            {failed.message}
-          </p>
+          <Notice role="alert">{failed.message}</Notice>
           {failed.reload ? (
-            <button
-              type="button"
-              className="button tone-chip"
+            <Button
+              tone="chip"
               onClick={() => {
                 window.location.reload();
               }}
             >
               Reload
-            </button>
+            </Button>
           ) : (
-            <button type="button" className="button tone-chip" onClick={failed.retry}>
+            <Button tone="chip" onClick={failed.retry}>
               Try again
-            </button>
+            </Button>
           )}
         </section>
       </main>

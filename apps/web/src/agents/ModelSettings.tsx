@@ -2,6 +2,7 @@
  * B0.7 module D: Settings, Arcazar AI: which model the server has, and the limits every run
  * keeps. Both are set on the server; the screen shows them.
  */
+import { Notice } from "../design/parts.js";
 import { useEffect, useState } from "react";
 import { formatNumber } from "../format.js";
 import type { ModelInfo, ServerClient } from "../state/server.js";
@@ -38,7 +39,7 @@ export function ModelSettings({
           ? "The AI model that Arcazar AI works with."
           : "Every run stops at these limits and says so. What a run has used is shown with the run."}
       </p>
-      {fault !== null && <p role="alert">{fault}</p>}
+      {fault !== null && <Notice role="alert">{fault}</Notice>}
       {info !== null && l !== undefined && (
         <section className="settings-card" data-ai-settings={part}>
           {part === "model" ? (

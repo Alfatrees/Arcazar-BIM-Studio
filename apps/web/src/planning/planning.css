@@ -100,9 +100,6 @@
   text-align: left;
   cursor: pointer;
 }
-.planning-finding:hover {
-  background: var(--chip);
-}
 .planning-severity {
   color: var(--muted);
   font-size: var(--font-xs);

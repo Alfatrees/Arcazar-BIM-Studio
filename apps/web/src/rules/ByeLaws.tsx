@@ -4,6 +4,7 @@
  * order, opens the orders themselves, and adds a newer version. Projects are never changed from
  * here: each is offered the newer version, and a person approves it there (R9).
  */
+import { FileButton, FormRow, Notice, Select } from "../design/parts.js";
 import { useCallback, useEffect, useState } from "react";
 import "./rules.css";
 import { Brand } from "../design/controls.js";
@@ -45,7 +46,7 @@ function Sheet({ sheet }: { sheet: ByeLawSheet }) {
       </section>
       <section className="settings-card" aria-labelledby="h-sources">
         <h2 id="h-sources">Orders and sources</h2>
-        <ul className="byelaws-list">
+        <ul className="list">
           {h.sources.map((s) => (
             <li key={s.id}>
               {s.url.startsWith("http") ? (
@@ -165,9 +166,9 @@ export function ByeLaws({
         </p>
         <section className="settings-card" aria-labelledby="h-database">
           <h2 id="h-database">Database</h2>
-          <label className="rules-field">
-            State
-            <select
+          <FormRow label="State">
+            {" "}
+            <Select
               value={state?.name ?? ""}
               onChange={(e) => {
                 setName(e.target.value);
@@ -178,11 +179,11 @@ export function ByeLaws({
               {(states ?? []).map((s) => (
                 <option key={s.name}>{s.name}</option>
               ))}
-            </select>
-          </label>
-          <label className="rules-field">
-            Building use
-            <select
+            </Select>
+          </FormRow>
+          <FormRow label="Building use">
+            {" "}
+            <Select
               value={chosen}
               onChange={(e) => {
                 setChosen(e.target.value);
@@ -200,27 +201,18 @@ export function ByeLaws({
                   ))}
                 </optgroup>
               ))}
-            </select>
-          </label>
-          <label className="rules-file">
+            </Select>
+          </FormRow>
+          <FileButton accept="application/json,.json" onFile={(file) => void store(file)}>
             Add a newer version from a file
-            <input
-              type="file"
-              accept="application/json,.json"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file !== undefined) void store(file);
-                e.target.value = "";
-              }}
-            />
-          </label>
-          {said !== null && <p role="status">{said}</p>}
+          </FileButton>
+          {said !== null && <Notice>{said}</Notice>}
         </section>
         {sheet !== null && <Sheet sheet={sheet} />}
         {state !== undefined && (
           <section className="settings-card" aria-labelledby="h-authorities">
             <h2 id="h-authorities">Authorities in {state.name}</h2>
-            <ul className="byelaws-list">
+            <ul className="list">
               {state.authorities.map((a) => (
                 <li key={a.name}>
                   {a.name}

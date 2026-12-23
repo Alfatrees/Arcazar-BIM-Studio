@@ -12,6 +12,8 @@
  * core reads the length and scales the outline. When a plot is already set, Apply first asks
  * before replacing it; Keep stores nothing.
  */
+import { FileButton, ListItem, Question, Select } from "../design/parts.js";
+import { Button } from "../design/controls.js";
 import { useEffect, useRef, useState } from "react";
 import type {
   DxfAnswer,
@@ -246,30 +248,25 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
   const unitsShown = read?.kind === "needs-units" ? "" : (outlines?.units ?? units ?? "");
   return (
     <div className="site-form">
-      <label className="button tone-chip file-button">
+      <FileButton
+        accept=".dxf"
+        label="DXF file"
+        onFile={(f) => {
+          void f.arrayBuffer().then((buffer) => {
+            setUnits(null);
+            setChosen(null);
+            setKnownEdge(0);
+            // A length typed for an edge of the old drawing means nothing for the new one's
+            // edges: the box empties with it, so box, preview and Apply agree (B0.18 T22).
+            setKnownText("");
+            setKnown(null);
+            setRead(null);
+            setFile({ name: f.name, bytes: new Uint8Array(buffer) });
+          });
+        }}
+      >
         {file === null ? "Choose a DXF file" : "Choose another file"}
-        <input
-          type="file"
-          accept=".dxf"
-          aria-label="DXF file"
-          className="file-input"
-          onChange={(e) => {
-            const f = e.currentTarget.files?.[0];
-            if (f === undefined) return;
-            void f.arrayBuffer().then((buffer) => {
-              setUnits(null);
-              setChosen(null);
-              setKnownEdge(0);
-              // A length typed for an edge of the old drawing means nothing for the new one's
-              // edges: the box empties with it, so box, preview and Apply agree (B0.18 T22).
-              setKnownText("");
-              setKnown(null);
-              setRead(null);
-              setFile({ name: f.name, bytes: new Uint8Array(buffer) });
-            });
-          }}
-        />
-      </label>
+      </FileButton>
       {file === null && (
         <Note>
           {as === "plot"
@@ -288,8 +285,8 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
       {(read?.kind === "needs-units" || outlines !== null) && (
         <label className="site-field is-wide">
           <span className="site-field-label">Units of the drawing</span>
-          <select
-            className="site-input site-select"
+          <Select
+            look="row"
             value={unitsShown}
             onChange={(e) => {
               setChosen(null);
@@ -302,7 +299,7 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
                 {UNIT_NAMES[u]}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
       {outlines !== null && (
@@ -313,9 +310,8 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
           </Note>
           <div className="outline-list" role="radiogroup" aria-label="Outlines in the drawing">
             {outlines.outlines.map((o, i) => (
-              <button
+              <ListItem
                 key={i}
-                type="button"
                 role="radio"
                 aria-checked={chosen === i}
                 className="outline-choice"
@@ -332,7 +328,7 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
                 <span className="outline-layer">{o.layer}</span>
                 <span>{measure.plotArea(o.area)}</span>
                 {o.has_arcs && <span className="site-note">with arcs</span>}
-              </button>
+              </ListItem>
             ))}
           </div>
           {outlines.outlines.length === 0 && <Note>The drawing has no closed outline to use.</Note>}
@@ -356,8 +352,8 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
           <legend className="site-field-label">Known dimension</legend>
           <label className="site-field is-wide">
             <span className="site-field-label">Known edge</span>
-            <select
-              className="site-input site-select"
+            <Select
+              look="row"
               value={knownEdge}
               onChange={(e) => {
                 setKnownEdge(Number(e.currentTarget.value));
@@ -370,7 +366,7 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
                     : `Edge ${String(i + 1)}`}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <TextBox
             label="Known length"
@@ -402,30 +398,28 @@ export function DxfForm({ as = "plot" }: { as?: "plot" | "shape" }) {
       )}
       <Problem text={problem} />
       {pending !== null && (
-        <div className="site-question" role="alertdialog" aria-label="Replace the plot?">
+        <Question label="Replace the plot?">
           <p>This replaces the plot already set. Replace it?</p>
-          <div className="site-actions">
-            <button
-              type="button"
-              className="button tone-accent"
+          <div className="actions">
+            <Button
+              tone="accent"
               onClick={() => {
                 void storePlot(pending);
               }}
             >
               Replace
-            </button>
-            <button
-              type="button"
-              className="button tone-chip"
+            </Button>
+            <Button
+              tone="chip"
               autoFocus
               onClick={() => {
                 setPending(null);
               }}
             >
               Keep
-            </button>
+            </Button>
           </div>
-        </div>
+        </Question>
       )}
       <ApplyButton
         ready={outline !== undefined && outlines !== null}

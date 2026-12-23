@@ -2,8 +2,9 @@
  * The sign-in screen (B0.5 T9). In development a person signs in by naming a test person; the
  * harness gives the token (D-048). The real sign-in arrives with the deployment.
  */
+import { FormRow, Notice, TextInput } from "../design/parts.js";
 import { useState } from "react";
-import { Brand } from "../design/controls.js";
+import { Button, Brand } from "../design/controls.js";
 import type { Session, SignIn } from "../auth/signIn.js";
 
 interface SignInProps {
@@ -39,11 +40,7 @@ export function SignInScreen({ provider, notice, onSignedIn }: SignInProps) {
             ? "Development sign-in: name a test person. Each test person has an account of their own. The real sign-in arrives with the deployment."
             : "Sign in with your account."}
         </p>
-        {notice !== null && (
-          <p className="entry-notice" role="status">
-            {notice}
-          </p>
-        )}
+        {notice !== null && <Notice>{notice}</Notice>}
         <form
           className="entry-form"
           onSubmit={(e) => {
@@ -51,9 +48,9 @@ export function SignInScreen({ provider, notice, onSignedIn }: SignInProps) {
             void submit();
           }}
         >
-          <label className="entry-field">
-            <span>Test person</span>
-            <input
+          <FormRow label="Test person">
+            {" "}
+            <TextInput
               value={person}
               autoComplete="username"
               required
@@ -61,16 +58,12 @@ export function SignInScreen({ provider, notice, onSignedIn }: SignInProps) {
                 setPerson(e.target.value);
               }}
             />
-          </label>
-          <button type="submit" className="button tone-accent" disabled={busy}>
+          </FormRow>
+          <Button type="submit" tone="accent" ready={!busy}>
             Sign in
-          </button>
+          </Button>
         </form>
-        {error !== null && (
-          <p className="entry-alert" role="alert">
-            {error}
-          </p>
-        )}
+        {error !== null && <Notice role="alert">{error}</Notice>}
       </section>
     </main>
   );

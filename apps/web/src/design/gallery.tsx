@@ -12,6 +12,20 @@ import { StrictMode, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Brand, Button, Field, Icon, IconButton, SegmentedControl } from "./controls.js";
 import { ICONS, type IconName } from "./icons.js";
+import {
+  Checkbox,
+  Empty,
+  FileButton,
+  FormRow,
+  ListItem,
+  Notice,
+  Popup,
+  Question,
+  Select,
+  Table,
+  TextArea,
+  TextInput,
+} from "./parts.js";
 import { Menu } from "./Menu.js";
 import { Panel } from "./Panel.js";
 import { StatusDivider, StatusMessage, StatusReading, ViewTabs } from "./StatusBar.js";
@@ -34,6 +48,7 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }) {
   const [tab, setTab] = useState("concept");
   const [segment, setSegment] = useState<"shaded" | "wireframe">("shaded");
   const [minimised, setMinimised] = useState(false);
+  const [ticked, setTicked] = useState(true);
   return (
     <section
       className="gallery-column"
@@ -50,6 +65,7 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }) {
         <Button tone="quiet">Cancel</Button>
         <Button pressed>Chosen</Button>
         <Button later="B0.7">Change with AI</Button>
+        <Button ready={false}>Apply</Button>
       </Part>
       <Part name="IconButton">
         <IconButton kind="tool" icon="select" label="Select" />
@@ -100,6 +116,104 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }) {
           <Field label="Width" value="12.00 m" onCommit={() => undefined} />
           <Field label="Area" value="240.00 m²" />
         </div>
+      </Part>
+      <Part name="Form">
+        <div className="gallery-stack">
+          <FormRow label="Road width">
+            <TextInput defaultValue="12.00 m" />
+          </FormRow>
+          <FormRow label="Side 2 length">
+            <TextInput defaultValue="4O" aria-invalid />
+          </FormRow>
+          <FormRow label="Building use">
+            <Select defaultValue="house">
+              <option value="house">House</option>
+              <option value="shop">Shop</option>
+            </Select>
+          </FormRow>
+          <FormRow label="How it works">
+            <TextArea rows={2} defaultValue="Keeps the front open." />
+          </FormRow>
+          <Checkbox checked={ticked} onChange={setTicked}>
+            Show the names
+          </Checkbox>
+          <FileButton accept=".dxf" onFile={() => undefined}>
+            Choose a DXF file
+          </FileButton>
+        </div>
+      </Part>
+      <Part name="List">
+        <div className="gallery-stack">
+          <ul className="list">
+            <li>
+              <ListItem aria-expanded={false}>Rule verifier</ListItem>
+            </li>
+            <li>
+              <ListItem aria-expanded>Massing designer</ListItem>
+            </li>
+            <li>
+              <ListItem aria-disabled>Structural engineer</ListItem>
+            </li>
+          </ul>
+        </div>
+      </Part>
+      <Part name="Table">
+        <div className="gallery-stack">
+          <Table>
+            <thead>
+              <tr>
+                <th scope="col">Space</th>
+                <th scope="col">Area</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Kitchen</th>
+                <td>12.00 m²</td>
+              </tr>
+              <tr>
+                <th scope="row">Bedroom</th>
+                <td>14.00 m²</td>
+              </tr>
+            </tbody>
+          </Table>
+        </div>
+      </Part>
+      <Part name="Notice">
+        <div className="gallery-stack gallery-notices">
+          <Notice>Working on an option of its own.</Notice>
+          <Notice tone="good">
+            <strong>Permitted here.</strong>
+          </Notice>
+          <Notice tone="warn">
+            <strong>Over the limit.</strong> 16.80 m of 15.00 m.
+          </Notice>
+        </div>
+      </Part>
+      <Part name="Question">
+        <div className="gallery-stack">
+          <Question label={`Replace the plot, ${theme}?`}>
+            <p>This replaces the plot already set. Replace it?</p>
+            <div className="actions">
+              <Button tone="accent">Replace</Button>
+              <Button>Keep</Button>
+            </div>
+          </Question>
+        </div>
+      </Part>
+      <Part name="Popup">
+        <Popup label={`All Draw tools, ${theme}`} className="menu is-static">
+          <ListItem>
+            <Icon name="box" />
+            Box
+          </ListItem>
+        </Popup>
+      </Part>
+      <Part name="Empty">
+        <Empty>
+          No report yet. Make one of the current option.
+          <Button>Make a report</Button>
+        </Empty>
       </Part>
       <Part name="Menu">
         <Menu

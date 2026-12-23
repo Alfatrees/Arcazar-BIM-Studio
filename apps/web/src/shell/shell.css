@@ -164,7 +164,7 @@
   position: relative;
   flex-shrink: 0;
   height: var(--tool-group-height);
-  padding: 0 var(--space-8) 0 var(--space-4);
+  padding: 0 calc(var(--corner-arrow) + var(--hairline)) 0 var(--space-4);
 }
 .tool-group + .tool-group {
   box-shadow: inset var(--hairline) 0 0 var(--hair);
@@ -227,16 +227,10 @@
   border-radius: var(--radius-md);
   text-align: left;
 }
-.popup-tool:not([aria-disabled="true"]):hover {
-  background: var(--chip);
-}
 .popup-tool.is-active,
 .popup-tool.is-active:hover {
   background: var(--sel);
   color: var(--sel-ink);
-}
-.popup-tool[aria-disabled="true"] {
-  opacity: var(--later-opacity);
 }
 .popup-name {
   flex: 1;
@@ -326,10 +320,6 @@
 .programme-view .tabs-head .tab {
   white-space: nowrap;
   padding: 0 var(--space-4);
-}
-.windows-empty {
-  margin: auto;
-  color: var(--muted);
 }
 
 /* Docked panels */
@@ -474,6 +464,7 @@
 }
 .panel-actions .button {
   flex: 1;
+  min-width: max-content;
   white-space: nowrap;
 }
 .ai-place,
@@ -515,9 +506,6 @@
   padding: 0 var(--space-4);
   border-radius: var(--radius-sm);
   text-align: left;
-}
-.action-entry:hover {
-  background: var(--chip);
 }
 .action-time,
 .action-exact,
@@ -619,15 +607,9 @@
   border-radius: var(--radius-md);
   text-align: left;
 }
-.settings-item:not([aria-disabled="true"]):hover {
-  background: var(--chip);
-}
 .settings-item[aria-current="page"] {
   background: var(--sel-soft);
   font-weight: var(--weight-medium);
-}
-.settings-item[aria-disabled="true"] {
-  opacity: var(--later-opacity);
 }
 .settings-phase {
   font-size: var(--font-xs);
@@ -660,11 +642,6 @@
   font-size: var(--font-lg);
   font-weight: var(--weight-strong);
 }
-.settings-check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-}
 /* B0.11 D1 (D-097): the Properties panel's levels, questions and proposed values. */
 .panel-questions {
   margin-top: var(--space-5);
@@ -688,14 +665,6 @@
   justify-content: space-between;
   gap: var(--space-4);
   margin-top: var(--space-5);
-}
-/* B0.11 D2 (D-098): the Elements table, a tab of the Properties panel. */
-.elements-filter {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--row-field);
-  color: var(--muted);
 }
 .elements-kind {
   margin: var(--space-5) 0 var(--space-2);
@@ -733,4 +702,9 @@
   min-height: var(--row);
   padding: var(--space-1) 0;
   line-height: var(--line-body);
+}
+@media (pointer: coarse) {
+  .dock-left .tabs-head .tab {
+    min-width: var(--touch);
+  }
 }

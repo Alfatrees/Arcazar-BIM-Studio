@@ -3,6 +3,7 @@
  * unverified mark; its details say where it came from and how sure it is. Confirming or
  * correcting a value is a command in the history, so it can be undone.
  */
+import { FormRow, ListItem, TextInput } from "../design/parts.js";
 import { useEffect, useState } from "react";
 import { Button } from "../design/controls.js";
 import type { GoverningRule } from "../state/generated/core-api.js";
@@ -56,9 +57,9 @@ function Correct({ row, done }: { row: ValueRow; done: () => void }) {
   };
   return (
     <div className="rules-correct">
-      <label>
-        Corrected value
-        <input
+      <FormRow label="Corrected value">
+        {" "}
+        <TextInput
           value={text}
           onChange={(e) => {
             setText(e.target.value);
@@ -67,16 +68,16 @@ function Correct({ row, done }: { row: ValueRow; done: () => void }) {
             if (e.key === "Enter") save();
           }}
         />
-      </label>
-      <label>
-        Note
-        <input
+      </FormRow>
+      <FormRow label="Note">
+        {" "}
+        <TextInput
           value={note}
           onChange={(e) => {
             setNote(e.target.value);
           }}
         />
-      </label>
+      </FormRow>
       <Button tone="accent" onClick={save}>
         Save correction
       </Button>
@@ -108,8 +109,7 @@ function Value({ row, table }: { row: ValueRow; table: GoverningRule[] }) {
   };
   return (
     <li className="rules-value" data-value={row.key} data-unverified={row.marked || undefined}>
-      <button
-        type="button"
+      <ListItem
         className="rules-value-head"
         aria-expanded={open}
         onClick={() => {
@@ -119,7 +119,7 @@ function Value({ row, table }: { row: ValueRow; table: GoverningRule[] }) {
         <span className="rules-value-label">{row.label}</span>
         <span className="rules-value-amount">{amount}</span>
         <span className={`rules-status${row.marked ? " is-unverified" : ""}`}>{row.status}</span>
-      </button>
+      </ListItem>
       {open && (
         <div className="rules-value-detail">
           {row.amount === null && <Rows rules={table} />}
@@ -172,7 +172,7 @@ function Value({ row, table }: { row: ValueRow; table: GoverningRule[] }) {
               }}
             />
           ) : (
-            <div className="rules-actions">
+            <div className="actions">
               {row.marked && (
                 <Button tone="accent" onClick={confirm}>
                   Confirm as read in the source

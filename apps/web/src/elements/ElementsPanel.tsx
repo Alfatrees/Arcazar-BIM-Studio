@@ -4,6 +4,7 @@
  * the model changes or the server has taken every change. The table sits in its own error
  * boundary; when the register is switched off, the table is hidden and says editing goes on.
  */
+import { Checkbox } from "../design/parts.js";
 import { useEffect, useState } from "react";
 import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { useSnapshot } from "../state/modelContext.js";
@@ -50,16 +51,14 @@ export function ElementsPanel() {
     );
   return (
     <section data-elements aria-label="Elements">
-      <label className="elements-filter">
-        <input
-          type="checkbox"
-          checked={needsInput}
-          onChange={(e) => {
-            setNeedsInput(e.currentTarget.checked);
-          }}
-        />
+      <Checkbox
+        checked={needsInput}
+        onChange={(on) => {
+          setNeedsInput(on);
+        }}
+      >
         Needs input
-      </label>
+      </Checkbox>
       {read === null && <p className="panel-note">Reading the elements…</p>}
       {read !== null && "failed" in read && <p className="panel-note">{read.failed}</p>}
       {read !== null && "page" in read && (

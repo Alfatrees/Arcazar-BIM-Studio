@@ -32,31 +32,10 @@
   flex: 1;
   min-width: var(--none);
 }
-.ai-panel textarea {
-  resize: none;
-  border: var(--none);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-}
-.ai-actions,
 .ai-ticks {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-}
-.ai-ticks label,
-.ai-tool {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--row);
-}
-.ai-tool {
-  flex-wrap: wrap;
-}
-.ai-tool .ai-quiet {
-  flex-basis: 100%;
 }
 .ai-job,
 .ai-run,
@@ -73,27 +52,6 @@
   padding: var(--none);
   border: var(--none);
 }
-.ai-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  color: var(--muted);
-}
-.ai-field input,
-.ai-field select {
-  height: var(--control-height);
-}
-.ai-field input,
-.ai-field select,
-.ai-field textarea {
-  padding: var(--none) var(--space-4);
-  border: var(--none);
-  border-radius: var(--radius-sm);
-  background: var(--field);
-  color: var(--text);
-  font: inherit;
-}
-.ai-list,
 .ai-tasks,
 .ai-options,
 .ai-confirm ul {
@@ -108,7 +66,6 @@
   gap: var(--space-9);
 }
 .ai-row,
-.ai-item,
 .ai-entry,
 .ai-tasks li {
   display: flex;
@@ -117,15 +74,6 @@
   justify-content: space-between;
   gap: var(--space-1) var(--space-5);
   min-height: var(--row);
-}
-.ai-item {
-  width: 100%;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-sm);
-  text-align: left;
-}
-.ai-item:hover {
-  background: var(--chip);
 }
 .ai-about {
   padding: var(--space-2) var(--space-3) var(--space-5);
@@ -177,4 +125,11 @@
 }
 .ai-figures dd {
   margin: var(--none);
+}
+/* A tool and, under its name, what it does. */
+.ai-tool {
+  flex-wrap: wrap;
+}
+.ai-tool .ai-quiet {
+  flex-basis: 100%;
 }

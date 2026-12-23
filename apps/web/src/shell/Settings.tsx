@@ -3,13 +3,14 @@
  * density, reduced motion) and units work in B0.5; every other item is listed greyed with its
  * phase.
  */
+import { Checkbox, ListItem } from "../design/parts.js";
 import { useEffect, useState } from "react";
 import { AnnotationSettings } from "../annotations/AnnotationSettings.js";
 import { ANNOTATION_SETTINGS } from "../annotations/AnnotationSwitch.js";
 import { ModelSettings } from "../agents/ModelSettings.js";
 import type { ServerClient } from "../state/server.js";
 import type { Session } from "../auth/signIn.js";
-import { Brand, SegmentedControl } from "../design/controls.js";
+import { Button, Brand, SegmentedControl } from "../design/controls.js";
 import { greyed, TooltipLayer } from "../design/Tooltip.js";
 import { controls, laterOf, type Control } from "./commands.js";
 import { shellStore, useShell } from "./useShell.js";
@@ -74,9 +75,8 @@ export function Settings({
             {controls
               .filter((c) => c.tab === "Settings" && c.group === g)
               .map((c) => (
-                <button
+                <ListItem
                   key={c.id}
-                  type="button"
                   className="settings-item"
                   data-control={c.id}
                   aria-current={sectionOf(c) === section ? "page" : undefined}
@@ -91,7 +91,7 @@ export function Settings({
                 >
                   <span>{c.label}</span>
                   <span className="settings-phase">{laterOf(c) ?? ""}</span>
-                </button>
+                </ListItem>
               ))}
           </div>
         ))}
@@ -145,16 +145,14 @@ function Appearance() {
       </section>
       <section className="settings-card" aria-labelledby="h-motion">
         <h2 id="h-motion">Motion</h2>
-        <label className="settings-check">
-          <input
-            type="checkbox"
-            checked={reduced}
-            onChange={(e) => {
-              s.setReducedMotion(e.target.checked);
-            }}
-          />
+        <Checkbox
+          checked={reduced}
+          onChange={(on) => {
+            s.setReducedMotion(on);
+          }}
+        >
           Reduce motion
-        </label>
+        </Checkbox>
       </section>
       <AnnotationSettings />
     </>
@@ -196,9 +194,9 @@ function Account({ account }: { account: AccountInfo | undefined }) {
       <section className="settings-card" aria-labelledby="h-person">
         <h2 id="h-person">Signed in as</h2>
         <p>{account.session.person}</p>
-        <button type="button" className="button tone-chip" onClick={account.onSignOut}>
+        <Button tone="chip" onClick={account.onSignOut}>
           Sign out
-        </button>
+        </Button>
       </section>
     </>
   );

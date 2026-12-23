@@ -8,6 +8,7 @@
  * worker is not called while the pointer moves (V10, V11). Every number shown is the core's,
  * formatted by the shared function.
  */
+import { PlainButton } from "../design/parts.js";
 import {
   useCallback,
   useEffect,
@@ -1269,9 +1270,8 @@ export function PlanView() {
         handles.map((h) => {
           const [x, y] = sp(through(selected.id, h.at));
           return (
-            <button
+            <PlainButton
               key={h.id}
-              type="button"
               className={`plan-handle is-${h.kind}`}
               data-handle={h.id}
               aria-label={HANDLE_NAMES[h.kind](h.id)}

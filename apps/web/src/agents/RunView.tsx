@@ -1,6 +1,7 @@
 /**
  * B0.7 module D: one run: what each agent is doing, Stop; then the options, Keep and Discard.
  */
+import { Notice, Question } from "../design/parts.js";
 import { useCallback, useState } from "react";
 import { Button } from "../design/controls.js";
 import { formatNumber } from "../format.js";
@@ -125,9 +126,9 @@ export function RunView({ run, onRun, onFault }: Props) {
         </p>
       ))}
       {run.error !== null && (
-        <p role="alert" data-error={run.error.code}>
+        <Notice role="alert" data-error={run.error.code}>
           {run.error.message}
-        </p>
+        </Notice>
       )}
       {listed.length > 0 && (
         <ul className="ai-tasks" aria-label="Tasks" aria-live="polite">
@@ -168,18 +169,14 @@ export function RunView({ run, onRun, onFault }: Props) {
         </ul>
       )}
       {asked !== null && (
-        <div
-          role="alertdialog"
-          aria-label={asked.task === null ? "Discard all?" : "Keep this option?"}
-          className="ai-confirm"
-        >
+        <Question label={asked.task === null ? "Discard all?" : "Keep this option?"}>
           <p>Look at this before you {asked.task === null ? "discard" : "keep"} it:</p>
           <ul>
             {asked.reasons.map((r) => (
               <li key={r}>{r}</li>
             ))}
           </ul>
-          <div className="ai-actions">
+          <div className="actions">
             <Button
               tone="accent"
               onClick={() => {
@@ -197,7 +194,7 @@ export function RunView({ run, onRun, onFault }: Props) {
               Cancel
             </Button>
           </div>
-        </div>
+        </Question>
       )}
       {run.can_go_back === true && <GoBack run={run} onFault={onFault} />}
       {waiting && (

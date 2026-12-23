@@ -3583,3 +3583,14 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 5. **One call has one effect,** also when two servers get it, and it keeps its trace when a repeat is refused.
 **Changes to tests.** None of an older expectation. R39 to R41 and V44 to V46 are added to the specification.
 **Consequences.** How often a real model trips over the check of figures is seen only with the owner's key (V9).
+
+## D-178: The standard parts are our own; Base UI waits
+
+**Date.** 2026-12-23. **Package.** B0.23, step 3. **Decided** by Claude under the authority the owner gave on 2026-12-23.
+**Context.** D-172 item 6 allows Base UI for dialogs, pop-ups, search lists and messages.
+**Decision.**
+1. **The parts are written by us** on the page's own elements, in `apps/web/src/design/`. Base UI is not added now: no screen needs it. It may still come, for its four uses, with the first search list (Ctrl+K, phase B1).
+2. **A lint rule refuses** a screen that writes its own control, table, dialog or message.
+3. **On a touch screen the sizes grow to 44 px** through the tokens alone. With a mouse the screens stay as dense as they were approved.
+4. **A link inside a sentence,** such as the credit of the map, is as high as its line and is left out of the 44 px.
+**Consequences.** `docs/libraries.md` does not change. The page's own controls already work with the keyboard and screen readers; a library would add weight for nothing yet.

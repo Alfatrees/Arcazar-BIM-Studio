@@ -3,6 +3,8 @@
  * project's workspace at `/projects/<id>`, settings at `/settings`, and the bye-law database at
  * `/bye-laws`. Every page but sign-in needs a session; without one the person is sent to sign in.
  */
+import { Notice } from "../design/parts.js";
+import { Button } from "../design/controls.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAnnotations } from "../annotations/store.js";
 import { chosenSignIn, SESSION_CHANNEL, SessionKeeper, type Session } from "../auth/signIn.js";
@@ -153,12 +155,10 @@ export function App() {
       return (
         <main className="entry" data-page="failed">
           <section className="entry-card">
-            <p className="entry-alert" role="alert">
-              {UNITS_FAILED}
-            </p>
-            <button type="button" className="button tone-chip" onClick={unitsGate.retry}>
+            <Notice role="alert">{UNITS_FAILED}</Notice>
+            <Button tone="chip" onClick={unitsGate.retry}>
               Retry
-            </button>
+            </Button>
           </section>
         </main>
       );

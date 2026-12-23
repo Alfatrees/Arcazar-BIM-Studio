@@ -3,8 +3,9 @@
  * Tab moves along the row and down; the outline is previewed live from the core's traverse;
  * the misclosure is always shown, and the person chooses how to close it.
  */
+import { Table, TextInput } from "../design/parts.js";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { SegmentedControl } from "../design/controls.js";
+import { Button, SegmentedControl } from "../design/controls.js";
 import { planted } from "../panels/PanelBoundary.js";
 import { useUnfinished } from "../shell/unfinished.js";
 import type { PlotClosing } from "../state/generated/core-api.js";
@@ -133,7 +134,7 @@ export function TypedForm({ method }: { method: TypedMethod }) {
           }}
         />
       )}
-      <table className="side-table">
+      <Table className="side-table">
         <thead>
           <tr>
             <th scope="col">Side</th>
@@ -146,8 +147,8 @@ export function TypedForm({ method }: { method: TypedMethod }) {
             <tr key={i} data-side-row>
               <th scope="row">{i + 1}</th>
               <td>
-                <input
-                  className="site-input"
+                <TextInput
+                  look="row"
                   aria-label={`Side ${String(i + 1)} length`}
                   inputMode="decimal"
                   value={row.length}
@@ -157,8 +158,8 @@ export function TypedForm({ method }: { method: TypedMethod }) {
                 />
               </td>
               <td>
-                <input
-                  className="site-input"
+                <TextInput
+                  look="row"
                   aria-label={`Side ${String(i + 1)} ${angle}`}
                   inputMode="decimal"
                   value={row.angle}
@@ -170,27 +171,25 @@ export function TypedForm({ method }: { method: TypedMethod }) {
             </tr>
           ))}
         </tbody>
-      </table>
-      <div className="site-actions">
-        <button
-          type="button"
-          className="button tone-quiet"
+      </Table>
+      <div className="actions">
+        <Button
+          tone="quiet"
           onClick={() => {
             setInput((s) => ({ ...s, rows: [...s.rows, EMPTY_ROW] }));
           }}
         >
           Add a side
-        </button>
-        <button
-          type="button"
-          className="button tone-quiet"
-          aria-disabled={input.rows.length <= 3}
+        </Button>
+        <Button
+          tone="quiet"
+          ready={input.rows.length > 3}
           onClick={() => {
             setInput((s) => (s.rows.length <= 3 ? s : { ...s, rows: s.rows.slice(0, -1) }));
           }}
         >
           Remove the last side
-        </button>
+        </Button>
       </div>
       {result !== null && "problem" in result && <Note>{result.problem}</Note>}
       {result !== null && !("problem" in result) && (

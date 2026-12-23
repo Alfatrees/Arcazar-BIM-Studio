@@ -3,6 +3,7 @@
  * account's own library, added from a file or found by research. The shipped sheets are not
  * listed here: they follow from the place and the use.
  */
+import { Empty, FileButton, Notice, TextInput } from "../design/parts.js";
 import { useEffect, useState } from "react";
 import { Button } from "../design/controls.js";
 import { useModelTools } from "../state/modelContext.js";
@@ -129,7 +130,7 @@ export function OwnSheets({
   };
   return (
     <section className="rules-section" aria-label="Your own sheets">
-      {sheets.length === 0 && <p className="panel-note">You have no sheets of your own yet.</p>}
+      {sheets.length === 0 && <Empty>You have no sheets of your own yet.</Empty>}
       <ul className="rules-library">
         {sheets.map((s) => {
           const v = latest(s);
@@ -149,16 +150,16 @@ export function OwnSheets({
                 {drops === s.id ? "Drop them and use" : "Use"}
               </Button>
               {drops === s.id && (
-                <p className="rules-warning" role="alert">
+                <Notice tone="warn" role="alert">
                   Values confirmed or corrected in this project: {confirmed}. Another sheet has its
                   own values, so these would go.
-                </p>
+                </Notice>
               )}
               {asking === s.id && (
                 <div className="rules-authority">
                   <label className="rules-field">
                     The project&apos;s development authority
-                    <input
+                    <TextInput
                       value={authority}
                       onChange={(e) => {
                         setAuthority(e.target.value);
@@ -182,18 +183,9 @@ export function OwnSheets({
           );
         })}
       </ul>
-      <label className="rules-file">
+      <FileButton accept="application/json,.json" onFile={add}>
         Add a sheet from a file
-        <input
-          type="file"
-          accept="application/json,.json"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file !== undefined) add(file);
-            e.target.value = "";
-          }}
-        />
-      </label>
+      </FileButton>
       <Research refresh={refresh} />
     </section>
   );

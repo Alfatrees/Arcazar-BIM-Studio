@@ -2,6 +2,7 @@
  * B0.7 module D: the Work tab: ask in words, or choose a ready job; then watch the run. A ready
  * job names its tasks itself, so no model plans it.
  */
+import { Checkbox, FormRow, ListItem, Notice, TextArea, TextInput } from "../design/parts.js";
 import { useCallback, useEffect, useState } from "react";
 import { Button, IconButton } from "../design/controls.js";
 import { useShell } from "../shell/useShell.js";
@@ -27,34 +28,31 @@ function MassingJob({ onStart }: { onStart: (request: string, tasks: AgentTaskAs
         <legend>Elements on the site. Each number you tick becomes an option.</legend>
         <div className="ai-ticks">
           {COUNTS.map((c) => (
-            <label key={c}>
-              <input
-                type="checkbox"
-                checked={counts.includes(c)}
-                onChange={(e) => {
-                  setCounts(
-                    e.target.checked
-                      ? [...counts, c].sort((a, b) => a - b)
-                      : counts.filter((x) => x !== c),
-                  );
-                }}
-              />
+            <Checkbox
+              key={c}
+              checked={counts.includes(c)}
+              onChange={(on) => {
+                setCounts(
+                  on ? [...counts, c].sort((a, b) => a - b) : counts.filter((x) => x !== c),
+                );
+              }}
+            >
               {c}
-            </label>
+            </Checkbox>
           ))}
         </div>
       </fieldset>
-      <label className="ai-field">
-        Floors
-        <input
+      <FormRow label="Floors">
+        {" "}
+        <TextInput
           inputMode="numeric"
           value={floors}
           onChange={(e) => {
             setFloors(e.target.value);
           }}
         />
-      </label>
-      {!ready && <p role="alert">Tick at least one number, and give 1 to 100 floors.</p>}
+      </FormRow>
+      {!ready && <Notice role="alert">Tick at least one number, and give 1 to 100 floors.</Notice>}
       <Button
         tone="accent"
         onClick={() => {
@@ -176,12 +174,10 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
     <>
       {kept !== undefined && <GoBack run={kept} onFault={onFault} />}
       <h2>Earlier work</h2>
-      <ul className="ai-list" aria-label="Earlier work">
+      <ul className="list" aria-label="Earlier work">
         {runs.map((r) => (
           <li key={r.id}>
-            <button
-              type="button"
-              className="ai-item"
+            <ListItem
               onClick={() => {
                 setRun(r.id);
               }}
@@ -190,7 +186,7 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
               <span className="ai-quiet">
                 {RUN_STATE[r.state]}, {when(r.created_at)}
               </span>
-            </button>
+            </ListItem>
           </li>
         ))}
       </ul>
@@ -216,7 +212,8 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
           send();
         }}
       >
-        <textarea
+        <TextArea
+          look="bare"
           aria-label="Ask Arcazar AI"
           placeholder="Ask Arcazar AI"
           rows={ask.length > 40 ? 3 : 1}
@@ -235,7 +232,7 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
         />
         <IconButton icon="send" label="Send" kind="head" onClick={send} />
       </form>
-      <div className="ai-actions" role="group" aria-label="Ready jobs">
+      <div className="actions" role="group" aria-label="Ready jobs">
         <Button
           pressed={massing}
           onClick={() => {
@@ -272,11 +269,7 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
         </Button>
       </div>
       {massing && <MassingJob onStart={start} />}
-      {note !== null && (
-        <p className="panel-note" role="status">
-          {note}
-        </p>
-      )}
+      {note !== null && <Notice>{note}</Notice>}
       {model.kind === "test" && <p className="ai-quiet">Test model. It follows a fixed script.</p>}
       {earlier}
     </>

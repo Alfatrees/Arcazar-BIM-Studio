@@ -5,6 +5,7 @@
  * R48). Grid: the bay widths across and along, typed as a list in the project's units (B0.18
  * R11); when the project's units change, the widths in the fields are written in the new ones.
  */
+import { Select, TextInput } from "../design/parts.js";
 import { useEffect } from "react";
 import { useUnits } from "../state/units.js";
 import { usePlanning, type RoomShape } from "./store.js";
@@ -44,8 +45,8 @@ export function PlanningOptions({ tool }: { tool: PlanningTool }) {
         ).map(([key, label]) => (
           <label key={key} className="field planning-field">
             <span className="field-label">{label}</span>
-            <input
-              className="field-value"
+            <TextInput
+              look="row"
               aria-label={label}
               placeholder={units === null ? undefined : exampleBays(units)}
               value={choice[key]}
@@ -68,8 +69,8 @@ export function PlanningOptions({ tool }: { tool: PlanningTool }) {
       {tool === "room" && (
         <label className="field planning-field">
           <span className="field-label">Shape</span>
-          <select
-            className="field-value"
+          <Select
+            look="row"
             aria-label="Shape"
             value={choice.shape}
             onChange={(e) => {
@@ -78,13 +79,13 @@ export function PlanningOptions({ tool }: { tool: PlanningTool }) {
           >
             <option value="rectangle">Rectangle</option>
             <option value="outline">Outline</option>
-          </select>
+          </Select>
         </label>
       )}
       <label className="field planning-field">
         <span className="field-label">Level</span>
-        <select
-          className="field-value"
+        <Select
+          look="row"
           aria-label="Level"
           value={choice.level}
           onChange={(e) => {
@@ -96,12 +97,12 @@ export function PlanningOptions({ tool }: { tool: PlanningTool }) {
               {l.label}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="field planning-field">
         <span className="field-label">Room type</span>
-        <select
-          className="field-value"
+        <Select
+          look="row"
           aria-label="Room type"
           value={choice.type}
           onChange={(e) => {
@@ -113,7 +114,7 @@ export function PlanningOptions({ tool }: { tool: PlanningTool }) {
               {t.label}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
     </>
   );

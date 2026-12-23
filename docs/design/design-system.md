@@ -4,7 +4,7 @@ title: "Design system of the web application"
 type: instructions
 status: living
 owner: Prakash
-updated: 2026-12-10
+updated: 2026-12-23
 summary: "Principles, tokens, components and rules of use for every screen of apps/web. Overrides the design skills."
 read_when: "Before writing or changing any screen of the web application."
 ---
@@ -64,6 +64,12 @@ Our own components, in `apps/web/src/design/`. No component kit is used. The gal
 | `Menu` | Pop-up lists: menu items or radio items, with a key hint or phase on the right. Escape closes and returns focus |
 | `Tooltip` | One shared tooltip, on hover and on focus. `greyed()` gives a later control its `aria-disabled`, `data-phase` and tooltip |
 | `SegmentedControl` | A choice of two to four, as a radio group |
+| `PlainButton`, `ListItem` | A button with a look of its own (a handle on the plan, a name in a bar); a row of a list that opens or chooses |
+| `TextInput`, `TextArea`, `Select` | Typed boxes. Looks: `box` under its label, `row` at the end of a row, `bare` where the surroundings draw the box |
+| `FormRow`, `Checkbox`, `FileButton` | A label above its box; a tick with its words; a button that asks for a file |
+| `Table` | First column left, the others right, a hairline between rows |
+| `Notice` | One message, one look. Tones: plain, `good`, and `warn`, which is orange and only for a broken rule or an unverified value |
+| `Question`, `Popup`, `Empty` | A question where the work is; a small window; what stands where nothing is yet |
 | `Tree` | Indented rows with open arrows, the chosen row in light green, an optional eye, greyed rows with their phase |
 | `StatusMessage`, `StatusReading`, `ViewTabs` | The parts of the status bar |
 | Icons (`icons.ts`) | 20-unit stroked paths, from the reference screens; one per tool |
@@ -78,3 +84,5 @@ Our own components, in `apps/web/src/design/`. No component kit is used. The gal
 6. Every control appears in the command registry (`apps/web/src/shell/commands.ts`) with its tab, group, name, icon and phase, and has a browser test.
 7. Every screen change is verified by looking at it: save a screenshot as evidence.
 8. Libraries sit behind our own modules: MapLibre only in `src/map/`, Three.js only in `src/viewport3d/` and `src/concept-canvas/`, idb only in `src/state/`. React may be imported anywhere. ESLint enforces this.
+9. No screen writes its own `<button>`, `<input>`, `<select>`, `<textarea>`, `<table>`, dialog or message: only `src/design/` does. ESLint enforces this (`apps/web/lint/parts.js`, B0.23 R11).
+10. On a touch screen everything that is pressed is at least 44 px on both sides (`--touch`). The sizes change in `tokens.css` alone.

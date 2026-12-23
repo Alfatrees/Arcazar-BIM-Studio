@@ -6,6 +6,7 @@
  * The form starts from the project's own values and sends the decimals it holds unchanged. The
  * core checks every value; any refusal or fault is shown in words.
  */
+import { Select, TextInput } from "../design/parts.js";
 import { useEffect, useState } from "react";
 import type { Grouping, ProjectInfo, SetInfo, Units } from "../state/generated/core-api.js";
 import { useSnapshot } from "../state/modelContext.js";
@@ -118,8 +119,8 @@ export function ProjectInfoForm() {
       <label className="site-field is-wide">
         <span className="site-field-label">Project name</span>
         <span className="site-field-box">
-          <input
-            className="site-input"
+          <TextInput
+            look="row"
             value={name}
             onChange={(e) => {
               setTouched(true);
@@ -140,8 +141,8 @@ export function ProjectInfoForm() {
       )}
       <label className="site-field is-wide">
         <span className="site-field-label">Digit grouping</span>
-        <select
-          className="site-input site-select"
+        <Select
+          look="row"
           aria-label="Digit grouping"
           value={grouping}
           onChange={(e) => {
@@ -154,7 +155,7 @@ export function ProjectInfoForm() {
               {label}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <AddressLine address={site.address} />
       <Problem text={problem} />

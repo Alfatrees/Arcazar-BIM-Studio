@@ -4,6 +4,7 @@
  * confirms it, and the building's use gives the sheet. A newer version is offered with what it
  * would change, and nothing changes until the person approves it.
  */
+import { Checkbox, FormRow, Notice, Select, TextInput } from "../design/parts.js";
 import { useCallback, useEffect, useState } from "react";
 import { Button, SegmentedControl } from "../design/controls.js";
 import type { Rules, SheetChange } from "../state/generated/core-api.js";
@@ -130,9 +131,9 @@ function Choice({ found, busy, done }: { found: Found; busy: boolean; done: () =
       {there === OTHER && <p className="panel-note">No bye-laws are held yet for another state.</p>}
       {state !== undefined && (
         <>
-          <label className="rules-field">
-            Authority
-            <select
+          <FormRow label="Authority">
+            {" "}
+            <Select
               value={chosen}
               onChange={(e) => {
                 setAuthority(e.target.value);
@@ -144,18 +145,18 @@ function Choice({ found, busy, done }: { found: Found; busy: boolean; done: () =
                 </option>
               ))}
               <option value={OTHER}>Another development authority</option>
-            </select>
-          </label>
+            </Select>
+          </FormRow>
           {one === undefined ? (
-            <label className="rules-field">
-              Name of the development authority
-              <input
+            <FormRow label="Name of the development authority">
+              {" "}
+              <TextInput
                 value={named}
                 onChange={(e) => {
                   setNamed(e.target.value);
                 }}
               />
-            </label>
+            </FormRow>
           ) : (
             one.kind === "development" &&
             now === null && (
@@ -165,17 +166,17 @@ function Choice({ found, busy, done }: { found: Found; busy: boolean; done: () =
             )
           )}
           {one !== undefined && one.kind !== "development" ? (
-            <p className="panel-note" role="status" data-no-rules>
+            <Notice data-no-rules>
               No bye-laws are held yet for {one.name}.{" "}
               {one.kind === "industrial"
                 ? `It follows ${state.other_regulations}, not the state's bye-laws.`
                 : "It works under an Act of its own, and whether the state's bye-laws bind it is not settled."}
-            </p>
+            </Notice>
           ) : (
             <>
-              <label className="rules-field">
-                Building use
-                <select
+              <FormRow label="Building use">
+                {" "}
+                <Select
                   value={use}
                   onChange={(e) => {
                     setUse(e.target.value);
@@ -192,27 +193,25 @@ function Choice({ found, busy, done }: { found: Found; busy: boolean; done: () =
                       ))}
                     </optgroup>
                   ))}
-                </select>
-              </label>
+                </Select>
+              </FormRow>
               {mayReplace && (
-                <label className="settings-check">
-                  <input
-                    type="checkbox"
-                    checked={replace}
-                    onChange={(e) => {
-                      setReplace(e.target.checked);
-                      setDrops(null);
-                    }}
-                  />
+                <Checkbox
+                  checked={replace}
+                  onChange={(on) => {
+                    setReplace(on);
+                    setDrops(null);
+                  }}
+                >
                   Use the state&apos;s own bye-law in place of your sheet
-                </label>
+                </Checkbox>
               )}
               {drops !== null && (
-                <p className="rules-warning" role="alert">
+                <Notice tone="warn" role="alert">
                   {drops}
-                </p>
+                </Notice>
               )}
-              <div className="rules-actions">
+              <div className="actions">
                 <Button
                   tone="accent"
                   onClick={() => {
@@ -266,7 +265,7 @@ function Changes({
           ))}
         </ul>
       )}
-      <div className="rules-actions">
+      <div className="actions">
         <Button tone="accent" onClick={approve}>
           Apply the update
         </Button>
@@ -359,7 +358,7 @@ function InForce({
         Version {h.version}.
       </p>
       {newer !== null && newer.corrects.length > 0 && (
-        <div className="rules-warning" role="status" data-corrects={newer.version}>
+        <Notice tone="warn" data-corrects={newer.version}>
           <p>
             Version {newer.version} corrects version {h.version}. This project keeps version{" "}
             {h.version} until you apply the update.
@@ -369,12 +368,12 @@ function InForce({
               <li key={c}>{c}</li>
             ))}
           </ul>
-        </div>
+        </Notice>
       )}
       {stale && !busy && (
-        <p className="panel-note" role="status">
+        <Notice>
           The project or the bye-law has changed since you saw the update. See it again.
-        </p>
+        </Notice>
       )}
       {preview !== null && !stale ? (
         <Changes
@@ -397,7 +396,7 @@ function InForce({
           }}
         />
       ) : (
-        <div className="rules-actions">
+        <div className="actions">
           {newer !== null && (
             <Button
               onClick={() => {
@@ -446,13 +445,9 @@ export function Governing() {
   const said = fault ?? found?.problem?.message ?? ownFault;
   return (
     <>
-      {said !== null && (
-        <p role="status" className="panel-note">
-          {said}
-        </p>
-      )}
+      {said !== null && <Notice>{said}</Notice>}
       {(fault ?? found?.problem ?? ownFault) != null && (
-        <div className="rules-actions">
+        <div className="actions">
           <Button
             onClick={() => {
               again();
@@ -513,7 +508,7 @@ export function Governing() {
             </details>
           )}
           {changing && (
-            <div className="rules-actions">
+            <div className="actions">
               <Button tone="quiet" onClick={done}>
                 Keep the bye-law in force
               </Button>

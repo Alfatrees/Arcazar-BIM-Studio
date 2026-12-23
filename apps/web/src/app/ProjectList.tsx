@@ -4,9 +4,10 @@
  * its units; the choice becomes the project's first commands. B0.18 R46: one unit system
  * drop-down; areas and the plot area follow it and are not chosen.
  */
+import { FormRow, Notice, TextInput } from "../design/parts.js";
 import { useEffect, useState } from "react";
 import type { Session } from "../auth/signIn.js";
-import { Brand } from "../design/controls.js";
+import { Button, Brand } from "../design/controls.js";
 import { systemOf, UnitSystemFields } from "../plot-entry/unitSystem.js";
 import { openByeLaws } from "../rules/byeLawsPage.js";
 import { ServerError, type ProjectRecord, type ServerClient } from "../state/server.js";
@@ -94,12 +95,12 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
         <div className="entry-head">
           <Brand />
           <span className="entry-person">{session.person}</span>
-          <button type="button" className="button tone-quiet" onClick={openByeLaws}>
+          <Button tone="quiet" onClick={openByeLaws}>
             Bye-laws
-          </button>
-          <button type="button" className="button tone-quiet" onClick={onSignOut}>
+          </Button>
+          <Button tone="quiet" onClick={onSignOut}>
             Sign out
-          </button>
+          </Button>
         </div>
         <h1 id="projects-title" className="entry-title">
           Your projects
@@ -137,9 +138,9 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
             void create();
           }}
         >
-          <label className="entry-field">
-            <span>New project name</span>
-            <input
+          <FormRow label="New project name">
+            {" "}
+            <TextInput
               value={name}
               required
               maxLength={200}
@@ -147,17 +148,13 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
                 setName(e.target.value);
               }}
             />
-          </label>
+          </FormRow>
           <UnitSystemFields look="entry" length={units} onChange={setUnits} />
-          <button type="submit" className="button tone-accent">
+          <Button type="submit" tone="accent">
             Create project
-          </button>
+          </Button>
         </form>
-        {error !== null && (
-          <p className="entry-alert" role="alert">
-            {error}
-          </p>
-        )}
+        {error !== null && <Notice role="alert">{error}</Notice>}
       </section>
     </main>
   );

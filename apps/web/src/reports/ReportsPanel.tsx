@@ -5,6 +5,7 @@
  * R25). Every figure is in the files, made by the server from the core's; the panel shows none.
  * Uses the server's report routes only.
  */
+import { Empty, Notice } from "../design/parts.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import "./reports.css";
 import { Button } from "../design/controls.js";
@@ -113,13 +114,9 @@ export function ReportsPanel() {
           Make report
         </Button>
       </div>
-      {note !== null && (
-        <p className="panel-note" role="status">
-          {note}
-        </p>
-      )}
+      {note !== null && <Notice>{note}</Notice>}
       {reports !== null && reports.length === 0 && (
-        <p className="panel-note">No report yet. Make one of the current option.</p>
+        <Empty>No report yet. Make one of the current option.</Empty>
       )}
       {reports !== null && reports.length > 0 && (
         <ul className="reports-list" aria-label="Reports">

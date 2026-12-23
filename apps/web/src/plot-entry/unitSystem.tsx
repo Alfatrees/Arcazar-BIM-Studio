@@ -5,6 +5,7 @@
  * Areas and the plot area follow the system and are shown, never chosen. Every unit is named in
  * plain words. Nothing here converts a value: the core does.
  */
+import { Select } from "../design/parts.js";
 import type { ReactNode } from "react";
 import type { ShownLength, UnitSystem } from "../state/units.js";
 
@@ -75,8 +76,8 @@ export function UnitSystemFields({ length, onChange, look }: FieldsProps) {
     entries: readonly [T, string][],
     choose: (value: T) => void,
   ) => (
-    <select
-      className={site ? "site-input site-select" : undefined}
+    <Select
+      look={site ? "row" : "box"}
       aria-label={label}
       value={value}
       onChange={(e) => {
@@ -88,7 +89,7 @@ export function UnitSystemFields({ length, onChange, look }: FieldsProps) {
           {name}
         </option>
       ))}
-    </select>
+    </Select>
   );
   const shown = (label: string, text: string) => (
     <output className={site ? "site-value" : undefined} aria-label={label}>

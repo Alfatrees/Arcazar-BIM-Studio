@@ -8,6 +8,7 @@
  * camera's direction is marked current (R43). Keyboard: Tab to the cube, the arrow keys move
  * between the faces, Enter chooses.
  */
+import { PlainButton } from "../design/parts.js";
 import { useRef, type KeyboardEvent } from "react";
 import { tooltip } from "../design/Tooltip.js";
 import type { Orbit } from "./orbit.js";
@@ -65,12 +66,11 @@ export function ViewCube({ orbit, centre, onChoose }: ViewCubeProps) {
       onWheel={stop}
     >
       {FACES.map((f, i) => (
-        <button
+        <PlainButton
           key={f.id}
           ref={(el) => {
             refs.current[i] = el;
           }}
-          type="button"
           className={`view-cube-face is-${f.id}`}
           aria-label={f.name}
           aria-current={f.id === current ? "true" : undefined}
@@ -84,10 +84,9 @@ export function ViewCube({ orbit, centre, onChoose }: ViewCubeProps) {
           }}
         >
           <span data-letter>{f.letter}</span>
-        </button>
+        </PlainButton>
       ))}
-      <button
-        type="button"
+      <PlainButton
         className="view-cube-home"
         aria-label="South-east"
         {...tooltip("South-east, the opening view")}
@@ -97,7 +96,7 @@ export function ViewCube({ orbit, centre, onChoose }: ViewCubeProps) {
         }}
       >
         <span>SE</span>
-      </button>
+      </PlainButton>
     </div>
   );
 }

@@ -2,8 +2,9 @@
  * Small parts shared by the Site panel's forms: a labelled text box, a problem line, the Apply
  * button, and the preview of a plot as the core computed it.
  */
+import { Notice, TextInput } from "../design/parts.js";
 import { useRef, type ReactNode } from "react";
-import { fieldLeft, type FieldEnd } from "../design/controls.js";
+import { Button, fieldLeft, type FieldEnd } from "../design/controls.js";
 import { useMeasure } from "../state/units.js";
 import type { VertexArr } from "./plot-core.js";
 
@@ -38,8 +39,8 @@ export function TextBox(p: TextBoxProps) {
     <label className={p.wide === true ? "site-field is-wide" : "site-field"}>
       <span className="site-field-label">{p.label}</span>
       <span className="site-field-box">
-        <input
-          className="site-input"
+        <TextInput
+          look="row"
           value={p.value}
           inputMode="decimal"
           spellCheck={false}
@@ -63,11 +64,7 @@ export function TextBox(p: TextBoxProps) {
 
 /** What is wrong, in plain words. */
 export function Problem({ text }: { text: string | null }) {
-  return text === null ? null : (
-    <p className="site-problem" role="alert">
-      {text}
-    </p>
-  );
+  return text === null ? null : <Notice role="alert">{text}</Notice>;
 }
 
 /** A note in the muted colour. */
@@ -87,14 +84,9 @@ export function AddressLine({ address }: { address: string | null }) {
 /** The solid green button that stores the result. Marked unavailable until there is one. */
 export function ApplyButton({ ready, onApply }: { ready: boolean; onApply: () => void }) {
   return (
-    <button
-      type="button"
-      className="button tone-accent site-apply"
-      aria-disabled={!ready}
-      onClick={ready ? onApply : undefined}
-    >
+    <Button tone="accent" className="site-apply" ready={ready} onClick={onApply}>
       Apply
-    </button>
+    </Button>
   );
 }
 
