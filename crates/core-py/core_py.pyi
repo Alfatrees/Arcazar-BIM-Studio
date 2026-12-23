@@ -51,6 +51,10 @@ def engine() -> str:
 def accepts(request: str) -> str:
     """Whether this engine works with a peer's (B0.14, R18)."""
 
+def audit(request: str) -> str:
+    """The core's audit of an option as the server stores it (B0.9): the request and the answer
+    are JSON; see `core_api::audit`."""
+
 def params_hash(request: str) -> str:
     """The parameter hash of a command's arguments as sent, as an entry records it (B0.14)."""
 

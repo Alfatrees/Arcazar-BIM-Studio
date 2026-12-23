@@ -114,6 +114,9 @@ _TIMES = {"hundred": 100, "thousand": 1000, "lakh": 100_000, "crore": 10_000_000
 _ANY = "|".join(sorted([*_WORDS, *_TIMES], key=len, reverse=True))
 _IN_WORDS = re.compile(rf"\b(?:{_ANY})(?:(?:[ -]and)?[ -](?:{_ANY}))*\b", re.IGNORECASE)
 
+# One number, in digits or as a word: for a count beside the thing it counts (B0.9).
+COUNTED_WORDS = _ANY
+
 Known = set[tuple[Decimal, str | None]]
 
 
@@ -166,6 +169,11 @@ def _in_words(phrase: str) -> Decimal:
         else:
             part += _WORDS.get(word, 0)
     return Decimal(whole + part)
+
+
+def number_in(written: str) -> Decimal:
+    """What a count is worth, in digits or in words."""
+    return Decimal(written) if written.isdecimal() else _in_words(written)
 
 
 def _unit(after: str) -> tuple[str, Decimal] | None:

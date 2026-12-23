@@ -7,11 +7,21 @@ writes the PDF from the pages laid out here (D-159); openpyxl and pypdf are impo
 this package (R21).
 """
 
-from api.documents.build import Report, build, builders, label_measures, read_back
+from api.documents.build import (
+    Report,
+    build,
+    builders,
+    differing,
+    label_measures,
+    marks,
+    read_back,
+    unreadable,
+)
 from api.documents.errors import DocumentError
 from api.documents.template import Template, Templates, load_template
 
 __all__ = [
+    "differing",
     "label_measures",
     "DocumentError",
     "Report",
@@ -20,5 +30,7 @@ __all__ = [
     "build",
     "builders",
     "load_template",
+    "marks",
     "read_back",
+    "unreadable",
 ]

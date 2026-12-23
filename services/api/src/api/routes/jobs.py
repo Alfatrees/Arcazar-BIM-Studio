@@ -27,7 +27,7 @@ async def export(
     project = identity(project)
     svc = services(request)
     async with svc.db.tx(account.account, project) as c:
-        job = await enqueue(c, account.account, project, "export", {"name": body.name})
+        job = await enqueue(c, account.account, project, "export", {}, {"name": body.name})
     await svc.waker.wake()
     return {"job": job}
 

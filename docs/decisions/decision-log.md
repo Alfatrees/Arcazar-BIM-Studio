@@ -3717,3 +3717,11 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 13. **Jobs carry ids only:** what a person typed for a job is kept in a table of `server.jobs`.
 **Alternatives considered.** A repair as a branch in the list of options (clutters the comparison, and leaves options behind). Letting the job apply a harmless repair such as a stuck job (the owner's rule has no exception).
 **Consequences.** Plan § 8.6, § 12.3 and the section of B0.9 in chapter 12 are amended in the same change. A fresh review found ten points to settle before building; all are settled in the specification.
+
+## D-185: Undoing the newest change gives back exactly what stood before it
+
+**Date.** 2026-12-24. **Package.** B0.9, `core.model`. **Decided** by Claude under the full authority the owner gave on 2026-12-24 for B0.9, B0.16 and B0.17.
+**Context.** The core refuses an undo that would leave an element without its parent (B0.14, V27): it guards against taking away a parent that a later element stands in. The self-audit repairs an element whose parent is gone, and requirement R6 of B0.9 says that a kept repair can be undone. The guard refused that undo, and its words were wrong there: the undo takes no parent away, it was gone before.
+**Decision.** When the step to undo is one single step and the newest change of the history, the guard is not asked, since the undo can only give back the design as it stood one change earlier. For every other undo, and for every redo, the guard stands as it was. No expected value of an older test changes.
+**Alternatives considered.** Changing the check V6 so that these two repairs cannot be undone (a repair that cannot be taken back is what R6 rules out).
+**Consequences.** A kept repair of a missing parent can be undone at once; once another change stands on it, the undo is refused with the reason, as before.

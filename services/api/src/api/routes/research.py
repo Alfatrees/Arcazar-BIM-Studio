@@ -37,6 +37,9 @@ async def research(
             "SELECT count(*) FROM app.uploads WHERE upload_id = $1::uuid", body.upload
         ):
             raise NotFound("upload")
-        job = await enqueue(c, account.account, project, "rules.research", body.model_dump())
+        typed = body.model_dump(exclude={"upload"}, exclude_none=True)
+        job = await enqueue(
+            c, account.account, project, "rules.research", {"upload": body.upload}, typed
+        )
     await svc.waker.wake()
     return {"job": job}

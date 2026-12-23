@@ -540,7 +540,7 @@ def _plant_audit(server_env, three):
     new = "gen_random_uuid()"
     server_env.admin(
         "INSERT INTO app.job_texts (account_id, project_id, job_id, field, text)"
-        " VALUES ($1::uuid, $2::uuid, $3::uuid, 'name', 'planted') RETURNING 1",
+        " VALUES ($1::uuid, $2::uuid, $3::uuid, 'planted', 'planted') RETURNING 1",
         a,
         a1,
         job,
@@ -645,6 +645,8 @@ def test_v14_what_is_due_is_named_to_the_worker_alone_and_by_identity_only(three
     due = "SELECT * FROM app.audits_due(false)"
     with pytest.raises(Exception, match="permission denied"):
         server_env.as_app(due)
+    # The fixture's export asked for an audit when it ended; here the saves alone count.
+    server_env.admin("UPDATE app.audit_marks SET asked = NULL RETURNING 1")
     assert run_sql(worker, due) == [], "nothing has waited a minute yet"
 
     def waits(first, last, project=a1):
@@ -681,6 +683,12 @@ def test_v14_what_is_due_is_named_to_the_worker_alone_and_by_identity_only(three
         "UPDATE app.audit_marks SET waiting_since = NULL, audited = changes RETURNING 1"
     )
     assert run_sql(worker, due) == []
+    # What has ended and asks is due at once.
+    server_env.admin(
+        "UPDATE app.audit_marks SET asked = 'report' WHERE project_id = $1::uuid RETURNING 1", a1
+    )
+    assert run_sql(worker, due) == named
+    server_env.admin("UPDATE app.audit_marks SET asked = NULL RETURNING 1")
     # The night's: a day after the last whole audit, and only when something changed since.
     night = "SELECT * FROM app.audits_due(true)"
     assert run_sql(worker, night) == []
@@ -741,3 +749,32 @@ def test_v29_the_worker_cannot_keep_a_repair_nor_put_a_report_in_use(three, serv
         a,
         context=(a, a1),
     )
+    # Who decided is not the worker's to write either; and what is decided is final, for the
+    # worker, for the server and for the superuser alike.
+    other = server_env.admin(
+        "INSERT INTO app.repairs (account_id, project_id, repair_id, issue_id, asked_by, state)"
+        " VALUES ($1::uuid, $2::uuid, gen_random_uuid(), $3::uuid, $1::uuid, 'proposed')"
+        " RETURNING repair_id::text AS r",
+        a,
+        a1,
+        issue,
+    )[0]["r"]
+    with pytest.raises(asyncpg.InsufficientPrivilegeError, match="person_only"):
+        run_sql(
+            worker,
+            "UPDATE app.repairs SET decided_by = $2::uuid WHERE repair_id = $1::uuid RETURNING 1",
+            other,
+            a,
+            context=(a, a1),
+        )
+    for state in ("running", "proposed", "refused", "not fixed"):
+        change = "UPDATE app.repairs SET state = $2 WHERE repair_id = $1::uuid RETURNING 1"
+        for act in (
+            lambda: run_sql(worker, change, repair, state, context=(a, a1)),  # noqa: B023
+            lambda: server_env.as_app(change, repair, state, context=(a, a1)),  # noqa: B023
+            lambda: server_env.admin(change, repair, state),  # noqa: B023
+        ):
+            with pytest.raises(asyncpg.InsufficientPrivilegeError, match="decided"):
+                act()
+    kept = server_env.admin("SELECT state FROM app.repairs WHERE repair_id = $1::uuid", repair)
+    assert kept == [{"state": "kept"}]

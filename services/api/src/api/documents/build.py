@@ -1042,6 +1042,15 @@ def build(
 def read_back(pdf: bytes, xlsx: bytes, manifest: dict[str, Any]) -> list[DocumentError]:
     """Every figure's text on its page of the PDF, and its value in its cell of the
     spreadsheet; one `server.reports.readback_mismatch` per figure that differs."""
+    page = {f["id"]: f["page"] for f in manifest["figures"]}
+    return [
+        DocumentError(READBACK_MISMATCH, f"Figure {i} on page {page[i]} does not match the model.")
+        for i in differing(pdf, xlsx, manifest)
+    ]
+
+
+def differing(pdf: bytes, xlsx: bytes, manifest: dict[str, Any]) -> list[str]:
+    """The identities of the figures that a file does not hold as the manifest gives them."""
     pages = pdf_pages(pdf)
     book = load_workbook(io.BytesIO(xlsx))
 
@@ -1075,7 +1084,6 @@ def read_back(pdf: bytes, xlsx: bytes, manifest: dict[str, Any]) -> list[Documen
     }
     faults = []
     for f in manifest["figures"]:
-        page = f["page"]
         key = rows[f["id"]]
         on_page = key is not None and found[key] >= wanted[key]
         cell_ok = False
@@ -1083,9 +1091,34 @@ def read_back(pdf: bytes, xlsx: bytes, manifest: dict[str, Any]) -> list[Documen
             title, ref = str(f["cell"]).split("!")
             cell_ok = book[title][ref].value == f["value"]
         if not on_page or not cell_ok:
-            faults.append(
-                DocumentError(
-                    READBACK_MISMATCH, f"Figure {f['id']} on page {page} does not match the model."
-                )
-            )
+            faults.append(str(f["id"]))
     return faults
+
+
+def unreadable(pdf: bytes, xlsx: bytes) -> list[str]:
+    """Which of a report's two files will not open: `pdf`, `xlsx` (B0.9)."""
+    found = []
+    for name, opens in (
+        ("pdf", lambda: pdf_pages(pdf)),
+        ("xlsx", lambda: load_workbook(io.BytesIO(xlsx))),
+    ):
+        try:
+            opens()
+        except Exception:  # whatever a damaged file makes the reader raise
+            found.append(name)
+    return found
+
+
+def marks(pdf: bytes, xlsx: bytes, mark: str) -> dict[str, int]:
+    """How often an unverified value is marked in each file: `(mark)` on the pages, and the mark
+    alone in a cell (B0.9)."""
+    book = load_workbook(io.BytesIO(xlsx))
+    return {
+        "pdf": sum(page.count(f"({mark})") for page in pdf_pages(pdf)),
+        "xlsx": sum(
+            cell == mark
+            for sheet in book
+            for row in sheet.iter_rows(values_only=True)
+            for cell in row
+        ),
+    }

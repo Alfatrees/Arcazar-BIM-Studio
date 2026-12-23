@@ -2738,7 +2738,7 @@
          "expected": "A shape with a width and a depth above 0 m, not crossing itself",
          "found": "width 0 must be above 0 m and at most 100000 m",
          "name": "A1",
-         "needs": "Give the element its size, or delete it",
+         "needs": "Give the element its width and depth, or delete it",
          "partly": false,
          "place": "0193d0000000700080000000000000b1",
          "since": 4

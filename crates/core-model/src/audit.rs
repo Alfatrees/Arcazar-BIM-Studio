@@ -352,7 +352,7 @@ fn gap(input: &AuditInput) -> Option<Vec<Finding>> {
         partly: false,
         needs: Some(
             "The history cannot be made again from itself. The design as it was before the gap \
-             can be opened as a new option"
+             can be opened as a new option. Closing the gap is a repair of the application itself"
                 .to_string(),
         ),
     }])
@@ -752,7 +752,7 @@ fn footprint_valid(v: &View<'_>) -> Result<Vec<Finding>, ModelError> {
             let mut f = v.at(id.as_str());
             f.expected = "A shape with a width and a depth above 0 m, not crossing itself".into();
             f.found = sides(&e.message);
-            f.needs = Some("Give the element its size, or delete it".to_string());
+            f.needs = Some("Give the element its width and depth, or delete it".to_string());
             Some(f)
         })
         .collect())
@@ -821,7 +821,11 @@ fn values_possible(v: &View<'_>) -> Result<Vec<Finding>, ModelError> {
             let mut f = v.at(id.as_str());
             f.expected = "Figures that a building can have".to_string();
             f.found = e.message;
-            f.needs = Some("Give the element the right figure".to_string());
+            let what = match &o.body {
+                Body::Block { floors, .. } if *floors == 0 => "number of floors",
+                _ => "right figure",
+            };
+            f.needs = Some(format!("Give the element its {what}"));
             Some(f)
         })
         .collect())
@@ -855,7 +859,8 @@ fn no_computed_link(v: &View<'_>) -> Result<Vec<Finding>, ModelError> {
         let mut f = v.at(id.as_str());
         f.expected = "Relations between rooms are worked out, never stored".to_string();
         f.found = format!("Its record holds {}", held.join(", "));
-        f.needs = Some("A repair of the application; the stored relation is not used".to_string());
+        f.needs =
+            Some("A repair of the application itself; the stored relation is not used".to_string());
         out.push(f);
     }
     Ok(out)
@@ -882,7 +887,7 @@ fn links_inside_project(v: &View<'_>) -> Result<Vec<Finding>, ModelError> {
             "It is aligned to {}, which is not in this project",
             foreign.into_iter().collect::<Vec<_>>().join(", ")
         );
-        f.needs = Some("A repair of the application".to_string());
+        f.needs = Some("A repair of the application itself".to_string());
         out.push(f);
     }
     Ok(out)

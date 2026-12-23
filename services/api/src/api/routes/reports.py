@@ -26,8 +26,8 @@ log = logging.getLogger("api.reports")
 IDENTITY = re.compile(r"^[0-9a-f]{32}$")
 
 MEDIA = {
-    "pdf": ("application/pdf", "pdf_path"),
-    "xlsx": ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx_path"),
+    "pdf": "application/pdf",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 }
 
 
@@ -89,19 +89,17 @@ async def _file(
 ) -> Response:
     _on(request, account)
     project = identity(project)
-    media, column = MEDIA[kind]
+    media = MEDIA[kind]
     svc = services(request)
     async with svc.db.tx(account.account, project) as c:
         await _visible(c, project)
         if not IDENTITY.match(report):
             raise reports.not_found()
-        path = await c.fetchval(
-            f"SELECT {column} FROM app.reports WHERE report_id = $1::uuid", report
-        )
-    if path is None:
+        files = await reports.files_of(c, report)
+    if files is None:
         raise reports.not_found()
     try:
-        body = await svc.storage.get(path)
+        body = await svc.storage.get(files[kind])
     except StorageError:
         # A record whose file is gone: logged by identity, answered as not found (review of D2,
         # minor 6).

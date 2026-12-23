@@ -46,6 +46,8 @@ CREATE TABLE app.audit_marks (
     first_change timestamptz,
     last_change timestamptz,
     whole_at timestamptz NOT NULL DEFAULT now(),
+    -- What ended and asks for an audit at the worker's next look: a run, a report, an export.
+    asked text CHECK (asked IN ('agent_run', 'report', 'export')),
     -- Set while an audit that the worker queued by itself waits to begin.
     waiting_since timestamptz,
     PRIMARY KEY (account_id, project_id),
@@ -215,8 +217,32 @@ CREATE TABLE app.report_remakes (
         REFERENCES app.repairs (account_id, project_id, repair_id) ON DELETE CASCADE
 );
 
--- 11. Only a person keeps a repair (R30, D-166): the job worker's login is refused.
+-- 11. Only a person keeps or refuses a repair (R30, D-166): the job worker's login is refused,
+-- and so is its naming of who decided. A decided repair is final, for every login: its row is
+-- never changed again.
 CREATE FUNCTION app.repair_person_guard() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path = pg_catalog
+    AS $$
+    BEGIN
+        IF TG_OP = 'UPDATE' AND OLD.state IN ('kept', 'refused') THEN
+            RAISE EXCEPTION 'server.audit.decided: a repair that was kept or refused stays so'
+                USING ERRCODE = '42501';
+        END IF;
+        IF (NEW.state IN ('kept', 'refused') OR NEW.decided_by IS NOT NULL)
+           AND app.is_job_worker() THEN
+            RAISE EXCEPTION 'server.audit.person_only: only a person keeps or refuses a repair'
+                USING ERRCODE = '42501';
+        END IF;
+        RETURN NEW;
+    END
+    $$;
+REVOKE ALL ON FUNCTION app.repair_person_guard() FROM PUBLIC;
+CREATE TRIGGER repair_person_guard BEFORE INSERT OR UPDATE ON app.repairs
+    FOR EACH ROW EXECUTE FUNCTION app.repair_person_guard();
+
+-- Nor does the worker put a report's new files in use.
+CREATE FUNCTION app.remake_person_guard() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path = pg_catalog
     AS $$
@@ -228,12 +254,9 @@ CREATE FUNCTION app.repair_person_guard() RETURNS trigger
         RETURN NEW;
     END
     $$;
-REVOKE ALL ON FUNCTION app.repair_person_guard() FROM PUBLIC;
-CREATE TRIGGER repair_person_guard BEFORE INSERT OR UPDATE ON app.repairs
-    FOR EACH ROW WHEN (NEW.state IN ('kept', 'refused'))
-    EXECUTE FUNCTION app.repair_person_guard();
-CREATE TRIGGER repair_person_guard BEFORE INSERT ON app.report_remakes
-    FOR EACH ROW EXECUTE FUNCTION app.repair_person_guard();
+REVOKE ALL ON FUNCTION app.remake_person_guard() FROM PUBLIC;
+CREATE TRIGGER remake_person_guard BEFORE INSERT ON app.report_remakes
+    FOR EACH ROW EXECUTE FUNCTION app.remake_person_guard();
 
 -- 12. Rights and rules. Nothing is deleted by the server, except with its project.
 GRANT SELECT, INSERT ON app.job_texts, app.issue_messages, app.report_remakes TO arcazar_app;
@@ -279,7 +302,8 @@ ALTER TABLE app.audit_switch FORCE ROW LEVEL SECURITY;
 -- 13. Which project's audit is due, across accounts, for the worker alone: as `app.claim_job`
 -- (0005, item 7), a flag set and cleared inside the function and a rule for the worker's role
 -- that opens this one table for reading. The answer is an identity and nothing else.
--- After saves: when they have paused for a minute, or ten minutes after the first. Every night:
+-- At once when a run, a report or an export has ended. After saves: when they have paused for a
+-- minute, or ten minutes after the first. Every night:
 -- when something changed since the last whole audit, a day or more ago. None while one that was
 -- queued this way still waits, so audits never fill the lanes; a wait of ten minutes is over.
 CREATE POLICY worker_due_read ON app.audit_marks FOR SELECT TO arcazar_worker
@@ -301,9 +325,10 @@ CREATE FUNCTION app.audits_due(nightly boolean)
                           WHERE w.waiting_since > at - interval '10 minutes')
           AND CASE WHEN nightly
               THEN m.changes > m.audited_whole AND m.whole_at < at - interval '1 day'
-              ELSE m.changes > m.audited
-                   AND (m.last_change < at - interval '1 minute'
-                        OR m.first_change < at - interval '10 minutes')
+              ELSE m.asked IS NOT NULL
+                   OR (m.changes > m.audited
+                       AND (m.last_change < at - interval '1 minute'
+                            OR m.first_change < at - interval '10 minutes'))
               END
         ORDER BY m.first_change, m.project_id
         LIMIT 1;

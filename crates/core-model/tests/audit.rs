@@ -139,7 +139,14 @@ fn only(a: &Audit, check: &str, place: &str) -> core_model::audit::Finding {
 
 /// The model after the finding's command, which must be accepted.
 fn repaired(b: &Base, c: &RawCommand) -> Session {
-    let mut s = Session::open(core_model::Opening {
+    let mut s = opened(b);
+    s.apply(c.clone(), &Context::new(author(), 2))
+        .unwrap_or_else(|e| panic!("{}: {}", c.name, e.message));
+    s
+}
+
+fn opened(b: &Base) -> Session {
+    Session::open(core_model::Opening {
         project: project(),
         branch: option(),
         bundle: Bundle::standard(),
@@ -148,10 +155,7 @@ fn repaired(b: &Base, c: &RawCommand) -> Session {
         stacks: Default::default(),
         texts: b.s.texts().clone(),
     })
-    .unwrap();
-    s.apply(c.clone(), &Context::new(author(), 2))
-        .unwrap_or_else(|e| panic!("{}: {}", c.name, e.message));
-    s
+    .unwrap()
 }
 
 fn clean_after(b: &Base, c: &RawCommand) {
@@ -163,6 +167,21 @@ fn clean_after(b: &Base, c: &RawCommand) {
     i.last = s.sequence();
     i.sequences = Some((1..=i.last).collect());
     assert_eq!(found(&audit(i).unwrap()), []);
+    // V6: undone as the newest change, it gives back exactly what stood before it, a part
+    // without its parent among it.
+    let mut s = s;
+    s.undo(&Context::new(author(), 3)).unwrap();
+    assert_eq!(s.state_hash(), opened(b).state_hash());
+    // Behind a later change the guard of B0.14 V27 stands: its missing parent is named.
+    if c.name == "object.reparent" {
+        let mut s = repaired(b, c);
+        let rename = json!({"name": "object.set_parameter", "version": 1,
+            "args": {"id": A1, "name": "name", "value": "Main"}});
+        s.apply(raw(&rename), &Context::new(author(), 3)).unwrap();
+        s.undo(&Context::new(author(), 4)).unwrap();
+        let e = s.undo(&Context::new(author(), 5)).unwrap_err();
+        assert_eq!(e.module_code, Some("core.model.undo_conflict"));
+    }
 }
 
 #[test]

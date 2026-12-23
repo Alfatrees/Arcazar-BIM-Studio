@@ -32,7 +32,11 @@ MAX_PAGES = 2000
 
 
 class Unreadable(Exception):
-    """The source could not be opened or read."""
+    """The source could not be opened or read. `status`: what the site answered, if it did."""
+
+    def __init__(self, why: str, status: int | None = None) -> None:
+        super().__init__(why)
+        self.status = status
 
 
 class _Text(HTMLParser):
@@ -264,9 +268,19 @@ async def fetch(settings: Settings, url: str) -> str:
         pages = json.loads(Path(settings.fake_sources).read_text(encoding="utf-8"))
         page = pages.get(url)
         if page is None or isinstance(page, dict):
-            raise Unreadable("the fake source fails")
+            raise Unreadable("the fake source fails", (page or {}).get("status"))
         return html_text(str(page))
     return await asyncio.to_thread(_get, url)
+
+
+async def link_state(settings: Settings, url: str) -> str:
+    """Whether a source still stands: `works`, `gone` when its site says so (404 or 410), or
+    `unknown` for a site that is slow, closed or refuses, which proves nothing (B0.9)."""
+    try:
+        await fetch(settings, url)
+    except Unreadable as error:
+        return "gone" if error.status in (404, 410) else "unknown"
+    return "works"
 
 
 def _get(url: str) -> str:
@@ -284,7 +298,7 @@ def _get(url: str) -> str:
             url = urllib.parse.urljoin(url, headers["location"])
             continue
         if status != 200:
-            raise Unreadable(f"answered {status}")
+            raise Unreadable(f"answered {status}", status)
         if len(data) > MAX_BYTES:
             raise Unreadable("too large")
         kind = headers.get("content-type", "").split(";")[0].strip().lower()

@@ -40,7 +40,7 @@ def planted(server, server_env, person):
     print(f"leak test markers made with prefix MARK{seed}")
     marks = {
         place: f"MARK{seed}{place}{secrets.token_hex(8)}"
-        for place in ("name", "history", "upload", "content", "job", "option")
+        for place in ("name", "history", "upload", "content", "job", "option", "issue", "repair")
     }
     a, b = person("subject-a"), person("subject-b")
     a1 = create_project(a, "A1 " + marks["name"])
@@ -70,7 +70,31 @@ def planted(server, server_env, person):
         (Path(__file__).parents[1] / "rules" / "sheets" / "TEST-A.json").read_text("utf-8")
     )
     library_sheet = a.ok("POST", "/rule-sheets", json={"sheet": sheet})["id"]
+    # B0.9: an issue of A1 with a proposed repair, in words that nobody else may read.
+    issue = server_env.admin(
+        "INSERT INTO app.issues (account_id, project_id, issue_id, number, matched_by, check_id,"
+        " module, kind, severity, place, evidence, repairable, state)"
+        " SELECT account_id, project_id, gen_random_uuid(), 1, 'planted', 'app.check_failed',"
+        " 'server.audit', 'application', 'medium', $2,"
+        " jsonb_build_object('expected', $2::text, 'found', $2::text), 'yes', 'proposed'"
+        " FROM app.projects WHERE project_id = $1::uuid"
+        " RETURNING replace(issue_id::text, '-', '') AS i",
+        a1,
+        marks["issue"],
+    )[0]["i"]
+    repair = server_env.admin(
+        "INSERT INTO app.repairs (account_id, project_id, repair_id, issue_id, asked_by, state,"
+        " act, act_hash) SELECT p.account_id, p.project_id, gen_random_uuid(), $2::uuid,"
+        " u.user_id, 'proposed', jsonb_build_object('act', 'x', 'words', $3::text), 'x'"
+        " FROM app.projects p JOIN app.users u USING (account_id) WHERE p.project_id = $1::uuid"
+        " LIMIT 1 RETURNING replace(repair_id::text, '-', '') AS r",
+        a1,
+        issue,
+        marks["repair"],
+    )[0]["r"]
     ids_a1 = {
+        "issue": issue,
+        "repair": repair,
         "project": a1,
         "sheet": library_sheet,
         "job": job,
@@ -137,6 +161,9 @@ def test_another_project_of_the_same_account_reaches_nothing_of_a1(planted, capl
         if "{report}" in key:  # B0.8: A1's report offered inside A2
             assert answer.status_code == 404, (key, answer.text)
             assert answer.json()["error"]["code"] == "server.reports.not_found", key
+        if "{issue}" in key or "/repairs/{number}" in key:  # B0.9: A1's, offered inside A2
+            assert answer.status_code == 404, (key, answer.text)
+            assert answer.json()["error"]["code"] == "server.audit.not_found", key
     for record in caplog.records:
         for mark in marks.values():
             assert mark not in record.getMessage(), record.getMessage()
@@ -153,6 +180,9 @@ def test_nothing_of_a1_changed_after_the_attempts(planted):
     assert len(history) == 1
     options = a.ok("GET", f"/projects/{ids['project']}/options")["options"]
     assert len(options) == 2
+    (issue,) = a.ok("GET", f"/projects/{ids['project']}/issues")["issues"]
+    (repair,) = a.ok("GET", f"/projects/{ids['project']}/repairs")["repairs"]
+    assert (issue["state"], repair["state"]) == ("proposed", "proposed")
 
 
 def test_files_outside_a1_carry_no_marker(planted, server_env):
