@@ -476,6 +476,10 @@ pub enum Command {
     RulesGovern(crate::rules::Govern),
     /// `rules.detach` (B0.6).
     RulesDetach(crate::rules::Detach),
+    /// `rules.restore` (B0.9).
+    RulesRestore(crate::rules::Restore),
+    /// `rules.mark_unverified` (B0.9).
+    RulesMarkUnverified(crate::rules::MarkUnverified),
     /// `test.label` (test kit).
     TestLabel(TestLabel),
 }
@@ -598,7 +602,7 @@ fn fresh(m: &Model, id: &ObjectId) -> Result<(), ModelError> {
 }
 
 /// The kinds a parent may be for an object of `kind`: `site` or an object kind.
-fn allowed_parents(kind: &str) -> &'static [&'static str] {
+pub(crate) fn allowed_parents(kind: &str) -> &'static [&'static str] {
     match kind {
         "zone" => &["site"],
         "block" => &["site", "zone"],
@@ -651,6 +655,15 @@ pub(crate) fn add(
 
 /// Checks the numbers and the geometry of a record.
 pub(crate) fn check_geometry(body: &Body) -> Result<(), ModelError> {
+    numbers_ok(body)?;
+    if let Some(shape) = geom::object_shape(body) {
+        shape?;
+    }
+    Ok(())
+}
+
+/// Checks the numbers of a record, its shape apart.
+pub(crate) fn numbers_ok(body: &Body) -> Result<(), ModelError> {
     match body {
         Body::Block {
             floors,
@@ -702,9 +715,6 @@ pub(crate) fn check_geometry(body: &Body) -> Result<(), ModelError> {
                 finite(*c, "origin", -COORDINATE_LIMIT, COORDINATE_LIMIT)?;
             }
         }
-    }
-    if let Some(shape) = geom::object_shape(body) {
-        shape?;
     }
     Ok(())
 }
@@ -1075,6 +1085,8 @@ impl Command {
             Self::RulesUpdate(a) => crate::rules::plan_update(m, a, author),
             Self::RulesGovern(a) => crate::rules::plan_govern(m, a, author),
             Self::RulesDetach(_) => crate::rules::plan_detach(m, author),
+            Self::RulesRestore(a) => crate::rules::plan_restore(m, a, author),
+            Self::RulesMarkUnverified(a) => crate::rules::plan_mark_unverified(m, a, author),
             Self::SetInfo(a) => {
                 if a.number_format.decimals > 6 {
                     return Err(invalid(format!(

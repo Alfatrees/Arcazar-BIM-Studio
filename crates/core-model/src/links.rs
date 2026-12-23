@@ -52,6 +52,23 @@ pub struct SpaceLink {
     pub aligned_to: Vec<LineRef>,
 }
 
+/// The links that are worked out from the plan and never stored (INV-17), in their plain
+/// form: `AdjacentTo`, `ConnectsVia` and `Reaches` of `core.graph`, whose test holds the two
+/// lists equal.
+pub const COMPUTED: [&str; 3] = ["adjacentto", "connectsvia", "reaches"];
+
+/// Whether a word names a computed link, whatever its case and its `_`, `-` and spaces:
+/// `connects_via` is `ConnectsVia`.
+#[must_use]
+pub fn names_computed(word: &str) -> bool {
+    let plain: String = word
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect();
+    COMPUTED.contains(&plain.as_str())
+}
+
 fn bad(message: String) -> ModelError {
     ModelError::new(ErrorCode::InvalidArgument, message).with_module_code("core.model.bad_link")
 }

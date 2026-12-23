@@ -779,6 +779,9 @@ export type LookAnswer = {
   odd: string[];
 };
 
+/** `rules.mark_unverified`: a value goes back to `unverified` and names no confirmer (B0.9). */
+export type MarkUnverified = { key: string };
+
 /** `massing.propose`'s answer. */
 export type MassingAnswer = {
   candidates: MassingCandidate[];
@@ -1321,6 +1324,9 @@ export type Resolved = {
   trace: Trace;
   value?: Amount | null;
 };
+
+/** `rules.restore`: puts one value back as the library has it (B0.9). The core cannot tell a library's value from another, so the server brings it, as it does the sheet of `rules.attach`. */
+export type Restore = { key: string; value: Value };
 
 /** `property.retire`. */
 export type Retire = { id: string };
@@ -1953,6 +1959,8 @@ export interface CommandArgs {
   "rules.correct": Correct;
   "rules.detach": Detach;
   "rules.govern": Govern;
+  "rules.mark_unverified": MarkUnverified;
+  "rules.restore": Restore;
   "rules.set_facts": SetFacts;
   "rules.update": Update;
   "site.set_edge": SetEdge;

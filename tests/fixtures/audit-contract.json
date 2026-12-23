@@ -1,0 +1,5000 @@
+{
+ "about": "Requests to the core's audit (B0.9 V19), made with the core's own commands and one planted fault each. 'expect' is written by hand from the fault: the check and the place of each finding, or the error's code. 'answer' is a recording that holds the native build and core_py to the same answer. Read by crates/core-api/tests/audit.rs and tests/core_py/test_audit_contract.py.",
+ "cases": [
+  {
+   "name": "a sound project",
+   "expect": [],
+   "request": {
+    "format": 1,
+    "project": "0193d000000070008000000000000001",
+    "option": "0193d000000070008000000000000002",
+    "entries": [
+     {
+      "author": {
+       "person": "0193d000000070008000000000000003"
+      },
+      "change": {
+       "site": [
+        {
+         "location": null,
+         "plot": null
+        },
+        {
+         "location": null,
+         "plot": {
+          "edges": [
+           {
+            "road_width": 12.0,
+            "role": "front"
+           },
+           {
+            "road_width": null,
+            "role": "side"
+           },
+           {
+            "road_width": null,
+            "role": "rear"
+           },
+           {
+            "road_width": null,
+            "role": "side"
+           }
+          ],
+          "outline": [
+           [
+            0.0,
+            0.0,
+            0.0
+           ],
+           [
+            30.0,
+            0.0,
+            0.0
+           ],
+           [
+            30.0,
+            40.0,
+            0.0
+           ],
+           [
+            0.0,
+            40.0,
+            0.0
+           ]
+          ]
+         }
+        }
+       ],
+       "versions": {
+        "site": 0
+       }
+      },
+      "command": {
+       "args": {
+        "edges": [
+         {
+          "road_width": 12.0,
+          "role": "front"
+         },
+         {
+          "role": "side"
+         },
+         {
+          "role": "rear"
+         },
+         {
+          "role": "side"
+         }
+        ],
+        "outline": [
+         [
+          0,
+          0,
+          0
+         ],
+         [
+          30,
+          0,
+          0
+         ],
+         [
+          30,
+          40,
+          0
+         ],
+         [
+          0,
+          40,
+          0
+         ]
+        ]
+       },
+       "name": "site.set_plot",
+       "version": 1
+      },
+      "design_stage": "P0",
+      "engine": "0.14.0",
+      "epoch": 1,
+      "kind": "command",
+      "option": "0193d000000070008000000000000002",
+      "params_hash": "3a34e64c78732956d51fd2f512799a0c7efd505942d2f40e6de8cd23480d848f",
+      "project": "0193d000000070008000000000000001",
+      "sequence": 1,
+      "stacks": {
+       "ops": [
+        {
+         "op": "push_undo",
+         "step": {
+          "actor": "person:0193d000000070008000000000000003",
+          "change": {
+           "site": [
+            {
+             "location": null,
+             "plot": null
+            },
+            {
+             "location": null,
+             "plot": {
+              "edges": [
+               {
+                "road_width": 12.0,
+                "role": "front"
+               },
+               {
+                "road_width": null,
+                "role": "side"
+               },
+               {
+                "road_width": null,
+                "role": "rear"
+               },
+               {
+                "road_width": null,
+                "role": "side"
+               }
+              ],
+              "outline": [
+               [
+                0.0,
+                0.0,
+                0.0
+               ],
+               [
+                30.0,
+                0.0,
+                0.0
+               ],
+               [
+                30.0,
+                40.0,
+                0.0
+               ],
+               [
+                0.0,
+                40.0,
+                0.0
+               ]
+              ]
+             }
+            }
+           ],
+           "versions": {
+            "site": 0
+           }
+          },
+          "sequence": 1
+         }
+        },
+        {
+         "op": "clear_redo"
+        }
+       ]
+      },
+      "texts": {
+       "texts": {}
+      },
+      "time": 1,
+      "upgrade_of": null
+     },
+     {
+      "author": {
+       "person": "0193d000000070008000000000000003"
+      },
+      "change": {
+       "project": [
+        {
+         "name": "",
+         "number_format": {
+          "decimals": 2,
+          "grouping": "international"
+         },
+         "units": "m"
+        },
+        {
+         "name": "",
+         "number_format": {
+          "decimals": 2,
+          "grouping": "international"
+         },
+         "rules": {
+          "attached": {
+           "sheet": {
+            "format": 1,
+            "header": {
+             "authority": "Synthetic test authority",
+             "building_category": "test",
+             "country": "XX",
+             "edition": "test",
+             "edition_date": "2026-01-01",
+             "id": "TEST-A",
+             "instrument": "Synthetic test sheet",
+             "instrument_notes": [],
+             "not_expressed": [],
+             "regulatory_family": "TEST",
+             "researched": "2026-12-20",
+             "sources": [
+              {
+               "id": "T",
+               "title": "Synthetic test source, stands for no authority",
+               "url": "https://example.invalid/test"
+              }
+             ],
+             "state": "Test",
+             "test_only": true,
+             "use_type": "test",
+             "version": "1"
+            },
+            "values": [
+             {
+              "adoption": "statutory",
+              "assurance": "A3",
+              "clause": "T-setback.front",
+              "key": "setback.front",
+              "read": "2026-12-20",
+              "recheck_due": "2027-12-20",
+              "source": "T",
+              "status": "verified",
+              "unit": "m",
+              "value": 6.0
+             },
+             {
+              "adoption": "statutory",
+              "assurance": "A3",
+              "clause": "T-setback.rear",
+              "key": "setback.rear",
+              "read": "2026-12-20",
+              "recheck_due": "2027-12-20",
+              "source": "T",
+              "status": "verified",
+              "unit": "m",
+              "value": 3.0
+             },
+             {
+              "adoption": "statutory",
+              "assurance": "A3",
+              "clause": "T-setback.side",
+              "key": "setback.side",
+              "read": "2026-12-20",
+              "recheck_due": "2027-12-20",
+              "source": "T",
+              "status": "verified",
+              "unit": "m",
+              "value": 3.0
+             }
+            ]
+           }
+          }
+         },
+         "units": "m"
+        }
+       ],
+       "versions": {
+        "project": 0
+       }
+      },
+      "command": {
+       "args": {
+        "sheet": {
+         "format": 1,
+         "header": {
+          "authority": "Synthetic test authority",
+          "building_category": "test",
+          "country": "XX",
+          "edition": "test",
+          "edition_date": "2026-01-01",
+          "id": "TEST-A",
+          "instrument": "Synthetic test sheet",
+          "instrument_notes": [],
+          "not_expressed": [],
+          "regulatory_family": "TEST",
+          "researched": "2026-12-20",
+          "sources": [
+           {
+            "id": "T",
+            "title": "Synthetic test source, stands for no authority",
+            "url": "https://example.invalid/test"
+           }
+          ],
+          "state": "Test",
+          "test_only": true,
+          "use_type": "test",
+          "version": "1"
+         },
+         "values": [
+          {
+           "adoption": "statutory",
+           "assurance": "A3",
+           "clause": "T-setback.front",
+           "key": "setback.front",
+           "read": "2026-12-20",
+           "recheck_due": "2027-12-20",
+           "source": "T",
+           "status": "verified",
+           "unit": "m",
+           "value": 6
+          },
+          {
+           "adoption": "statutory",
+           "assurance": "A3",
+           "clause": "T-setback.rear",
+           "key": "setback.rear",
+           "read": "2026-12-20",
+           "recheck_due": "2027-12-20",
+           "source": "T",
+           "status": "verified",
+           "unit": "m",
+           "value": 3
+          },
+          {
+           "adoption": "statutory",
+           "assurance": "A3",
+           "clause": "T-setback.side",
+           "key": "setback.side",
+           "read": "2026-12-20",
+           "recheck_due": "2027-12-20",
+           "source": "T",
+           "status": "verified",
+           "unit": "m",
+           "value": 3
+          }
+         ]
+        }
+       },
+       "name": "rules.attach",
+       "version": 3
+      },
+      "design_stage": "P0",
+      "engine": "0.14.0",
+      "epoch": 1,
+      "kind": "command",
+      "option": "0193d000000070008000000000000002",
+      "params_hash": "a0fb806f935f45e2b0ed562c8c430cf2ef0f98eb304ab7cd06fce97c537fbf06",
+      "project": "0193d000000070008000000000000001",
+      "sequence": 2,
+      "stacks": {
+       "ops": [
+        {
+         "op": "push_undo",
+         "step": {
+          "actor": "person:0193d000000070008000000000000003",
+          "change": {
+           "project": [
+            {
+             "name": "",
+             "number_format": {
+              "decimals": 2,
+              "grouping": "international"
+             },
+             "units": "m"
+            },
+            {
+             "name": "",
+             "number_format": {
+              "decimals": 2,
+              "grouping": "international"
+             },
+             "rules": {
+              "attached": {
+               "sheet": {
+                "format": 1,
+                "header": {
+                 "authority": "Synthetic test authority",
+                 "building_category": "test",
+                 "country": "XX",
+                 "edition": "test",
+                 "edition_date": "2026-01-01",
+                 "id": "TEST-A",
+                 "instrument": "Synthetic test sheet",
+                 "instrument_notes": [],
+                 "not_expressed": [],
+                 "regulatory_family": "TEST",
+                 "researched": "2026-12-20",
+                 "sources": [
+                  {
+                   "id": "T",
+                   "title": "Synthetic test source, stands for no authority",
+                   "url": "https://example.invalid/test"
+                  }
+                 ],
+                 "state": "Test",
+                 "test_only": true,
+                 "use_type": "test",
+                 "version": "1"
+                },
+                "values": [
+                 {
+                  "adoption": "statutory",
+                  "assurance": "A3",
+                  "clause": "T-setback.front",
+                  "key": "setback.front",
+                  "read": "2026-12-20",
+                  "recheck_due": "2027-12-20",
+                  "source": "T",
+                  "status": "verified",
+                  "unit": "m",
+                  "value": 6.0
+                 },
+                 {
+                  "adoption": "statutory",
+                  "assurance": "A3",
+                  "clause": "T-setback.rear",
+                  "key": "setback.rear",
+                  "read": "2026-12-20",
+                  "recheck_due": "2027-12-20",
+                  "source": "T",
+                  "status": "verified",
+                  "unit": "m",
+                  "value": 3.0
+                 },
+                 {
+                  "adoption": "statutory",
+                  "assurance": "A3",
+                  "clause": "T-setback.side",
+                  "key": "setback.side",
+                  "read": "2026-12-20",
+                  "recheck_due": "2027-12-20",
+                  "source": "T",
+                  "status": "verified",
+                  "unit": "m",
+                  "value": 3.0
+                 }
+                ]
+               }
+              }
+             },
+             "units": "m"
+            }
+           ],
+           "versions": {
+            "project": 0
+           }
+          },
+          "sequence": 2
+         }
+        },
+        {
+         "op": "clear_redo"
+        }
+       ]
+      },
+      "texts": {
+       "texts": {}
+      },
+      "time": 1,
+      "upgrade_of": null
+     },
+     {
+      "author": {
+       "person": "0193d000000070008000000000000003"
+      },
+      "change": {
+       "added": [
+        "0193d0000000700080000000000000b1",
+        "dee6926c8c5a5cc89aa5968ea1aec614",
+        "d62d44a7452f384ee97cb7fe01eb2ebd"
+       ],
+       "objects": [
+        {
+         "after": {
+          "base_level": 0.0,
+          "floor_height": 3.0,
+          "floors": 2,
+          "footprint": {
+           "box": {
+            "centre": [
+             15.0,
+             20.0
+            ],
+            "depth": 20.0,
+            "rotation": 0.0,
+            "width": 20.0
+           }
+          },
+          "kind": "block",
+          "name": {
+           "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+           "version": 1
+          },
+          "parent": "site"
+         },
+         "before": null,
+         "id": "0193d0000000700080000000000000b1"
+        },
+        {
+         "after": {
+          "elevation": 0.0,
+          "floor": 0,
+          "kind": "level",
+          "name": {
+           "text_id": "10dcbd46bbd1ad82b7374ab52c81efa4",
+           "version": 1
+          },
+          "parent": "0193d0000000700080000000000000b1"
+         },
+         "before": null,
+         "id": "dee6926c8c5a5cc89aa5968ea1aec614"
+        },
+        {
+         "after": {
+          "elevation": 3.0,
+          "floor": 1,
+          "kind": "level",
+          "name": {
+           "text_id": "ffc1a010269d2f5208dcf50fe98b7ae7",
+           "version": 1
+          },
+          "parent": "0193d0000000700080000000000000b1"
+         },
+         "before": null,
+         "id": "d62d44a7452f384ee97cb7fe01eb2ebd"
+        }
+       ],
+       "versions": {
+        "0193d0000000700080000000000000b1": 0,
+        "d62d44a7452f384ee97cb7fe01eb2ebd": 0,
+        "dee6926c8c5a5cc89aa5968ea1aec614": 0
+       }
+      },
+      "command": {
+       "args": {
+        "base_level": 0,
+        "floor_height": 3,
+        "floors": 2,
+        "footprint": {
+         "box": {
+          "centre": [
+           15,
+           20
+          ],
+          "depth": 20,
+          "rotation": 0,
+          "width": 20
+         }
+        },
+        "id": "0193d0000000700080000000000000b1",
+        "name": {
+         "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+         "version": 1
+        },
+        "parent": "site"
+       },
+       "name": "block.add",
+       "version": 2
+      },
+      "design_stage": "P0",
+      "engine": "0.14.0",
+      "epoch": 1,
+      "kind": "command",
+      "option": "0193d000000070008000000000000002",
+      "params_hash": "767c3bf4634780f98719027b63a29cf895304d20f347972d0690dee4f739be25",
+      "project": "0193d000000070008000000000000001",
+      "sequence": 3,
+      "stacks": {
+       "ops": [
+        {
+         "op": "push_undo",
+         "step": {
+          "actor": "person:0193d000000070008000000000000003",
+          "change": {
+           "added": [
+            "0193d0000000700080000000000000b1",
+            "dee6926c8c5a5cc89aa5968ea1aec614",
+            "d62d44a7452f384ee97cb7fe01eb2ebd"
+           ],
+           "objects": [
+            {
+             "after": {
+              "base_level": 0.0,
+              "floor_height": 3.0,
+              "floors": 2,
+              "footprint": {
+               "box": {
+                "centre": [
+                 15.0,
+                 20.0
+                ],
+                "depth": 20.0,
+                "rotation": 0.0,
+                "width": 20.0
+               }
+              },
+              "kind": "block",
+              "name": {
+               "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+               "version": 1
+              },
+              "parent": "site"
+             },
+             "before": null,
+             "id": "0193d0000000700080000000000000b1"
+            },
+            {
+             "after": {
+              "elevation": 0.0,
+              "floor": 0,
+              "kind": "level",
+              "name": {
+               "text_id": "10dcbd46bbd1ad82b7374ab52c81efa4",
+               "version": 1
+              },
+              "parent": "0193d0000000700080000000000000b1"
+             },
+             "before": null,
+             "id": "dee6926c8c5a5cc89aa5968ea1aec614"
+            },
+            {
+             "after": {
+              "elevation": 3.0,
+              "floor": 1,
+              "kind": "level",
+              "name": {
+               "text_id": "ffc1a010269d2f5208dcf50fe98b7ae7",
+               "version": 1
+              },
+              "parent": "0193d0000000700080000000000000b1"
+             },
+             "before": null,
+             "id": "d62d44a7452f384ee97cb7fe01eb2ebd"
+            }
+           ],
+           "versions": {
+            "0193d0000000700080000000000000b1": 0,
+            "d62d44a7452f384ee97cb7fe01eb2ebd": 0,
+            "dee6926c8c5a5cc89aa5968ea1aec614": 0
+           }
+          },
+          "sequence": 3
+         }
+        },
+        {
+         "op": "clear_redo"
+        }
+       ]
+      },
+      "texts": {
+       "texts": {
+        "10dcbd46bbd1ad82b7374ab52c81efa4": {
+         "1": "Ground"
+        },
+        "ee7bac58a1223238ff26ffae23af9acb": {
+         "1": "A1"
+        },
+        "ffc1a010269d2f5208dcf50fe98b7ae7": {
+         "1": "Level 1"
+        }
+       }
+      },
+      "time": 1,
+      "upgrade_of": null
+     }
+    ],
+    "sequences": [
+     1,
+     2,
+     3
+    ],
+    "last": 3,
+    "library": {
+     "format": 1,
+     "header": {
+      "id": "TEST-A",
+      "version": "1",
+      "test_only": true,
+      "country": "XX",
+      "state": "Test",
+      "regulatory_family": "TEST",
+      "authority": "Synthetic test authority",
+      "use_type": "test",
+      "building_category": "test",
+      "instrument": "Synthetic test sheet",
+      "edition": "test",
+      "edition_date": "2026-01-01",
+      "researched": "2026-12-20",
+      "sources": [
+       {
+        "id": "T",
+        "title": "Synthetic test source, stands for no authority",
+        "url": "https://example.invalid/test"
+       }
+      ],
+      "instrument_notes": [],
+      "not_expressed": []
+     },
+     "values": [
+      {
+       "key": "setback.front",
+       "unit": "m",
+       "value": 6,
+       "clause": "T-setback.front",
+       "source": "T",
+       "adoption": "statutory",
+       "assurance": "A3",
+       "status": "verified",
+       "read": "2026-12-20",
+       "recheck_due": "2027-12-20"
+      },
+      {
+       "key": "setback.rear",
+       "unit": "m",
+       "value": 3,
+       "clause": "T-setback.rear",
+       "source": "T",
+       "adoption": "statutory",
+       "assurance": "A3",
+       "status": "verified",
+       "read": "2026-12-20",
+       "recheck_due": "2027-12-20"
+      },
+      {
+       "key": "setback.side",
+       "unit": "m",
+       "value": 3,
+       "clause": "T-setback.side",
+       "source": "T",
+       "adoption": "statutory",
+       "assurance": "A3",
+       "status": "verified",
+       "read": "2026-12-20",
+       "recheck_due": "2027-12-20"
+      }
+     ]
+    }
+   },
+   "answer": {
+    "ok": {
+     "checks": [
+      {
+       "check": "int.history_gapless",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.snapshot_matches_replay",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "geo.plot_closed",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "geo.plot_valid",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "geo.footprint_valid",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.parent_exists",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.children_valid",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.values_possible",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.no_computed_link",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.links_inside_project",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "rule.value_has_source",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "rule.verified_unchanged",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      }
+     ],
+     "counts": {
+      "geo.footprint_valid": 3,
+      "int.children_valid": 3,
+      "int.links_inside_project": 3,
+      "int.no_computed_link": 3,
+      "int.parent_exists": 3,
+      "int.values_possible": 3
+     },
+     "format": 1,
+     "opens": true,
+     "restored": null,
+     "sequence": 3
+    }
+   }
+  },
+  {
+   "name": "fault 4, a parent that does not exist",
+   "expect": [
+    [
+     "int.parent_exists",
+     "0193d0000000700080000000000000b1"
+    ]
+   ],
+   "request": {
+    "format": 1,
+    "project": "0193d000000070008000000000000001",
+    "option": "0193d000000070008000000000000002",
+    "entries": [
+     {
+      "author": {
+       "person": "0193d000000070008000000000000003"
+      },
+      "change": {
+       "site": [
+        {
+         "location": null,
+         "plot": null
+        },
+        {
+         "location": null,
+         "plot": {
+          "edges": [
+           {
+            "road_width": 12.0,
+            "role": "front"
+           },
+           {
+            "road_width": null,
+            "role": "side"
+           },
+           {
+            "road_width": null,
+            "role": "rear"
+           },
+           {
+            "road_width": null,
+            "role": "side"
+           }
+          ],
+          "outline": [
+           [
+            0.0,
+            0.0,
+            0.0
+           ],
+           [
+            30.0,
+            0.0,
+            0.0
+           ],
+           [
+            30.0,
+            40.0,
+            0.0
+           ],
+           [
+            0.0,
+            40.0,
+            0.0
+           ]
+          ]
+         }
+        }
+       ],
+       "versions": {
+        "site": 0
+       }
+      },
+      "command": {
+       "args": {
+        "edges": [
+         {
+          "road_width": 12.0,
+          "role": "front"
+         },
+         {
+          "role": "side"
+         },
+         {
+          "role": "rear"
+         },
+         {
+          "role": "side"
+         }
+        ],
+        "outline": [
+         [
+          0,
+          0,
+          0
+         ],
+         [
+          30,
+          0,
+          0
+         ],
+         [
+          30,
+          40,
+          0
+         ],
+         [
+          0,
+          40,
+          0
+         ]
+        ]
+       },
+       "name": "site.set_plot",
+       "version": 1
+      },
+      "design_stage": "P0",
+      "engine": "0.14.0",
+      "epoch": 1,
+      "kind": "command",
+      "option": "0193d000000070008000000000000002",
+      "params_hash": "3a34e64c78732956d51fd2f512799a0c7efd505942d2f40e6de8cd23480d848f",
+      "project": "0193d000000070008000000000000001",
+      "sequence": 1,
+      "stacks": {
+       "ops": [
+        {
+         "op": "push_undo",
+         "step": {
+          "actor": "person:0193d000000070008000000000000003",
+          "change": {
+           "site": [
+            {
+             "location": null,
+             "plot": null
+            },
+            {
+             "location": null,
+             "plot": {
+              "edges": [
+               {
+                "road_width": 12.0,
+                "role": "front"
+               },
+               {
+                "road_width": null,
+                "role": "side"
+               },
+               {
+                "road_width": null,
+                "role": "rear"
+               },
+               {
+                "road_width": null,
+                "role": "side"
+               }
+              ],
+              "outline": [
+               [
+                0.0,
+                0.0,
+                0.0
+               ],
+               [
+                30.0,
+                0.0,
+                0.0
+               ],
+               [
+                30.0,
+                40.0,
+                0.0
+               ],
+               [
+                0.0,
+                40.0,
+                0.0
+               ]
+              ]
+             }
+            }
+           ],
+           "versions": {
+            "site": 0
+           }
+          },
+          "sequence": 1
+         }
+        },
+        {
+         "op": "clear_redo"
+        }
+       ]
+      },
+      "texts": {
+       "texts": {}
+      },
+      "time": 1,
+      "upgrade_of": null
+     },
+     {
+      "author": {
+       "person": "0193d000000070008000000000000003"
+      },
+      "change": {
+       "project": [
+        {
+         "name": "",
+         "number_format": {
+          "decimals": 2,
+          "grouping": "international"
+         },
+         "units": "m"
+        },
+        {
+         "name": "",
+         "number_format": {
+          "decimals": 2,
+          "grouping": "international"
+         },
+         "rules": {
+          "attached": {
+           "sheet": {
+            "format": 1,
+            "header": {
+             "authority": "Synthetic test authority",
+             "building_category": "test",
+             "country": "XX",
+             "edition": "test",
+             "edition_date": "2026-01-01",
+             "id": "TEST-A",
+             "instrument": "Synthetic test sheet",
+             "instrument_notes": [],
+             "not_expressed": [],
+             "regulatory_family": "TEST",
+             "researched": "2026-12-20",
+             "sources": [
+              {
+               "id": "T",
+               "title": "Synthetic test source, stands for no authority",
+               "url": "https://example.invalid/test"
+              }
+             ],
+             "state": "Test",
+             "test_only": true,
+             "use_type": "test",
+             "version": "1"
+            },
+            "values": [
+             {
+              "adoption": "statutory",
+              "assurance": "A3",
+              "clause": "T-setback.front",
+              "key": "setback.front",
+              "read": "2026-12-20",
+              "recheck_due": "2027-12-20",
+              "source": "T",
+              "status": "verified",
+              "unit": "m",
+              "value": 6.0
+             },
+             {
+              "adoption": "statutory",
+              "assurance": "A3",
+              "clause": "T-setback.rear",
+              "key": "setback.rear",
+              "read": "2026-12-20",
+              "recheck_due": "2027-12-20",
+              "source": "T",
+              "status": "verified",
+              "unit": "m",
+              "value": 3.0
+             },
+             {
+              "adoption": "statutory",
+              "assurance": "A3",
+              "clause": "T-setback.side",
+              "key": "setback.side",
+              "read": "2026-12-20",
+              "recheck_due": "2027-12-20",
+              "source": "T",
+              "status": "verified",
+              "unit": "m",
+              "value": 3.0
+             }
+            ]
+           }
+          }
+         },
+         "units": "m"
+        }
+       ],
+       "versions": {
+        "project": 0
+       }
+      },
+      "command": {
+       "args": {
+        "sheet": {
+         "format": 1,
+         "header": {
+          "authority": "Synthetic test authority",
+          "building_category": "test",
+          "country": "XX",
+          "edition": "test",
+          "edition_date": "2026-01-01",
+          "id": "TEST-A",
+          "instrument": "Synthetic test sheet",
+          "instrument_notes": [],
+          "not_expressed": [],
+          "regulatory_family": "TEST",
+          "researched": "2026-12-20",
+          "sources": [
+           {
+            "id": "T",
+            "title": "Synthetic test source, stands for no authority",
+            "url": "https://example.invalid/test"
+           }
+          ],
+          "state": "Test",
+          "test_only": true,
+          "use_type": "test",
+          "version": "1"
+         },
+         "values": [
+          {
+           "adoption": "statutory",
+           "assurance": "A3",
+           "clause": "T-setback.front",
+           "key": "setback.front",
+           "read": "2026-12-20",
+           "recheck_due": "2027-12-20",
+           "source": "T",
+           "status": "verified",
+           "unit": "m",
+           "value": 6
+          },
+          {
+           "adoption": "statutory",
+           "assurance": "A3",
+           "clause": "T-setback.rear",
+           "key": "setback.rear",
+           "read": "2026-12-20",
+           "recheck_due": "2027-12-20",
+           "source": "T",
+           "status": "verified",
+           "unit": "m",
+           "value": 3
+          },
+          {
+           "adoption": "statutory",
+           "assurance": "A3",
+           "clause": "T-setback.side",
+           "key": "setback.side",
+           "read": "2026-12-20",
+           "recheck_due": "2027-12-20",
+           "source": "T",
+           "status": "verified",
+           "unit": "m",
+           "value": 3
+          }
+         ]
+        }
+       },
+       "name": "rules.attach",
+       "version": 3
+      },
+      "design_stage": "P0",
+      "engine": "0.14.0",
+      "epoch": 1,
+      "kind": "command",
+      "option": "0193d000000070008000000000000002",
+      "params_hash": "a0fb806f935f45e2b0ed562c8c430cf2ef0f98eb304ab7cd06fce97c537fbf06",
+      "project": "0193d000000070008000000000000001",
+      "sequence": 2,
+      "stacks": {
+       "ops": [
+        {
+         "op": "push_undo",
+         "step": {
+          "actor": "person:0193d000000070008000000000000003",
+          "change": {
+           "project": [
+            {
+             "name": "",
+             "number_format": {
+              "decimals": 2,
+              "grouping": "international"
+             },
+             "units": "m"
+            },
+            {
+             "name": "",
+             "number_format": {
+              "decimals": 2,
+              "grouping": "international"
+             },
+             "rules": {
+              "attached": {
+               "sheet": {
+                "format": 1,
+                "header": {
+                 "authority": "Synthetic test authority",
+                 "building_category": "test",
+                 "country": "XX",
+                 "edition": "test",
+                 "edition_date": "2026-01-01",
+                 "id": "TEST-A",
+                 "instrument": "Synthetic test sheet",
+                 "instrument_notes": [],
+                 "not_expressed": [],
+                 "regulatory_family": "TEST",
+                 "researched": "2026-12-20",
+                 "sources": [
+                  {
+                   "id": "T",
+                   "title": "Synthetic test source, stands for no authority",
+                   "url": "https://example.invalid/test"
+                  }
+                 ],
+                 "state": "Test",
+                 "test_only": true,
+                 "use_type": "test",
+                 "version": "1"
+                },
+                "values": [
+                 {
+                  "adoption": "statutory",
+                  "assurance": "A3",
+                  "clause": "T-setback.front",
+                  "key": "setback.front",
+                  "read": "2026-12-20",
+                  "recheck_due": "2027-12-20",
+                  "source": "T",
+                  "status": "verified",
+                  "unit": "m",
+                  "value": 6.0
+                 },
+                 {
+                  "adoption": "statutory",
+                  "assurance": "A3",
+                  "clause": "T-setback.rear",
+                  "key": "setback.rear",
+                  "read": "2026-12-20",
+                  "recheck_due": "2027-12-20",
+                  "source": "T",
+                  "status": "verified",
+                  "unit": "m",
+                  "value": 3.0
+                 },
+                 {
+                  "adoption": "statutory",
+                  "assurance": "A3",
+                  "clause": "T-setback.side",
+                  "key": "setback.side",
+                  "read": "2026-12-20",
+                  "recheck_due": "2027-12-20",
+                  "source": "T",
+                  "status": "verified",
+                  "unit": "m",
+                  "value": 3.0
+                 }
+                ]
+               }
+              }
+             },
+             "units": "m"
+            }
+           ],
+           "versions": {
+            "project": 0
+           }
+          },
+          "sequence": 2
+         }
+        },
+        {
+         "op": "clear_redo"
+        }
+       ]
+      },
+      "texts": {
+       "texts": {}
+      },
+      "time": 1,
+      "upgrade_of": null
+     },
+     {
+      "author": {
+       "person": "0193d000000070008000000000000003"
+      },
+      "change": {
+       "added": [
+        "0193d0000000700080000000000000b1",
+        "dee6926c8c5a5cc89aa5968ea1aec614",
+        "d62d44a7452f384ee97cb7fe01eb2ebd"
+       ],
+       "objects": [
+        {
+         "after": {
+          "base_level": 0.0,
+          "floor_height": 3.0,
+          "floors": 2,
+          "footprint": {
+           "box": {
+            "centre": [
+             15.0,
+             20.0
+            ],
+            "depth": 20.0,
+            "rotation": 0.0,
+            "width": 20.0
+           }
+          },
+          "kind": "block",
+          "name": {
+           "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+           "version": 1
+          },
+          "parent": "site"
+         },
+         "before": null,
+         "id": "0193d0000000700080000000000000b1"
+        },
+        {
+         "after": {
+          "elevation": 0.0,
+          "floor": 0,
+          "kind": "level",
+          "name": {
+           "text_id": "10dcbd46bbd1ad82b7374ab52c81efa4",
+           "version": 1
+          },
+          "parent": "0193d0000000700080000000000000b1"
+         },
+         "before": null,
+         "id": "dee6926c8c5a5cc89aa5968ea1aec614"
+        },
+        {
+         "after": {
+          "elevation": 3.0,
+          "floor": 1,
+          "kind": "level",
+          "name": {
+           "text_id": "ffc1a010269d2f5208dcf50fe98b7ae7",
+           "version": 1
+          },
+          "parent": "0193d0000000700080000000000000b1"
+         },
+         "before": null,
+         "id": "d62d44a7452f384ee97cb7fe01eb2ebd"
+        }
+       ],
+       "versions": {
+        "0193d0000000700080000000000000b1": 0,
+        "d62d44a7452f384ee97cb7fe01eb2ebd": 0,
+        "dee6926c8c5a5cc89aa5968ea1aec614": 0
+       }
+      },
+      "command": {
+       "args": {
+        "base_level": 0,
+        "floor_height": 3,
+        "floors": 2,
+        "footprint": {
+         "box": {
+          "centre": [
+           15,
+           20
+          ],
+          "depth": 20,
+          "rotation": 0,
+          "width": 20
+         }
+        },
+        "id": "0193d0000000700080000000000000b1",
+        "name": {
+         "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+         "version": 1
+        },
+        "parent": "site"
+       },
+       "name": "block.add",
+       "version": 2
+      },
+      "design_stage": "P0",
+      "engine": "0.14.0",
+      "epoch": 1,
+      "kind": "command",
+      "option": "0193d000000070008000000000000002",
+      "params_hash": "767c3bf4634780f98719027b63a29cf895304d20f347972d0690dee4f739be25",
+      "project": "0193d000000070008000000000000001",
+      "sequence": 3,
+      "stacks": {
+       "ops": [
+        {
+         "op": "push_undo",
+         "step": {
+          "actor": "person:0193d000000070008000000000000003",
+          "change": {
+           "added": [
+            "0193d0000000700080000000000000b1",
+            "dee6926c8c5a5cc89aa5968ea1aec614",
+            "d62d44a7452f384ee97cb7fe01eb2ebd"
+           ],
+           "objects": [
+            {
+             "after": {
+              "base_level": 0.0,
+              "floor_height": 3.0,
+              "floors": 2,
+              "footprint": {
+               "box": {
+                "centre": [
+                 15.0,
+                 20.0
+                ],
+                "depth": 20.0,
+                "rotation": 0.0,
+                "width": 20.0
+               }
+              },
+              "kind": "block",
+              "name": {
+               "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+               "version": 1
+              },
+              "parent": "site"
+             },
+             "before": null,
+             "id": "0193d0000000700080000000000000b1"
+            },
+            {
+             "after": {
+              "elevation": 0.0,
+              "floor": 0,
+              "kind": "level",
+              "name": {
+               "text_id": "10dcbd46bbd1ad82b7374ab52c81efa4",
+               "version": 1
+              },
+              "parent": "0193d0000000700080000000000000b1"
+             },
+             "before": null,
+             "id": "dee6926c8c5a5cc89aa5968ea1aec614"
+            },
+            {
+             "after": {
+              "elevation": 3.0,
+              "floor": 1,
+              "kind": "level",
+              "name": {
+               "text_id": "ffc1a010269d2f5208dcf50fe98b7ae7",
+               "version": 1
+              },
+              "parent": "0193d0000000700080000000000000b1"
+             },
+             "before": null,
+             "id": "d62d44a7452f384ee97cb7fe01eb2ebd"
+            }
+           ],
+           "versions": {
+            "0193d0000000700080000000000000b1": 0,
+            "d62d44a7452f384ee97cb7fe01eb2ebd": 0,
+            "dee6926c8c5a5cc89aa5968ea1aec614": 0
+           }
+          },
+          "sequence": 3
+         }
+        },
+        {
+         "op": "clear_redo"
+        }
+       ]
+      },
+      "texts": {
+       "texts": {
+        "10dcbd46bbd1ad82b7374ab52c81efa4": {
+         "1": "Ground"
+        },
+        "ee7bac58a1223238ff26ffae23af9acb": {
+         "1": "A1"
+        },
+        "ffc1a010269d2f5208dcf50fe98b7ae7": {
+         "1": "Level 1"
+        }
+       }
+      },
+      "time": 1,
+      "upgrade_of": null
+     },
+     {
+      "author": {
+       "person": "0193d000000070008000000000000003"
+      },
+      "change": {
+       "objects": [
+        {
+         "id": "0193d0000000700080000000000000b1",
+         "before": {
+          "base_level": 0.0,
+          "floor_height": 3.0,
+          "floors": 2,
+          "footprint": {
+           "box": {
+            "centre": [
+             15.0,
+             20.0
+            ],
+            "depth": 20.0,
+            "rotation": 0.0,
+            "width": 20.0
+           }
+          },
+          "kind": "block",
+          "name": {
+           "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+           "version": 1
+          },
+          "parent": "site"
+         },
+         "after": {
+          "base_level": 0.0,
+          "floor_height": 3.0,
+          "floors": 2,
+          "footprint": {
+           "box": {
+            "centre": [
+             15.0,
+             20.0
+            ],
+            "depth": 20.0,
+            "rotation": 0.0,
+            "width": 20.0
+           }
+          },
+          "kind": "block",
+          "name": {
+           "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+           "version": 1
+          },
+          "parent": "0193d0000000700080000000000000ff"
+         }
+        }
+       ]
+      },
+      "command": {
+       "args": {
+        "base_level": 0,
+        "floor_height": 3,
+        "floors": 2,
+        "footprint": {
+         "box": {
+          "centre": [
+           15,
+           20
+          ],
+          "depth": 20,
+          "rotation": 0,
+          "width": 20
+         }
+        },
+        "id": "0193d0000000700080000000000000b1",
+        "name": {
+         "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+         "version": 1
+        },
+        "parent": "site"
+       },
+       "name": "block.add",
+       "version": 2
+      },
+      "design_stage": "P0",
+      "engine": "0.14.0",
+      "epoch": 1,
+      "kind": "command",
+      "option": "0193d000000070008000000000000002",
+      "params_hash": "767c3bf4634780f98719027b63a29cf895304d20f347972d0690dee4f739be25",
+      "project": "0193d000000070008000000000000001",
+      "sequence": 4,
+      "time": 1,
+      "upgrade_of": null
+     }
+    ],
+    "sequences": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "last": 4,
+    "library": {
+     "format": 1,
+     "header": {
+      "id": "TEST-A",
+      "version": "1",
+      "test_only": true,
+      "country": "XX",
+      "state": "Test",
+      "regulatory_family": "TEST",
+      "authority": "Synthetic test authority",
+      "use_type": "test",
+      "building_category": "test",
+      "instrument": "Synthetic test sheet",
+      "edition": "test",
+      "edition_date": "2026-01-01",
+      "researched": "2026-12-20",
+      "sources": [
+       {
+        "id": "T",
+        "title": "Synthetic test source, stands for no authority",
+        "url": "https://example.invalid/test"
+       }
+      ],
+      "instrument_notes": [],
+      "not_expressed": []
+     },
+     "values": [
+      {
+       "key": "setback.front",
+       "unit": "m",
+       "value": 6,
+       "clause": "T-setback.front",
+       "source": "T",
+       "adoption": "statutory",
+       "assurance": "A3",
+       "status": "verified",
+       "read": "2026-12-20",
+       "recheck_due": "2027-12-20"
+      },
+      {
+       "key": "setback.rear",
+       "unit": "m",
+       "value": 3,
+       "clause": "T-setback.rear",
+       "source": "T",
+       "adoption": "statutory",
+       "assurance": "A3",
+       "status": "verified",
+       "read": "2026-12-20",
+       "recheck_due": "2027-12-20"
+      },
+      {
+       "key": "setback.side",
+       "unit": "m",
+       "value": 3,
+       "clause": "T-setback.side",
+       "source": "T",
+       "adoption": "statutory",
+       "assurance": "A3",
+       "status": "verified",
+       "read": "2026-12-20",
+       "recheck_due": "2027-12-20"
+      }
+     ]
+    }
+   },
+   "answer": {
+    "ok": {
+     "checks": [
+      {
+       "check": "int.history_gapless",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.snapshot_matches_replay",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "geo.plot_closed",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "geo.plot_valid",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "geo.footprint_valid",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.parent_exists",
+       "error": null,
+       "findings": [
+        {
+         "command": {
+          "args": {
+           "id": "0193d0000000700080000000000000b1",
+           "parent": "site"
+          },
+          "name": "object.reparent",
+          "version": 1
+         },
+         "expected": "A parent that is in the project",
+         "found": "Its parent does not exist",
+         "name": "A1",
+         "needs": null,
+         "partly": false,
+         "place": "0193d0000000700080000000000000b1",
+         "since": 4
+        }
+       ],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.children_valid",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.values_possible",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.no_computed_link",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.links_inside_project",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "rule.value_has_source",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "rule.verified_unchanged",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      }
+     ],
+     "counts": {
+      "geo.footprint_valid": 3,
+      "int.children_valid": 3,
+      "int.links_inside_project": 3,
+      "int.no_computed_link": 3,
+      "int.parent_exists": 3,
+      "int.values_possible": 3
+     },
+     "format": 1,
+     "opens": true,
+     "restored": null,
+     "sequence": 4
+    }
+   }
+  },
+  {
+   "name": "fault 3, a width of zero",
+   "expect": [
+    [
+     "geo.footprint_valid",
+     "0193d0000000700080000000000000b1"
+    ]
+   ],
+   "request": {
+    "format": 1,
+    "project": "0193d000000070008000000000000001",
+    "option": "0193d000000070008000000000000002",
+    "entries": [
+     {
+      "author": {
+       "person": "0193d000000070008000000000000003"
+      },
+      "change": {
+       "site": [
+        {
+         "location": null,
+         "plot": null
+        },
+        {
+         "location": null,
+         "plot": {
+          "edges": [
+           {
+            "road_width": 12.0,
+            "role": "front"
+           },
+           {
+            "road_width": null,
+            "role": "side"
+           },
+           {
+            "road_width": null,
+            "role": "rear"
+           },
+           {
+            "road_width": null,
+            "role": "side"
+           }
+          ],
+          "outline": [
+           [
+            0.0,
+            0.0,
+            0.0
+           ],
+           [
+            30.0,
+            0.0,
+            0.0
+           ],
+           [
+            30.0,
+            40.0,
+            0.0
+           ],
+           [
+            0.0,
+            40.0,
+            0.0
+           ]
+          ]
+         }
+        }
+       ],
+       "versions": {
+        "site": 0
+       }
+      },
+      "command": {
+       "args": {
+        "edges": [
+         {
+          "road_width": 12.0,
+          "role": "front"
+         },
+         {
+          "role": "side"
+         },
+         {
+          "role": "rear"
+         },
+         {
+          "role": "side"
+         }
+        ],
+        "outline": [
+         [
+          0,
+          0,
+          0
+         ],
+         [
+          30,
+          0,
+          0
+         ],
+         [
+          30,
+          40,
+          0
+         ],
+         [
+          0,
+          40,
+          0
+         ]
+        ]
+       },
+       "name": "site.set_plot",
+       "version": 1
+      },
+      "design_stage": "P0",
+      "engine": "0.14.0",
+      "epoch": 1,
+      "kind": "command",
+      "option": "0193d000000070008000000000000002",
+      "params_hash": "3a34e64c78732956d51fd2f512799a0c7efd505942d2f40e6de8cd23480d848f",
+      "project": "0193d000000070008000000000000001",
+      "sequence": 1,
+      "stacks": {
+       "ops": [
+        {
+         "op": "push_undo",
+         "step": {
+          "actor": "person:0193d000000070008000000000000003",
+          "change": {
+           "site": [
+            {
+             "location": null,
+             "plot": null
+            },
+            {
+             "location": null,
+             "plot": {
+              "edges": [
+               {
+                "road_width": 12.0,
+                "role": "front"
+               },
+               {
+                "road_width": null,
+                "role": "side"
+               },
+               {
+                "road_width": null,
+                "role": "rear"
+               },
+               {
+                "road_width": null,
+                "role": "side"
+               }
+              ],
+              "outline": [
+               [
+                0.0,
+                0.0,
+                0.0
+               ],
+               [
+                30.0,
+                0.0,
+                0.0
+               ],
+               [
+                30.0,
+                40.0,
+                0.0
+               ],
+               [
+                0.0,
+                40.0,
+                0.0
+               ]
+              ]
+             }
+            }
+           ],
+           "versions": {
+            "site": 0
+           }
+          },
+          "sequence": 1
+         }
+        },
+        {
+         "op": "clear_redo"
+        }
+       ]
+      },
+      "texts": {
+       "texts": {}
+      },
+      "time": 1,
+      "upgrade_of": null
+     },
+     {
+      "author": {
+       "person": "0193d000000070008000000000000003"
+      },
+      "change": {
+       "project": [
+        {
+         "name": "",
+         "number_format": {
+          "decimals": 2,
+          "grouping": "international"
+         },
+         "units": "m"
+        },
+        {
+         "name": "",
+         "number_format": {
+          "decimals": 2,
+          "grouping": "international"
+         },
+         "rules": {
+          "attached": {
+           "sheet": {
+            "format": 1,
+            "header": {
+             "authority": "Synthetic test authority",
+             "building_category": "test",
+             "country": "XX",
+             "edition": "test",
+             "edition_date": "2026-01-01",
+             "id": "TEST-A",
+             "instrument": "Synthetic test sheet",
+             "instrument_notes": [],
+             "not_expressed": [],
+             "regulatory_family": "TEST",
+             "researched": "2026-12-20",
+             "sources": [
+              {
+               "id": "T",
+               "title": "Synthetic test source, stands for no authority",
+               "url": "https://example.invalid/test"
+              }
+             ],
+             "state": "Test",
+             "test_only": true,
+             "use_type": "test",
+             "version": "1"
+            },
+            "values": [
+             {
+              "adoption": "statutory",
+              "assurance": "A3",
+              "clause": "T-setback.front",
+              "key": "setback.front",
+              "read": "2026-12-20",
+              "recheck_due": "2027-12-20",
+              "source": "T",
+              "status": "verified",
+              "unit": "m",
+              "value": 6.0
+             },
+             {
+              "adoption": "statutory",
+              "assurance": "A3",
+              "clause": "T-setback.rear",
+              "key": "setback.rear",
+              "read": "2026-12-20",
+              "recheck_due": "2027-12-20",
+              "source": "T",
+              "status": "verified",
+              "unit": "m",
+              "value": 3.0
+             },
+             {
+              "adoption": "statutory",
+              "assurance": "A3",
+              "clause": "T-setback.side",
+              "key": "setback.side",
+              "read": "2026-12-20",
+              "recheck_due": "2027-12-20",
+              "source": "T",
+              "status": "verified",
+              "unit": "m",
+              "value": 3.0
+             }
+            ]
+           }
+          }
+         },
+         "units": "m"
+        }
+       ],
+       "versions": {
+        "project": 0
+       }
+      },
+      "command": {
+       "args": {
+        "sheet": {
+         "format": 1,
+         "header": {
+          "authority": "Synthetic test authority",
+          "building_category": "test",
+          "country": "XX",
+          "edition": "test",
+          "edition_date": "2026-01-01",
+          "id": "TEST-A",
+          "instrument": "Synthetic test sheet",
+          "instrument_notes": [],
+          "not_expressed": [],
+          "regulatory_family": "TEST",
+          "researched": "2026-12-20",
+          "sources": [
+           {
+            "id": "T",
+            "title": "Synthetic test source, stands for no authority",
+            "url": "https://example.invalid/test"
+           }
+          ],
+          "state": "Test",
+          "test_only": true,
+          "use_type": "test",
+          "version": "1"
+         },
+         "values": [
+          {
+           "adoption": "statutory",
+           "assurance": "A3",
+           "clause": "T-setback.front",
+           "key": "setback.front",
+           "read": "2026-12-20",
+           "recheck_due": "2027-12-20",
+           "source": "T",
+           "status": "verified",
+           "unit": "m",
+           "value": 6
+          },
+          {
+           "adoption": "statutory",
+           "assurance": "A3",
+           "clause": "T-setback.rear",
+           "key": "setback.rear",
+           "read": "2026-12-20",
+           "recheck_due": "2027-12-20",
+           "source": "T",
+           "status": "verified",
+           "unit": "m",
+           "value": 3
+          },
+          {
+           "adoption": "statutory",
+           "assurance": "A3",
+           "clause": "T-setback.side",
+           "key": "setback.side",
+           "read": "2026-12-20",
+           "recheck_due": "2027-12-20",
+           "source": "T",
+           "status": "verified",
+           "unit": "m",
+           "value": 3
+          }
+         ]
+        }
+       },
+       "name": "rules.attach",
+       "version": 3
+      },
+      "design_stage": "P0",
+      "engine": "0.14.0",
+      "epoch": 1,
+      "kind": "command",
+      "option": "0193d000000070008000000000000002",
+      "params_hash": "a0fb806f935f45e2b0ed562c8c430cf2ef0f98eb304ab7cd06fce97c537fbf06",
+      "project": "0193d000000070008000000000000001",
+      "sequence": 2,
+      "stacks": {
+       "ops": [
+        {
+         "op": "push_undo",
+         "step": {
+          "actor": "person:0193d000000070008000000000000003",
+          "change": {
+           "project": [
+            {
+             "name": "",
+             "number_format": {
+              "decimals": 2,
+              "grouping": "international"
+             },
+             "units": "m"
+            },
+            {
+             "name": "",
+             "number_format": {
+              "decimals": 2,
+              "grouping": "international"
+             },
+             "rules": {
+              "attached": {
+               "sheet": {
+                "format": 1,
+                "header": {
+                 "authority": "Synthetic test authority",
+                 "building_category": "test",
+                 "country": "XX",
+                 "edition": "test",
+                 "edition_date": "2026-01-01",
+                 "id": "TEST-A",
+                 "instrument": "Synthetic test sheet",
+                 "instrument_notes": [],
+                 "not_expressed": [],
+                 "regulatory_family": "TEST",
+                 "researched": "2026-12-20",
+                 "sources": [
+                  {
+                   "id": "T",
+                   "title": "Synthetic test source, stands for no authority",
+                   "url": "https://example.invalid/test"
+                  }
+                 ],
+                 "state": "Test",
+                 "test_only": true,
+                 "use_type": "test",
+                 "version": "1"
+                },
+                "values": [
+                 {
+                  "adoption": "statutory",
+                  "assurance": "A3",
+                  "clause": "T-setback.front",
+                  "key": "setback.front",
+                  "read": "2026-12-20",
+                  "recheck_due": "2027-12-20",
+                  "source": "T",
+                  "status": "verified",
+                  "unit": "m",
+                  "value": 6.0
+                 },
+                 {
+                  "adoption": "statutory",
+                  "assurance": "A3",
+                  "clause": "T-setback.rear",
+                  "key": "setback.rear",
+                  "read": "2026-12-20",
+                  "recheck_due": "2027-12-20",
+                  "source": "T",
+                  "status": "verified",
+                  "unit": "m",
+                  "value": 3.0
+                 },
+                 {
+                  "adoption": "statutory",
+                  "assurance": "A3",
+                  "clause": "T-setback.side",
+                  "key": "setback.side",
+                  "read": "2026-12-20",
+                  "recheck_due": "2027-12-20",
+                  "source": "T",
+                  "status": "verified",
+                  "unit": "m",
+                  "value": 3.0
+                 }
+                ]
+               }
+              }
+             },
+             "units": "m"
+            }
+           ],
+           "versions": {
+            "project": 0
+           }
+          },
+          "sequence": 2
+         }
+        },
+        {
+         "op": "clear_redo"
+        }
+       ]
+      },
+      "texts": {
+       "texts": {}
+      },
+      "time": 1,
+      "upgrade_of": null
+     },
+     {
+      "author": {
+       "person": "0193d000000070008000000000000003"
+      },
+      "change": {
+       "added": [
+        "0193d0000000700080000000000000b1",
+        "dee6926c8c5a5cc89aa5968ea1aec614",
+        "d62d44a7452f384ee97cb7fe01eb2ebd"
+       ],
+       "objects": [
+        {
+         "after": {
+          "base_level": 0.0,
+          "floor_height": 3.0,
+          "floors": 2,
+          "footprint": {
+           "box": {
+            "centre": [
+             15.0,
+             20.0
+            ],
+            "depth": 20.0,
+            "rotation": 0.0,
+            "width": 20.0
+           }
+          },
+          "kind": "block",
+          "name": {
+           "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+           "version": 1
+          },
+          "parent": "site"
+         },
+         "before": null,
+         "id": "0193d0000000700080000000000000b1"
+        },
+        {
+         "after": {
+          "elevation": 0.0,
+          "floor": 0,
+          "kind": "level",
+          "name": {
+           "text_id": "10dcbd46bbd1ad82b7374ab52c81efa4",
+           "version": 1
+          },
+          "parent": "0193d0000000700080000000000000b1"
+         },
+         "before": null,
+         "id": "dee6926c8c5a5cc89aa5968ea1aec614"
+        },
+        {
+         "after": {
+          "elevation": 3.0,
+          "floor": 1,
+          "kind": "level",
+          "name": {
+           "text_id": "ffc1a010269d2f5208dcf50fe98b7ae7",
+           "version": 1
+          },
+          "parent": "0193d0000000700080000000000000b1"
+         },
+         "before": null,
+         "id": "d62d44a7452f384ee97cb7fe01eb2ebd"
+        }
+       ],
+       "versions": {
+        "0193d0000000700080000000000000b1": 0,
+        "d62d44a7452f384ee97cb7fe01eb2ebd": 0,
+        "dee6926c8c5a5cc89aa5968ea1aec614": 0
+       }
+      },
+      "command": {
+       "args": {
+        "base_level": 0,
+        "floor_height": 3,
+        "floors": 2,
+        "footprint": {
+         "box": {
+          "centre": [
+           15,
+           20
+          ],
+          "depth": 20,
+          "rotation": 0,
+          "width": 20
+         }
+        },
+        "id": "0193d0000000700080000000000000b1",
+        "name": {
+         "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+         "version": 1
+        },
+        "parent": "site"
+       },
+       "name": "block.add",
+       "version": 2
+      },
+      "design_stage": "P0",
+      "engine": "0.14.0",
+      "epoch": 1,
+      "kind": "command",
+      "option": "0193d000000070008000000000000002",
+      "params_hash": "767c3bf4634780f98719027b63a29cf895304d20f347972d0690dee4f739be25",
+      "project": "0193d000000070008000000000000001",
+      "sequence": 3,
+      "stacks": {
+       "ops": [
+        {
+         "op": "push_undo",
+         "step": {
+          "actor": "person:0193d000000070008000000000000003",
+          "change": {
+           "added": [
+            "0193d0000000700080000000000000b1",
+            "dee6926c8c5a5cc89aa5968ea1aec614",
+            "d62d44a7452f384ee97cb7fe01eb2ebd"
+           ],
+           "objects": [
+            {
+             "after": {
+              "base_level": 0.0,
+              "floor_height": 3.0,
+              "floors": 2,
+              "footprint": {
+               "box": {
+                "centre": [
+                 15.0,
+                 20.0
+                ],
+                "depth": 20.0,
+                "rotation": 0.0,
+                "width": 20.0
+               }
+              },
+              "kind": "block",
+              "name": {
+               "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+               "version": 1
+              },
+              "parent": "site"
+             },
+             "before": null,
+             "id": "0193d0000000700080000000000000b1"
+            },
+            {
+             "after": {
+              "elevation": 0.0,
+              "floor": 0,
+              "kind": "level",
+              "name": {
+               "text_id": "10dcbd46bbd1ad82b7374ab52c81efa4",
+               "version": 1
+              },
+              "parent": "0193d0000000700080000000000000b1"
+             },
+             "before": null,
+             "id": "dee6926c8c5a5cc89aa5968ea1aec614"
+            },
+            {
+             "after": {
+              "elevation": 3.0,
+              "floor": 1,
+              "kind": "level",
+              "name": {
+               "text_id": "ffc1a010269d2f5208dcf50fe98b7ae7",
+               "version": 1
+              },
+              "parent": "0193d0000000700080000000000000b1"
+             },
+             "before": null,
+             "id": "d62d44a7452f384ee97cb7fe01eb2ebd"
+            }
+           ],
+           "versions": {
+            "0193d0000000700080000000000000b1": 0,
+            "d62d44a7452f384ee97cb7fe01eb2ebd": 0,
+            "dee6926c8c5a5cc89aa5968ea1aec614": 0
+           }
+          },
+          "sequence": 3
+         }
+        },
+        {
+         "op": "clear_redo"
+        }
+       ]
+      },
+      "texts": {
+       "texts": {
+        "10dcbd46bbd1ad82b7374ab52c81efa4": {
+         "1": "Ground"
+        },
+        "ee7bac58a1223238ff26ffae23af9acb": {
+         "1": "A1"
+        },
+        "ffc1a010269d2f5208dcf50fe98b7ae7": {
+         "1": "Level 1"
+        }
+       }
+      },
+      "time": 1,
+      "upgrade_of": null
+     },
+     {
+      "author": {
+       "person": "0193d000000070008000000000000003"
+      },
+      "change": {
+       "objects": [
+        {
+         "id": "0193d0000000700080000000000000b1",
+         "before": {
+          "base_level": 0.0,
+          "floor_height": 3.0,
+          "floors": 2,
+          "footprint": {
+           "box": {
+            "centre": [
+             15.0,
+             20.0
+            ],
+            "depth": 20.0,
+            "rotation": 0.0,
+            "width": 20.0
+           }
+          },
+          "kind": "block",
+          "name": {
+           "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+           "version": 1
+          },
+          "parent": "site"
+         },
+         "after": {
+          "base_level": 0.0,
+          "floor_height": 3.0,
+          "floors": 2,
+          "footprint": {
+           "box": {
+            "centre": [
+             15.0,
+             20.0
+            ],
+            "depth": 20.0,
+            "rotation": 0.0,
+            "width": 0.0
+           }
+          },
+          "kind": "block",
+          "name": {
+           "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+           "version": 1
+          },
+          "parent": "site"
+         }
+        }
+       ]
+      },
+      "command": {
+       "args": {
+        "base_level": 0,
+        "floor_height": 3,
+        "floors": 2,
+        "footprint": {
+         "box": {
+          "centre": [
+           15,
+           20
+          ],
+          "depth": 20,
+          "rotation": 0,
+          "width": 20
+         }
+        },
+        "id": "0193d0000000700080000000000000b1",
+        "name": {
+         "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+         "version": 1
+        },
+        "parent": "site"
+       },
+       "name": "block.add",
+       "version": 2
+      },
+      "design_stage": "P0",
+      "engine": "0.14.0",
+      "epoch": 1,
+      "kind": "command",
+      "option": "0193d000000070008000000000000002",
+      "params_hash": "767c3bf4634780f98719027b63a29cf895304d20f347972d0690dee4f739be25",
+      "project": "0193d000000070008000000000000001",
+      "sequence": 4,
+      "time": 1,
+      "upgrade_of": null
+     }
+    ],
+    "sequences": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "last": 4,
+    "library": {
+     "format": 1,
+     "header": {
+      "id": "TEST-A",
+      "version": "1",
+      "test_only": true,
+      "country": "XX",
+      "state": "Test",
+      "regulatory_family": "TEST",
+      "authority": "Synthetic test authority",
+      "use_type": "test",
+      "building_category": "test",
+      "instrument": "Synthetic test sheet",
+      "edition": "test",
+      "edition_date": "2026-01-01",
+      "researched": "2026-12-20",
+      "sources": [
+       {
+        "id": "T",
+        "title": "Synthetic test source, stands for no authority",
+        "url": "https://example.invalid/test"
+       }
+      ],
+      "instrument_notes": [],
+      "not_expressed": []
+     },
+     "values": [
+      {
+       "key": "setback.front",
+       "unit": "m",
+       "value": 6,
+       "clause": "T-setback.front",
+       "source": "T",
+       "adoption": "statutory",
+       "assurance": "A3",
+       "status": "verified",
+       "read": "2026-12-20",
+       "recheck_due": "2027-12-20"
+      },
+      {
+       "key": "setback.rear",
+       "unit": "m",
+       "value": 3,
+       "clause": "T-setback.rear",
+       "source": "T",
+       "adoption": "statutory",
+       "assurance": "A3",
+       "status": "verified",
+       "read": "2026-12-20",
+       "recheck_due": "2027-12-20"
+      },
+      {
+       "key": "setback.side",
+       "unit": "m",
+       "value": 3,
+       "clause": "T-setback.side",
+       "source": "T",
+       "adoption": "statutory",
+       "assurance": "A3",
+       "status": "verified",
+       "read": "2026-12-20",
+       "recheck_due": "2027-12-20"
+      }
+     ]
+    }
+   },
+   "answer": {
+    "ok": {
+     "checks": [
+      {
+       "check": "int.history_gapless",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.snapshot_matches_replay",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "geo.plot_closed",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "geo.plot_valid",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "geo.footprint_valid",
+       "error": null,
+       "findings": [
+        {
+         "command": null,
+         "expected": "A shape with a width and a depth above 0 m, not crossing itself",
+         "found": "width 0 must be above 0 m and at most 100000 m",
+         "name": "A1",
+         "needs": "Give the element its size, or delete it",
+         "partly": false,
+         "place": "0193d0000000700080000000000000b1",
+         "since": 4
+        }
+       ],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.parent_exists",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.children_valid",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.values_possible",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.no_computed_link",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.links_inside_project",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "rule.value_has_source",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "rule.verified_unchanged",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      }
+     ],
+     "counts": {
+      "geo.footprint_valid": 3,
+      "int.children_valid": 3,
+      "int.links_inside_project": 3,
+      "int.no_computed_link": 3,
+      "int.parent_exists": 3,
+      "int.values_possible": 3
+     },
+     "format": 1,
+     "opens": false,
+     "restored": null,
+     "sequence": 4
+    }
+   }
+  },
+  {
+   "name": "fault 8, a saved state altered",
+   "expect": [
+    [
+     "int.snapshot_matches_replay",
+     "saved state 3"
+    ]
+   ],
+   "request": {
+    "format": 1,
+    "project": "0193d000000070008000000000000001",
+    "option": "0193d000000070008000000000000002",
+    "entries": [],
+    "sequences": [
+     1,
+     2,
+     3
+    ],
+    "last": 3,
+    "library": {
+     "format": 1,
+     "header": {
+      "id": "TEST-A",
+      "version": "1",
+      "test_only": true,
+      "country": "XX",
+      "state": "Test",
+      "regulatory_family": "TEST",
+      "authority": "Synthetic test authority",
+      "use_type": "test",
+      "building_category": "test",
+      "instrument": "Synthetic test sheet",
+      "edition": "test",
+      "edition_date": "2026-01-01",
+      "researched": "2026-12-20",
+      "sources": [
+       {
+        "id": "T",
+        "title": "Synthetic test source, stands for no authority",
+        "url": "https://example.invalid/test"
+       }
+      ],
+      "instrument_notes": [],
+      "not_expressed": []
+     },
+     "values": [
+      {
+       "key": "setback.front",
+       "unit": "m",
+       "value": 6,
+       "clause": "T-setback.front",
+       "source": "T",
+       "adoption": "statutory",
+       "assurance": "A3",
+       "status": "verified",
+       "read": "2026-12-20",
+       "recheck_due": "2027-12-20"
+      },
+      {
+       "key": "setback.rear",
+       "unit": "m",
+       "value": 3,
+       "clause": "T-setback.rear",
+       "source": "T",
+       "adoption": "statutory",
+       "assurance": "A3",
+       "status": "verified",
+       "read": "2026-12-20",
+       "recheck_due": "2027-12-20"
+      },
+      {
+       "key": "setback.side",
+       "unit": "m",
+       "value": 3,
+       "clause": "T-setback.side",
+       "source": "T",
+       "adoption": "statutory",
+       "assurance": "A3",
+       "status": "verified",
+       "read": "2026-12-20",
+       "recheck_due": "2027-12-20"
+      }
+     ]
+    },
+    "saved_state": {
+     "changed": {
+      "0193d0000000700080000000000000b1": 3,
+      "d62d44a7452f384ee97cb7fe01eb2ebd": 3,
+      "dee6926c8c5a5cc89aa5968ea1aec614": 3,
+      "project": 2,
+      "site": 3
+     },
+     "epoch": 1,
+     "fingerprint": "fcc986691d5bd953c39ecf6f9ff2378cf515fd89d2220ad7157bd48a7281dcb9",
+     "format": 4,
+     "model": {
+      "objects": {
+       "0193d0000000700080000000000000b1": {
+        "base_level": 0.0,
+        "floor_height": 3.0,
+        "floors": 5,
+        "footprint": {
+         "box": {
+          "centre": [
+           15.0,
+           20.0
+          ],
+          "depth": 20.0,
+          "rotation": 0.0,
+          "width": 20.0
+         }
+        },
+        "kind": "block",
+        "name": {
+         "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+         "version": 1
+        },
+        "parent": "site"
+       },
+       "d62d44a7452f384ee97cb7fe01eb2ebd": {
+        "elevation": 3.0,
+        "floor": 1,
+        "kind": "level",
+        "name": {
+         "text_id": "ffc1a010269d2f5208dcf50fe98b7ae7",
+         "version": 1
+        },
+        "parent": "0193d0000000700080000000000000b1"
+       },
+       "dee6926c8c5a5cc89aa5968ea1aec614": {
+        "elevation": 0.0,
+        "floor": 0,
+        "kind": "level",
+        "name": {
+         "text_id": "10dcbd46bbd1ad82b7374ab52c81efa4",
+         "version": 1
+        },
+        "parent": "0193d0000000700080000000000000b1"
+       }
+      },
+      "project": {
+       "name": "",
+       "number_format": {
+        "decimals": 2,
+        "grouping": "international"
+       },
+       "rules": {
+        "attached": {
+         "sheet": {
+          "format": 1,
+          "header": {
+           "authority": "Synthetic test authority",
+           "building_category": "test",
+           "country": "XX",
+           "edition": "test",
+           "edition_date": "2026-01-01",
+           "id": "TEST-A",
+           "instrument": "Synthetic test sheet",
+           "instrument_notes": [],
+           "not_expressed": [],
+           "regulatory_family": "TEST",
+           "researched": "2026-12-20",
+           "sources": [
+            {
+             "id": "T",
+             "title": "Synthetic test source, stands for no authority",
+             "url": "https://example.invalid/test"
+            }
+           ],
+           "state": "Test",
+           "test_only": true,
+           "use_type": "test",
+           "version": "1"
+          },
+          "values": [
+           {
+            "adoption": "statutory",
+            "assurance": "A3",
+            "clause": "T-setback.front",
+            "key": "setback.front",
+            "read": "2026-12-20",
+            "recheck_due": "2027-12-20",
+            "source": "T",
+            "status": "verified",
+            "unit": "m",
+            "value": 6.0
+           },
+           {
+            "adoption": "statutory",
+            "assurance": "A3",
+            "clause": "T-setback.rear",
+            "key": "setback.rear",
+            "read": "2026-12-20",
+            "recheck_due": "2027-12-20",
+            "source": "T",
+            "status": "verified",
+            "unit": "m",
+            "value": 3.0
+           },
+           {
+            "adoption": "statutory",
+            "assurance": "A3",
+            "clause": "T-setback.side",
+            "key": "setback.side",
+            "read": "2026-12-20",
+            "recheck_due": "2027-12-20",
+            "source": "T",
+            "status": "verified",
+            "unit": "m",
+            "value": 3.0
+           }
+          ]
+         }
+        }
+       },
+       "units": "m"
+      },
+      "site": {
+       "location": null,
+       "plot": {
+        "edges": [
+         {
+          "road_width": 12.0,
+          "role": "front"
+         },
+         {
+          "road_width": null,
+          "role": "side"
+         },
+         {
+          "road_width": null,
+          "role": "rear"
+         },
+         {
+          "road_width": null,
+          "role": "side"
+         }
+        ],
+        "outline": [
+         [
+          0.0,
+          0.0,
+          0.0
+         ],
+         [
+          30.0,
+          0.0,
+          0.0
+         ],
+         [
+          30.0,
+          40.0,
+          0.0
+         ],
+         [
+          0.0,
+          40.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "used": [
+       "0193d0000000700080000000000000b1",
+       "d62d44a7452f384ee97cb7fe01eb2ebd",
+       "dee6926c8c5a5cc89aa5968ea1aec614"
+      ]
+     },
+     "option": "0193d000000070008000000000000002",
+     "pin": {
+      "catalogue_version": "2.5.0",
+      "standard": "5f87f689b190778b25bff30807a27365b6d8c78037f70a7e8cac4dc31d799af7"
+     },
+     "project": "0193d000000070008000000000000001",
+     "property_changed": {
+      "0193d0000000700080000000000000b1": {
+       "arc.block.base_level": 3,
+       "arc.block.floor_height": 3,
+       "arc.block.floors": 3,
+       "arc.depth": 3,
+       "arc.name": 3,
+       "arc.width": 3
+      },
+      "d62d44a7452f384ee97cb7fe01eb2ebd": {
+       "arc.level.elevation": 3,
+       "arc.name": 3
+      },
+      "dee6926c8c5a5cc89aa5968ea1aec614": {
+       "arc.level.elevation": 3,
+       "arc.name": 3
+      },
+      "project": {},
+      "site": {}
+     },
+     "sequence": 3
+    },
+    "earlier": {
+     "entries": [
+      {
+       "author": {
+        "person": "0193d000000070008000000000000003"
+       },
+       "change": {
+        "site": [
+         {
+          "location": null,
+          "plot": null
+         },
+         {
+          "location": null,
+          "plot": {
+           "edges": [
+            {
+             "road_width": 12.0,
+             "role": "front"
+            },
+            {
+             "road_width": null,
+             "role": "side"
+            },
+            {
+             "road_width": null,
+             "role": "rear"
+            },
+            {
+             "road_width": null,
+             "role": "side"
+            }
+           ],
+           "outline": [
+            [
+             0.0,
+             0.0,
+             0.0
+            ],
+            [
+             30.0,
+             0.0,
+             0.0
+            ],
+            [
+             30.0,
+             40.0,
+             0.0
+            ],
+            [
+             0.0,
+             40.0,
+             0.0
+            ]
+           ]
+          }
+         }
+        ],
+        "versions": {
+         "site": 0
+        }
+       },
+       "command": {
+        "args": {
+         "edges": [
+          {
+           "road_width": 12.0,
+           "role": "front"
+          },
+          {
+           "role": "side"
+          },
+          {
+           "role": "rear"
+          },
+          {
+           "role": "side"
+          }
+         ],
+         "outline": [
+          [
+           0,
+           0,
+           0
+          ],
+          [
+           30,
+           0,
+           0
+          ],
+          [
+           30,
+           40,
+           0
+          ],
+          [
+           0,
+           40,
+           0
+          ]
+         ]
+        },
+        "name": "site.set_plot",
+        "version": 1
+       },
+       "design_stage": "P0",
+       "engine": "0.14.0",
+       "epoch": 1,
+       "kind": "command",
+       "option": "0193d000000070008000000000000002",
+       "params_hash": "3a34e64c78732956d51fd2f512799a0c7efd505942d2f40e6de8cd23480d848f",
+       "project": "0193d000000070008000000000000001",
+       "sequence": 1,
+       "stacks": {
+        "ops": [
+         {
+          "op": "push_undo",
+          "step": {
+           "actor": "person:0193d000000070008000000000000003",
+           "change": {
+            "site": [
+             {
+              "location": null,
+              "plot": null
+             },
+             {
+              "location": null,
+              "plot": {
+               "edges": [
+                {
+                 "road_width": 12.0,
+                 "role": "front"
+                },
+                {
+                 "road_width": null,
+                 "role": "side"
+                },
+                {
+                 "road_width": null,
+                 "role": "rear"
+                },
+                {
+                 "road_width": null,
+                 "role": "side"
+                }
+               ],
+               "outline": [
+                [
+                 0.0,
+                 0.0,
+                 0.0
+                ],
+                [
+                 30.0,
+                 0.0,
+                 0.0
+                ],
+                [
+                 30.0,
+                 40.0,
+                 0.0
+                ],
+                [
+                 0.0,
+                 40.0,
+                 0.0
+                ]
+               ]
+              }
+             }
+            ],
+            "versions": {
+             "site": 0
+            }
+           },
+           "sequence": 1
+          }
+         },
+         {
+          "op": "clear_redo"
+         }
+        ]
+       },
+       "texts": {
+        "texts": {}
+       },
+       "time": 1,
+       "upgrade_of": null
+      },
+      {
+       "author": {
+        "person": "0193d000000070008000000000000003"
+       },
+       "change": {
+        "project": [
+         {
+          "name": "",
+          "number_format": {
+           "decimals": 2,
+           "grouping": "international"
+          },
+          "units": "m"
+         },
+         {
+          "name": "",
+          "number_format": {
+           "decimals": 2,
+           "grouping": "international"
+          },
+          "rules": {
+           "attached": {
+            "sheet": {
+             "format": 1,
+             "header": {
+              "authority": "Synthetic test authority",
+              "building_category": "test",
+              "country": "XX",
+              "edition": "test",
+              "edition_date": "2026-01-01",
+              "id": "TEST-A",
+              "instrument": "Synthetic test sheet",
+              "instrument_notes": [],
+              "not_expressed": [],
+              "regulatory_family": "TEST",
+              "researched": "2026-12-20",
+              "sources": [
+               {
+                "id": "T",
+                "title": "Synthetic test source, stands for no authority",
+                "url": "https://example.invalid/test"
+               }
+              ],
+              "state": "Test",
+              "test_only": true,
+              "use_type": "test",
+              "version": "1"
+             },
+             "values": [
+              {
+               "adoption": "statutory",
+               "assurance": "A3",
+               "clause": "T-setback.front",
+               "key": "setback.front",
+               "read": "2026-12-20",
+               "recheck_due": "2027-12-20",
+               "source": "T",
+               "status": "verified",
+               "unit": "m",
+               "value": 6.0
+              },
+              {
+               "adoption": "statutory",
+               "assurance": "A3",
+               "clause": "T-setback.rear",
+               "key": "setback.rear",
+               "read": "2026-12-20",
+               "recheck_due": "2027-12-20",
+               "source": "T",
+               "status": "verified",
+               "unit": "m",
+               "value": 3.0
+              },
+              {
+               "adoption": "statutory",
+               "assurance": "A3",
+               "clause": "T-setback.side",
+               "key": "setback.side",
+               "read": "2026-12-20",
+               "recheck_due": "2027-12-20",
+               "source": "T",
+               "status": "verified",
+               "unit": "m",
+               "value": 3.0
+              }
+             ]
+            }
+           }
+          },
+          "units": "m"
+         }
+        ],
+        "versions": {
+         "project": 0
+        }
+       },
+       "command": {
+        "args": {
+         "sheet": {
+          "format": 1,
+          "header": {
+           "authority": "Synthetic test authority",
+           "building_category": "test",
+           "country": "XX",
+           "edition": "test",
+           "edition_date": "2026-01-01",
+           "id": "TEST-A",
+           "instrument": "Synthetic test sheet",
+           "instrument_notes": [],
+           "not_expressed": [],
+           "regulatory_family": "TEST",
+           "researched": "2026-12-20",
+           "sources": [
+            {
+             "id": "T",
+             "title": "Synthetic test source, stands for no authority",
+             "url": "https://example.invalid/test"
+            }
+           ],
+           "state": "Test",
+           "test_only": true,
+           "use_type": "test",
+           "version": "1"
+          },
+          "values": [
+           {
+            "adoption": "statutory",
+            "assurance": "A3",
+            "clause": "T-setback.front",
+            "key": "setback.front",
+            "read": "2026-12-20",
+            "recheck_due": "2027-12-20",
+            "source": "T",
+            "status": "verified",
+            "unit": "m",
+            "value": 6
+           },
+           {
+            "adoption": "statutory",
+            "assurance": "A3",
+            "clause": "T-setback.rear",
+            "key": "setback.rear",
+            "read": "2026-12-20",
+            "recheck_due": "2027-12-20",
+            "source": "T",
+            "status": "verified",
+            "unit": "m",
+            "value": 3
+           },
+           {
+            "adoption": "statutory",
+            "assurance": "A3",
+            "clause": "T-setback.side",
+            "key": "setback.side",
+            "read": "2026-12-20",
+            "recheck_due": "2027-12-20",
+            "source": "T",
+            "status": "verified",
+            "unit": "m",
+            "value": 3
+           }
+          ]
+         }
+        },
+        "name": "rules.attach",
+        "version": 3
+       },
+       "design_stage": "P0",
+       "engine": "0.14.0",
+       "epoch": 1,
+       "kind": "command",
+       "option": "0193d000000070008000000000000002",
+       "params_hash": "a0fb806f935f45e2b0ed562c8c430cf2ef0f98eb304ab7cd06fce97c537fbf06",
+       "project": "0193d000000070008000000000000001",
+       "sequence": 2,
+       "stacks": {
+        "ops": [
+         {
+          "op": "push_undo",
+          "step": {
+           "actor": "person:0193d000000070008000000000000003",
+           "change": {
+            "project": [
+             {
+              "name": "",
+              "number_format": {
+               "decimals": 2,
+               "grouping": "international"
+              },
+              "units": "m"
+             },
+             {
+              "name": "",
+              "number_format": {
+               "decimals": 2,
+               "grouping": "international"
+              },
+              "rules": {
+               "attached": {
+                "sheet": {
+                 "format": 1,
+                 "header": {
+                  "authority": "Synthetic test authority",
+                  "building_category": "test",
+                  "country": "XX",
+                  "edition": "test",
+                  "edition_date": "2026-01-01",
+                  "id": "TEST-A",
+                  "instrument": "Synthetic test sheet",
+                  "instrument_notes": [],
+                  "not_expressed": [],
+                  "regulatory_family": "TEST",
+                  "researched": "2026-12-20",
+                  "sources": [
+                   {
+                    "id": "T",
+                    "title": "Synthetic test source, stands for no authority",
+                    "url": "https://example.invalid/test"
+                   }
+                  ],
+                  "state": "Test",
+                  "test_only": true,
+                  "use_type": "test",
+                  "version": "1"
+                 },
+                 "values": [
+                  {
+                   "adoption": "statutory",
+                   "assurance": "A3",
+                   "clause": "T-setback.front",
+                   "key": "setback.front",
+                   "read": "2026-12-20",
+                   "recheck_due": "2027-12-20",
+                   "source": "T",
+                   "status": "verified",
+                   "unit": "m",
+                   "value": 6.0
+                  },
+                  {
+                   "adoption": "statutory",
+                   "assurance": "A3",
+                   "clause": "T-setback.rear",
+                   "key": "setback.rear",
+                   "read": "2026-12-20",
+                   "recheck_due": "2027-12-20",
+                   "source": "T",
+                   "status": "verified",
+                   "unit": "m",
+                   "value": 3.0
+                  },
+                  {
+                   "adoption": "statutory",
+                   "assurance": "A3",
+                   "clause": "T-setback.side",
+                   "key": "setback.side",
+                   "read": "2026-12-20",
+                   "recheck_due": "2027-12-20",
+                   "source": "T",
+                   "status": "verified",
+                   "unit": "m",
+                   "value": 3.0
+                  }
+                 ]
+                }
+               }
+              },
+              "units": "m"
+             }
+            ],
+            "versions": {
+             "project": 0
+            }
+           },
+           "sequence": 2
+          }
+         },
+         {
+          "op": "clear_redo"
+         }
+        ]
+       },
+       "texts": {
+        "texts": {}
+       },
+       "time": 1,
+       "upgrade_of": null
+      },
+      {
+       "author": {
+        "person": "0193d000000070008000000000000003"
+       },
+       "change": {
+        "added": [
+         "0193d0000000700080000000000000b1",
+         "dee6926c8c5a5cc89aa5968ea1aec614",
+         "d62d44a7452f384ee97cb7fe01eb2ebd"
+        ],
+        "objects": [
+         {
+          "after": {
+           "base_level": 0.0,
+           "floor_height": 3.0,
+           "floors": 2,
+           "footprint": {
+            "box": {
+             "centre": [
+              15.0,
+              20.0
+             ],
+             "depth": 20.0,
+             "rotation": 0.0,
+             "width": 20.0
+            }
+           },
+           "kind": "block",
+           "name": {
+            "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+            "version": 1
+           },
+           "parent": "site"
+          },
+          "before": null,
+          "id": "0193d0000000700080000000000000b1"
+         },
+         {
+          "after": {
+           "elevation": 0.0,
+           "floor": 0,
+           "kind": "level",
+           "name": {
+            "text_id": "10dcbd46bbd1ad82b7374ab52c81efa4",
+            "version": 1
+           },
+           "parent": "0193d0000000700080000000000000b1"
+          },
+          "before": null,
+          "id": "dee6926c8c5a5cc89aa5968ea1aec614"
+         },
+         {
+          "after": {
+           "elevation": 3.0,
+           "floor": 1,
+           "kind": "level",
+           "name": {
+            "text_id": "ffc1a010269d2f5208dcf50fe98b7ae7",
+            "version": 1
+           },
+           "parent": "0193d0000000700080000000000000b1"
+          },
+          "before": null,
+          "id": "d62d44a7452f384ee97cb7fe01eb2ebd"
+         }
+        ],
+        "versions": {
+         "0193d0000000700080000000000000b1": 0,
+         "d62d44a7452f384ee97cb7fe01eb2ebd": 0,
+         "dee6926c8c5a5cc89aa5968ea1aec614": 0
+        }
+       },
+       "command": {
+        "args": {
+         "base_level": 0,
+         "floor_height": 3,
+         "floors": 2,
+         "footprint": {
+          "box": {
+           "centre": [
+            15,
+            20
+           ],
+           "depth": 20,
+           "rotation": 0,
+           "width": 20
+          }
+         },
+         "id": "0193d0000000700080000000000000b1",
+         "name": {
+          "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+          "version": 1
+         },
+         "parent": "site"
+        },
+        "name": "block.add",
+        "version": 2
+       },
+       "design_stage": "P0",
+       "engine": "0.14.0",
+       "epoch": 1,
+       "kind": "command",
+       "option": "0193d000000070008000000000000002",
+       "params_hash": "767c3bf4634780f98719027b63a29cf895304d20f347972d0690dee4f739be25",
+       "project": "0193d000000070008000000000000001",
+       "sequence": 3,
+       "stacks": {
+        "ops": [
+         {
+          "op": "push_undo",
+          "step": {
+           "actor": "person:0193d000000070008000000000000003",
+           "change": {
+            "added": [
+             "0193d0000000700080000000000000b1",
+             "dee6926c8c5a5cc89aa5968ea1aec614",
+             "d62d44a7452f384ee97cb7fe01eb2ebd"
+            ],
+            "objects": [
+             {
+              "after": {
+               "base_level": 0.0,
+               "floor_height": 3.0,
+               "floors": 2,
+               "footprint": {
+                "box": {
+                 "centre": [
+                  15.0,
+                  20.0
+                 ],
+                 "depth": 20.0,
+                 "rotation": 0.0,
+                 "width": 20.0
+                }
+               },
+               "kind": "block",
+               "name": {
+                "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+                "version": 1
+               },
+               "parent": "site"
+              },
+              "before": null,
+              "id": "0193d0000000700080000000000000b1"
+             },
+             {
+              "after": {
+               "elevation": 0.0,
+               "floor": 0,
+               "kind": "level",
+               "name": {
+                "text_id": "10dcbd46bbd1ad82b7374ab52c81efa4",
+                "version": 1
+               },
+               "parent": "0193d0000000700080000000000000b1"
+              },
+              "before": null,
+              "id": "dee6926c8c5a5cc89aa5968ea1aec614"
+             },
+             {
+              "after": {
+               "elevation": 3.0,
+               "floor": 1,
+               "kind": "level",
+               "name": {
+                "text_id": "ffc1a010269d2f5208dcf50fe98b7ae7",
+                "version": 1
+               },
+               "parent": "0193d0000000700080000000000000b1"
+              },
+              "before": null,
+              "id": "d62d44a7452f384ee97cb7fe01eb2ebd"
+             }
+            ],
+            "versions": {
+             "0193d0000000700080000000000000b1": 0,
+             "d62d44a7452f384ee97cb7fe01eb2ebd": 0,
+             "dee6926c8c5a5cc89aa5968ea1aec614": 0
+            }
+           },
+           "sequence": 3
+          }
+         },
+         {
+          "op": "clear_redo"
+         }
+        ]
+       },
+       "texts": {
+        "texts": {
+         "10dcbd46bbd1ad82b7374ab52c81efa4": {
+          "1": "Ground"
+         },
+         "ee7bac58a1223238ff26ffae23af9acb": {
+          "1": "A1"
+         },
+         "ffc1a010269d2f5208dcf50fe98b7ae7": {
+          "1": "Level 1"
+         }
+        }
+       },
+       "time": 1,
+       "upgrade_of": null
+      }
+     ]
+    },
+    "texts": {
+     "texts": {
+      "10dcbd46bbd1ad82b7374ab52c81efa4": {
+       "1": "Ground"
+      },
+      "ee7bac58a1223238ff26ffae23af9acb": {
+       "1": "A1"
+      },
+      "ffc1a010269d2f5208dcf50fe98b7ae7": {
+       "1": "Level 1"
+      }
+     }
+    }
+   },
+   "answer": {
+    "ok": {
+     "checks": [
+      {
+       "check": "int.history_gapless",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.snapshot_matches_replay",
+       "error": null,
+       "findings": [
+        {
+         "command": null,
+         "expected": "The design as the history gives it",
+         "found": "It differs in floors of A1",
+         "name": null,
+         "needs": null,
+         "partly": false,
+         "place": "saved state 3",
+         "since": 3
+        }
+       ],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "geo.plot_closed",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "geo.plot_valid",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "geo.footprint_valid",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.parent_exists",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.children_valid",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.values_possible",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.no_computed_link",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "int.links_inside_project",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "rule.value_has_source",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      },
+      {
+       "check": "rule.verified_unchanged",
+       "error": null,
+       "findings": [],
+       "state": "done",
+       "waits_for": null
+      }
+     ],
+     "counts": {
+      "geo.footprint_valid": 3,
+      "int.children_valid": 3,
+      "int.links_inside_project": 3,
+      "int.no_computed_link": 3,
+      "int.parent_exists": 3,
+      "int.values_possible": 3
+     },
+     "format": 1,
+     "opens": false,
+     "restored": {
+      "changed": {
+       "0193d0000000700080000000000000b1": 3,
+       "d62d44a7452f384ee97cb7fe01eb2ebd": 3,
+       "dee6926c8c5a5cc89aa5968ea1aec614": 3,
+       "project": 2,
+       "site": 3
+      },
+      "epoch": 1,
+      "fingerprint": "fcc986691d5bd953c39ecf6f9ff2378cf515fd89d2220ad7157bd48a7281dcb9",
+      "format": 4,
+      "model": {
+       "objects": {
+        "0193d0000000700080000000000000b1": {
+         "base_level": 0.0,
+         "floor_height": 3.0,
+         "floors": 2,
+         "footprint": {
+          "box": {
+           "centre": [
+            15.0,
+            20.0
+           ],
+           "depth": 20.0,
+           "rotation": 0.0,
+           "width": 20.0
+          }
+         },
+         "kind": "block",
+         "name": {
+          "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+          "version": 1
+         },
+         "parent": "site"
+        },
+        "d62d44a7452f384ee97cb7fe01eb2ebd": {
+         "elevation": 3.0,
+         "floor": 1,
+         "kind": "level",
+         "name": {
+          "text_id": "ffc1a010269d2f5208dcf50fe98b7ae7",
+          "version": 1
+         },
+         "parent": "0193d0000000700080000000000000b1"
+        },
+        "dee6926c8c5a5cc89aa5968ea1aec614": {
+         "elevation": 0.0,
+         "floor": 0,
+         "kind": "level",
+         "name": {
+          "text_id": "10dcbd46bbd1ad82b7374ab52c81efa4",
+          "version": 1
+         },
+         "parent": "0193d0000000700080000000000000b1"
+        }
+       },
+       "project": {
+        "name": "",
+        "number_format": {
+         "decimals": 2,
+         "grouping": "international"
+        },
+        "rules": {
+         "attached": {
+          "sheet": {
+           "format": 1,
+           "header": {
+            "authority": "Synthetic test authority",
+            "building_category": "test",
+            "country": "XX",
+            "edition": "test",
+            "edition_date": "2026-01-01",
+            "id": "TEST-A",
+            "instrument": "Synthetic test sheet",
+            "instrument_notes": [],
+            "not_expressed": [],
+            "regulatory_family": "TEST",
+            "researched": "2026-12-20",
+            "sources": [
+             {
+              "id": "T",
+              "title": "Synthetic test source, stands for no authority",
+              "url": "https://example.invalid/test"
+             }
+            ],
+            "state": "Test",
+            "test_only": true,
+            "use_type": "test",
+            "version": "1"
+           },
+           "values": [
+            {
+             "adoption": "statutory",
+             "assurance": "A3",
+             "clause": "T-setback.front",
+             "key": "setback.front",
+             "read": "2026-12-20",
+             "recheck_due": "2027-12-20",
+             "source": "T",
+             "status": "verified",
+             "unit": "m",
+             "value": 6.0
+            },
+            {
+             "adoption": "statutory",
+             "assurance": "A3",
+             "clause": "T-setback.rear",
+             "key": "setback.rear",
+             "read": "2026-12-20",
+             "recheck_due": "2027-12-20",
+             "source": "T",
+             "status": "verified",
+             "unit": "m",
+             "value": 3.0
+            },
+            {
+             "adoption": "statutory",
+             "assurance": "A3",
+             "clause": "T-setback.side",
+             "key": "setback.side",
+             "read": "2026-12-20",
+             "recheck_due": "2027-12-20",
+             "source": "T",
+             "status": "verified",
+             "unit": "m",
+             "value": 3.0
+            }
+           ]
+          }
+         }
+        },
+        "units": "m"
+       },
+       "site": {
+        "location": null,
+        "plot": {
+         "edges": [
+          {
+           "road_width": 12.0,
+           "role": "front"
+          },
+          {
+           "road_width": null,
+           "role": "side"
+          },
+          {
+           "road_width": null,
+           "role": "rear"
+          },
+          {
+           "road_width": null,
+           "role": "side"
+          }
+         ],
+         "outline": [
+          [
+           0.0,
+           0.0,
+           0.0
+          ],
+          [
+           30.0,
+           0.0,
+           0.0
+          ],
+          [
+           30.0,
+           40.0,
+           0.0
+          ],
+          [
+           0.0,
+           40.0,
+           0.0
+          ]
+         ]
+        }
+       },
+       "used": [
+        "0193d0000000700080000000000000b1",
+        "d62d44a7452f384ee97cb7fe01eb2ebd",
+        "dee6926c8c5a5cc89aa5968ea1aec614"
+       ]
+      },
+      "option": "0193d000000070008000000000000002",
+      "pin": {
+       "catalogue_version": "2.5.0",
+       "standard": "5f87f689b190778b25bff30807a27365b6d8c78037f70a7e8cac4dc31d799af7"
+      },
+      "project": "0193d000000070008000000000000001",
+      "property_changed": {
+       "0193d0000000700080000000000000b1": {
+        "arc.block.base_level": 3,
+        "arc.block.floor_height": 3,
+        "arc.block.floors": 3,
+        "arc.depth": 3,
+        "arc.name": 3,
+        "arc.width": 3
+       },
+       "d62d44a7452f384ee97cb7fe01eb2ebd": {
+        "arc.level.elevation": 3,
+        "arc.name": 3
+       },
+       "dee6926c8c5a5cc89aa5968ea1aec614": {
+        "arc.level.elevation": 3,
+        "arc.name": 3
+       },
+       "project": {},
+       "site": {}
+      },
+      "sequence": 3
+     },
+     "sequence": 3
+    }
+   }
+  },
+  {
+   "name": "a state of random bytes",
+   "expect": "core.model.unreadable_state",
+   "request": {
+    "format": 1,
+    "project": "0193d000000070008000000000000001",
+    "option": "0193d000000070008000000000000002",
+    "entries": [],
+    "sequences": [
+     1,
+     2,
+     3
+    ],
+    "last": 3,
+    "library": {
+     "format": 1,
+     "header": {
+      "id": "TEST-A",
+      "version": "1",
+      "test_only": true,
+      "country": "XX",
+      "state": "Test",
+      "regulatory_family": "TEST",
+      "authority": "Synthetic test authority",
+      "use_type": "test",
+      "building_category": "test",
+      "instrument": "Synthetic test sheet",
+      "edition": "test",
+      "edition_date": "2026-01-01",
+      "researched": "2026-12-20",
+      "sources": [
+       {
+        "id": "T",
+        "title": "Synthetic test source, stands for no authority",
+        "url": "https://example.invalid/test"
+       }
+      ],
+      "instrument_notes": [],
+      "not_expressed": []
+     },
+     "values": [
+      {
+       "key": "setback.front",
+       "unit": "m",
+       "value": 6,
+       "clause": "T-setback.front",
+       "source": "T",
+       "adoption": "statutory",
+       "assurance": "A3",
+       "status": "verified",
+       "read": "2026-12-20",
+       "recheck_due": "2027-12-20"
+      },
+      {
+       "key": "setback.rear",
+       "unit": "m",
+       "value": 3,
+       "clause": "T-setback.rear",
+       "source": "T",
+       "adoption": "statutory",
+       "assurance": "A3",
+       "status": "verified",
+       "read": "2026-12-20",
+       "recheck_due": "2027-12-20"
+      },
+      {
+       "key": "setback.side",
+       "unit": "m",
+       "value": 3,
+       "clause": "T-setback.side",
+       "source": "T",
+       "adoption": "statutory",
+       "assurance": "A3",
+       "status": "verified",
+       "read": "2026-12-20",
+       "recheck_due": "2027-12-20"
+      }
+     ]
+    },
+    "saved_state": "\u0007�\u0001x{"
+   },
+   "answer": {
+    "error": {
+     "code": "InvalidArgument",
+     "message": "The saved state at sequence 0 cannot be read: it holds no design.",
+     "module": "core.model.unreadable_state"
+    }
+   }
+  },
+  {
+   "name": "a request without its project",
+   "expect": "core.api.invalid_argument",
+   "request": {
+    "format": 1,
+    "option": "0193d000000070008000000000000002",
+    "entries": [
+     {
+      "author": {
+       "person": "0193d000000070008000000000000003"
+      },
+      "change": {
+       "site": [
+        {
+         "location": null,
+         "plot": null
+        },
+        {
+         "location": null,
+         "plot": {
+          "edges": [
+           {
+            "road_width": 12.0,
+            "role": "front"
+           },
+           {
+            "road_width": null,
+            "role": "side"
+           },
+           {
+            "road_width": null,
+            "role": "rear"
+           },
+           {
+            "road_width": null,
+            "role": "side"
+           }
+          ],
+          "outline": [
+           [
+            0.0,
+            0.0,
+            0.0
+           ],
+           [
+            30.0,
+            0.0,
+            0.0
+           ],
+           [
+            30.0,
+            40.0,
+            0.0
+           ],
+           [
+            0.0,
+            40.0,
+            0.0
+           ]
+          ]
+         }
+        }
+       ],
+       "versions": {
+        "site": 0
+       }
+      },
+      "command": {
+       "args": {
+        "edges": [
+         {
+          "road_width": 12.0,
+          "role": "front"
+         },
+         {
+          "role": "side"
+         },
+         {
+          "role": "rear"
+         },
+         {
+          "role": "side"
+         }
+        ],
+        "outline": [
+         [
+          0,
+          0,
+          0
+         ],
+         [
+          30,
+          0,
+          0
+         ],
+         [
+          30,
+          40,
+          0
+         ],
+         [
+          0,
+          40,
+          0
+         ]
+        ]
+       },
+       "name": "site.set_plot",
+       "version": 1
+      },
+      "design_stage": "P0",
+      "engine": "0.14.0",
+      "epoch": 1,
+      "kind": "command",
+      "option": "0193d000000070008000000000000002",
+      "params_hash": "3a34e64c78732956d51fd2f512799a0c7efd505942d2f40e6de8cd23480d848f",
+      "project": "0193d000000070008000000000000001",
+      "sequence": 1,
+      "stacks": {
+       "ops": [
+        {
+         "op": "push_undo",
+         "step": {
+          "actor": "person:0193d000000070008000000000000003",
+          "change": {
+           "site": [
+            {
+             "location": null,
+             "plot": null
+            },
+            {
+             "location": null,
+             "plot": {
+              "edges": [
+               {
+                "road_width": 12.0,
+                "role": "front"
+               },
+               {
+                "road_width": null,
+                "role": "side"
+               },
+               {
+                "road_width": null,
+                "role": "rear"
+               },
+               {
+                "road_width": null,
+                "role": "side"
+               }
+              ],
+              "outline": [
+               [
+                0.0,
+                0.0,
+                0.0
+               ],
+               [
+                30.0,
+                0.0,
+                0.0
+               ],
+               [
+                30.0,
+                40.0,
+                0.0
+               ],
+               [
+                0.0,
+                40.0,
+                0.0
+               ]
+              ]
+             }
+            }
+           ],
+           "versions": {
+            "site": 0
+           }
+          },
+          "sequence": 1
+         }
+        },
+        {
+         "op": "clear_redo"
+        }
+       ]
+      },
+      "texts": {
+       "texts": {}
+      },
+      "time": 1,
+      "upgrade_of": null
+     },
+     {
+      "author": {
+       "person": "0193d000000070008000000000000003"
+      },
+      "change": {
+       "project": [
+        {
+         "name": "",
+         "number_format": {
+          "decimals": 2,
+          "grouping": "international"
+         },
+         "units": "m"
+        },
+        {
+         "name": "",
+         "number_format": {
+          "decimals": 2,
+          "grouping": "international"
+         },
+         "rules": {
+          "attached": {
+           "sheet": {
+            "format": 1,
+            "header": {
+             "authority": "Synthetic test authority",
+             "building_category": "test",
+             "country": "XX",
+             "edition": "test",
+             "edition_date": "2026-01-01",
+             "id": "TEST-A",
+             "instrument": "Synthetic test sheet",
+             "instrument_notes": [],
+             "not_expressed": [],
+             "regulatory_family": "TEST",
+             "researched": "2026-12-20",
+             "sources": [
+              {
+               "id": "T",
+               "title": "Synthetic test source, stands for no authority",
+               "url": "https://example.invalid/test"
+              }
+             ],
+             "state": "Test",
+             "test_only": true,
+             "use_type": "test",
+             "version": "1"
+            },
+            "values": [
+             {
+              "adoption": "statutory",
+              "assurance": "A3",
+              "clause": "T-setback.front",
+              "key": "setback.front",
+              "read": "2026-12-20",
+              "recheck_due": "2027-12-20",
+              "source": "T",
+              "status": "verified",
+              "unit": "m",
+              "value": 6.0
+             },
+             {
+              "adoption": "statutory",
+              "assurance": "A3",
+              "clause": "T-setback.rear",
+              "key": "setback.rear",
+              "read": "2026-12-20",
+              "recheck_due": "2027-12-20",
+              "source": "T",
+              "status": "verified",
+              "unit": "m",
+              "value": 3.0
+             },
+             {
+              "adoption": "statutory",
+              "assurance": "A3",
+              "clause": "T-setback.side",
+              "key": "setback.side",
+              "read": "2026-12-20",
+              "recheck_due": "2027-12-20",
+              "source": "T",
+              "status": "verified",
+              "unit": "m",
+              "value": 3.0
+             }
+            ]
+           }
+          }
+         },
+         "units": "m"
+        }
+       ],
+       "versions": {
+        "project": 0
+       }
+      },
+      "command": {
+       "args": {
+        "sheet": {
+         "format": 1,
+         "header": {
+          "authority": "Synthetic test authority",
+          "building_category": "test",
+          "country": "XX",
+          "edition": "test",
+          "edition_date": "2026-01-01",
+          "id": "TEST-A",
+          "instrument": "Synthetic test sheet",
+          "instrument_notes": [],
+          "not_expressed": [],
+          "regulatory_family": "TEST",
+          "researched": "2026-12-20",
+          "sources": [
+           {
+            "id": "T",
+            "title": "Synthetic test source, stands for no authority",
+            "url": "https://example.invalid/test"
+           }
+          ],
+          "state": "Test",
+          "test_only": true,
+          "use_type": "test",
+          "version": "1"
+         },
+         "values": [
+          {
+           "adoption": "statutory",
+           "assurance": "A3",
+           "clause": "T-setback.front",
+           "key": "setback.front",
+           "read": "2026-12-20",
+           "recheck_due": "2027-12-20",
+           "source": "T",
+           "status": "verified",
+           "unit": "m",
+           "value": 6
+          },
+          {
+           "adoption": "statutory",
+           "assurance": "A3",
+           "clause": "T-setback.rear",
+           "key": "setback.rear",
+           "read": "2026-12-20",
+           "recheck_due": "2027-12-20",
+           "source": "T",
+           "status": "verified",
+           "unit": "m",
+           "value": 3
+          },
+          {
+           "adoption": "statutory",
+           "assurance": "A3",
+           "clause": "T-setback.side",
+           "key": "setback.side",
+           "read": "2026-12-20",
+           "recheck_due": "2027-12-20",
+           "source": "T",
+           "status": "verified",
+           "unit": "m",
+           "value": 3
+          }
+         ]
+        }
+       },
+       "name": "rules.attach",
+       "version": 3
+      },
+      "design_stage": "P0",
+      "engine": "0.14.0",
+      "epoch": 1,
+      "kind": "command",
+      "option": "0193d000000070008000000000000002",
+      "params_hash": "a0fb806f935f45e2b0ed562c8c430cf2ef0f98eb304ab7cd06fce97c537fbf06",
+      "project": "0193d000000070008000000000000001",
+      "sequence": 2,
+      "stacks": {
+       "ops": [
+        {
+         "op": "push_undo",
+         "step": {
+          "actor": "person:0193d000000070008000000000000003",
+          "change": {
+           "project": [
+            {
+             "name": "",
+             "number_format": {
+              "decimals": 2,
+              "grouping": "international"
+             },
+             "units": "m"
+            },
+            {
+             "name": "",
+             "number_format": {
+              "decimals": 2,
+              "grouping": "international"
+             },
+             "rules": {
+              "attached": {
+               "sheet": {
+                "format": 1,
+                "header": {
+                 "authority": "Synthetic test authority",
+                 "building_category": "test",
+                 "country": "XX",
+                 "edition": "test",
+                 "edition_date": "2026-01-01",
+                 "id": "TEST-A",
+                 "instrument": "Synthetic test sheet",
+                 "instrument_notes": [],
+                 "not_expressed": [],
+                 "regulatory_family": "TEST",
+                 "researched": "2026-12-20",
+                 "sources": [
+                  {
+                   "id": "T",
+                   "title": "Synthetic test source, stands for no authority",
+                   "url": "https://example.invalid/test"
+                  }
+                 ],
+                 "state": "Test",
+                 "test_only": true,
+                 "use_type": "test",
+                 "version": "1"
+                },
+                "values": [
+                 {
+                  "adoption": "statutory",
+                  "assurance": "A3",
+                  "clause": "T-setback.front",
+                  "key": "setback.front",
+                  "read": "2026-12-20",
+                  "recheck_due": "2027-12-20",
+                  "source": "T",
+                  "status": "verified",
+                  "unit": "m",
+                  "value": 6.0
+                 },
+                 {
+                  "adoption": "statutory",
+                  "assurance": "A3",
+                  "clause": "T-setback.rear",
+                  "key": "setback.rear",
+                  "read": "2026-12-20",
+                  "recheck_due": "2027-12-20",
+                  "source": "T",
+                  "status": "verified",
+                  "unit": "m",
+                  "value": 3.0
+                 },
+                 {
+                  "adoption": "statutory",
+                  "assurance": "A3",
+                  "clause": "T-setback.side",
+                  "key": "setback.side",
+                  "read": "2026-12-20",
+                  "recheck_due": "2027-12-20",
+                  "source": "T",
+                  "status": "verified",
+                  "unit": "m",
+                  "value": 3.0
+                 }
+                ]
+               }
+              }
+             },
+             "units": "m"
+            }
+           ],
+           "versions": {
+            "project": 0
+           }
+          },
+          "sequence": 2
+         }
+        },
+        {
+         "op": "clear_redo"
+        }
+       ]
+      },
+      "texts": {
+       "texts": {}
+      },
+      "time": 1,
+      "upgrade_of": null
+     },
+     {
+      "author": {
+       "person": "0193d000000070008000000000000003"
+      },
+      "change": {
+       "added": [
+        "0193d0000000700080000000000000b1",
+        "dee6926c8c5a5cc89aa5968ea1aec614",
+        "d62d44a7452f384ee97cb7fe01eb2ebd"
+       ],
+       "objects": [
+        {
+         "after": {
+          "base_level": 0.0,
+          "floor_height": 3.0,
+          "floors": 2,
+          "footprint": {
+           "box": {
+            "centre": [
+             15.0,
+             20.0
+            ],
+            "depth": 20.0,
+            "rotation": 0.0,
+            "width": 20.0
+           }
+          },
+          "kind": "block",
+          "name": {
+           "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+           "version": 1
+          },
+          "parent": "site"
+         },
+         "before": null,
+         "id": "0193d0000000700080000000000000b1"
+        },
+        {
+         "after": {
+          "elevation": 0.0,
+          "floor": 0,
+          "kind": "level",
+          "name": {
+           "text_id": "10dcbd46bbd1ad82b7374ab52c81efa4",
+           "version": 1
+          },
+          "parent": "0193d0000000700080000000000000b1"
+         },
+         "before": null,
+         "id": "dee6926c8c5a5cc89aa5968ea1aec614"
+        },
+        {
+         "after": {
+          "elevation": 3.0,
+          "floor": 1,
+          "kind": "level",
+          "name": {
+           "text_id": "ffc1a010269d2f5208dcf50fe98b7ae7",
+           "version": 1
+          },
+          "parent": "0193d0000000700080000000000000b1"
+         },
+         "before": null,
+         "id": "d62d44a7452f384ee97cb7fe01eb2ebd"
+        }
+       ],
+       "versions": {
+        "0193d0000000700080000000000000b1": 0,
+        "d62d44a7452f384ee97cb7fe01eb2ebd": 0,
+        "dee6926c8c5a5cc89aa5968ea1aec614": 0
+       }
+      },
+      "command": {
+       "args": {
+        "base_level": 0,
+        "floor_height": 3,
+        "floors": 2,
+        "footprint": {
+         "box": {
+          "centre": [
+           15,
+           20
+          ],
+          "depth": 20,
+          "rotation": 0,
+          "width": 20
+         }
+        },
+        "id": "0193d0000000700080000000000000b1",
+        "name": {
+         "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+         "version": 1
+        },
+        "parent": "site"
+       },
+       "name": "block.add",
+       "version": 2
+      },
+      "design_stage": "P0",
+      "engine": "0.14.0",
+      "epoch": 1,
+      "kind": "command",
+      "option": "0193d000000070008000000000000002",
+      "params_hash": "767c3bf4634780f98719027b63a29cf895304d20f347972d0690dee4f739be25",
+      "project": "0193d000000070008000000000000001",
+      "sequence": 3,
+      "stacks": {
+       "ops": [
+        {
+         "op": "push_undo",
+         "step": {
+          "actor": "person:0193d000000070008000000000000003",
+          "change": {
+           "added": [
+            "0193d0000000700080000000000000b1",
+            "dee6926c8c5a5cc89aa5968ea1aec614",
+            "d62d44a7452f384ee97cb7fe01eb2ebd"
+           ],
+           "objects": [
+            {
+             "after": {
+              "base_level": 0.0,
+              "floor_height": 3.0,
+              "floors": 2,
+              "footprint": {
+               "box": {
+                "centre": [
+                 15.0,
+                 20.0
+                ],
+                "depth": 20.0,
+                "rotation": 0.0,
+                "width": 20.0
+               }
+              },
+              "kind": "block",
+              "name": {
+               "text_id": "ee7bac58a1223238ff26ffae23af9acb",
+               "version": 1
+              },
+              "parent": "site"
+             },
+             "before": null,
+             "id": "0193d0000000700080000000000000b1"
+            },
+            {
+             "after": {
+              "elevation": 0.0,
+              "floor": 0,
+              "kind": "level",
+              "name": {
+               "text_id": "10dcbd46bbd1ad82b7374ab52c81efa4",
+               "version": 1
+              },
+              "parent": "0193d0000000700080000000000000b1"
+             },
+             "before": null,
+             "id": "dee6926c8c5a5cc89aa5968ea1aec614"
+            },
+            {
+             "after": {
+              "elevation": 3.0,
+              "floor": 1,
+              "kind": "level",
+              "name": {
+               "text_id": "ffc1a010269d2f5208dcf50fe98b7ae7",
+               "version": 1
+              },
+              "parent": "0193d0000000700080000000000000b1"
+             },
+             "before": null,
+             "id": "d62d44a7452f384ee97cb7fe01eb2ebd"
+            }
+           ],
+           "versions": {
+            "0193d0000000700080000000000000b1": 0,
+            "d62d44a7452f384ee97cb7fe01eb2ebd": 0,
+            "dee6926c8c5a5cc89aa5968ea1aec614": 0
+           }
+          },
+          "sequence": 3
+         }
+        },
+        {
+         "op": "clear_redo"
+        }
+       ]
+      },
+      "texts": {
+       "texts": {
+        "10dcbd46bbd1ad82b7374ab52c81efa4": {
+         "1": "Ground"
+        },
+        "ee7bac58a1223238ff26ffae23af9acb": {
+         "1": "A1"
+        },
+        "ffc1a010269d2f5208dcf50fe98b7ae7": {
+         "1": "Level 1"
+        }
+       }
+      },
+      "time": 1,
+      "upgrade_of": null
+     }
+    ],
+    "sequences": [
+     1,
+     2,
+     3
+    ],
+    "last": 3,
+    "library": {
+     "format": 1,
+     "header": {
+      "id": "TEST-A",
+      "version": "1",
+      "test_only": true,
+      "country": "XX",
+      "state": "Test",
+      "regulatory_family": "TEST",
+      "authority": "Synthetic test authority",
+      "use_type": "test",
+      "building_category": "test",
+      "instrument": "Synthetic test sheet",
+      "edition": "test",
+      "edition_date": "2026-01-01",
+      "researched": "2026-12-20",
+      "sources": [
+       {
+        "id": "T",
+        "title": "Synthetic test source, stands for no authority",
+        "url": "https://example.invalid/test"
+       }
+      ],
+      "instrument_notes": [],
+      "not_expressed": []
+     },
+     "values": [
+      {
+       "key": "setback.front",
+       "unit": "m",
+       "value": 6,
+       "clause": "T-setback.front",
+       "source": "T",
+       "adoption": "statutory",
+       "assurance": "A3",
+       "status": "verified",
+       "read": "2026-12-20",
+       "recheck_due": "2027-12-20"
+      },
+      {
+       "key": "setback.rear",
+       "unit": "m",
+       "value": 3,
+       "clause": "T-setback.rear",
+       "source": "T",
+       "adoption": "statutory",
+       "assurance": "A3",
+       "status": "verified",
+       "read": "2026-12-20",
+       "recheck_due": "2027-12-20"
+      },
+      {
+       "key": "setback.side",
+       "unit": "m",
+       "value": 3,
+       "clause": "T-setback.side",
+       "source": "T",
+       "adoption": "statutory",
+       "assurance": "A3",
+       "status": "verified",
+       "read": "2026-12-20",
+       "recheck_due": "2027-12-20"
+      }
+     ]
+    }
+   },
+   "answer": {
+    "error": {
+     "code": "InvalidArgument",
+     "message": "The audit request is not valid: missing field `project`.",
+     "module": "core.api.invalid_argument"
+    }
+   }
+  },
+  {
+   "name": "not a request",
+   "expect": "core.api.invalid_argument",
+   "request": "{\"format\": 1,",
+   "answer": {
+    "error": {
+     "code": "InvalidArgument",
+     "message": "The audit request is not valid: EOF while parsing a value.",
+     "module": "core.api.invalid_argument"
+    }
+   }
+  }
+ ]
+}

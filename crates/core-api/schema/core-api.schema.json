@@ -4673,6 +4673,20 @@
       ],
       "type": "object"
     },
+    "MarkUnverified": {
+      "additionalProperties": false,
+      "description": "`rules.mark_unverified`: a value goes back to `unverified` and names no confirmer (B0.9).",
+      "properties": {
+        "key": {
+          "description": "The value's key.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "type": "object"
+    },
     "MassingAnswer": {
       "description": "`massing.propose`'s answer.",
       "properties": {
@@ -7744,6 +7758,25 @@
       "required": [
         "key",
         "trace"
+      ],
+      "type": "object"
+    },
+    "Restore": {
+      "additionalProperties": false,
+      "description": "`rules.restore`: puts one value back as the library has it (B0.9). The core cannot tell a\nlibrary's value from another, so the server brings it, as it does the sheet of\n`rules.attach`.",
+      "properties": {
+        "key": {
+          "description": "The value's key.",
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/Value",
+          "description": "The value, whole, as in the library."
+        }
+      },
+      "required": [
+        "key",
+        "value"
       ],
       "type": "object"
     },
@@ -11506,6 +11539,12 @@
     },
     "rules.govern": {
       "$ref": "#/$defs/Govern"
+    },
+    "rules.mark_unverified": {
+      "$ref": "#/$defs/MarkUnverified"
+    },
+    "rules.restore": {
+      "$ref": "#/$defs/Restore"
     },
     "rules.set_facts": {
       "$ref": "#/$defs/SetFacts"

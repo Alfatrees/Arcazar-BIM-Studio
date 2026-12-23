@@ -300,6 +300,16 @@ pub enum Assurance {
     A3,
 }
 
+impl Value {
+    /// Whether two copies of a value give the same figures in the same way: the value, the
+    /// table, the unit and the method. The source and the status are not figures (B0.9).
+    #[must_use]
+    pub fn same_figures(&self, other: &Self) -> bool {
+        (&self.value, &self.rows, &self.unit, &self.method)
+            == (&other.value, &other.rows, &other.unit, &other.method)
+    }
+}
+
 /// A value's status (plan § 4.3). Ordered from the weakest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]

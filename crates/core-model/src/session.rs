@@ -215,7 +215,7 @@ fn no_params() -> String {
 
 /// True when property `p` holds free text: a catalogue property or one the project
 /// defines, of type `text`.
-fn holds_text(m: &Model, p: &str) -> bool {
+pub(crate) fn holds_text(m: &Model, p: &str) -> bool {
     m.catalogue()
         .property(p)
         .map(|d| d.data_type == "text")

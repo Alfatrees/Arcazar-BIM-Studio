@@ -46,6 +46,8 @@ pub const COMMANDS: &[&str] = &[
     "rules.update",
     "rules.detach",
     "rules.govern",
+    "rules.restore",
+    "rules.mark_unverified",
 ];
 
 /// The commands declared rebasable, at every version (B0.14, `core.authority`; plan 15
@@ -238,6 +240,8 @@ impl Registry {
             "rules.update" => Command::RulesUpdate(args(n, &a)?),
             "rules.detach" => Command::RulesDetach(args(n, &a)?),
             "rules.govern" => Command::RulesGovern(args(n, &a)?),
+            "rules.restore" => Command::RulesRestore(args(n, &a)?),
+            "rules.mark_unverified" => Command::RulesMarkUnverified(args(n, &a)?),
             _ if current == 1 => {
                 let v1: TestLabelV1 = args(n, &a)?;
                 Command::TestLabel(TestLabel {
@@ -351,6 +355,11 @@ pub fn argument_schemas(
         ("rules.update", g.subschema_for::<crate::rules::Update>()),
         ("rules.detach", g.subschema_for::<crate::rules::Detach>()),
         ("rules.govern", g.subschema_for::<crate::rules::Govern>()),
+        ("rules.restore", g.subschema_for::<crate::rules::Restore>()),
+        (
+            "rules.mark_unverified",
+            g.subschema_for::<crate::rules::MarkUnverified>(),
+        ),
     ]
     .into_iter()
     .collect()

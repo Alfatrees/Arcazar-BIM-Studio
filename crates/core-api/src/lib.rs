@@ -7,6 +7,7 @@
 //! saved state, and store what is returned.
 
 mod annotations;
+mod audit;
 pub mod bridge;
 pub mod canvas;
 pub mod coordinate;
@@ -23,6 +24,7 @@ pub mod schema;
 pub mod shapes;
 mod table;
 
+pub use audit::audit;
 pub use canvas::{angle, measure};
 pub use coordinate::read_coordinate;
 pub use look::floors_at_most;

@@ -17,6 +17,7 @@ use std::rc::Rc;
 
 use core_model::catalogue::Catalogue;
 use core_model::grid::Axis;
+use core_model::links::names_computed;
 use core_model::planning::{LayoutIn, Passages, passages};
 use core_model::programme::{PairRule, Relation, relations};
 use core_model::{
@@ -604,22 +605,6 @@ pub fn graph_fingerprint(s: &Session) -> String {
 /// Argument keys whose values are free text: a room named "Reaches" names no link.
 /// `unit` is a programme row's department; `values`, a property's choices.
 const FREE_TEXT: [&str; 7] = ["name", "use", "label", "text", "value", "unit", "values"];
-
-/// A word stripped of case and of `_`, `-` and spaces, so `connects_via` is `ConnectsVia`.
-fn plain(word: &str) -> String {
-    word.chars()
-        .filter(|c| c.is_alphanumeric())
-        .flat_map(char::to_lowercase)
-        .collect()
-}
-
-fn names_computed(word: &str) -> bool {
-    let w = plain(word);
-    Link::ALL
-        .iter()
-        .filter(|k| k.is_computed())
-        .any(|k| plain(k.name()) == w)
-}
 
 fn mentions(v: &Value, key: Option<&str>) -> bool {
     match v {
