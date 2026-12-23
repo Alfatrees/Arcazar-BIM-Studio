@@ -96,8 +96,8 @@ export function OptionCard({ task, read, onKeep }: Props) {
       )}
       {task.changed_since === true && (
         <p className="ai-warn" data-changed-since>
-          Changed since it was checked. The figures here are of the earlier state; Keep checks it
-          again.
+          Changed since it was checked. The figures here are of the earlier state
+          {onKeep === undefined ? "." : "; Keep checks it again."}
         </p>
       )}
       {result !== null && <Findings result={result} />}

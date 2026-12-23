@@ -108,6 +108,26 @@ def test_a_single_task_that_made_nothing_is_not_recommended(agents):
     assert t["result"]["findings"] == ["Nothing was changed, so what was asked for is not there"]
 
 
+def test_an_adviser_that_changed_nothing_is_said_to_have_changed_nothing(agents):
+    agents.site()
+    agents.script({"rule-adviser": [finish("I corrected the design and it is ready.")]})
+    run = agents.run(task(agent="rule-adviser"))
+    assert run["headline"] == "Nothing was changed."
+
+
+def test_why_nothing_could_be_made_is_said_in_the_cores_words(agents):
+    """The candidate it takes was never proposed, and the refusal says so."""
+    agents.site()
+    tried = says(call("massing.apply", candidate=1))
+    agents.script({"massing-designer": [tried, finish("The rules leave no room.")]})
+    run = agents.run(task(blocks=1))
+    told = agents.log("massing-designer")[0]["error"]["message"].rstrip(".")
+    [found] = run["tasks"][0]["result"]["findings"]
+    assert found == (
+        f"Nothing was changed, so what was asked for is not there. The last refusal: {told}"
+    )
+
+
 def test_an_option_that_misses_the_request_is_not_called_ready(agents):
     """2 elements of 3 floors were asked for, and 1 of 4 is made."""
     agents.site()
@@ -362,6 +382,9 @@ def test_a_wish_is_covered_only_by_a_check_of_its_kind():
     ]
     assert not_covered("1 element, 100 m2 each", [{"blocks": 1}]) == [
         'You wrote "100 m²", and no check covers it'
+    ]
+    assert not_covered("3 floors, a 3-metre setback", [{"floors": 3}]) == [
+        'You wrote "3-metre", and no check covers it'
     ]
     covered = [{"blocks": 1, "floors": 4, "least_share": 0.8}]
     assert not_covered("1 element of 4 floors, 80% of the area", covered) == []

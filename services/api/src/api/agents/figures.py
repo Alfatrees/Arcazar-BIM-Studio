@@ -25,6 +25,8 @@ _KINDS = {
     "floor_height": LENGTH,
     "base_level": LENGTH,
     "road_width": LENGTH,
+    "greatest_height": LENGTH,
+    "plot_perimeter": LENGTH,
     "width": LENGTH,
     "depth": LENGTH,
     "gap": LENGTH,
@@ -60,11 +62,11 @@ _BRACES = re.compile(r"\{([^{}]*)\}?")
 _FEET, _SQUARE_FEET = Decimal(1) / Decimal("0.3048"), Decimal(1) / Decimal("0.3048") ** 2
 # The unit written after a number: its kind, and how many of it one metre or square metre is.
 _UNITS = (
-    (re.compile(r"\s*(?:ft²|ft2|sq\.?\s?ft|square f)", re.IGNORECASE), AREA, _SQUARE_FEET),
-    (re.compile(r"\s*(?:m²|sq\.?\s?m|square m)", re.IGNORECASE), AREA, Decimal(1)),
-    (re.compile(r"\s*(?:ft|feet|foot)\b", re.IGNORECASE), LENGTH, _FEET),
-    (re.compile(r"\s*(?:m|metres?|meters?)\b"), LENGTH, Decimal(1)),
-    (re.compile(r"\s*(?:%|per ?cent)", re.IGNORECASE), PERCENT, Decimal(100)),
+    (re.compile(r"[\s-]*(?:ft²|ft2|sq\.?\s?ft|square f)", re.IGNORECASE), AREA, _SQUARE_FEET),
+    (re.compile(r"[\s-]*(?:m²|sq\.?\s?m|square m)", re.IGNORECASE), AREA, Decimal(1)),
+    (re.compile(r"[\s-]*(?:ft|feet|foot)\b", re.IGNORECASE), LENGTH, _FEET),
+    (re.compile(r"[\s-]*(?:m|metres?|meters?)\b"), LENGTH, Decimal(1)),
+    (re.compile(r"[\s-]*(?:%|per ?cent)", re.IGNORECASE), PERCENT, Decimal(100)),
 )
 
 Known = set[tuple[Decimal, str | None]]
@@ -202,7 +204,7 @@ async def written_out(model: Model, text: str, answers: dict[str, Any]) -> tuple
 
 # What a number may count that no check of a massing looks at.
 _OTHER = re.compile(
-    r"\s*(?:[cmk]m\b|yards?|yd|gaj|acres?|bigha|bhk|bed|bath|rooms?\b|cars?\b|people|famil"
+    r"[\s-]*(?:[cmk]m\b|yards?|yd|gaj|acres?|bigha|bhk|bed|bath|rooms?\b|cars?\b|people|famil"
     r"|years?|days?|lakh|crore|rs\b|rupees?)",
     re.IGNORECASE,
 )
@@ -227,7 +229,7 @@ def not_covered(request: str, asked: list[dict[str, Any]]) -> list[str]:
         else:
             covered = kind == PERCENT and value in shares
         if not covered:
-            unit = re.match(r"\s*(?:[A-Za-z²%]+)", after)
+            unit = re.match(r"[\s-]*(?:[A-Za-z²%]+)", after)
             found.append(
                 f'You wrote "{words}{unit.group() if unit else ""}", and no check covers it'
             )

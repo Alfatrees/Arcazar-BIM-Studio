@@ -29,6 +29,7 @@ from api.agents import (
     team,
     tokens,
 )
+from api.agents import tools as toolbox
 from api.agents.profiles import Agent
 from api.core import Model
 from api.db import Conn
@@ -467,7 +468,8 @@ async def _finish(ctx: JobContext, task: dict[str, Any], step: int, summary: str
         said, faults = await checks.words(model, summary, [*sources, verdict], now)
         if _meant(task):
             # Its words speak of an option that is not there.
-            faults.append(NOTHING)
+            why = await _last_refusal(c, task["task_id"])
+            faults.append(f"{NOTHING}. The last refusal: {why}" if why else NOTHING)
             said = None
         checked: dict[str, Any] = {"passed": not faults, "findings": faults, "figures": None}
         await _log_check(c, task, step, checks.CHECKER, "check.request", {"of": "task"}, checked)
@@ -494,6 +496,21 @@ async def _finish(ctx: JobContext, task: dict[str, Any], step: int, summary: str
         await _no_option(c, task)
     result = {**_result(verdict, checked, said), "changes": await _changes(c, task["task_id"])}
     await team.end_task(c, task, "done", result)
+
+
+async def _last_refusal(c: Conn, task: str) -> str | None:
+    """The core's own words for why the last refused call was refused, without the full stop."""
+    found = await c.fetchval(
+        "SELECT result FROM app.agent_calls WHERE task_id = $1::uuid AND state = 'refused'"
+        " ORDER BY step DESC, call DESC LIMIT 1",
+        task,
+    )
+    return None if found is None else str(json.loads(found)["error"]["message"]).rstrip(".")
+
+
+def _writes(task: dict[str, Any]) -> bool:
+    known = toolbox.registry()
+    return any(n in known and known[n].writes for n in json.loads(task["profile"])["tools"])
 
 
 def _meant(task: dict[str, Any]) -> bool:
@@ -566,7 +583,10 @@ def _headline(workers: list[dict[str, Any]]) -> str | None:
         failed = any(t["state"] == "failed" for t in workers)
         changed = any(json.loads(t["result"] or "{}").get("changes") for t in workers)
         wanted = any(_meant(t) for t in workers)
-        return "No option was made." if wanted or failed or changed else None
+        if wanted or failed or changed:
+            return "No option was made."
+        # An adviser may only have explained; what it says of a change is not true.
+        return "Nothing was changed." if any(_writes(t) for t in workers) else None
     if len(made) < len(workers):
         return f"{len(made)} of {len(workers)} tasks made an option."
     return "1 option was made." if len(made) == 1 else f"{len(made)} options were made."

@@ -7,7 +7,7 @@
  */
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { apply, ask, openPrepared } from "../canvas.js";
+import { ask, blockOnScreen, openPrepared, property } from "../canvas.js";
 import { inStep } from "../session.js";
 import { SCREENS } from "../workspace.js";
 
@@ -79,21 +79,6 @@ test("V12: massing options are made side by side, compared, and one is kept", as
   await page.screenshot({ path: `${SCREENS}/arcazar-ai-back.png` });
 });
 
-/** An element of 20 by 20 m in the middle of F2: 400 m2 of the 480 m2 that may be covered. */
-const house = (floors: number, height = 3) => ({
-  name: "block.add",
-  version: 2,
-  args: {
-    id: "0193d00000007000800000000000001e",
-    parent: "site",
-    name: "House",
-    footprint: { box: { centre: [15, 20], width: 20, depth: 20, rotation: 0 } },
-    floors,
-    floor_height: height,
-    base_level: 0,
-  },
-});
-
 test("a start that cannot work says at once what is missing", async ({ page }) => {
   await openPrepared(page, "plot");
   await panel(page).getByRole("button", { name: "Massing options" }).click();
@@ -101,7 +86,7 @@ test("a start that cannot work says at once what is missing", async ({ page }) =
   await expect(panel(page).getByRole("alert")).toHaveText("No bye-law governs this project yet");
   await expect(run(page)).toHaveCount(0);
   await attachSheet(page);
-  await apply(page, house(2));
+  await blockOnScreen(page, [15, 20], 2);
   await inStep(page);
   await panel(page).getByRole("button", { name: "Make the options" }).click();
   await expect(panel(page).getByRole("alert")).toHaveText(
@@ -115,9 +100,18 @@ test("broken rules are listed with their figures, and an odd design is pointed o
 }) => {
   await openPrepared(page, "plot");
   await attachSheet(page);
-  // 7 floors of 2.40 m are 16.80 m, over the 15 m of TEST-A; 7 x 400 = 2,800 m2 of 1,800.
-  await apply(page, house(7, 2.4));
+  await blockOnScreen(page, [15, 20], 2, { width: "20", depth: "20" });
+  for (const [name, value, taken] of [
+    ["Floors", "7", "7"],
+    ["Floor-to-floor height", "2.4", "2.400 m"],
+  ] as const) {
+    await property(page, name).fill(value);
+    await property(page, name).press("Enter");
+    await expect(property(page, name)).toHaveValue(taken);
+  }
+  await expect(page.locator('[data-panel="rules"]')).toContainText("16.80 m of 15.00 m");
   await inStep(page);
+  // 7 floors of 2.40 m are 16.80 m, over the 15 m of TEST-A; 7 x 400 = 2,800 m2 of 1,800.
   await panel(page).getByRole("button", { name: "Broken rules" }).click();
   await expect(run(page)).toHaveAttribute("data-state", "finished", { timeout: 60_000 });
   await expect(run(page).locator("[data-finding]")).toHaveText([
@@ -125,7 +119,7 @@ test("broken rules are listed with their figures, and an odd design is pointed o
     "Height is over the limit: 16.80 m, and 15.00 m is allowed (clause T-height.max)",
   ]);
   await expect(run(page).locator("[data-odd]")).toHaveText(
-    "Look at this: House has floors 2.40 m high; below 2.75 m is unusually low.",
+    "Look at this: Box has floors 2.40 m high; below 2.75 m is unusually low.",
   );
   await page.screenshot({ path: `${SCREENS}/arcazar-ai-findings.png` });
 });
