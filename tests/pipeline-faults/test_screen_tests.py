@@ -172,6 +172,9 @@ NOT_TRYOUT = tuple(
         "ai-switch",
         # B0.7 V23: calls from another program.
         "outside-assistant",
+        # B0.23: repairs measured on the screens, and the drawings opened as pages.
+        "foundation",
+        "drawings",
     )
 )
 
