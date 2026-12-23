@@ -22,6 +22,7 @@ import { latest, OwnSheets, useOwnSheets } from "./OwnSheets.js";
 import { useRulesServer } from "./rulesContext.js";
 import { useRules } from "./store.js";
 import { buildingUse, byCategory, keyLabel } from "./view.js";
+import { useInUnits } from "../state/units.js";
 
 const say = (e: unknown) => {
   shellStore.getState().setStatus(e instanceof Error ? e.message : String(e));
@@ -242,6 +243,7 @@ function Changes({
   approve: () => void;
   keep: () => void;
 }) {
+  const shown = useInUnits();
   return (
     <div className="rules-preview" role="region" aria-label="What the update changes">
       {changes.length === 0 ? (
@@ -257,7 +259,7 @@ function Changes({
                 {c.lines.map((l, i) => (
                   // Two lines may read the same.
                   <li key={i}>
-                    {l.applies_to ?? "Always"}: {l.before ?? "none"} to {l.after ?? "none"}
+                    {shown(l.applies_to ?? "Always")}: {l.before ?? "none"} to {l.after ?? "none"}
                   </li>
                 ))}
               </ul>

@@ -62,7 +62,7 @@ export function App() {
   }, [session]);
   useEffect(() => {
     if (asking) {
-      void keeper.handOver().then((handed) => {
+      void keeper.handOver(undefined, setSession).then((handed) => {
         if (handed !== null) setSession(handed);
         setAsking(false);
       });
@@ -90,7 +90,7 @@ export function App() {
   useEffect(() => {
     if (asking) return;
     if (needsSession && session === null) {
-      if (PROJECT_PATH.test(path)) setWanted(path);
+      if (path !== "/") setWanted(path);
       go("/sign-in", true);
     }
     if (!needsSession && session !== null) {

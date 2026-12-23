@@ -6259,6 +6259,11 @@
           "const": "rupees",
           "description": "An amount in rupees, two decimals, with ₹ (B0.8).",
           "type": "string"
+        },
+        {
+          "const": "rupees_per_area",
+          "description": "Rupees for each square metre, such as a circle rate; shown and typed for each unit of\nthe project's area, \"₹929.03/ft²\" (D-182).",
+          "type": "string"
         }
       ]
     },

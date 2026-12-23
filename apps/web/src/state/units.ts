@@ -9,7 +9,7 @@
  * and inches. This file is the only place that knows `ft`; nothing saved is rewritten, so the
  * project's history replays to the state hash it recorded (R47).
  */
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { loadCore, type Core } from "../core.js";
 import { formatArea, formatLength, type LengthDisplay } from "../format.js";
 import type {
@@ -134,6 +134,22 @@ export function formatQuantity(
   if ("ok" in answer) return answer.ok;
   if (answer.error.module === "core.units.not_a_number") return answer.error.message;
   throw new CoreRefusal(answer.error.code, answer.error.message);
+}
+
+/** The core's own sentences as this project shows them: their lengths and areas, written by the
+ * core in metres, in feet in a project in feet (D-182). A metric project keeps the core's words. */
+export function useInUnits(): (sentence: string) => string {
+  const units = useUnits();
+  return useCallback(
+    (sentence) => {
+      if (units?.system !== "imperial") return sentence;
+      const text = loaded().inUnits(sentence, JSON.stringify(units.choice));
+      const answer = JSON.parse(text) as Answer<string>;
+      if ("error" in answer) throw new CoreRefusal(answer.error.code, answer.error.message);
+      return answer.ok;
+    },
+    [units],
+  );
 }
 
 /** A reader of typed lengths in the project's units; not a number for what does not read. */

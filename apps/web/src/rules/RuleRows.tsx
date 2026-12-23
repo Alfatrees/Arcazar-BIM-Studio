@@ -3,10 +3,12 @@
  * and its order. Used for the element chosen, the sheet's tables and the bye-law library.
  */
 import type { GoverningRule } from "../state/generated/core-api.js";
+import { useInUnits } from "../state/units.js";
 import { because, byKey, keyLabel, reference, STATUS } from "./view.js";
 
 /** The rows of one value: what each is for, the figure, and where it stands. */
 export function Rows({ rules }: { rules: GoverningRule[] }) {
+  const shown = useInUnits();
   return (
     <ul className="rules-rows">
       {rules.map((r, i) => (
@@ -14,12 +16,14 @@ export function Rows({ rules }: { rules: GoverningRule[] }) {
         <li key={i} data-rule-row={r.key}>
           {r.reason == null ? (
             <>
-              <span>{r.applies_to ?? "Always"}</span>
+              <span>{shown(r.applies_to ?? "Always")}</span>
               <span className="rules-value-amount">{r.text}</span>
               <span className="rules-reference">{reference(r)}</span>
             </>
           ) : (
-            <span className="rules-reference">Not known. {because(r.reason).reason}</span>
+            <span className="rules-reference">
+              Not known. {shown(because(r.reason).reason ?? "")}
+            </span>
           )}
         </li>
       ))}

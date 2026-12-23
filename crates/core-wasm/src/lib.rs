@@ -179,6 +179,14 @@ pub fn parse_quantity(text: &str, quantity: &str, units: &str) -> String {
     core_api::parse_quantity(text, quantity, units)
 }
 
+/// A sentence of the core with its lengths and areas in the project's units (D-182): answers
+/// `{"ok": "53.82 ft² against 102.26 ft²"}`; see `core_api::in_units`.
+#[wasm_bindgen(js_name = inUnits)]
+#[must_use]
+pub fn in_units(text: &str, units: &str) -> String {
+    core_api::in_units(text, units)
+}
+
 /// A traverse from sides and interior angles.
 #[wasm_bindgen(js_name = traverseSidesAngles)]
 #[must_use]

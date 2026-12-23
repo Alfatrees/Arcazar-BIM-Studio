@@ -1057,7 +1057,8 @@ export type ProposeArgs = {
 export type ProposedRole = { index: number; role: Role };
 
 /** What a value is. */
-export type Quantity = "length" | "area" | "plot_area" | "ratio" | "percent" | "rupees";
+export type Quantity =
+  "length" | "area" | "plot_area" | "ratio" | "percent" | "rupees" | "rupees_per_area";
 
 /** The answer to `read_quantity`. */
 export type QuantityAnswer = { value: number };

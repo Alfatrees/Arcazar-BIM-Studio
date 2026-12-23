@@ -704,7 +704,8 @@ textarea.input {
  * and a panel's corner a reach past the mark that is drawn (B0.23 R12). */
 @media (pointer: coarse) {
   button,
-  a.settings-back {
+  a.settings-back,
+  .check {
     min-width: var(--touch);
     min-height: var(--touch);
   }

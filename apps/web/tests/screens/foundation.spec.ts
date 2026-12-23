@@ -43,7 +43,47 @@ async function openPanels(page: Page): Promise<void> {
   await expect(ai(page)).toBeVisible();
 }
 
+/** Opens the programme with the house of three bedrooms. */
+async function openProgramme(page: Page) {
+  await page.getByRole("tab", { name: "Concept", exact: true }).click();
+  await page.getByRole("button", { name: "All Program tools" }).click();
+  await page.getByRole("dialog").locator('[data-control="concept.program.area-schedule"]').click();
+  const programme = page.locator('[data-panel="programme"]');
+  await programme.getByLabel("Template").selectOption("house-3bed");
+  await programme.getByRole("button", { name: "Use template" }).click();
+  await expect(programme.locator('[data-total="carpet"]')).toBeVisible();
+  return programme;
+}
+
+/** Where text on a panel is too faint to read (4.5 to 1). */
+async function faint(page: Page): Promise<string[]> {
+  const found = await new AxeBuilder({ page })
+    .include("[data-panel]")
+    .withRules(["color-contrast"])
+    .analyze();
+  return found.violations.flatMap((v) => v.nodes.map((n) => n.target.join(" ")));
+}
+
 for (const theme of ["Dark", "Light", "Wireframe"] as const) {
+  test(`V1: the programme, the rules and the reports can be read, ${theme}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await openPrepared(page, "plot");
+    await chooseTheme(page, theme);
+    await attachSheet(page);
+    await page.mouse.move(700, 2);
+    expect(await faint(page)).toEqual([]);
+    await page.getByRole("button", { name: "Reports panel" }).click();
+    await expect(page.locator('[data-panel="reports"]')).toBeVisible();
+    await page.mouse.move(700, 2);
+    expect(await faint(page)).toEqual([]);
+    const programme = await openProgramme(page);
+    for (const tab of await programme.getByRole("tab").all()) {
+      await tab.click();
+      await page.mouse.move(700, 2);
+      expect(await faint(page)).toEqual([]);
+    }
+  });
+
   test(`V1: the tabs of every panel can be read, ${theme}`, async ({ page }) => {
     await openPrepared(page, "block");
     await chooseTheme(page, theme);
@@ -225,6 +265,17 @@ test("V6: an empty field shows no figure", async ({ page }) => {
   }
 });
 
+test("V6: the empty bays of the Grid tool show no figure", async ({ page }) => {
+  await openPrepared(page, "grid-rooms");
+  await page.getByRole("tab", { name: "Architecture", exact: true }).click();
+  await page.locator('[data-bar="tools"] [data-control="architecture.datum.grid"]').click();
+  for (const name of ["Bays across", "Bays along"]) {
+    const field = page.getByLabel(name, { exact: true });
+    await expect(field).toHaveValue("");
+    expect((await field.getAttribute("placeholder")) ?? "").not.toMatch(/\d/);
+  }
+});
+
 test("V7: a project in feet shows no metres", async ({ page }) => {
   await openPrepared(page, "feet-block");
   // A plot of 100 by 100 feet, typed in feet: 10,000 square feet.
@@ -250,6 +301,77 @@ test("V7: a project in feet shows no metres", async ({ page }) => {
     expect(await p.innerText()).not.toMatch(METRES);
   }
   await page.screenshot({ path: `${SCREENS}/foundation-feet.png` });
+});
+
+/** Turns the open project to feet, in Manage > Project information and units. */
+async function toFeet(page: Page): Promise<void> {
+  await page.getByRole("tab", { name: "Manage", exact: true }).click();
+  await page
+    .locator('[data-bar="tools"] [data-control="manage.manage.project-information-and-units"]')
+    .click();
+  const panel = page.locator('[data-panel="site"]');
+  // A prepared project has no name of its own yet, and the form asks for one.
+  await panel.getByLabel("Project name").fill("House in feet");
+  await panel.getByLabel("Unit system", { exact: true }).selectOption("Imperial");
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect(panel.getByText("Stored with the project.")).toBeVisible();
+  await inStep(page);
+}
+
+/** No panel on the screen holds a figure in metres, what is folded away included. */
+async function noMetres(page: Page): Promise<void> {
+  for (const p of await page.locator("[data-panel], .site-chip").all())
+    expect(await p.evaluate((e) => e.textContent)).not.toMatch(METRES);
+}
+
+test("V7: in feet, the bye-law, the agents' options, their comparison and the reports", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await openPrepared(page, "plot");
+  await toFeet(page);
+  await attachSheet(page);
+  const rules = page.locator('[data-panel="rules"]');
+  // A circle rate for a square foot, read by the core: 10,000 × 0.09290304 = 929.0304.
+  const rate = rules.getByLabel("Circle rate, rupees per ft²");
+  await rate.fill("929.0304");
+  await rate.press("Enter");
+  await rate.blur();
+  await expect(rate).toHaveValue("₹929.03/ft²");
+  await inStep(page);
+  // Typed as it is published for a square metre, the same rate reads the same.
+  await rate.fill("10,000 per m²");
+  await rate.press("Enter");
+  await rate.blur();
+  await expect(rate).toHaveValue("₹929.03/ft²");
+  await inStep(page);
+  await noMetres(page);
+  await ai(page).getByRole("button", { name: "Massing options" }).click();
+  await ai(page).getByRole("button", { name: "Make the options" }).click();
+  await expect(ai(page).locator("[data-run]")).toHaveAttribute("data-state", "waiting", {
+    timeout: 120_000,
+  });
+  await noMetres(page);
+  await ai(page).getByRole("button", { name: "Compare side by side" }).click();
+  await expect(page.locator('[data-panel="compare"]')).toContainText("ft²");
+  await noMetres(page);
+  await page.getByRole("button", { name: "Reports panel" }).click();
+  await expect(page.locator('[data-panel="reports"]')).toBeVisible();
+  await noMetres(page);
+});
+
+test("V7: in feet, the programme and the planning checks", async ({ page }) => {
+  await openPrepared(page, "grid-rooms");
+  await toFeet(page);
+  const programme = await openProgramme(page);
+  for (const tab of await programme.getByRole("tab").all()) {
+    await tab.click();
+    await noMetres(page);
+  }
+  // The living room of 5 m² against the 9.5 m² of the code: 53.82 and 102.26 ft².
+  const checks = page.locator(".planning-checks");
+  await expect(checks).toContainText("53.82 ft² against 102.26 ft²");
+  await noMetres(page);
 });
 
 test("V8: the project browser lists the floors there are", async ({ page }) => {

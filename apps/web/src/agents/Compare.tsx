@@ -13,6 +13,7 @@ import type { AgentTask, Picture } from "../state/server.js";
 import { formatQuantity, useUnits } from "../state/units.js";
 import { Drawing, usePicture } from "./OptionCard.js";
 import { useAi } from "./store.js";
+import { Said } from "./Said.js";
 
 type Result = NonNullable<AgentTask["result"]>;
 type Read = (task: number) => Promise<Picture>;
@@ -24,7 +25,13 @@ function Massing({ task, read }: { task: AgentTask; read: Read }) {
 
 /** Several sentences in one cell, each on a line of its own; `none` where there is none. */
 function lines(words: string[], none: string): ReactNode {
-  return words.length === 0 ? none : words.map((w) => <p key={w}>{w}</p>);
+  return words.length === 0
+    ? none
+    : words.map((w) => (
+        <p key={w}>
+          <Said>{w}</Said>
+        </p>
+      ));
 }
 
 /** What the rules say of an option: what it breaks, with why, and what nobody could check. */
@@ -35,11 +42,13 @@ function rules(r: Result): ReactNode {
     <>
       {broken.map((f, i) => (
         <p key={`${String(i)}:${f}`} className="ai-warn">
-          {r.reasons?.[i] == null ? f : `${f}: ${r.reasons[i]}`}
+          <Said>{r.reasons?.[i] == null ? f : `${f}: ${r.reasons[i]}`}</Said>
         </p>
       ))}
       {unchecked.map((u) => (
-        <p key={u}>Not checked. {u}</p>
+        <p key={u}>
+          Not checked. <Said>{u}</Said>
+        </p>
       ))}
       {broken.length + unchecked.length === 0 && "Keeps every rule that was checked"}
     </>

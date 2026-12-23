@@ -1579,6 +1579,7 @@ type Quantity = (
     | Literal["ratio"]
     | Literal["percent"]
     | Literal["rupees"]
+    | Literal["rupees_per_area"]
 )
 
 

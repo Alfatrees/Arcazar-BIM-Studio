@@ -145,6 +145,9 @@ pub enum Quantity {
     Percent,
     /// An amount in rupees, two decimals, with ₹ (B0.8).
     Rupees,
+    /// Rupees for each square metre, such as a circle rate; shown and typed for each unit of
+    /// the project's area, "₹929.03/ft²" (D-182).
+    RupeesPerArea,
 }
 
 /// Where a value is shown.
@@ -229,15 +232,118 @@ pub fn format(
         }
         Quantity::Ratio => number(value_si, d(2), g),
         Quantity::Percent => format!("{}%", number(scaled(value_si * 100.0)?, d(1), g)),
-        // The minus sign before the symbol: −₹1,250.00.
-        Quantity::Rupees => {
-            let n = number(value_si, d(2), g);
-            match n.strip_prefix('−') {
-                Some(rest) => format!("−₹{rest}"),
-                None => format!("₹{n}"),
-            }
+        Quantity::Rupees => rupees(&number(value_si, d(2), g)),
+        Quantity::RupeesPerArea => {
+            let n = number(scaled(value_si * u.area.factor())?, 2, g);
+            format!("{}/{}", rupees(&n), u.area.symbol())
         }
     })
+}
+
+/// An amount with its sign before the symbol: −₹1,250.00.
+fn rupees(n: &str) -> String {
+    match n.strip_prefix('−') {
+        Some(rest) => format!("−₹{rest}"),
+        None => format!("₹{n}"),
+    }
+}
+
+/// A sentence of the core with its lengths and areas in the project's units (D-182). The core
+/// writes them in metres, "5.00 m² against 9.50 m²"; a project in feet reads "53.82 ft² against
+/// 102.26 ft²". Both ends of a range are shown so ("11 to 15 m"). Everything else stays as it is:
+/// words between quotation marks, and every sentence in a metric project.
+#[must_use]
+pub fn in_units(text: &str, u: &UnitChoice) -> String {
+    /// A number of the text: where it stands, and what it is, if a unit says so.
+    struct Figure {
+        start: usize,
+        end: usize,
+        value: f64,
+        unit: Option<(Quantity, f64)>,
+    }
+    if !matches!(u.length, LengthUnit::Ft | LengthUnit::FtIn) {
+        return text.to_string();
+    }
+    let mut figures: Vec<Figure> = Vec::new();
+    let mut at = 0;
+    while let Some(found) = text[at..].find(|c: char| c.is_ascii_digit()) {
+        let start = at + found;
+        let run = text[start..]
+            .find(|c: char| !(c.is_ascii_digit() || c == ',' || c == '.'))
+            .map_or(text.len(), |n| start + n);
+        let digits = text[start..run].trim_end_matches([',', '.']);
+        let digits_end = start + digits.len();
+        at = run;
+        // Part of a word or a name, such as "A2": no figure.
+        if text[..start]
+            .chars()
+            .next_back()
+            .is_some_and(|c| c.is_alphanumeric() || c == '.' || c == '²')
+        {
+            continue;
+        }
+        // Words between quotation marks are somebody's own and stay as written.
+        if text[..start].matches('"').count() % 2 == 1 && text[run..].contains('"') {
+            continue;
+        }
+        let Some(value) = without_commas(digits).and_then(|n| n.parse::<f64>().ok()) else {
+            continue;
+        };
+        let after = &text[digits_end..];
+        let spaced = after.strip_prefix([' ', '\u{a0}']).unwrap_or(after);
+        let unit = [
+            ("m²", Quantity::Area, 1.0),
+            ("m2", Quantity::Area, 1.0),
+            ("sqm", Quantity::Area, 1.0),
+            ("sq m", Quantity::Area, 1.0),
+            ("sq. m", Quantity::Area, 1.0),
+            ("mm", Quantity::Length, 0.001),
+            ("metres", Quantity::Length, 1.0),
+            ("metre", Quantity::Length, 1.0),
+            ("m", Quantity::Length, 1.0),
+        ]
+        .into_iter()
+        .find(|(word, ..)| {
+            spaced.strip_prefix(word).is_some_and(|rest| {
+                !rest.starts_with(|c: char| c.is_alphanumeric() || c == '²' || c == '/')
+            })
+        });
+        let end = unit.map_or(digits_end, |(word, ..)| {
+            text.len() - spaced.len() + word.len()
+        });
+        figures.push(Figure {
+            start,
+            end,
+            value,
+            unit: unit.map(|(_, q, factor)| (q, factor)),
+        });
+    }
+    // The first end of a range takes the unit written after the second.
+    for i in (1..figures.len()).rev() {
+        let (first, second) = (&figures[i - 1], &figures[i]);
+        let between = &text[first.end..second.start];
+        let joined = matches!(
+            between,
+            "–" | "-" | "/" | " – " | " - " | " to " | " to below " | " to <" | " by " | " × "
+        ) || (between == " and " && text[..first.start].ends_with("between "));
+        if first.unit.is_none() && joined {
+            figures[i - 1].unit = figures[i].unit;
+        }
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut done = 0;
+    for f in &figures {
+        let shown = f
+            .unit
+            .and_then(|(q, factor)| format(f.value * factor, q, u, Context::Drawing).ok());
+        if let Some(shown) = shown {
+            out.push_str(&text[done..f.start]);
+            out.push_str(&shown);
+            done = f.end;
+        }
+    }
+    out.push_str(&text[done..]);
+    out
 }
 
 /// Digits grouped as asked, an integer part's digits in `whole`.
@@ -515,6 +621,30 @@ fn parts(text: &str, squared: bool) -> Option<(f64, Vec<Part>)> {
     (!out.is_empty()).then_some((sign, out))
 }
 
+/// A rate as rupees for each square metre: "2,500" for each unit of the project's area, or for
+/// the unit typed, "₹25,000/m²", "25000 per m2".
+fn rate(shown: &str, u: &UnitChoice) -> Option<f64> {
+    let text = plain(shown).replace(" per ", "/");
+    let (amount, unit) = match text.split_once('/') {
+        Some((amount, unit)) => match typed(unit.trim()) {
+            Some(Typed::Area(factor)) => (amount, factor),
+            _ => return None,
+        },
+        None => (text.as_str(), u.area.factor()),
+    };
+    let amount = amount.trim().trim_start_matches('₹').trim();
+    if !amount.starts_with(|c: char| c.is_ascii_digit())
+        || !amount
+            .chars()
+            .all(|c| c.is_ascii_digit() || c == ',' || c == '.')
+    {
+        return None;
+    }
+    let value: f64 = without_commas(amount)?.parse().ok()?;
+    let rate = value / unit;
+    rate.is_finite().then_some(rate)
+}
+
 /// `text` typed in a field, read as metres or square metres. A number without a unit is in
 /// the project's unit; any unit the field's kind takes may be typed instead.
 ///
@@ -529,6 +659,14 @@ pub fn parse(text: &str, q: Quantity, u: &UnitChoice) -> Result<f64, UnitsError>
         return Err(unreadable(format!(
             "{shown}: ratios, percentages and amounts are shown, not typed, here."
         )));
+    }
+    if q == Quantity::RupeesPerArea {
+        return rate(shown, u).ok_or_else(|| {
+            unreadable(format!(
+                "{shown} is not a rate I can read. Type the rupees for each {}, such as 2,500.",
+                u.area.symbol()
+            ))
+        });
     }
     let length = q == Quantity::Length;
     // The number at the start, with any commas: "1,5" in "1,5 m" (B0.11 D1, D-097).

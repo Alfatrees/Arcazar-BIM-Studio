@@ -155,6 +155,8 @@
     --menu-item: var(--touch);
     --status-item: var(--touch);
     --handle-target: var(--touch);
+    /* Each side of the cube a whole target (B0.23 R12, D-182); the cube adds a step of 8 px. */
+    --view-cube: calc(var(--touch) * 3 + var(--space-1) * 2 - var(--space-5));
     --corner-arrow: var(--touch);
     --icon-lg: 24px;
     --bar-top: var(--touch);

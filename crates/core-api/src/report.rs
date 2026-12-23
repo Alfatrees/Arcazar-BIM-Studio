@@ -282,6 +282,7 @@ fn unit_of(q: Quantity) -> &'static str {
         Quantity::Ratio => "ratio",
         Quantity::Percent => "fraction",
         Quantity::Rupees => "INR",
+        Quantity::RupeesPerArea => "INR/m2",
     }
 }
 

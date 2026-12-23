@@ -8,6 +8,7 @@ import init, {
   closeTraverse,
   engine,
   formatQuantity,
+  inUnits,
   measure,
   northAngle,
   parseQuantity,
@@ -62,6 +63,8 @@ export interface Core {
   formatQuantity(value: number, quantity: string, units: string, context: string): string;
   /** Text typed in a field, read in the project's units, in metres or square metres. */
   parseQuantity(text: string, quantity: string, units: string): string;
+  /** A sentence of the core with its lengths and areas in the project's units. */
+  inUnits(text: string, units: string): string;
   /** Places to local coordinates at a site pin. */
   toLocal(request: string): string;
   /** Local coordinates back to places. */
@@ -98,6 +101,7 @@ export async function loadCore(bytes?: BufferSource): Promise<Core> {
     readQuantity,
     formatQuantity,
     parseQuantity,
+    inUnits,
     toLocal,
     toGeo,
     traverseSidesAngles,

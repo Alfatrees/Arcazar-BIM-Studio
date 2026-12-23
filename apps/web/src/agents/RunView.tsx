@@ -12,6 +12,7 @@ import { Findings } from "./Findings.js";
 import { OptionCard } from "./OptionCard.js";
 import { useShell } from "../shell/useShell.js";
 import { isBusy, RUN_STATE, taskWords, UNSAVED } from "./words.js";
+import { Said } from "./Said.js";
 
 /** Another option is opened only when the server holds every change made on this one. */
 function useSaved(onFault: (e: unknown) => void) {
@@ -135,16 +136,18 @@ export function RunView({ run, onRun, onFault }: Props) {
       {run.headline != null && <p data-headline>{run.headline}</p>}
       {/* Beside the work, an agent's own words are named as such. */}
       {run.summary !== null && (
-        <p>{options.length === 0 ? `The agent says: ${run.summary}` : run.summary}</p>
+        <p>
+          <Said>{options.length === 0 ? `The agent says: ${run.summary}` : run.summary}</Said>
+        </p>
       )}
       {(run.not_looked_at ?? []).map((w) => (
         <p key={w} data-odd>
-          Look at this: {w}.
+          Look at this: <Said>{w}</Said>.
         </p>
       ))}
       {run.error !== null && (
         <Notice role="alert" data-error={run.error.code}>
-          {run.error.message}
+          <Said>{run.error.message}</Said>
         </Notice>
       )}
       {listed.length > 0 && (
@@ -207,7 +210,9 @@ export function RunView({ run, onRun, onFault }: Props) {
           <p>Look at this before you {asked.task === null ? "discard" : "keep"} it:</p>
           <ul>
             {asked.reasons.map((r) => (
-              <li key={r}>{r}</li>
+              <li key={r}>
+                <Said>{r}</Said>
+              </li>
             ))}
           </ul>
           <div className="actions">

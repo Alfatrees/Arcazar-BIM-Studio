@@ -8,6 +8,7 @@ import { formatNumber } from "../format.js";
 import { useMeasure } from "../state/units.js";
 import type { AgentTask, Picture } from "../state/server.js";
 import { Findings } from "./Findings.js";
+import { Said } from "./Said.js";
 
 const path = (points: [number, number][]) => points.map((p) => p.join(",")).join(" ");
 
@@ -99,7 +100,7 @@ export function OptionCard({ task, read, onKeep }: Props) {
       )}
       {result?.incomplete === true && (
         <p className="ai-warn" data-incomplete>
-          Not finished. {task.error?.message}
+          Not finished. <Said>{task.error?.message ?? ""}</Said>
         </p>
       )}
       {task.changed_since === true && (

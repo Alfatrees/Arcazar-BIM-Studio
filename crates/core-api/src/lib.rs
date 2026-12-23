@@ -29,7 +29,7 @@ pub use plot::{
     close_traverse, north_angle, read_dxf, to_geo, to_local, translate_outline, traverse_bearings,
     traverse_sides_angles,
 };
-pub use quantity::{format_quantity, parse_quantity, read_quantity};
+pub use quantity::{format_quantity, in_units, parse_quantity, read_quantity};
 
 use model::{ErrorCode, ModelError, OptionRecord, Session};
 use serde::de::DeserializeOwned;
