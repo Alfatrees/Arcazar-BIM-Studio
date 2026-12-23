@@ -3570,3 +3570,16 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 8. **The orange of the light theme is darker,** `#a04d00` for `#b85c00`: the check of the drawings found it at 3.9 to 1 on grey, and 4.5 is asked.
 **Changes to tests.** One: in "Add an agent" the test ticked the tool by its code, `children`; it now ticks "Looking at the elements" (D-172 asks for plain names).
 **Consequences.** A screen is done when it matches its drawing.
+
+## D-177: What an agent may say, and what Discard asks
+
+**Date.** 2026-12-23. **Package.** B0.7, close. **Decided** by Claude under the authority the owner gave on 2026-12-23, after the close review of the agents.
+**Context.** An agent's words could still praise work that was not done or that broke a rule; "12 floors" passed for 12 m; and work done by hand on a kept option could be lost.
+**Decision.**
+1. **An agent's words are dropped when its option has a finding.** An agent that could have changed the design and did not has its words shown as its own: "The agent says".
+2. **A counted thing is a kind of its own:** floors, elements, flats, rooms. A figure in words is a figure.
+3. **A task's title holds no figure that was not asked.** Names such as "Option 2" are free.
+4. **Discard asks first** when a person changed an option of the run by hand. Keep and Go back wait until every change is saved.
+5. **One call has one effect,** also when two servers get it, and it keeps its trace when a repeat is refused.
+**Changes to tests.** None of an older expectation. R39 to R41 and V44 to V46 are added to the specification.
+**Consequences.** How often a real model trips over the check of figures is seen only with the owner's key (V9).

@@ -9,7 +9,8 @@ from typing import Any
 from api.core import Model
 
 AREA, LENGTH, RATIO, PERCENT = "area", "length", "ratio", "percent"
-COUNT = "count"  # of elements, floors or tasks: never a length or an area
+COUNT = "count"  # of elements, rooms or tasks: never a length or an area
+FLOORS = "floors"  # nor is a number of floors a number of elements
 
 # The kind of a figure by the last names on its way: `check.height.used` is a length.
 _KINDS = {
@@ -33,8 +34,10 @@ _KINDS = {
     "setbacks": LENGTH,
     "elements": COUNT,
     "blocks": COUNT,
-    "floors": COUNT,
-    "most_floors": COUNT,
+    "rooms": COUNT,
+    "count": COUNT,
+    "floors": FLOORS,
+    "most_floors": FLOORS,
     "tasks": COUNT,
     "number": COUNT,
 }
@@ -59,15 +62,57 @@ _CLAUSE = re.compile(r"(?:clause|table|rule|part|section|chapter)s?\s*$", re.IGN
 _POINTER = re.compile(r"\{(task \d+|[a-z_]+(?:\.[a-z_]+)*) ([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)\}")
 # Anything written like a pointer, also when it is none.
 _BRACES = re.compile(r"\{([^{}]*)\}?")
+_NAMES = re.compile(r"[a-z_]+(?:\.[a-z_]+)+(?: [a-z_.]+)?")
 _FEET, _SQUARE_FEET = Decimal(1) / Decimal("0.3048"), Decimal(1) / Decimal("0.3048") ** 2
+
+
+def _counted(things: str, but: str = "") -> re.Pattern[str]:
+    """A thing that is counted, up to two words after its number, and not across a joining word."""
+    between = r"(?:(?!(?:of|on|in|and|or|over|for|per|with|the|to)\b)[a-z]+\s+){0,2}"
+    return re.compile(rf"[\s-]*{between}(?:{things})\b{but}", re.IGNORECASE)
+
+
 # The unit written after a number: its kind, and how many of it one metre or square metre is.
 _UNITS = (
     (re.compile(r"[\s-]*(?:ft²|ft2|sq\.?\s?ft|square f)", re.IGNORECASE), AREA, _SQUARE_FEET),
     (re.compile(r"[\s-]*(?:m²|sq\.?\s?m|square m)", re.IGNORECASE), AREA, Decimal(1)),
     (re.compile(r"[\s-]*(?:ft|feet|foot)\b", re.IGNORECASE), LENGTH, _FEET),
-    (re.compile(r"[\s-]*(?:m|metres?|meters?)\b"), LENGTH, Decimal(1)),
+    (re.compile(r"[\s-]*(?:[mM]|metres?|meters?)\b"), LENGTH, Decimal(1)),
     (re.compile(r"[\s-]*(?:%|per ?cent)", re.IGNORECASE), PERCENT, Decimal(100)),
+    # What is counted, with up to two words between: "4 upper floors". A floor area is an area.
+    (
+        _counted(r"floors?|levels?|stor(?:e?ys?|ies)", r"(?!\s+(?:area|space|height|plan)s?\b)"),
+        FLOORS,
+        Decimal(1),
+    ),
+    (
+        _counted(
+            r"elements?|buildings?|blocks?|(?:bed|bath)?rooms?|flats?|homes?|houses?|apartments?"
+            r"|units?|tasks?|options?"
+        ),
+        COUNT,
+        Decimal(1),
+    ),
 )
+# Before a number: one more floor than it says, a change of the floors, a name.
+_GROUND = re.compile(r"(?:\bground(?: floor)?|\bG)\s*(?:plus|\+)\s*$", re.IGNORECASE)
+_CHANGE = re.compile(r"\b(?:remove|take off|take away|drop|add)\s*$", re.IGNORECASE)
+_NAMED_BY = re.compile(r"\b(?:option|scheme|task|variant|massing|design)\s*$", re.IGNORECASE)
+# A word after a bare number that is not the thing it counts.
+_JOINS = r"(?:of|to|by|or|and|is|are|was|on|in|at|with|from|for|than|over|under|against|per|as|but|which|that|the|above|below|out|high|wide|deep|long|total|floors?|ratio|times)\b"
+_THING = re.compile(rf"[\s-]+(?!{_JOINS})[a-z]{{3,}}", re.IGNORECASE)
+_COUNTED = (None, COUNT, FLOORS)
+# Numbers in words, with what each is worth.
+_ONES = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen"
+_ONES += " sixteen seventeen eighteen nineteen"
+_WORDS = {w: n for n, w in enumerate(_ONES.split(), 1)}
+_WORDS |= {
+    w: n * 10
+    for n, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), 2)
+}
+_TIMES = {"hundred": 100, "thousand": 1000, "lakh": 100_000, "crore": 10_000_000}
+_ANY = "|".join(sorted([*_WORDS, *_TIMES], key=len, reverse=True))
+_IN_WORDS = re.compile(rf"\b(?:{_ANY})(?:(?:[\s-]+and)?[\s-]+(?:{_ANY}))*\b", re.IGNORECASE)
 
 Known = set[tuple[Decimal, str | None]]
 
@@ -110,20 +155,48 @@ def _numbers(
         found.add((Decimal(repr(node)), kind_of(way, holder)))
 
 
-def _written(text: str) -> list[tuple[Decimal, str, bool, str]]:
-    """The numbers written in a text: each with its own words, whether it names a clause, and
-    what follows it. What a pointer stands for is not written by the agent."""
+def _in_words(phrase: str) -> Decimal:
+    """What a number in words is worth: "four hundred and eighty" is 480."""
+    whole = part = 0
+    for word in re.findall(r"[a-z]+", phrase.lower()):
+        if word == "hundred":
+            part = (part or 1) * 100
+        elif word in _TIMES:
+            whole, part = whole + (part or 1) * _TIMES[word], 0
+        else:
+            part += _WORDS.get(word, 0)
+    return Decimal(whole + part)
+
+
+def _unit(after: str) -> tuple[str, Decimal] | None:
+    return next(((kind, by) for form, kind, by in _UNITS if form.match(after)), None)
+
+
+def _written(text: str) -> list[tuple[Decimal, str, str, str]]:
+    """The numbers written in a text, in digits or in words: each with its own words, what
+    stands before it and what follows it. What a pointer stands for is not written by the agent. A
+    number in words counts only with what it measures or counts: "one of them" is no figure."""
     text = _BRACES.sub(lambda m: " " * len(m.group()), text)
     text = _POWER.sub(lambda m: m.group(1) + "²³"[int(m.group(2)) - 2], text)
     text = _LABEL.sub(lambda m: " " * len(m.group()), text)
     found = []
-    for match in _NUMBER.finditer(text):
-        try:
-            value = Decimal(match.group().replace(",", ""))
-        except InvalidOperation:
+    both = [*_NUMBER.finditer(text), *_IN_WORDS.finditer(text)]
+    for match in sorted(both, key=lambda m: m.start()):
+        after = text[match.end() : match.end() + 30]
+        if match.group()[0].isdigit():
+            try:
+                value = Decimal(match.group().replace(",", ""))
+            except InvalidOperation:
+                continue
+        elif _unit(after) or _OTHER.match(after):
+            value = _in_words(match.group())
+        else:
             continue
-        clause = _CLAUSE.search(text[: match.start()]) is not None
-        found.append((value, match.group(), clause, text[match.end() : match.end() + 12]))
+        before = text[: match.start()]
+        if _GROUND.search(before):
+            # Ground plus three is four floors.
+            value, after = value + 1, " floors"
+        found.append((value, match.group(), before, after))
     return found
 
 
@@ -136,9 +209,22 @@ def wrong_figures(text: str, sources: list[Any]) -> list[str]:
         _numbers(source, known, clauses)
     return [
         words
-        for value, words, clause, after in _written(text)
-        if not (clause and value in clauses) and not _known(value, after, known)
+        for value, words, before, after in _written(text)
+        if not (_CLAUSE.search(before) and value in clauses)
+        and not _known(value, after, known)
+        and not _advised(value, before, after, known)
     ]
+
+
+def _advised(value: Decimal, before: str, after: str, known: Known) -> bool:
+    """ "Remove one floor" claims nothing, as long as there are that many."""
+    unit = _unit(after)
+    return (
+        _CHANGE.search(before) is not None
+        and unit is not None
+        and unit[0] == FLOORS
+        and any(kind == FLOORS and value < k for k, kind in known)
+    )
 
 
 def _known(value: Decimal, after: str, known: Known) -> bool:
@@ -146,14 +232,18 @@ def _known(value: Decimal, after: str, known: Known) -> bool:
     if not isinstance(exponent, int) or exponent < -6 or value > 10**12:
         return False
     step = Decimal(1).scaleb(exponent)
-    unit = next(((kind, by) for form, kind, by in _UNITS if form.match(after)), None)
+    unit = _unit(after)
 
     def same(k: Decimal) -> bool:
         return abs(k) <= 10**12 and k.quantize(step, ROUND_HALF_UP) == value
 
+    # "12 bays" are not 12 m, whatever a bay is.
+    thing = unit is None and _THING.match(after) is not None
     for k, kind in known:
         if unit is None:
-            if same(k) or (k <= 1 and kind != COUNT and same(k * 100)):
+            if thing and kind in (LENGTH, AREA):
+                continue
+            if same(k) or (k <= 1 and kind not in (COUNT, FLOORS) and same(k * 100)):
                 return True
         elif kind is None:
             # Its names do not say what it is: it counts as it stands.
@@ -186,10 +276,19 @@ async def written_out(model: Model, text: str, answers: dict[str, Any]) -> tuple
     each tool, and `task 1` for a task's figures."""
     ways = [(m.group(1), m.group(2)) for m in _POINTER.finditer(text)]
     found = [_at(answers.get(tool), way) for tool, way in ways]
-    values, kinds = [v for v, _ in found], [None if k == COUNT else k for _, k in found]
-    missing = [f"{t} {w}" for (t, w), v in zip(ways, values, strict=True) if v is None]
+    values, kinds = [v for v, _ in found], [None if k in _COUNTED else k for _, k in found]
+    missing = [
+        f"{t} {w}" if _NAMES.fullmatch(f"{t} {w}") else "something in braces"
+        for (t, w), v in zip(ways, values, strict=True)
+        if v is None
+    ]
     # What is written like a pointer and is none would be shown as it stands.
-    missing += [m.group(1).strip() for m in _BRACES.finditer(_POINTER.sub("", text))]
+    # Only names are repeated: anything else in it may be a figure or a claim.
+    missing += [
+        inside if _NAMES.fullmatch(inside) else "something in braces"
+        for m in _BRACES.finditer(_POINTER.sub("", text))
+        for inside in [m.group(1).strip()]
+    ]
     if missing or not ways:
         return text, missing
     asked = [
@@ -205,7 +304,7 @@ async def written_out(model: Model, text: str, answers: dict[str, Any]) -> tuple
 # What a number may count that no check of a massing looks at.
 _OTHER = re.compile(
     r"[\s-]*(?:[cmk]m\b|yards?|yd|gaj|acres?|bigha|bhk|bed|bath|rooms?\b|cars?\b|people|famil"
-    r"|years?|days?|lakh|crore|rs\b|rupees?)",
+    r"|flats?|homes?|units?|apartments?|years?|days?|lakh|crore|rs\b|rupees?)",
     re.IGNORECASE,
 )
 
@@ -213,24 +312,40 @@ _OTHER = re.compile(
 def not_covered(request: str, asked: list[dict[str, Any]]) -> list[str]:
     """The numbers of a person's request that no check looked at: neither asked of a task, nor
     the number of tasks. A count covers a count only: 3 floors say nothing about 3 m."""
-    counts, shares = {Decimal(len(asked))}, set()
+    return [
+        f'You wrote "{words}", and no check covers it'
+        for words in _uncovered(request, asked, {Decimal(len(asked))})
+    ]
+
+
+def not_asked(title: str, asked: dict[str, Any]) -> str | None:
+    """The first figure of a task's title that is not among the figures asked of it. A name such
+    as "Option 2" is none, and one element is what is made when no number is asked."""
+    one = set() if "blocks" in asked else {Decimal(1)}
+    return next(iter(_uncovered(title, [asked], one, named=True)), None)
+
+
+def _uncovered(
+    text: str, asked: list[dict[str, Any]], counts: set[Decimal], named: bool = False
+) -> list[str]:
+    floors: set[Decimal] = set()
+    shares: set[Decimal] = set()
+    counts = set(counts)
     for a in asked:
         for name, value in a.items():
             number = Decimal(repr(value))
             if name == "least_share":
                 shares |= {number, number * 100}
             else:
-                counts.add(number)
+                (floors if "floors" in name else counts).add(number)
+    covers = {PERCENT: shares, FLOORS: floors, COUNT: counts, None: counts | floors | shares}
     found = []
-    for value, words, _, after in _written(request):
-        kind = next((kind for form, kind, _ in _UNITS if form.match(after)), None)
-        if kind is None and not _OTHER.match(after):
-            covered = value in counts or value in shares
-        else:
-            covered = kind == PERCENT and value in shares
-        if not covered:
+    for value, words, before, after in _written(text):
+        if named and _NAMED_BY.search(before):
+            continue
+        of = _unit(after)
+        other = _OTHER.match(after) is not None
+        if other or value not in covers.get(of[0] if of else None, set()):
             unit = re.match(r"[\s-]*(?:[A-Za-z²%]+)", after)
-            found.append(
-                f'You wrote "{words}{unit.group() if unit else ""}", and no check covers it'
-            )
+            found.append(f"{words}{unit.group() if unit else ''}")
     return list(dict.fromkeys(found))

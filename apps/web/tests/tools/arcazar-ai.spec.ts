@@ -59,6 +59,28 @@ test("V12: massing options are made side by side, compared, and one is kept", as
   await expect(run(page)).toHaveAttribute("data-state", "waiting");
   await expect(cards(page).getByRole("button", { name: /^Keep / })).toHaveCount(2);
   await page.screenshot({ path: `${SCREENS}/arcazar-ai-back.png` });
+
+  // Kept again and worked on by hand, then taken back: Discard asks before that work is lost.
+  await cards(page)
+    .nth(1)
+    .getByRole("button", { name: /^Keep / })
+    .click();
+  await expect(confirm.or(kept)).toBeVisible();
+  if (await confirm.isVisible()) await confirm.click();
+  await expect.poll(() => count(page).catch(() => -1), { timeout: 30_000 }).toBe(before + 2);
+  await blockOnScreen(page, [4, 4], 1);
+  await inStep(page);
+  await panel(page).getByRole("button", { name: "Go back to the earlier option" }).click();
+  await expect(run(page)).toHaveAttribute("data-state", "waiting", { timeout: 30_000 });
+  await panel(page).getByRole("button", { name: "Discard all" }).click();
+  const discard = panel(page).getByRole("alertdialog", { name: "Discard all?" });
+  await expect(discard).toContainText("yourself. Discarded, it cannot be opened again");
+  await page.screenshot({ path: `${SCREENS}/arcazar-ai-discard-asks.png` });
+  await discard.getByRole("button", { name: "Cancel" }).click();
+  await expect(cards(page).getByRole("button", { name: /^Keep / })).toHaveCount(2);
+  await panel(page).getByRole("button", { name: "Discard all" }).click();
+  await discard.getByRole("button", { name: "Discard all the same" }).click();
+  await expect(run(page)).toHaveAttribute("data-state", "discarded");
 });
 
 test("a start that cannot work says at once what is missing", async ({ page }) => {

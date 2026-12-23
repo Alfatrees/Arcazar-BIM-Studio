@@ -202,6 +202,22 @@ def test_v3_every_tool_finds_nothing_of_another_project(agents, planted, monkeyp
             assert mark not in record.getMessage()
 
 
+def test_v3_what_a_model_is_told_holds_nothing_of_another_project(agents, planted):
+    """The supervisor and a worker at work in A2: every prompt, whole."""
+    from api.gateway import fake_prompts
+
+    asked = says(call("team.assign", tasks=[task(blocks=1, floors=4)]))
+    end = says(call("team.finish", recommended=1, summary="Look at it."))
+    agents.script({"supervisor": [asked, end], "massing-designer": massing(1, 4)})
+    before = len(fake_prompts())
+    assert agents.run()["state"] == "waiting"
+    told = fake_prompts()[before:]
+    assert len(told) >= 7
+    for text in told:
+        for mark in planted["marks"].values():
+            assert mark not in text
+
+
 def test_v3_the_door_of_another_project_and_the_routes_find_nothing(agents, planted):
     door = f"/api/v1/projects/{planted['a1']}/agent/tools"
     head = {"Authorization": f"Bearer {planted['token']}"}
@@ -252,6 +268,16 @@ def test_v17_the_tables_show_and_take_nothing_from_elsewhere(agents, planted):
                 row,
                 context=(other, b1),
             )
+        # Nor can a row be changed from elsewhere: it is not there, or it may not be changed.
+        for context in ((other, b1), (account, agents.project)):
+            change = (
+                f"UPDATE app.{table} SET project_id = project_id"
+                " WHERE project_id = $1::uuid RETURNING 1"
+            )
+            try:
+                assert agents.env.as_app(change, planted["a1"], context=context) == []
+            except Exception as error:
+                assert "permission denied" in str(error), table
 
 
 def test_v27_an_agents_token_opens_the_door_and_nothing_else(agents):
@@ -416,6 +442,58 @@ def test_a_call_sent_twice_is_carried_out_once(agents):
     )
     assert agents.door(one, 1, 1, "object.set_parameter", **change).json() == first
     assert len(agents.history(option)) == 2
+
+
+def test_two_servers_give_out_one_round_of_tasks_once(agents, monkeypatch):
+    """The worker's connection drops and it asks again, while the first server is still at it.
+    The lock of a task holds in one server only, so here it holds nothing."""
+    from api.agents import door
+
+    class NoLocks(dict):
+        def setdefault(self, key, default=None):
+            return asyncio.Lock()
+
+    agents.site()
+    run = agents.start()
+    token = agents.token(run, 0)
+    # The first server has written the call down, and has not finished it.
+    agents.env.admin(
+        "INSERT INTO app.agent_calls (account_id, project_id, task_id, step, call, agent_id, tool,"
+        " arguments, state) SELECT account_id, project_id, task_id, 1, 1, 'supervisor',"
+        " 'team.assign', '{}', 'running' FROM app.agent_tasks WHERE number = 0 RETURNING 1"
+    )
+    monkeypatch.setattr(door, "_locks", NoLocks())
+    real, met = door._carry_out, asyncio.Barrier(2)
+
+    async def together(*args):
+        await met.wait()
+        return await real(*args)
+
+    monkeypatch.setattr(door, "_carry_out", together)
+    with ThreadPoolExecutor(2) as pool:
+        wanted = {"tasks": [task(blocks=1, floors=4)]}
+        both = [pool.submit(agents.door, token, 1, 1, "team.assign", **wanted) for _ in range(2)]
+        first, second = (f.result().json() for f in both)
+    assert first["state"] == "done" and first == second
+    assert len(agents.shown(run)["tasks"]) == 2
+
+
+def test_v28_a_refusal_never_wipes_what_a_call_had_stored(agents):
+    """The change is stored, the server dies, and the person stops the work before the call is
+    sent again: the refusal must leave the change its trace."""
+    element, option, one, _ = _one_element(agents)
+    agents.door(one, 1, 2, "object", id=element)
+    change = {"id": element, "name": "floors", "value": 6}
+    assert agents.door(one, 1, 1, "object.set_parameter", **change).json()["state"] == "done"
+    agents.env.admin(
+        "UPDATE app.agent_calls SET state = 'running', result = NULL WHERE call = 1 RETURNING 1"
+    )
+    agents.env.admin("UPDATE app.agent_runs SET stopping = true RETURNING 1")
+    again = agents.door(one, 1, 1, "object.set_parameter", **change).json()
+    assert again["state"] == "refused", again
+    entry = agents.history(option)[-1]
+    path = f"/projects/{agents.project}/trace/{entry['sequence']}?option={option}"
+    assert agents.a.ok("GET", path)["agent"]["tool"] == "object.set_parameter"
 
 
 def test_v25_a_report_by_an_agent_equals_the_screens(agents):

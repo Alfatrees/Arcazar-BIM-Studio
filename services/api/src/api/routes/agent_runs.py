@@ -56,6 +56,11 @@ class KeepBody(BaseModel):
     confirm: bool = False
 
 
+class DiscardBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confirm: bool = False
+
+
 class CallBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     step: int = Field(ge=1, le=1_000_000)
@@ -300,13 +305,15 @@ async def back(request: Request, account: Signed, project: str, run: str) -> dic
 
 
 @router.post("/projects/{project}/agent-runs/{run}/discard")
-async def discard(request: Request, account: Signed, project: str, run: str) -> dict[str, Any]:
+async def discard(
+    request: Request, account: Signed, project: str, run: str, body: DiscardBody | None = None
+) -> dict[str, Any]:
     """Leaves the current option as it is. The agents' options stay in the list of options."""
     on(request, account)
     project = identity(project)
     async with services(request).db.tx(account.account, project) as c:
         await one(c, project)
-        await team.discard(c, project, _run(run))
+        await team.discard(c, project, _run(run), body is not None and body.confirm)
         return {"run": await whole(c, request, project, run)}
 
 

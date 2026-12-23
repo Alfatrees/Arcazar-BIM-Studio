@@ -303,6 +303,7 @@ def reports(tasks: list[dict[str, Any]]) -> str:
                     "state": t["state"],
                     "stopped_because": t["error_message"],
                     "summary": result.get("summary"),
+                    "explanation": result.get("explanation"),
                     "passed": result.get("passed"),
                     "findings": result.get("findings"),
                     "not_checked": result.get("unchecked"),
@@ -332,10 +333,29 @@ def not_waiting(why: str = "There is nothing to keep or discard in this run") ->
     return AgentError(409, "agents.runtime.not_waiting", f"{why}.")
 
 
-async def discard(c: Conn, project: str, run: str) -> None:
+async def discard(c: Conn, project: str, run: str, confirmed: bool) -> None:
+    """Asked to confirm when a person worked on an option of the run: after a Keep and a way back
+    only the run still leads to that work."""
     row = await run_row(c, project, run, lock=True)
     if row["state"] != "waiting":
         raise not_waiting()
+    mine = await c.fetch(
+        "SELECT t.title FROM app.agent_tasks t WHERE t.run_id = $1::uuid AND EXISTS (SELECT 1"
+        " FROM app.commands m WHERE m.option_id = t.option_id AND m.author_agent_run IS NULL)"
+        " ORDER BY t.number",
+        run,
+    )
+    if mine and not confirmed:
+        reasons = [
+            f"You changed “{r['title']}” yourself. Discarded, it cannot be opened again"
+            for r in mine
+        ]
+        raise AgentError(
+            409,
+            "agents.runtime.confirm_needed",
+            "Look at this before you discard it: " + "; ".join(reasons) + ".",
+            {"reasons": reasons},
+        )
     await c.execute(
         "UPDATE app.agent_runs SET state = 'discarded', finished_at = now()"
         " WHERE run_id = $1::uuid",

@@ -326,6 +326,8 @@ export interface AgentTask {
   changed_since?: boolean;
   result: {
     summary?: string | null;
+    /** What an agent says that could have changed the design and did not. */
+    explanation?: string;
     passed?: boolean;
     findings?: string[];
     /** For each finding: what is used, what is allowed and the clause, or none. */
@@ -647,10 +649,15 @@ export class ServerClient implements ProjectServer {
     ).run;
   }
 
-  async endAgents(project: string, run: string, how: "stop" | "discard"): Promise<AgentRun> {
-    return (
-      await this.call<{ run: AgentRun }>("POST", `/projects/${project}/agent-runs/${run}/${how}`)
-    ).run;
+  async endAgents(
+    project: string,
+    run: string,
+    how: "stop" | "discard",
+    confirm = false,
+  ): Promise<AgentRun> {
+    const path = `/projects/${project}/agent-runs/${run}/${how}`;
+    const body = confirm ? { confirm } : undefined;
+    return (await this.call<{ run: AgentRun }>("POST", path, body)).run;
   }
 
   /** Makes a task's option the project's current one. */

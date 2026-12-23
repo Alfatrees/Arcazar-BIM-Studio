@@ -19,6 +19,7 @@ from api.agents import (
     TASKS,
     AgentError,
     checks,
+    figures,
     limit_reached,
     not_found,
     profiles,
@@ -260,6 +261,16 @@ class Call:
     async def own(self, c: Conn, name: str, args: dict[str, Any]) -> tuple[str, Any, str | None]:
         """A step of the work itself, in the transaction that writes the call down."""
         await self.going_on(c)
+        # Another server may be at this same call: the one that comes second gives its answer.
+        stored = await c.fetchrow(
+            "SELECT state, result FROM app.agent_calls WHERE task_id = $1::uuid AND step = $2"
+            " AND call = $3 FOR UPDATE",
+            self.who.task,
+            self.step,
+            self.number,
+        )
+        if stored is not None and stored["state"] in ("done", "refused"):
+            return stored["state"], json.loads(stored["result"]), None
         if name == "report.generate":
             option = self.option = self.reads
             job = await c.fetchval(
@@ -291,6 +302,14 @@ class Call:
                     )
             return state, result, job
         if name == "team.assign":
+            for t in args["tasks"]:
+                # Its title heads the card and names the option: no figure of its own (R7).
+                if wrong := figures.not_asked(t["title"], t.get("asked") or {}):
+                    raise AgentError(
+                        422,
+                        "agents.runtime.tool_refused",
+                        f"The title says {wrong}, which is not among the figures asked for.",
+                    )
             made = await team.assign(
                 c, self.svc.settings, self.who.account, self.run, args["tasks"], ROUNDS, TASKS
             )
@@ -440,9 +459,7 @@ async def _carry_out(call: Call, name: str, arguments: dict[str, Any]) -> dict[s
         raise AgentError(409, "agents.runtime.stopped", "This task has ended.")
     tool = {t.name: t for t in call.agent.offered()}.get(name)
     if tool is None:
-        raise AgentError(
-            403, "agents.runtime.tool_not_allowed", f"You do not have the tool {name[:100]}."
-        )
+        raise AgentError(403, "agents.runtime.tool_not_allowed", "You do not have that tool.")
     wrong = tools.fault(tool.parameters, arguments, deep=tool.kind == tools.TEAM_OWN)
     if wrong is not None:
         raise AgentError(422, "agents.runtime.tool_refused", f"{name}: {wrong}.")
@@ -475,8 +492,11 @@ async def _carry_out(call: Call, name: str, arguments: dict[str, Any]) -> dict[s
 
 async def _write_down(c: Conn, call: Call, answer: dict[str, Any], job: str | None = None) -> None:
     await c.execute(
-        "UPDATE app.agent_calls SET state = $4, result = $5::jsonb, option_id = $6::uuid,"
-        " sequences = $7::bigint[], wait_job = coalesce($8::uuid, wait_job),"
+        "UPDATE app.agent_calls SET state = $4, result = $5::jsonb,"
+        # What an earlier attempt stored keeps its trace, whatever became of this one (R27).
+        " option_id = coalesce($6::uuid, option_id), sequences = CASE WHEN"
+        " cardinality($7::bigint[]) < cardinality(sequences) THEN sequences ELSE $7::bigint[] END,"
+        " wait_job = coalesce($8::uuid, wait_job),"
         " done_at = CASE WHEN $4 = 'waiting' THEN NULL ELSE now() END"
         " WHERE task_id = $1::uuid AND step = $2 AND call = $3",
         call.who.task,

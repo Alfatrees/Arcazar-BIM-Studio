@@ -174,3 +174,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-174 | 2026-12-23 | Changed expectations of the core's rule list, left out of D-173 |  |
 | D-175 | 2026-12-23 | The agent repairs, and the tests they change |  |
 | D-176 | 2026-12-23 | The drawings of the screens, and what they settle |  |
+| D-177 | 2026-12-23 | What an agent may say, and what Discard asks |  |

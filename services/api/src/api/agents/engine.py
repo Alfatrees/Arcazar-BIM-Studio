@@ -388,6 +388,9 @@ async def _checked(
     said, faults = await checks.words(model, summary, [*sources, checked["figures"]], now)
     checked["findings"] += faults
     checked["passed"] = not checked["findings"]
+    if checked["findings"] or verdict["findings"]:
+        # Its words may praise what is broken or missing (R32).
+        said = None
     checked["sequence"] = row["last_sequence"]
     at = {"of": of, "option": row["option_id"], "sequence": row["last_sequence"]}
     await _log_check(c, *logged, checks.VERIFIER, "check.rules", at, verdict)
@@ -454,6 +457,7 @@ async def _answers(c: Conn, task: dict[str, Any]) -> dict[str, Any]:
 async def _finish(ctx: JobContext, task: dict[str, Any], step: int, summary: str) -> None:
     """The first check point: a worker says it is finished (R31)."""
     c = ctx.conn
+    explained: str | None = None
     sources, answers = await _sources(c, task), await _answers(c, task)
     made = task["option_id"] is not None and await _differs(ctx, task["option_id"])
     if not made:
@@ -471,6 +475,10 @@ async def _finish(ctx: JobContext, task: dict[str, Any], step: int, summary: str
             why = await _last_refusal(c, task["task_id"])
             faults.append(f"{NOTHING}. The last refusal: {why}" if why else NOTHING)
             said = None
+        elif _writes(task):
+            # It could have changed the design and did not. What it says is its explanation, and
+            # never what came of the work (R32).
+            explained, said = said, None
         checked: dict[str, Any] = {"passed": not faults, "findings": faults, "figures": None}
         await _log_check(c, task, step, checks.CHECKER, "check.request", {"of": "task"}, checked)
     else:
@@ -495,6 +503,8 @@ async def _finish(ctx: JobContext, task: dict[str, Any], step: int, summary: str
         # An option that ends as it began is not offered to anyone.
         await _no_option(c, task)
     result = {**_result(verdict, checked, said), "changes": await _changes(c, task["task_id"])}
+    if explained is not None:
+        result["explanation"] = explained
     await team.end_task(c, task, "done", result)
 
 
@@ -641,7 +651,9 @@ async def close_job(ctx: JobContext) -> None:
         # was asked of it, and no option breaks a rule.
         results = [(t, json.loads(t["result"])) for t in done]
         whole = 0 < len(workers) == len(done) and all(
-            r.get("met") and not (t["option_id"] and r["findings"]) for t, r in results
+            # One that could have changed the design and did not has nothing to be praised for.
+            r.get("met") and "explanation" not in r and not (t["option_id"] and r["findings"])
+            for t, r in results
         )
         words = said.get("summary") if whole else None
         summary = None
