@@ -7,12 +7,14 @@ import { expect, test } from "vitest";
 import type { RuleResults, Rules, Sheet, Trace } from "../state/generated/core-api.js";
 import {
   ASSURANCE,
+  brokenFirst,
   conditions,
   keyLabel,
   limitRows,
   outsideBlocks,
   reference,
   valueRows,
+  type LimitRow,
 } from "./view.js";
 
 const sheet = JSON.parse(
@@ -192,4 +194,10 @@ test("a rule's reference names its clause, its order and the order that amended 
   const rule = { key: "far.base", text: "2.00", clause: "3.2.2.3", order: "GO 1" };
   expect(reference(rule)).toBe("Clause 3.2.2.3, GO 1");
   expect(reference({ ...rule, amended_by: "I/2" })).toBe("Clause 3.2.2.3, GO 1, amended by I/2");
+});
+
+test("a broken limit stands first, and the others keep their order", () => {
+  const row = (name: string, outcome: string) => ({ name, outcome }) as unknown as LimitRow;
+  const rows = [row("coverage", "pass"), row("far", "not_computable"), row("height", "fail")];
+  expect(brokenFirst(rows).map((r) => r.name)).toEqual(["height", "coverage", "far"]);
 });

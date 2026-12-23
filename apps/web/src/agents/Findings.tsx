@@ -4,6 +4,7 @@
  * are the server's and the core's.
  */
 import type { AgentTask } from "../state/server.js";
+import { Said } from "./Said.js";
 
 export function Findings({ result }: { result: NonNullable<AgentTask["result"]> }) {
   const unchecked = result.unchecked ?? [];
@@ -14,23 +15,23 @@ export function Findings({ result }: { result: NonNullable<AgentTask["result"]> 
         const why = result.reasons?.[i] ?? null;
         return (
           <p key={`${String(i)}:${f}`} className="ai-warn" data-finding>
-            {why === null ? f : `${f}: ${why}`}
+            <Said>{why === null ? f : `${f}: ${why}`}</Said>
           </p>
         );
       })}
       {unchecked.length > 0 && (
         <p className="ai-quiet">
-          Not checked. {unchecked.map((u) => u.replace(/\.$/, "")).join(". ")}.
+          Not checked. <Said>{unchecked.map((u) => u.replace(/\.$/, "")).join(". ")}</Said>.
         </p>
       )}
       {(result.odd ?? []).map((o) => (
         <p key={o} data-odd>
-          Look at this: {o}.
+          Look at this: <Said>{o}</Said>.
         </p>
       ))}
       {(result.notes ?? []).map((n) => (
         <p key={n} className="ai-quiet">
-          {n}.
+          <Said>{n}</Said>.
         </p>
       ))}
       {result.unverified === true && (
@@ -38,10 +39,14 @@ export function Findings({ result }: { result: NonNullable<AgentTask["result"]> 
       )}
       {result.explanation != null && (
         <p className="ai-quiet" data-explanation>
-          The agent says: {result.explanation}
+          The agent says: <Said>{result.explanation}</Said>
         </p>
       )}
-      {result.summary != null && <p className="ai-quiet">{result.summary}</p>}
+      {result.summary != null && (
+        <p className="ai-quiet">
+          <Said>{result.summary}</Said>
+        </p>
+      )}
     </>
   );
 }

@@ -9,7 +9,7 @@ import { Select, TextInput } from "../design/parts.js";
 import { useEffect } from "react";
 import { useUnits } from "../state/units.js";
 import { usePlanning, type RoomShape } from "./store.js";
-import { exampleBays, rewrittenBays, type PlanningTool } from "./tools.js";
+import { rewrittenBays, type PlanningTool } from "./tools.js";
 
 export function PlanningOptions({ tool }: { tool: PlanningTool }) {
   const levels = usePlanning((s) => s.levels);
@@ -48,7 +48,7 @@ export function PlanningOptions({ tool }: { tool: PlanningTool }) {
             <TextInput
               look="row"
               aria-label={label}
-              placeholder={units === null ? undefined : exampleBays(units)}
+              placeholder="Type the widths"
               value={choice[key]}
               onChange={(e) => {
                 choose({

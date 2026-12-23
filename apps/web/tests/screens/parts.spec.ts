@@ -114,6 +114,49 @@ test.describe("V12: touch", () => {
   });
 });
 
+test.describe("V12: touch, the rest of the screens", () => {
+  test.use({ hasTouch: true, viewport: { width: 1366, height: 1024 } });
+
+  test("a DXF plot, the layers, the 3D view, the reports, an agent of one's own, and the comparison", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await openPrepared(page, "plot");
+    await useSiteTool(page, "Import a DXF plot");
+    await check(page, "site-dxf");
+    await page.keyboard.press("Escape");
+    await page.locator('[data-panel="left"]').getByRole("tab", { name: "Layers" }).click();
+    await check(page, "layers");
+    await attachSheet(page);
+    await page.getByRole("button", { name: "Reports panel" }).click();
+    await expect(page.locator('[data-panel="reports"]')).toBeVisible();
+    await check(page, "reports");
+    await ai(page).getByRole("tab", { name: "Team" }).click();
+    await ai(page).getByRole("button", { name: "Add an agent" }).click();
+    await expect(ai(page).locator(".ai-tool").first()).toBeVisible();
+    await check(page, "agent-of-your-own");
+    await ai(page).getByRole("tab", { name: "Work" }).click();
+    await ai(page).getByRole("button", { name: "Massing options" }).click();
+    await check(page, "massing-options");
+    await ai(page).getByRole("button", { name: "Make the options" }).click();
+    await expect(ai(page).locator("[data-run]")).toHaveAttribute("data-state", "waiting", {
+      timeout: 120_000,
+    });
+    await check(page, "options");
+    await ai(page).getByRole("button", { name: "Compare side by side" }).click();
+    await expect(page.locator('[data-panel="compare"]')).toBeVisible();
+    await check(page, "comparison");
+    await page.getByRole("button", { name: "Two windows side by side" }).click();
+    await expect(page.locator("[data-view3d][data-ready]")).toBeVisible();
+    await check(page, "3d-view");
+    // Orbit and Pan stand below the cube, and cover none of it.
+    const cube = await page.getByRole("group", { name: "View cube" }).boundingBox();
+    const modes = await page.locator(".view3d-modes").boundingBox();
+    if (cube === null || modes === null) throw new Error("No cube, or no Orbit and Pan.");
+    expect(modes.y).toBeGreaterThanOrEqual(cube.y + cube.height);
+  });
+});
+
 /** Presses Tab until the focus is on `target`; a person goes no other way. */
 async function tabTo(page: Page, target: Locator): Promise<void> {
   for (let i = 0; i < 200; i += 1) {
@@ -169,4 +212,115 @@ test("V12: keyboard: a tool, a road width, the agents' work and its Keep, withou
     await page.keyboard.press("Enter");
   }
   await expect(kept).toBeVisible({ timeout: 30_000 });
+});
+
+/** Opens a tool of the ribbon: Tab to the tabs, the arrows to the right one, then the tool, in
+ * the bar or in its group's pop-up. */
+async function toolByKeys(page: Page, tab: string, id: string, group: string): Promise<void> {
+  const tabs = page.locator('[data-bar="tabs"]');
+  await tabTo(page, tabs.locator('[role="tab"][tabindex="0"]'));
+  const wanted = tabs.getByRole("tab", { name: tab, exact: true });
+  for (let i = 0; i < 14 && !(await wanted.evaluate((e) => e === document.activeElement)); i += 1)
+    await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  const tool = page.locator(`[data-bar="tools"] [data-control="${id}"]`);
+  if ((await tool.count()) > 0) await tabTo(page, tool);
+  else {
+    await tabTo(page, page.getByRole("button", { name: `All ${group} tools` }));
+    await page.keyboard.press("Enter");
+    await tabTo(page, page.getByRole("dialog").locator(`[data-control="${id}"]`));
+  }
+  await page.keyboard.press("Enter");
+}
+
+test("V12: keyboard: sign-in, a project, a plot by sides and angles, the programme and the team", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await page.goto("/");
+  await tabTo(page, page.getByLabel("Test person"));
+  await page.keyboard.type(newPerson("keys"));
+  await tabTo(page, page.getByRole("button", { name: "Sign in" }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Your projects" })).toBeVisible();
+  await tabTo(page, page.getByLabel("New project name"));
+  await page.keyboard.type("By keyboard");
+  await tabTo(page, page.getByRole("button", { name: "Create project" }));
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-shell-ready]")).toBeVisible({ timeout: 20_000 });
+
+  await toolByKeys(page, "Site", "site.plot.sides-and-angles", "Plot");
+  const form = page.locator('[data-panel="site"]');
+  await expect(form).toBeVisible();
+  await tabTo(page, form.getByLabel("Bearing of the first side"));
+  await page.keyboard.type("90");
+  for (const [i, length] of ["30", "40", "30", "40"].entries()) {
+    await tabTo(page, form.getByLabel(`Side ${String(i + 1)} length`));
+    await page.keyboard.type(length);
+    await tabTo(page, form.getByLabel(`Side ${String(i + 1)} interior angle`));
+    await page.keyboard.type("90");
+  }
+  await tabTo(page, form.getByRole("button", { name: "Apply", exact: true }));
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".site-chip")).toContainText("1,200.00 m²");
+  await inStep(page);
+
+  await toolByKeys(page, "Concept", "concept.program.area-schedule", "Program");
+  const programme = page.locator('[data-panel="programme"]');
+  await tabTo(page, programme.getByLabel("Template"));
+  // The list's choice by its first letters, as a person does.
+  await page.keyboard.type("House, 3");
+  await tabTo(page, programme.getByRole("button", { name: "Use template" }));
+  await page.keyboard.press("Enter");
+  await expect(programme.locator('[data-total="carpet"]')).toBeVisible();
+  await tabTo(page, programme.locator('[role="tab"][tabindex="0"]'));
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect(programme.getByRole("tab", { name: "Room list" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+
+  await tabTo(page, ai(page).locator('[role="tab"][tabindex="0"]'));
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await tabTo(page, ai(page).getByRole("button", { name: "Add an agent" }));
+  await page.keyboard.press("Enter");
+  await expect(ai(page).locator(".ai-tool").first()).toBeVisible();
+});
+
+test("V12: keyboard: the options compared, one kept from there, and a report made", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await openPrepared(page, "plot");
+  await attachSheet(page);
+  await tabTo(page, ai(page).getByRole("button", { name: "Massing options" }));
+  await page.keyboard.press("Enter");
+  await tabTo(page, ai(page).getByRole("button", { name: "Make the options" }));
+  await page.keyboard.press("Enter");
+  await expect(ai(page).locator("[data-run]")).toHaveAttribute("data-state", "waiting", {
+    timeout: 120_000,
+  });
+  await tabTo(page, ai(page).getByRole("button", { name: "Compare side by side" }));
+  await page.keyboard.press("Enter");
+  const compare = page.locator('[data-panel="compare"]');
+  await expect(compare).toBeVisible();
+  await tabTo(page, compare.getByRole("button", { name: /^Keep / }).last());
+  await page.keyboard.press("Enter");
+  const sure = ai(page).getByRole("button", { name: "Keep it all the same" });
+  const kept = ai(page).getByRole("list", { name: "Earlier work" }).getByText(/Kept/);
+  await expect(sure.or(kept)).toBeVisible({ timeout: 30_000 });
+  if (await sure.isVisible()) {
+    await tabTo(page, sure);
+    await page.keyboard.press("Enter");
+  }
+  await expect(kept).toBeVisible({ timeout: 30_000 });
+  await inStep(page);
+
+  await toolByKeys(page, "Analyze", "analyze.analyze.report", "Analyze");
+  const reports = page.locator('[data-panel="reports"]');
+  await tabTo(page, reports.getByRole("button", { name: "Make report" }));
+  await page.keyboard.press("Enter");
+  await expect(reports.getByText("Ready")).toBeVisible({ timeout: 90_000 });
 });

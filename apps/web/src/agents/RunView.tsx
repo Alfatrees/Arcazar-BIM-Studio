@@ -2,15 +2,17 @@
  * B0.7 module D: one run: what each agent is doing, Stop; then the options, Keep and Discard.
  */
 import { Notice, Question } from "../design/parts.js";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "../design/controls.js";
 import { formatNumber } from "../format.js";
 import { ServerError, type AgentRun, type AgentTask } from "../state/server.js";
 import { useAgentsServer } from "./agentsContext.js";
+import { Compare } from "./Compare.js";
 import { Findings } from "./Findings.js";
 import { OptionCard } from "./OptionCard.js";
 import { useShell } from "../shell/useShell.js";
 import { isBusy, RUN_STATE, taskWords, UNSAVED } from "./words.js";
+import { Said } from "./Said.js";
 
 /** Another option is opened only when the server holds every change made on this one. */
 function useSaved(onFault: (e: unknown) => void) {
@@ -67,6 +69,16 @@ export function RunView({ run, onRun, onFault }: Props) {
       server === null ? Promise.reject(new Error("closed")) : server.picture(run.id, task),
     [server, run.id],
   );
+  const comparing = useShell((s) => s.comparing);
+  const compare = useShell((s) => s.compare);
+  // The comparison belongs to this work while it waits: leaving either ends it.
+  const waits = run.state === "waiting";
+  useEffect(
+    () => () => {
+      compare(false);
+    },
+    [compare, run.id, waits],
+  );
   if (server === null) return null;
   const askOnce = (task: number | null) => (e: unknown) => {
     if (e instanceof ServerError && e.code === "agents.runtime.confirm_needed") {
@@ -100,6 +112,12 @@ export function RunView({ run, onRun, onFault }: Props) {
     ? tasks
     : tasks.filter((t) => !offered(t) && (t.number > 0 || t.state === "failed"));
   const waiting = run.state === "waiting";
+  const onKeep =
+    waiting && !keeping
+      ? (n: number) => {
+          keep(n, false);
+        }
+      : undefined;
   return (
     <section className="ai-run" data-run={run.id} data-state={run.state} aria-label="This work">
       <div className="ai-row">
@@ -118,16 +136,18 @@ export function RunView({ run, onRun, onFault }: Props) {
       {run.headline != null && <p data-headline>{run.headline}</p>}
       {/* Beside the work, an agent's own words are named as such. */}
       {run.summary !== null && (
-        <p>{options.length === 0 ? `The agent says: ${run.summary}` : run.summary}</p>
+        <p>
+          <Said>{options.length === 0 ? `The agent says: ${run.summary}` : run.summary}</Said>
+        </p>
       )}
       {(run.not_looked_at ?? []).map((w) => (
         <p key={w} data-odd>
-          Look at this: {w}.
+          Look at this: <Said>{w}</Said>.
         </p>
       ))}
       {run.error !== null && (
         <Notice role="alert" data-error={run.error.code}>
-          {run.error.message}
+          <Said>{run.error.message}</Said>
         </Notice>
       )}
       {listed.length > 0 && (
@@ -150,20 +170,37 @@ export function RunView({ run, onRun, onFault }: Props) {
           ))}
         </ul>
       )}
-      {options.length > 0 && (
+      {waiting && options.length > 1 && (
+        <Button
+          control="ai.compare"
+          pressed={comparing}
+          onClick={() => {
+            compare(!comparing);
+          }}
+        >
+          {comparing ? "Show on the plan" : "Compare side by side"}
+        </Button>
+      )}
+      {waiting && comparing && (
+        <Compare
+          tasks={options}
+          read={picture}
+          onKeep={onKeep}
+          onClose={() => {
+            compare(false);
+            // The button that opened it takes the keyboard back.
+            document.querySelector<HTMLElement>('[data-control="ai.compare"]')?.focus();
+          }}
+        />
+      )}
+      {options.length > 0 && !comparing && (
         <ul className="ai-options" aria-label="Options">
           {options.map((t) => (
             <OptionCard
               key={t.number}
               task={t}
               read={picture}
-              {...(waiting && !keeping
-                ? {
-                    onKeep: (n: number) => {
-                      keep(n, false);
-                    },
-                  }
-                : {})}
+              {...(onKeep === undefined ? {} : { onKeep })}
             />
           ))}
         </ul>
@@ -173,7 +210,9 @@ export function RunView({ run, onRun, onFault }: Props) {
           <p>Look at this before you {asked.task === null ? "discard" : "keep"} it:</p>
           <ul>
             {asked.reasons.map((r) => (
-              <li key={r}>{r}</li>
+              <li key={r}>
+                <Said>{r}</Said>
+              </li>
             ))}
           </ul>
           <div className="actions">

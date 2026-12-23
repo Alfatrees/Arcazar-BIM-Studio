@@ -394,6 +394,21 @@
 .docks .dock-site {
   flex-shrink: 1;
 }
+/* The agents' options side by side (B0.23 R15), in the place of the left side and the middle. */
+.dock-compare-place {
+  display: flex;
+  flex: 1;
+  /* As the model's half: a wide right side gives way to it. */
+  min-width: calc(50% - var(--dock-gap));
+}
+.dock-compare-place[hidden] {
+  display: none;
+}
+.docks .dock-compare {
+  flex: 1;
+  min-width: var(--none);
+  background: var(--surface);
+}
 /* The window's own bar, the map's credit and its buttons stand above the command line. */
 .docks .dock-commandLine {
   max-height: 40%;
@@ -676,7 +691,12 @@
   margin-top: var(--space-5);
 }
 .panel-question .panel-note {
-  padding-bottom: 0;
+  padding-bottom: var(--space-3);
+}
+/* A long label takes two lines. */
+.panel-question .field {
+  height: auto;
+  min-height: var(--row);
 }
 .panel-proposed {
   display: flex;

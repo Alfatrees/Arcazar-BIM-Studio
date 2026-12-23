@@ -428,6 +428,9 @@ export type Finding = {
   spaces: string[];
 };
 
+/** Elements with the same floors, in `massing.met`'s answer. */
+export type FloorsOf = { elements: number; floor_height?: number | null; floors: number };
+
 /** A footprint as given in `block.add`. */
 export type FootprintArg = { box: BoxArg } | { free: FreeOutline };
 
@@ -730,6 +733,7 @@ export type MeasureRequest = { points: [number, number][] };
 export type MetAnswer = {
   elements: number;
   floor_area: number;
+  floors: FloorsOf[];
   met: boolean;
   permitted_floor_area?: number | null;
   share?: number | null;
@@ -1053,7 +1057,8 @@ export type ProposeArgs = {
 export type ProposedRole = { index: number; role: Role };
 
 /** What a value is. */
-export type Quantity = "length" | "area" | "plot_area" | "ratio" | "percent" | "rupees";
+export type Quantity =
+  "length" | "area" | "plot_area" | "ratio" | "percent" | "rupees" | "rupees_per_area";
 
 /** The answer to `read_quantity`. */
 export type QuantityAnswer = { value: number };

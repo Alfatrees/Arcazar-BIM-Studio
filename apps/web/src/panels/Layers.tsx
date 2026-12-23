@@ -20,7 +20,7 @@ const TREE: (Omit<TreeRow, "open" | "visible"> & { parent?: string; branch?: boo
   { id: "sketch", label: "Sketch objects", depth: 1, parent: "sketches", branch: true },
   { id: "boxes", label: "Bubbles and boxes", depth: 2, parent: "sketch" },
   { id: "free", label: "Free shapes", depth: 2, parent: "sketch" },
-  { id: "blocks", label: "Blocks", depth: 1, parent: "sketches" },
+  { id: "blocks", label: "Elements", depth: 1, parent: "sketches" },
   { id: "architecture", label: "Architecture", depth: 0, branch: true, later: "B2" },
   { id: "structure", label: "Structure", depth: 0, branch: true, later: "B4" },
   { id: "services", label: "Services", depth: 0, branch: true, later: "B5" },

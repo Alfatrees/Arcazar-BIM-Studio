@@ -8,10 +8,11 @@ import { formatNumber } from "../format.js";
 import { useMeasure } from "../state/units.js";
 import type { AgentTask, Picture } from "../state/server.js";
 import { Findings } from "./Findings.js";
+import { Said } from "./Said.js";
 
 const path = (points: [number, number][]) => points.map((p) => p.join(",")).join(" ");
 
-function Drawing({ picture, label }: { picture: Picture; label: string }) {
+export function Drawing({ picture, label }: { picture: Picture; label: string }) {
   const [width, height] = picture.frame_mm;
   return (
     <svg
@@ -40,19 +41,12 @@ function Drawing({ picture, label }: { picture: Picture; label: string }) {
   );
 }
 
-interface Props {
-  task: AgentTask;
-  read: (task: number) => Promise<Picture>;
-  /** Undefined once nothing can be kept any more. */
-  onKeep?: (task: number) => void;
-}
-
-export function OptionCard({ task, read, onKeep }: Props) {
+/** The picture of a task's option; null until it is here. Without it the figures still stand. */
+export function usePicture(task: AgentTask, read: Props["read"]): Picture | null {
   const [picture, setPicture] = useState<Picture | null>(null);
   const { number, option } = task;
   useEffect(() => {
     let live = true;
-    // Without its picture the card still has its figures.
     read(number).then(
       (p) => {
         if (live) setPicture(p);
@@ -63,6 +57,19 @@ export function OptionCard({ task, read, onKeep }: Props) {
       live = false;
     };
   }, [read, number, option]);
+  return picture;
+}
+
+interface Props {
+  task: AgentTask;
+  read: (task: number) => Promise<Picture>;
+  /** Undefined once nothing can be kept any more. */
+  onKeep?: (task: number) => void;
+}
+
+export function OptionCard({ task, read, onKeep }: Props) {
+  const picture = usePicture(task, read);
+  const { number } = task;
   const measure = useMeasure();
   const result = task.result;
   const figures = result?.figures ?? null;
@@ -93,7 +100,7 @@ export function OptionCard({ task, read, onKeep }: Props) {
       )}
       {result?.incomplete === true && (
         <p className="ai-warn" data-incomplete>
-          Not finished. {task.error?.message}
+          Not finished. <Said>{task.error?.message ?? ""}</Said>
         </p>
       )}
       {task.changed_since === true && (

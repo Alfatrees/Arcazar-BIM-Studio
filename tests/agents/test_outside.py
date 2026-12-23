@@ -325,6 +325,10 @@ def test_a_massing_cut_short_says_so(agents, monkeypatch):
     assert run["state"] == "waiting" and result["figures"]["elements"] == 1
     assert result["passed"] is False and run["tasks"][0]["recommended"] is False
     assert any("cut short" in f for f in result["findings"])
+    # B0.23: the comparison shows it under "Asked for", never as a broken rule.
+    assert result["met"] is False
+    assert "cut short" in result["unmet"][-1]
+    assert result["findings"][-len(result["unmet"]) :] == result["unmet"]
 
 
 def test_a_connection_ends_also_when_its_design_cannot_be_checked(agents, monkeypatch):

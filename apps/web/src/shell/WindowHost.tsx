@@ -46,10 +46,12 @@ function PlanScale() {
 export function WindowHost({ slots }: { slots: WindowSlots }) {
   const views = useShell((s) => s.views);
   const windows = useShell((s) => s.windows);
+  // What the comparison covers takes no keyboard.
+  const comparing = useShell((s) => s.comparing);
   const active = useShell((s) => s.activeView);
   const shown = shownViews({ views, windows, activeView: active });
   return (
-    <main className="windows">
+    <main className="windows" inert={comparing}>
       {shown.length === 0 && <Empty>No view is open. Open one from the Project browser.</Empty>}
       {shown.map((view, i) => {
         const kind = VIEWS[view].kind;

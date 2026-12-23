@@ -49,6 +49,18 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }) {
   const [segment, setSegment] = useState<"shaded" | "wireframe">("shaded");
   const [minimised, setMinimised] = useState(false);
   const [ticked, setTicked] = useState(true);
+  const panelTabs = (kind: "head" | "body") => (
+    <Tabs
+      kind={kind}
+      label={`Tabs of a panel, ${kind}`}
+      selected={tab}
+      onSelect={setTab}
+      items={[
+        { id: "concept", label: "Work" },
+        { id: "site", label: "Team" },
+      ]}
+    />
+  );
   return (
     <section
       className="gallery-column"
@@ -60,7 +72,7 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }) {
         <Brand name={theme.charAt(0).toUpperCase() + theme.slice(1)} />
       </h2>
       <Part name="Button">
-        <Button>Promote to block</Button>
+        <Button>Promote to element</Button>
         <Button tone="accent">Place</Button>
         <Button tone="quiet">Cancel</Button>
         <Button pressed>Chosen</Button>
@@ -77,6 +89,7 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }) {
         <IconButton kind="panel" icon="layers" label="Layers panel" pressed={false}>
           <span className="underline" data-underline aria-hidden="true" />
         </IconButton>
+        <IconButton icon="undo" label="Undo" />
       </Part>
       <Part name="Tabs">
         <div className="gallery-tabs">
@@ -107,8 +120,21 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }) {
           onClose={() => undefined}
           onResize={() => undefined}
         >
+          {panelTabs("body")}
           <Field label="Plot area" value="1,200.00 m²" />
           <Field label="Coverage" value="0.20" />
+        </Panel>
+        <Panel
+          id={`gallery-small-${theme}`}
+          title="Layers"
+          heading={panelTabs("head")}
+          className="is-static"
+          minimised
+          width={260}
+          onMinimise={() => undefined}
+          onClose={() => undefined}
+        >
+          Not shown
         </Panel>
       </Part>
       <Part name="Field">
@@ -136,6 +162,14 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }) {
           </FormRow>
           <Checkbox checked={ticked} onChange={setTicked}>
             Show the names
+          </Checkbox>
+          <Checkbox
+            checked={!ticked}
+            onChange={(on) => {
+              setTicked(!on);
+            }}
+          >
+            Hide the names
           </Checkbox>
           <FileButton accept=".dxf" onFile={() => undefined}>
             Choose a DXF file

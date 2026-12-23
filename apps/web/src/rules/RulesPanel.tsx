@@ -6,13 +6,13 @@
  * can do the same (R23). Advice only: nothing is refused (R5).
  */
 import { FormRow, Notice, TextInput } from "../design/parts.js";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import "./rules.css";
 import { SegmentedControl } from "../design/controls.js";
 import { planted } from "../panels/PanelBoundary.js";
 import type { AreaClass, Facts, RuleResults, Trace } from "../state/generated/core-api.js";
 import { useModelTools } from "../state/modelContext.js";
-import { useUnits } from "../state/units.js";
+import { formatQuantity, parseQuantity, useInUnits, useUnits } from "../state/units.js";
 import { shellStore } from "../shell/useShell.js";
 import { formatNumber } from "../format.js";
 import { EdgeRoles } from "./EdgeRoles.js";
@@ -21,7 +21,7 @@ import { Governing } from "./Governing.js";
 import { showFigure } from "./shown.js";
 import { useRules, useShownResults } from "./store.js";
 import { ValueList } from "./ValueList.js";
-import { because, conditions, limitRows, OUTCOME, outsideBlocks } from "./view.js";
+import { because, brokenFirst, conditions, limitRows, OUTCOME, outsideBlocks } from "./view.js";
 
 const say = (e: unknown) => {
   shellStore.getState().setStatus(e instanceof Error ? e.message : String(e));
@@ -39,14 +39,29 @@ function SiteFacts() {
   const set = (next: Facts) => {
     tools?.apply({ name: "rules.set_facts", version: 1, args: { facts: next } }).catch(say);
   };
-  const shownRate = rate ?? (facts.circle_rate == null ? "" : String(facts.circle_rate));
+  // In a project in feet the rate is for a square foot, shown and read by the core (D-182).
+  const units = useUnits();
+  const feet = units?.system === "imperial" ? units : null;
+  const shownRate =
+    rate ??
+    (facts.circle_rate == null
+      ? ""
+      : feet === null
+        ? String(facts.circle_rate)
+        : formatQuantity(facts.circle_rate, "rupees_per_area", feet));
   const sendRate = () => {
     if (rate === null) return;
     const text = rate.trim();
     const value = Number(text);
     setRate(null);
     if (text === "") set({ ...facts, circle_rate: null });
-    else if (Number.isFinite(value) && value >= 0) set({ ...facts, circle_rate: value });
+    else if (feet !== null) {
+      try {
+        set({ ...facts, circle_rate: parseQuantity(text, "rupees_per_area", feet) });
+      } catch (e) {
+        say(e);
+      }
+    } else if (Number.isFinite(value) && value >= 0) set({ ...facts, circle_rate: value });
     else shellStore.getState().setStatus("Type the circle rate as a number of rupees per m².");
   };
   return (
@@ -64,7 +79,7 @@ function SiteFacts() {
           set({ ...facts, area_class: v === "unknown" ? null : v });
         }}
       />
-      <FormRow label="Circle rate, rupees per m²">
+      <FormRow label={`Circle rate, rupees per ${feet === null ? "m²" : "ft²"}`}>
         {" "}
         <TextInput
           inputMode="decimal"
@@ -87,12 +102,18 @@ function SiteFacts() {
 function Permission({ results }: { results: RuleResults }) {
   const { outcome, trace } = results.check.permission;
   const clauses = [...new Set(trace.used.map((u) => u.clause))].join(", ");
+  // The answer stands out; its reason follows in plain letters.
+  const [said, ...why] = useInUnits()(results.permission).split(": ");
   return (
     <Notice
       tone={outcome === "permitted" ? "good" : outcome === "not_permitted" ? "warn" : "plain"}
       data-permission={outcome}
     >
-      <strong>{results.permission}.</strong>
+      <strong>
+        {said}
+        {why.length > 0 ? ":" : "."}
+      </strong>
+      {why.length > 0 && ` ${why.join(": ")}.`}
       {clauses !== "" && ` Clause ${clauses}.`}
       {trace.unverified && <span className="rules-mark"> unverified</span>}
     </Notice>
@@ -104,16 +125,17 @@ function Results() {
   const none = useRules((s) => s.none);
   const attached = useRules((s) => s.rules.attached != null);
   const units = useUnits();
+  const shown = useInUnits();
   if (!attached) return null;
   if (results === null) {
     if (none === null) return null;
     return (
       <Notice data-rules-none={none.code}>
         {none.code === "core.rules.plot_invalid"
-          ? `Draw the plot to see the rules applied. ${none.message}`
+          ? `Draw the plot to see the rules applied. ${shown(none.message)}`
           : none.quiet
-            ? none.message
-            : `The rules could not be applied. ${none.message}`}
+            ? shown(none.message)
+            : `The rules could not be applied. ${shown(none.message)}`}
       </Notice>
     );
   }
@@ -122,37 +144,54 @@ function Results() {
   const far = results.check.far;
   return (
     <section className="rules-section" aria-label="Results">
-      <h3>Results</h3>
       <Permission results={results} />
+      <h3>Limits</h3>
+      <ul className="rules-limits">
+        {brokenFirst(limitRows(results)).map((l) => (
+          <li key={l.name} data-limit={l.name} data-outcome={l.outcome}>
+            <span>{l.label}</span>
+            <span className="rules-figure">
+              <strong>{showFigure(l.used, l.quantity, units)}</strong>
+              {l.limit !== null && ` of ${showFigure(l.limit, l.quantity, units)}`}
+            </span>
+            {l.limit !== null && (
+              <span
+                className="rules-meter"
+                style={{ "--used": l.used, "--limit": l.limit } as CSSProperties}
+              />
+            )}
+            <span className={`rules-outcome is-${l.outcome}`}>
+              {OUTCOME[l.outcome]}
+              {l.marked && (
+                <>
+                  , <span className="rules-mark">unverified</span>
+                </>
+              )}
+            </span>
+            {l.clause !== undefined && <span className="rules-clause">Clause {l.clause}</span>}
+            {l.reason !== undefined && <span className="rules-reason">{shown(l.reason)}</span>}
+          </li>
+        ))}
+      </ul>
+      <h3>Buildable area</h3>
       {envelope != null ? (
-        <p data-envelope-area={envelope.area}>
-          Buildable area inside the setbacks: {showFigure(envelope.area, "area", units)}
-          {envelope.trace.unverified && <span className="rules-mark"> unverified</span>}
+        <p className="rules-row" data-envelope-area={envelope.area}>
+          <span>
+            Inside the setbacks
+            {envelope.trace.unverified && <span className="rules-mark"> unverified</span>}
+          </span>
+          <strong>{showFigure(envelope.area, "area", units)}</strong>
         </p>
       ) : (
         <p className="panel-note" data-rules-none="envelope">
-          The envelope is not drawn. {because(results.check.envelope_reason).reason}
+          The envelope is not drawn. {shown(because(results.check.envelope_reason).reason ?? "")}
         </p>
       )}
       {conditions(envelope?.trace ?? NOTHING_USED, results.permissible.height.trace).map((c) => (
         <p key={c.text} className="panel-note" data-condition={c.clause}>
-          On a condition: {c.text}. Clause {c.clause}.
+          On a condition: {shown(c.text)}. Clause {c.clause}.
         </p>
       ))}
-      <ul className="rules-limits">
-        {limitRows(results).map((l) => (
-          <li key={l.name} data-limit={l.name} data-outcome={l.outcome}>
-            <span>{l.label}</span>
-            <span>
-              {showFigure(l.used, l.quantity, units)}
-              {l.limit !== null && ` of ${showFigure(l.limit, l.quantity, units)}`}
-            </span>
-            <span className={`rules-outcome is-${l.outcome}`}>{OUTCOME[l.outcome]}</span>
-            {l.marked && <span className="rules-mark">unverified</span>}
-            {l.reason !== undefined && <span className="rules-reason">{l.reason}</span>}
-          </li>
-        ))}
-      </ul>
       <p className="panel-note" data-not-checked>
         Not checked by this application: {results.not_checked.join(", ").toLowerCase()}.
       </p>
@@ -172,7 +211,7 @@ function Results() {
           <ul>
             {far.obligations.map((o, i) => (
               <li key={i}>
-                {o.text} ({o.clause})
+                {shown(o.text)} ({o.clause})
               </li>
             ))}
           </ul>

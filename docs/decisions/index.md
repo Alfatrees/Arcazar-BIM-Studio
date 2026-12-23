@@ -178,3 +178,5 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-178 | 2026-12-23 | The standard parts are our own; Base UI waits |  |
 | D-179 | 2026-12-23 | The core build plan is brought in line with the decisions, and is kept so |  |
 | D-180 | 2026-12-23 | The one layout as built, and the tests it changes |  |
+| D-181 | 2026-12-23 | The options side by side, the check of pictures, and how the built screens stand to their drawings |  |
+| D-182 | 2026-12-23 | Every figure in the project's units, a finger on the view cube, and a late hand-over of the sign-in |  |

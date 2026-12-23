@@ -197,3 +197,11 @@ fn parsed(text: &str, quantity: &str, units: &str) -> Result<QuantityAnswer, Mod
     let value = units::parse(text, q, &u).map_err(units_error)?;
     Ok(QuantityAnswer { value })
 }
+
+/// `inUnits`: a sentence of the core with its lengths and areas in the project's units, through
+/// `core.units` (D-182): `{"ok": "53.82 ft² against 102.26 ft²"}`. `units` as for
+/// [`format_quantity`]. Errors: `core.api.bad_request` for a `UnitChoice` that cannot be read.
+#[must_use]
+pub fn in_units(text: &str, units: &str) -> String {
+    respond(read::<units::UnitChoice>("units", units).map(|u| units::in_units(text, &u)))
+}

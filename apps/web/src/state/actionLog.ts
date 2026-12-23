@@ -58,7 +58,7 @@ export function wordsOf(command: RawCommand, write?: Write): string {
     case "object.reparent":
       return "Move to another parent";
     case "sketch.promote":
-      return `Promote to ${text(a.kind)}`;
+      return `Promote to ${a.kind === "block" ? "element" : text(a.kind)}`;
     case "site.set_plot":
       return "Set the plot";
     case "site.set_location":
@@ -74,7 +74,7 @@ export function wordsOf(command: RawCommand, write?: Write): string {
     case "space.add":
       return `Add space "${text(a.name)}"`;
     case "block.add":
-      return `Add block "${text(a.name ?? a.label)}"`;
+      return `Add element "${text(a.name ?? a.label)}"`;
     // B0.18 R29 (D-130): every command of the core in plain words, never its code name.
     case "grid.set":
       return "Set the grid";

@@ -18,20 +18,73 @@
   font-size: var(--font-sm);
   font-weight: var(--weight-strong);
 }
+.rules-section > * + h3 {
+  margin-top: var(--space-4);
+}
 .rules-panel ul,
 .rules-panel dl {
   margin: var(--none);
   padding: var(--none);
   list-style: none;
 }
-.rules-library li,
-.rules-limits li {
+.rules-library li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   min-height: var(--row);
+}
+.rules-limits {
+  display: grid;
+  gap: var(--space-7);
+}
+/* A limit: what is used of what is allowed, its meter, then its state and clause (drawing 04). */
+.rules-limits li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2) var(--space-7);
+}
+.rules-figure,
+.rules-clause {
+  color: var(--muted);
+  text-align: right;
+}
+.rules-figure strong,
+.rules-row strong {
+  color: var(--text);
+  font-weight: var(--weight-medium);
+}
+.rules-meter {
+  grid-column: 1 / -1;
+  height: var(--meter);
+  overflow: hidden;
+  border-radius: var(--radius-round);
+  background: var(--field);
+}
+.rules-meter::before {
+  display: block;
+  width: calc(100% * var(--used) / var(--limit));
+  max-width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sel);
+  content: "";
+}
+[data-outcome="fail"] > .rules-meter::before {
+  background: var(--warn);
+}
+.rules-clause {
+  font-size: var(--font-xs);
+}
+.rules-reason {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+.rules-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-7);
 }
 .rules-authority,
 .rules-correct,

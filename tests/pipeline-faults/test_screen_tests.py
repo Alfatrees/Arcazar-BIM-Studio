@@ -177,6 +177,7 @@ NOT_TRYOUT = tuple(
         "drawings",
         "parts",
         "one-layout",
+        "pictures",
     )
 )
 
@@ -2575,9 +2576,17 @@ def test_v23_the_lists_are_those_of_r32_and_every_entry_is_exact() -> None:
     timing = re.search(r"\bconst\s+TIMING\s*=\s*\[([^\]]*)\]", config)
     assert timing is not None
     files = re.findall(r'"([^"]*)"', timing.group(1))
+    # B0.23 V16: the pictures have a run of their own too, and it is in the pipeline.
+    pictures = re.search(r'\bconst PICTURES = "([^"]*)";', config)
+    assert pictures is not None
+    files.append(pictures.group(1))
+    assert "const APART = [...TIMING, PICTURES];" in config
+    assert "run: just pictures" in (ROOT / ".github/workflows/checks.yml").read_text("utf-8")
     for value in named:
         value = value.strip()
-        assert value == "TIMING" or re.fullmatch(r'"[^"*?/\\]+"', value), value
+        assert value in ("TIMING", "PICTURES", "APART") or re.fullmatch(r'"[^"*?/\\]+"', value), (
+            value
+        )
         files += re.findall(r'"([^"]*)"', value)
     assert files and set(files) <= {_name(f) for f in _spec_files(TESTS)}, files
 

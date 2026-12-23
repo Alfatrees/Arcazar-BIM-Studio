@@ -29,3 +29,5 @@ Open a page in a browser. It opens dark; add `?theme=light` to its address for t
 `parts.css` holds the standard parts and the layout, on the tokens of `apps/web/src/design/tokens.css`. `frame.js` draws the shared bars and the plan.
 
 **Approved** on 2026-12-23 by Claude, on the authority the owner gave for the questions of this plan (B0.23 log, section 2). The owner may ask for a change at any time.
+
+**The built screens.** `just pictures` compares each set with its approved picture in `apps/web/tests/pictures/linux`, dark and light. Where a built screen differs from its drawing on purpose, D-181 says so.

@@ -67,13 +67,6 @@ const TOOL: Record<string, string> = {
 
 export const toolWords = (tool: string): string => TOOL[tool] ?? tool.replace(/[._]/g, " ");
 
-export const ROLE: Record<string, string> = {
-  supervisor: "Supervisor",
-  worker: "Worker",
-  verifier: "Rule verifier",
-  checker: "Quality checker",
-};
-
 export const RUN_STATE: Record<AgentRun["state"], string> = {
   running: "Working",
   stopping: "Stopping",

@@ -492,7 +492,7 @@ export const controls: readonly Control[] = [
         "block",
         "now",
         cmd("sketch.promote"),
-        { prompt: "Promote to block: pick a box or a free shape." },
+        { label: "Element", prompt: "Promote to element: pick a box or a free shape." },
       ],
       ["Zone", "zone", "B1"],
       ["Level", "level", "B2"],
@@ -569,7 +569,7 @@ export const controls: readonly Control[] = [
       "grid",
       "now",
       cmd("grid.set"),
-      { prompt: "Grid: type the bays across and along, then click inside a block." },
+      { prompt: "Grid: type the bays across and along, then click inside an element." },
     ],
   ]),
   ...group("Structure", "Structure", [

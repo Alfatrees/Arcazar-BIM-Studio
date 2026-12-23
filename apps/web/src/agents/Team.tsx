@@ -8,7 +8,7 @@ import { Button } from "../design/controls.js";
 import type { AgentBody, AgentRecord, AgentTeam } from "../state/server.js";
 import { useAgentsServer } from "./agentsContext.js";
 import { Connections } from "./Connections.js";
-import { ROLE, toolWords } from "./words.js";
+import { toolWords } from "./words.js";
 
 const EMPTY: AgentBody = { name: "", purpose: "", method: "", tools: [], enabled: true };
 
@@ -151,15 +151,14 @@ export function Team({ onFault }: { onFault: (e: unknown) => void }) {
                 setOpen(open === a.id ? null : a.id);
               }}
             >
-              <span>{a.name}</span>
-              <span className="ai-quiet">
-                {ROLE[a.role] ?? a.role}
-                {!a.enabled && ", switched off"}
+              <span className="ai-agent">
+                <span>{a.name}</span>
+                <span className="ai-quiet">{a.purpose}</span>
               </span>
+              {!a.enabled && <span className="ai-quiet">Switched off</span>}
             </ListItem>
             {open === a.id && (
               <div className="ai-about">
-                <p>{a.purpose}</p>
                 {/* Read before it is switched on: the supervisor may have written it. */}
                 {a.method !== "" && (
                   <p className="ai-method" data-method>

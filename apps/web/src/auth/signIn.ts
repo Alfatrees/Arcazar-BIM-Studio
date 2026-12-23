@@ -76,8 +76,10 @@ export function chosenSignIn(): SignIn {
 
 const KEY = "arcazar.session";
 
-/** What open tabs say to each other on the session channel. */
-type SessionMessage = { kind: "ask" } | { kind: "session"; session: Session } | { kind: "end" };
+/** What open tabs say to each other on the session channel. An answer names the ask it is for:
+ * it signs in the tab that asked, and no other. */
+type SessionMessage =
+  { kind: "ask"; id: string } | { kind: "session"; session: Session; to: string } | { kind: "end" };
 
 /** The name of the channel the application's tabs share. */
 export const SESSION_CHANNEL = "arcazar-session";
@@ -87,6 +89,8 @@ export const SESSION_CHANNEL = "arcazar-session";
  * handed over, and hears a sign-out made in another tab. */
 export class SessionKeeper {
   private readonly ended = new Set<() => void>();
+  /** Stops listening for the answer to this tab's own ask. */
+  private stopAsking: () => void = () => undefined;
 
   constructor(
     private readonly storage: Storage,
@@ -95,7 +99,7 @@ export class SessionKeeper {
     channel?.addEventListener("message", (e: MessageEvent<SessionMessage>) => {
       if (e.data.kind === "ask") {
         const own = this.current();
-        if (own !== null) channel.postMessage({ kind: "session", session: own });
+        if (own !== null) channel.postMessage({ kind: "session", session: own, to: e.data.id });
       } else if (e.data.kind === "end") {
         this.storage.removeItem(KEY);
         for (const told of this.ended) told();
@@ -113,38 +117,50 @@ export class SessionKeeper {
   }
 
   /** The tab's session, or else one an open tab hands over within `wait` milliseconds, kept as
-   * this tab's own; null when no open tab is signed in. */
-  handOver(wait = 500): Promise<Session | null> {
+   * this tab's own; null when no open tab is signed in. A tab that is busy opening a project
+   * answers later than that: `late` then hears of the session, unless this tab has signed in or
+   * every tab has signed out in the meantime. */
+  handOver(wait = 500, late?: (session: Session) => void): Promise<Session | null> {
     const own = this.current();
     const channel = this.channel;
     if (own !== null || channel === undefined) return Promise.resolve(own);
+    const id = crypto.randomUUID();
     return new Promise((resolve) => {
-      const done = (session: Session | null) => {
-        clearTimeout(timer);
+      let waiting = true;
+      const stop = () => {
         channel.removeEventListener("message", heard);
-        if (session !== null) this.keep(session);
-        resolve(session);
       };
+      this.stopAsking = stop;
       const heard = (e: MessageEvent<SessionMessage>) => {
-        if (e.data.kind === "session") {
+        if (e.data.kind === "end") stop();
+        else if (e.data.kind === "session" && e.data.to === id) {
           const session = valid(e.data.session);
-          if (session !== null) done(session);
+          if (session === null) return;
+          clearTimeout(timer);
+          this.keep(session);
+          if (waiting) resolve(session);
+          else late?.(session);
         }
       };
       const timer = setTimeout(() => {
-        done(null);
+        waiting = false;
+        if (late === undefined) stop();
+        resolve(null);
       }, wait);
       channel.addEventListener("message", heard);
-      channel.postMessage({ kind: "ask" } satisfies SessionMessage);
+      channel.postMessage({ kind: "ask", id } satisfies SessionMessage);
     });
   }
 
+  /** Keeps the session as this tab's own. An answer still on its way is no longer wanted. */
   keep(session: Session): void {
+    this.stopAsking();
     this.storage.setItem(KEY, JSON.stringify(session));
   }
 
   /** Ends the session in this tab and tells the other open tabs to end theirs. */
   end(): void {
+    this.stopAsking();
     this.storage.removeItem(KEY);
     this.channel?.postMessage({ kind: "end" } satisfies SessionMessage);
   }

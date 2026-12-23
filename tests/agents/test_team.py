@@ -337,7 +337,17 @@ def test_the_panel_reads_the_model_the_limits_and_a_picture_of_an_option(agents,
     script[1]["calls"][0]["arguments"]["blocks"] = {"$asked": "blocks", "else": 1}
     agents.script({"massing-designer": script})
     run = agents.run(task(blocks=2, floors=4))
-    assert run["tasks"][0]["result"]["figures"]["elements"] == 2
+    result = run["tasks"][0]["result"]
+    assert result["figures"]["elements"] == 2
+    # B0.23 R15: each limit beside what is used. TEST-A on F2's 1,200 m2: 0.4 covered = 480 m2,
+    # 1.5 built = 1,800 m2, 15 m high. Four floors of 3 m are 12 m.
+    assert result["figures"]["floors"] == [{"elements": 2, "floors": 4, "floor_height": 3.0}]
+    limits = result["limits"]
+    assert [round(limits[n]["limit"], 6) for n in ("coverage", "far", "height")] == [480, 1800, 15]
+    assert limits["height"]["used"] == 12
+    assert abs(limits["far"]["used"] - result["figures"]["floor_area"]) < 0.01
+    assert abs(limits["coverage"]["used"] * 4 - limits["far"]["used"]) < 0.01
+    assert result["unmet"] == []
     path = f"/projects/{agents.project}/agent-runs/{run['id']}/tasks"
     drawn = agents.a.ok("GET", f"{path}/1/picture")
     assert drawn["frame_mm"] == [80, 60]

@@ -80,6 +80,11 @@
 /* The site summary of the map stays readable above the drawing. */
 .plan .site-chip {
   z-index: 3;
+  /* Beside the north arrow, never over it. */
+  right: calc(
+    var(--inset-right, var(--none)) + var(--space-7) + var(--icon-lg) + 2 * var(--space-3) +
+      var(--dock-gap)
+  );
 }
 
 .plan-select {

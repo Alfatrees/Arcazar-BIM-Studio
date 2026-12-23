@@ -60,10 +60,12 @@ export const BOTH_SIDES_FROM = 1240;
 
 /** Whether a panel is on the screen: open, and not on the side put away in a narrow window. */
 export function panelShown(
-  s: Pick<ShellState, "panels" | "narrow" | "side">,
+  s: Pick<ShellState, "panels" | "narrow" | "side" | "comparing">,
   id: PanelId,
 ): boolean {
   const side = SIDE_OF[id];
+  // The comparison of options stands in the place of the left side and the command line.
+  if (s.comparing && side !== "right") return false;
   return s.panels[id].open && (!s.narrow || side === undefined || side === s.side);
 }
 
@@ -135,6 +137,8 @@ export interface ShellState {
   snap: boolean;
   /** A window too narrow for both sides, and the side it shows. */
   narrow: boolean;
+  /** The options of the agents are compared side by side (B0.23 R15). */
+  comparing: boolean;
   side: Side;
   panels: Record<PanelId, PanelState>;
   leftTab: LeftTab;
@@ -199,6 +203,7 @@ export interface ShellState {
   release: (owner: string) => void;
   pressPanelButton: (button: PanelButton) => void;
   setNarrow: (narrow: boolean) => void;
+  compare: (comparing: boolean) => void;
   /** Brings a side forward where a narrow window shows one at a time. */
   showSide: (side: Side) => void;
   isLit: (button: PanelButton) => boolean;
@@ -290,7 +295,9 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             // Rules and Reports are one panel with two tabs: one opens in the other's place.
             const other = id === "rules" ? "reports" : id === "reports" ? "rules" : null;
             if (other !== null) panels[other] = { ...panels[other], open: false };
-            return { panels, side: SIDE_OF[id] ?? s.side };
+            // A panel whose place the comparison holds takes it back.
+            const comparing = s.comparing && SIDE_OF[id] === "right";
+            return { panels, side: SIDE_OF[id] ?? s.side, comparing };
           });
         };
         /** Opens a panel that is not on the screen, and closes one that is. */
@@ -349,7 +356,8 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           }
           // A site tool's form stands on the left; pressed again, it comes back in sight.
           const side = SITE_TOOLS[c.id] === undefined ? s.side : "left";
-          set({ activeTool: c.id, status: prompt, side });
+          // Nothing can be drawn under the comparison of options, so a tool ends it.
+          set({ activeTool: c.id, status: prompt, side, comparing: false });
         };
         return {
           theme: "dark",
@@ -361,6 +369,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           plannedTools: false,
           snap: true,
           narrow: false,
+          comparing: false,
           side: "left",
           panels: PANELS,
           leftTab: "browser",
@@ -443,8 +452,12 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           setNarrow: (narrow) => {
             if (narrow !== get().narrow) set({ narrow });
           },
+          compare: (comparing) => {
+            if (comparing !== get().comparing)
+              set(comparing ? { comparing, side: "right" } : { comparing });
+          },
           showSide: (side) => {
-            set({ side });
+            set(side === "left" ? { side, comparing: false } : { side });
           },
           isLit: (button) => {
             const s = get();
@@ -485,7 +498,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set({ screen });
           },
           setWindows: (windows) => {
-            set({ windows });
+            set({ windows, comparing: false });
           },
           openView: (view) => {
             // A 3D view opened while the Programme is open closes it (D-130).
@@ -499,7 +512,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
                 beforeProgramme: activeView,
               });
             } else if (!open.includes(view)) set({ views: [...open, view] });
-            set({ activeView: view });
+            set({ activeView: view, comparing: false });
           },
           closeView: (view) => {
             const { views: open, activeView, beforeProgramme } = get();
@@ -513,7 +526,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           },
           chooseView: (view) => {
             if (VIEWS[view].kind === "3d") threeDChosen();
-            set({ activeView: view });
+            set({ activeView: view, comparing: false });
           },
           setRibbonTab: (tab) => {
             set(

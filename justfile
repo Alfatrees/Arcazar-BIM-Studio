@@ -76,7 +76,8 @@ test-db:
 bench-server:
     uv run pytest -m speed -s
 
-# Tier 3: everything, including browser tests and the slow fault tests
+# Tier 3: everything, including browser tests and the slow fault tests. The pictures (`just
+# pictures`) are judged on GitHub's machines alone (D-181).
 test-all: test test-db test-slow
     pnpm --dir apps/web run build
     pnpm --dir apps/web run e2e
@@ -120,6 +121,11 @@ record-fixtures: build-wasm
 # The browser tests that measure time (V10, V11, V19), alone and one at a time (D-066)
 e2e-timing: build-wasm
     pnpm --dir apps/web run e2e-timing
+
+# B0.23 V16: the screens against their approved pictures. Judged on GitHub's machines; on another
+# kind of computer the first run makes that computer's own pictures, which are not committed.
+pictures *args: build-wasm
+    pnpm --dir apps/web exec playwright test --project=pictures {{ args }}
 
 # One module's own tests, then the quick tests of the modules that depend on it (D-076).
 # Example: `just test-module core.catalogue`. `just modules` checks the module register.

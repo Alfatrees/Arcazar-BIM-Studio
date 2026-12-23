@@ -118,6 +118,79 @@ describe("sign-in", () => {
     }
   });
 
+  test("a busy tab's late answer still signs the asking tab in, and no other (B0.23)", async () => {
+    // A busy tab, played by hand: it answers each ask when the test says so.
+    const busy = channel();
+    const asks: string[] = [];
+    busy.addEventListener("message", (e: MessageEvent<{ kind: string; id?: string }>) => {
+      if (e.data.kind === "ask") asks.push(e.data.id ?? "");
+    });
+    const channels = [channel(), channel(), channel()] as const;
+    const [asking, other, left] = channels.map((c) => new SessionKeeper(memoryStorage(), c)) as [
+      SessionKeeper,
+      SessionKeeper,
+      SessionKeeper,
+    ];
+    const late: string[] = [];
+    const hear = (name: string) => () => late.push(name);
+    const ada = { person: "ada", token: "t-1", provider: "development" } as const;
+    const answer = (to: string | undefined) => {
+      busy.postMessage({ kind: "session", session: ada, to });
+    };
+    const settle = () => new Promise((done) => setTimeout(done, 50));
+    try {
+      expect(await asking.handOver(20, hear("asking"))).toBeNull();
+      expect(await other.handOver(20, hear("other"))).toBeNull();
+      expect(await left.handOver(20, hear("left"))).toBeNull();
+      await settle();
+      expect(new Set(asks).size).toBe(3);
+      answer(asks[0]);
+      await settle();
+      expect(late).toEqual(["asking"]);
+      expect(asking.current()).toEqual(ada);
+      expect(other.current()).toBeNull();
+      // Someone signs in by hand while the answer is on its way: theirs stays.
+      const bo = { person: "bo", token: "t-2", provider: "development" } as const;
+      other.keep(bo);
+      answer(asks[1]);
+      // Everyone signs out before the answer comes: it signs nobody in.
+      busy.postMessage({ kind: "end" });
+      answer(asks[2]);
+      await settle();
+      expect(late).toEqual(["asking"]);
+      expect(left.current()).toBeNull();
+    } finally {
+      for (const c of [busy, ...channels]) c.close();
+    }
+  });
+
+  test("an answer that comes after this tab signed in and out again signs nobody in (B0.23)", async () => {
+    // The busy tab wakes with the ask still waiting, and answers it before it hears the sign-out.
+    const [busy, own] = [channel(), channel()];
+    let id = "";
+    busy.addEventListener("message", (e: MessageEvent<{ kind: string; id?: string }>) => {
+      if (e.data.kind === "ask") id = e.data.id ?? "";
+    });
+    const settle = () => new Promise((done) => setTimeout(done, 50));
+    try {
+      const tab = new SessionKeeper(memoryStorage(), own);
+      const late = vi.fn();
+      expect(await tab.handOver(20, late)).toBeNull();
+      await settle();
+      expect(id).not.toBe("");
+      tab.keep({ person: "bo", token: "t-2", provider: "development" });
+      tab.end();
+      const session = { person: "ada", token: "t-1", provider: "development" };
+      busy.postMessage({ kind: "session", session, to: id });
+      await settle();
+      expect(late).not.toHaveBeenCalled();
+      expect(tab.current()).toBeNull();
+    } finally {
+      busy.close();
+      own.close();
+    }
+  });
+
   test("signing out in one tab ends the session in the other tabs", async () => {
     const [one, two] = [channel(), channel()];
     try {

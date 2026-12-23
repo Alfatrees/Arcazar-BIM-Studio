@@ -557,8 +557,8 @@ for (const [width, height] of [
       .toBe("block");
     await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(block);
 
-    // The Properties tab shows the block's values: a Block of 3 floors, as typed.
-    await expect(props.getByLabel("Kind", { exact: true })).toHaveValue("Block");
+    // The Properties tab shows the block's values: an element of 3 floors, as typed.
+    await expect(props.getByLabel("Kind", { exact: true })).toHaveValue("Element");
     await expect(props.getByLabel("Floors", { exact: true })).toHaveValue("3");
     // The block's Name typed and committed in Properties is stored, read from the core
     // (D-129 item 5: the Name field comes with T14).

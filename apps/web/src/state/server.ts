@@ -340,7 +340,20 @@ export interface AgentTask {
     /** The task stopped early; this is what it had made. */
     incomplete?: boolean;
     unverified?: boolean;
-    figures?: { elements: number; floor_area: number; share: number | null } | null;
+    figures?: {
+      elements: number;
+      floors?: { elements: number; floors: number; floor_height: number | null }[];
+      floor_area: number;
+      share: number | null;
+    } | null;
+    /** Each limit beside what is used, m² or m; none without a bye-law. */
+    limits?: Record<
+      "coverage" | "far" | "height",
+      { used: number; limit: number | null; outcome: string }
+    > | null;
+    /** Whether everything asked for is there, and what is not: the last of the findings. */
+    met?: boolean;
+    unmet?: string[];
   } | null;
   error: Fault | null;
 }
