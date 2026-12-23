@@ -26,9 +26,9 @@ export function ArcazarAi() {
   const [note, setNote] = useState<string | null>(null);
   /** What went wrong, or null once something new is asked: the old words are then untrue. */
   const fault = useCallback((e: unknown) => {
-    if (e === null) setNote(null);
-    else if (e instanceof ServerError && e.code === OFF) setOff(true);
-    else setNote(e instanceof Error ? e.message : String(e));
+    const words = e instanceof Error ? e.message : String(e);
+    if (e instanceof ServerError && e.code === OFF) setOff(true);
+    else setNote(e === null ? null : words);
   }, []);
   useEffect(() => {
     if (off) return;
