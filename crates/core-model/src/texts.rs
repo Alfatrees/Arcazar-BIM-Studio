@@ -13,6 +13,7 @@ use serde_json::Value;
 use crate::canon::sha256_hex;
 use crate::change::Change;
 use crate::error::{ErrorCode, ModelError};
+use crate::planning::known_storey;
 
 /// A reference to one version of one text: the id stays while the text is edited, and the
 /// version counts its edits from 1.
@@ -96,8 +97,8 @@ pub(crate) enum Record {
 }
 
 /// The places of free text in a record's JSON, present in it: (JSON pointer, field name).
-/// A name, a zone's use, a sketch's label, the value of a text property, a programme row's
-/// name, and the label of a property the project defines. `is_text` says whether a property
+/// A name, a zone's use, a sketch's label, the value of a text property, what a person typed
+/// in a programme row, and the label of a property the project defines. `is_text` says whether a property
 /// holds text.
 pub(crate) fn places(
     record: Record,
@@ -131,10 +132,27 @@ pub(crate) fn places(
                 .and_then(Value::as_array)
                 .map_or(0, Vec::len);
             for i in 0..rows {
-                here(
-                    format!("/programme/rows/{i}/name"),
-                    format!("programme/rows/{i}/name"),
-                );
+                let row = format!("programme/rows/{i}");
+                for f in ["name", "unit", "notes"] {
+                    here(format!("/{row}/{f}"), format!("{row}/{f}"));
+                }
+                // A storey the application knows is its own word; any other is a person's.
+                let level = v.pointer(&format!("/{row}/level"));
+                if !level.and_then(Value::as_str).is_some_and(known_storey) {
+                    here(format!("/{row}/level"), format!("{row}/level"));
+                }
+                let tags = v
+                    .pointer(&format!("/{row}/tags"))
+                    .and_then(Value::as_array)
+                    .map_or(0, Vec::len);
+                for t in 0..tags {
+                    for f in ["category", "value"] {
+                        here(
+                            format!("/{row}/tags/{t}/{f}"),
+                            format!("{row}/tags/{t}/{f}"),
+                        );
+                    }
+                }
             }
         }
         Record::Site => {}
@@ -222,6 +240,27 @@ pub(crate) fn hide_arguments(command: &str, args: &mut Value, refs: &BTreeMap<St
             if let Some(lines) = args.get_mut("lines").and_then(Value::as_array_mut) {
                 for x in lines.iter_mut().filter_map(|l| l.get_mut("value")) {
                     swap(x);
+                }
+            }
+        }
+        // Only here: another command's `unit` or `value` is no free text (B0.15).
+        "programme.set" => {
+            let rows = args
+                .pointer_mut("/programme/rows")
+                .and_then(Value::as_array_mut);
+            for r in rows.into_iter().flatten() {
+                for f in ["name", "unit", "notes"] {
+                    r.get_mut(f).into_iter().for_each(swap);
+                }
+                r.get_mut("level")
+                    .into_iter()
+                    .filter(|l| !l.as_str().is_some_and(known_storey))
+                    .for_each(swap);
+                let tags = r.get_mut("tags").and_then(Value::as_array_mut);
+                for t in tags.into_iter().flatten() {
+                    for f in ["category", "value"] {
+                        t.get_mut(f).into_iter().for_each(swap);
+                    }
                 }
             }
         }

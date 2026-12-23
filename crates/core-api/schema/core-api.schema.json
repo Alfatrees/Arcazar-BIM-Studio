@@ -273,6 +273,26 @@
         }
       ]
     },
+    "AreaType": {
+      "description": "How a row's area counts (D-183 item 6). None of it is RERA carpet.",
+      "oneOf": [
+        {
+          "const": "net",
+          "description": "In carpet, and so in gross.",
+          "type": "string"
+        },
+        {
+          "const": "gross",
+          "description": "In gross only: a common staircase, a lobby, a shaft, parking.",
+          "type": "string"
+        },
+        {
+          "const": "excluded",
+          "description": "In neither: an outdoor space.",
+          "type": "string"
+        }
+      ]
+    },
     "AreaUnit": {
       "description": "The unit areas are shown and typed in.",
       "oneOf": [
@@ -949,6 +969,217 @@
         "points",
         "closing"
       ],
+      "type": "object"
+    },
+    "Compared": {
+      "description": "A target beside what is drawn.",
+      "properties": {
+        "difference": {
+          "description": "Drawn less target, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "drawn": {
+          "description": "Area drawn, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "stands": {
+          "$ref": "#/$defs/Stands",
+          "description": "How the two stand."
+        },
+        "target": {
+          "description": "Area asked for, m².",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "target",
+        "drawn",
+        "difference",
+        "stands"
+      ],
+      "type": "object"
+    },
+    "ComparedGroup": {
+      "description": "One department or one storey, compared.",
+      "properties": {
+        "area": {
+          "$ref": "#/$defs/Compared",
+          "description": "Its figures, with those of the departments inside it."
+        },
+        "depth": {
+          "description": "How deep a department lies: 0 at the top.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "name": {
+          "description": "The department's path, `Clinical / OPD`, or the storey's word. None holds the rows\nthat name none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "depth",
+        "area"
+      ],
+      "type": "object"
+    },
+    "ComparedRow": {
+      "description": "One row, compared.",
+      "properties": {
+        "area": {
+          "$ref": "#/$defs/Compared",
+          "description": "Its figures."
+        },
+        "area_type": {
+          "$ref": "#/$defs/AreaType",
+          "description": "How its area counts."
+        },
+        "count": {
+          "description": "Rooms asked for.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "name": {
+          "description": "The room's own name, or its type's label.",
+          "type": "string"
+        },
+        "note": {
+          "description": "Why nothing can be drawn for it yet: \"No first floor yet\".",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rooms": {
+          "description": "Rooms drawn.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "row": {
+          "description": "Its place in the programme, from 0.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "row",
+        "name",
+        "area_type",
+        "count",
+        "rooms",
+        "area"
+      ],
+      "type": "object"
+    },
+    "Comparison": {
+      "description": "The answer.",
+      "properties": {
+        "all": {
+          "$ref": "#/$defs/Compared",
+          "description": "All of them together."
+        },
+        "departments": {
+          "description": "The departments, each after the one it lies in.",
+          "items": {
+            "$ref": "#/$defs/ComparedGroup"
+          },
+          "type": "array"
+        },
+        "efficiency": {
+          "description": "Net over gross of the whole programme, circulation in gross (IMP-018); none for a\nprogramme with no area.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "rows": {
+          "description": "The rows looked at, in the programme's order.",
+          "items": {
+            "$ref": "#/$defs/ComparedRow"
+          },
+          "type": "array"
+        },
+        "storeys": {
+          "description": "The storeys, in the order the rows name them.",
+          "items": {
+            "$ref": "#/$defs/ComparedGroup"
+          },
+          "type": "array"
+        },
+        "tolerance": {
+          "description": "The tolerance used.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "tolerance",
+        "rows",
+        "departments",
+        "storeys",
+        "all"
+      ],
+      "type": "object"
+    },
+    "ComparisonArgs": {
+      "additionalProperties": false,
+      "description": "Which rows are looked at; every field given must hold.",
+      "properties": {
+        "area_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AreaType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only rows that count so."
+        },
+        "department": {
+          "description": "Only rows of this department and those inside it: `Clinical`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "level": {
+          "description": "Only rows of this storey, in the row's own word.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tag": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Tag"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only rows with this tag."
+        },
+        "tolerance": {
+          "description": "The share of the target that a difference may have and still meet it; 5% when absent.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
       "type": "object"
     },
     "Confirm": {
@@ -5932,6 +6163,21 @@
       "additionalProperties": false,
       "description": "`programme.set`: replaces the programme, or clears it with `null`.",
       "properties": {
+        "continues": {
+          "description": "For each new row, the place from 0 of the row it continues, or null for a new one\n(B0.15). The rooms linked to a row then follow it, and those of a row that goes, or\nwhose space type changes, are linked no more. Without it no link is touched.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "programme": {
           "anyOf": [
             {
@@ -7062,11 +7308,30 @@
       "additionalProperties": false,
       "description": "One row of the programme: so many spaces of one type and size.",
       "properties": {
+        "area_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AreaType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How its area counts, when a person says otherwise than the library (B0.15)."
+        },
         "count": {
           "description": "How many, at least 1.",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
+        },
+        "height": {
+          "description": "The clear height wanted, metres (B0.15).",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "level": {
           "description": "The level it is meant for, such as `ground`, when the template says.",
@@ -7082,16 +7347,30 @@
             "null"
           ]
         },
+        "notes": {
+          "description": "A person's note, at most 1,000 characters (B0.15).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "size": {
           "$ref": "#/$defs/Size",
           "description": "Its size."
+        },
+        "tags": {
+          "description": "Its tags, one value for each category (B0.15).",
+          "items": {
+            "$ref": "#/$defs/Tag"
+          },
+          "type": "array"
         },
         "type": {
           "description": "The space type, from the space-type library.",
           "type": "string"
         },
         "unit": {
-          "description": "The unit or department it belongs to, such as `flat` or `ward`, when given.",
+          "description": "The unit or department it belongs to, such as `flat` or `ward`, when given. A\nsub-department is a path: `Clinical / OPD` (B0.15).",
           "type": [
             "string",
             "null"
@@ -7254,6 +7533,17 @@
           "description": "Area of all of them, m².",
           "format": "double",
           "type": "number"
+        },
+        "area_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AreaType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How its area counts, where that is not carpet for an indoor space or excluded for an\noutdoor one (B0.15)."
         },
         "count": {
           "description": "How many.",
@@ -9185,6 +9475,31 @@
       ],
       "type": "object"
     },
+    "Stands": {
+      "description": "How drawn area stands to its target.",
+      "oneOf": [
+        {
+          "const": "not_drawn",
+          "description": "Nothing is drawn yet.",
+          "type": "string"
+        },
+        {
+          "const": "under",
+          "description": "Less than the target, past the tolerance.",
+          "type": "string"
+        },
+        {
+          "const": "met",
+          "description": "The target, within the tolerance.",
+          "type": "string"
+        },
+        {
+          "const": "over",
+          "description": "More than the target, past the tolerance.",
+          "type": "string"
+        }
+      ]
+    },
     "State": {
       "additionalProperties": false,
       "description": "One state.",
@@ -9317,6 +9632,25 @@
           ]
         }
       },
+      "type": "object"
+    },
+    "Tag": {
+      "additionalProperties": false,
+      "description": "One of a row's tags (B0.15): a layer, a phase, a building, or any category a person names.",
+      "properties": {
+        "category": {
+          "description": "Its category, such as `Phase`.",
+          "type": "string"
+        },
+        "value": {
+          "description": "Its value, such as `1`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "category",
+        "value"
+      ],
       "type": "object"
     },
     "TargetFrom": {
@@ -9489,7 +9823,7 @@
       "type": "object"
     },
     "Totals": {
-      "description": "The programme's figures: carpet is the indoor spaces; circulation is the share added to\nit; gross is carpet plus circulation; outdoor spaces are listed apart.",
+      "description": "The programme's figures: carpet is the net spaces; circulation is the share added to it;\ngross is carpet, the spaces that count in gross only, and circulation; excluded spaces,\nthe outdoor ones first of all, are listed apart (D-183 item 6).",
       "properties": {
         "carpet": {
           "description": "Carpet area, m².",
@@ -9501,8 +9835,18 @@
           "format": "double",
           "type": "number"
         },
+        "excluded": {
+          "description": "Area of the indoor spaces a person left out, m². Not written when 0.",
+          "format": "double",
+          "type": "number"
+        },
         "gross": {
           "description": "Gross area, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "gross_only": {
+          "description": "Area of the spaces that count in gross only, m². Not written when 0.",
           "format": "double",
           "type": "number"
         },
@@ -10346,6 +10690,7 @@
     "grid",
     "programme.from_template",
     "programme.totals",
+    "programme.comparison",
     "adjacency.score",
     "planning.conflicts",
     "grid.propose",
@@ -10407,6 +10752,12 @@
     },
     "CloseRequest": {
       "$ref": "#/$defs/CloseRequest"
+    },
+    "Comparison": {
+      "$ref": "#/$defs/Comparison"
+    },
+    "ComparisonArgs": {
+      "$ref": "#/$defs/ComparisonArgs"
     },
     "Conflict": {
       "$ref": "#/$defs/Conflict"

@@ -264,6 +264,8 @@ fn plot_query_names_are_all_answered() {
             "grid",
             "programme.from_template",
             "programme.totals",
+            // B0.15 (D-183): the programme beside the design.
+            "programme.comparison",
             "adjacency.score",
             "planning.conflicts",
             "grid.propose",

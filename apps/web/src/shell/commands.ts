@@ -40,6 +40,8 @@ const QUERY_SET: Record<QueryName, true> = {
   grid: true,
   "programme.from_template": true,
   "programme.totals": true,
+  // B0.15 (D-183): the programme beside the design.
+  "programme.comparison": true,
   "adjacency.score": true,
   "planning.conflicts": true,
   "grid.propose": true,

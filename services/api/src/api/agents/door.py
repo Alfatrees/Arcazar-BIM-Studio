@@ -43,7 +43,7 @@ REPORT_WAIT = 40  # seconds an outside call waits for a report
 TOO_LONG = 200_000  # characters of one stored result
 MOST_SENT = 64 * 1024  # characters of an outside call's arguments
 # The commands whose current form is the second.
-SECOND = ("block.add", "sketch.promote")
+SECOND = ("block.add", "sketch.promote", "programme.set")
 SEED = uuid.UUID("5a0c1f0e-6c1b-4b1a-9d0f-0b7a6e7f2d13")
 
 _locks: weakref.WeakValueDictionary[str, asyncio.Lock] = weakref.WeakValueDictionary()
@@ -102,8 +102,9 @@ class Call:
             kept = await fresh(c, self.svc.storage, self.who.project, option, last)
         return kept, last
 
-    async def read(self, ask: Any) -> Any:
-        """Asks the model the agent reads, and remembers the state it was in."""
+    async def read(self, ask: Any, seen: bool = True) -> Any:
+        """Asks the model the agent reads, and remembers the state it was in. Without `seen` it
+        is the door that looks: a change made since the agent's own read is still noticed."""
         who = self.who
         async with (
             self.svc.models.lock(who.account, who.project),
@@ -111,7 +112,8 @@ class Call:
         ):
             model, last = await self.model(c, self.reads)
             answer = await ask(model)
-            await self.seen(c, model.epoch, last)
+            if seen:
+                await self.seen(c, model.epoch, last)
         return answer
 
     async def own_option(self) -> str:
@@ -183,6 +185,9 @@ class Call:
         place = (self.who.task, self.step, self.number, part)
         if name in tools.CREATES:
             args = {**args, "id": _made_from(*place, "id")}
+        if name == "programme.set" and self.agent.id != profiles.OUTSIDE:
+            now = await self.read(lambda m: m.ask("project"), seen=False)
+            args = tools.keep_heights(args, now)
         command = {"name": name, "version": 2 if name in SECOND else 1, "args": args}
         base = {"epoch": self.task["seen_epoch"], "sequence": self.task["seen_sequence"]}
         try:
@@ -466,6 +471,9 @@ async def _carry_out(call: Call, name: str, arguments: dict[str, Any]) -> dict[s
     if wrong is not None:
         raise AgentError(422, "agents.runtime.tool_refused", f"{name}: {wrong}.")
     who = call.who
+    if call.agent.id != profiles.OUTSIDE and tools.gives_height(name, arguments):
+        said = "leave the height of a row out; a person gives it, and it is kept"
+        raise AgentError(422, "agents.runtime.tool_refused", f"{name}: {said}.")
     if tool.kind == tools.COMMAND:
         result: Any = await call.command(name, arguments)
     elif tool.kind == tools.QUESTION:

@@ -120,6 +120,35 @@ def test_ff18b_what_our_agents_are_shown_is_narrower_than_an_outside_assistant_i
     assert tools.fault(tool.parameters, given) == "layout must be string"
 
 
+def test_a_wanted_height_is_a_persons_and_an_agent_keeps_it(agents):
+    """B0.15: an agent gives no row a height; those a person gave stay when it rewrites the
+    programme; and a change made since it last read is still noticed."""
+    tools = ["project", "programme.set", "programme.totals"]
+    body = {"name": "Programmer", "purpose": "Keeps the programme.", "tools": tools}
+    made = agents.a.ok("POST", f"/projects/{agents.project}/agents", json=body)
+    _, option, one, _ = _one_element(agents, made["agent"]["id"])
+    ward = {"name": "Ward", "type": "store", "count": 1, "size": {"area": 40.0}, "level": "ground"}
+    more = {**ward, "name": "Linen"}
+
+    def args(*rows):
+        return {"programme": {"circulation": 0.2, "rows": list(rows)}}
+
+    given = {"name": "programme.set", "version": 2, "args": args({**ward, "height": 3.6})}
+    agents.command(given, option)
+    agents.door(one, 1, 1, "project")
+    for n, name in enumerate(("programme.set", "programme.totals"), 2):
+        answer = agents.door(one, 1, n, name, **args({**ward, "height": 9.0}))
+        assert answer.json()["state"] == "refused", name
+        assert answer.json()["result"]["error"]["code"] == "agents.runtime.tool_refused"
+    assert agents.door(one, 1, 4, "programme.set", **args(ward, more)).json()["state"] == "done"
+    rows = agents.history(option)[-1]["command"]["args"]["programme"]["rows"]
+    assert [r.get("height") for r in rows] == [3.6, None]
+    agents.command({**given, "args": args(ward)}, option)
+    late = agents.door(one, 1, 5, "programme.set", **args(more)).json()
+    assert late["state"] == "refused"
+    assert late["result"]["error"]["code"] == "core.authority.stale_base"
+
+
 # What a brief may ask for, passed on by an agent: the floor height and the gap of a new proposal
 # (D-166 item 11), and the size of a room in the programme. The core makes every shape from them.
 ASKED = {
@@ -433,7 +462,7 @@ def test_v28_every_change_of_a_run_names_who_made_it(agents):
     assert hand["agent"] is None and hand["command"] == "site.set_plot"
 
 
-def _one_element(agents):
+def _one_element(agents, agent="rule-adviser"):
     """A1's option with one element, two tasks at work on that same option."""
     agents.site()
     element = "0193d00000007000800000000000000c"
@@ -450,7 +479,7 @@ def _one_element(agents):
     path = f"/projects/{agents.project}/options"
     option = agents.a.ok("POST", path, json={"name": "Shared"})["option"]["id"]
     agents.command({"name": "block.add", "version": 2, "args": args}, option)
-    run = agents.start(task(agent="rule-adviser"), task(agent="rule-adviser"))
+    run = agents.start(task(agent=agent), task(agent=agent))
     agents.env.admin(
         "UPDATE app.agent_tasks SET option_id = $1::uuid WHERE number > 0 RETURNING 1", option
     )

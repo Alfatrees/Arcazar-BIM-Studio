@@ -3,12 +3,15 @@
 //!
 //! Both live on the project record, so a change and its undo are a project change.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::catalogue::Catalogue;
-use crate::change::Change;
+use crate::change::{Change, ObjectChange};
 use crate::error::ModelError;
-use crate::object::{Model, ProjectInfo};
+use crate::links::RowLink;
+use crate::object::{Body, Model, ProjectInfo};
 use crate::property::bad;
 
 /// A size: a preset of the space type (`S`, `M` or `L`), a clear width by depth in metres,
@@ -31,6 +34,33 @@ pub enum Size {
 /// The longest name of an own room, in characters.
 pub const NAME_MAX: usize = 80;
 
+/// The longest note of a row, in characters (B0.15).
+pub const NOTES_MAX: usize = 1000;
+
+/// How a row's area counts (D-183 item 6). None of it is RERA carpet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum AreaType {
+    /// In carpet, and so in gross.
+    Net,
+    /// In gross only: a common staircase, a lobby, a shaft, parking.
+    Gross,
+    /// In neither: an outdoor space.
+    Excluded,
+}
+
+/// One of a row's tags (B0.15): a layer, a phase, a building, or any category a person names.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Tag {
+    /// Its category, such as `Phase`.
+    pub category: String,
+    /// Its value, such as `1`.
+    pub value: String,
+}
+
 /// One row of the programme: so many spaces of one type and size.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -50,9 +80,34 @@ pub struct Row {
     /// The level it is meant for, such as `ground`, when the template says.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub level: Option<String>,
-    /// The unit or department it belongs to, such as `flat` or `ward`, when given.
+    /// The unit or department it belongs to, such as `flat` or `ward`, when given. A
+    /// sub-department is a path: `Clinical / OPD` (B0.15).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
+    /// How its area counts, when a person says otherwise than the library (B0.15).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub area_type: Option<AreaType>,
+    /// The clear height wanted, metres (B0.15).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<f64>,
+    /// A person's note, at most 1,000 characters (B0.15).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notes: Option<String>,
+    /// Its tags, one value for each category (B0.15).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<Tag>,
+}
+
+impl Row {
+    /// Its department and those above it, the topmost first; empty without one.
+    #[must_use]
+    pub fn departments(&self) -> Vec<&str> {
+        self.unit
+            .as_deref()
+            .filter(|u| !u.trim().is_empty())
+            .map(|u| u.split('/').map(str::trim).collect())
+            .unwrap_or_default()
+    }
 }
 
 /// The programme: every space with its count and size, and the circulation allowance.
@@ -106,6 +161,11 @@ pub struct PairRule {
 pub struct ProgrammeSet {
     /// The new programme.
     pub programme: Option<Programme>,
+    /// For each new row, the place from 0 of the row it continues, or null for a new one
+    /// (B0.15). The rooms linked to a row then follow it, and those of a row that goes, or
+    /// whose space type changes, are linked no more. Without it no link is touched.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub continues: Option<Vec<Option<u32>>>,
 }
 
 /// `adjacency.set`: sets the relationship of two space types; `null` returns the pair to
@@ -172,6 +232,55 @@ pub fn relations(m: &Model) -> Vec<PairRule> {
     out
 }
 
+/// The refusal of a typed word that is too long.
+fn too_long(what: &str, text: &str, most: usize) -> Result<(), ModelError> {
+    let chars = text.chars().count();
+    if chars <= most {
+        return Ok(());
+    }
+    let most = if most == NOTES_MAX {
+        "1,000".to_string()
+    } else {
+        most.to_string()
+    };
+    Err(bad(
+        "core.model.invalid_programme",
+        format!("{what} can have at most {most} characters; this one has {chars}"),
+    ))
+}
+
+/// The refusals of the fields of B0.15.
+fn details(r: &Row) -> Result<(), ModelError> {
+    let no = |why: String| Err(bad("core.model.invalid_programme", why));
+    if let Some(u) = &r.unit {
+        too_long("A department", u, NAME_MAX)?;
+        if u.contains('/') && r.departments().iter().any(|d| d.is_empty()) {
+            return no(format!("{u:?} holds a department without a name"));
+        }
+    }
+    if let Some(n) = &r.notes {
+        too_long("A note", n, NOTES_MAX)?;
+    }
+    if let Some(h) = r.height
+        && !(h.is_finite() && h > 0.0 && h <= 1e3)
+    {
+        return no(format!(
+            "a clear height of {h} m cannot be; it must be above 0 m"
+        ));
+    }
+    for (i, t) in r.tags.iter().enumerate() {
+        if t.category.trim().is_empty() || t.value.trim().is_empty() {
+            return no("a tag needs a category and a value".to_string());
+        }
+        too_long("A tag's category", &t.category, NAME_MAX)?;
+        too_long("A tag's value", &t.value, NAME_MAX)?;
+        if r.tags[..i].iter().any(|o| o.category == t.category) {
+            return no(format!("a row has one value for {}", t.category));
+        }
+    }
+    Ok(())
+}
+
 /// The refusal of an own room without a name or an area above 0 (R4).
 fn own_room() -> ModelError {
     bad(
@@ -210,8 +319,13 @@ pub(crate) fn plan_programme(m: &Model, a: &ProgrammeSet) -> Result<Change, Mode
                         ),
                     )));
                 }
-                // D-130: one own row per name and space type.
-                let same = |o: &Row| o.name.as_ref() == Some(n) && o.space_type == r.space_type;
+                // One own row per name, space type, department and storey (D-130, D-183).
+                let same = |o: &Row| {
+                    o.name.as_ref() == Some(n)
+                        && o.space_type == r.space_type
+                        && o.departments() == r.departments()
+                        && o.level == r.level
+                };
                 if p.rows[..i].iter().any(same) {
                     let label = m
                         .catalogue()
@@ -225,6 +339,7 @@ pub(crate) fn plan_programme(m: &Model, a: &ProgrammeSet) -> Result<Change, Mode
                     )));
                 }
             }
+            details(r).map_err(at)?;
             if r.count == 0 {
                 return Err(at(bad(
                     "core.model.invalid_programme",
@@ -266,7 +381,59 @@ pub(crate) fn plan_programme(m: &Model, a: &ProgrammeSet) -> Result<Change, Mode
         programme: a.programme.clone(),
         ..m.project.clone()
     };
-    Ok(Change::project(m.project.clone(), after))
+    let mut change = Change::project(m.project.clone(), after);
+    if let Some(continues) = &a.continues {
+        change.objects = follow(m, a.programme.as_ref(), continues)?;
+    }
+    Ok(change)
+}
+
+/// The rooms whose link to a row changes when each new row continues the old one it names.
+fn follow(
+    m: &Model,
+    new: Option<&Programme>,
+    continues: &[Option<u32>],
+) -> Result<Vec<ObjectChange>, ModelError> {
+    let rows = new.map_or(&[][..], |p| &p.rows[..]);
+    let old = m.project.programme.as_ref().map_or(0, |p| p.rows.len());
+    let mut to: BTreeMap<u32, usize> = BTreeMap::new();
+    let twice = continues
+        .iter()
+        .enumerate()
+        .filter_map(|(i, c)| c.map(|c| (c, i)))
+        .any(|(c, i)| c as usize >= old || to.insert(c, i).is_some());
+    if twice || continues.len() != rows.len() {
+        return Err(bad(
+            "core.model.invalid_programme",
+            "each new row names one old row it continues, or none, and no old row twice",
+        ));
+    }
+    let mut out = Vec::new();
+    for (id, o) in &m.objects {
+        let mut n = o.clone();
+        let Body::Space {
+            fulfils: link @ Some(_),
+            ..
+        } = &mut n.body
+        else {
+            continue;
+        };
+        *link = link.take().and_then(|l| {
+            let at = *to.get(&l.row)?;
+            (rows[at].space_type == l.space_type).then_some(RowLink {
+                row: u32::try_from(at).ok()?,
+                ..l
+            })
+        });
+        if n != *o {
+            out.push(ObjectChange {
+                id: id.clone(),
+                before: Some(o.clone()),
+                after: Some(n),
+            });
+        }
+    }
+    Ok(out)
 }
 
 pub(crate) fn plan_adjacency(m: &Model, a: &AdjacencySet) -> Result<Change, ModelError> {

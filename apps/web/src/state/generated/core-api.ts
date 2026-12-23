@@ -43,6 +43,9 @@ export type ApplyRequest = {
 /** The area class of the plot under the master plan (UP bye-laws 2025, definitions 20, 21 and 58). */
 export type AreaClass = "built_up" | "non_built_up";
 
+/** How a row's area counts (D-183 item 6). None of it is RERA carpet. */
+export type AreaType = "net" | "gross" | "excluded";
+
 /** The unit areas are shown and typed in. */
 export type AreaUnit = "m2" | "ft2" | "yd2" | "acre" | "ha";
 
@@ -145,6 +148,42 @@ export type CloseAnswer = {
 
 /** `close_traverse`: a traverse made into an outline as the person chose. */
 export type CloseRequest = { closing: PlotClosing; points: [number, number][] };
+
+/** A target beside what is drawn. */
+export type Compared = { difference: number; drawn: number; stands: Stands; target: number };
+
+/** One department or one storey, compared. */
+export type ComparedGroup = { area: Compared; depth: number; name?: string | null };
+
+/** One row, compared. */
+export type ComparedRow = {
+  area: Compared;
+  area_type: AreaType;
+  count: number;
+  name: string;
+  note?: string | null;
+  rooms: number;
+  row: number;
+};
+
+/** The answer. */
+export type Comparison = {
+  all: Compared;
+  departments: ComparedGroup[];
+  efficiency?: number | null;
+  rows: ComparedRow[];
+  storeys: ComparedGroup[];
+  tolerance: number;
+};
+
+/** Which rows are looked at; every field given must hold. */
+export type ComparisonArgs = {
+  area_type?: AreaType | null;
+  department?: string | null;
+  level?: string | null;
+  tag?: Tag | null;
+  tolerance?: number | null;
+};
 
 /** `property.confirm`: a person confirms agents' proposed values, every line or none. */
 export type Confirm = { lines: ConfirmLine[] };
@@ -1005,7 +1044,7 @@ export type Programme = { circulation: number; rows: Row2[]; template?: string |
 export type ProgrammeOut = { programme: Programme; totals: Totals };
 
 /** `programme.set`: replaces the programme, or clears it with `null`. */
-export type ProgrammeSet = { programme?: Programme | null };
+export type ProgrammeSet = { continues?: (number | null)[] | null; programme?: Programme | null };
 
 /** The project's own parameters. */
 export type ProjectInfo = {
@@ -1203,10 +1242,14 @@ export type Row = {
 
 /** One row of the programme: so many spaces of one type and size. */
 export type Row2 = {
+  area_type?: AreaType | null;
   count: number;
+  height?: number | null;
   level?: string | null;
   name?: string | null;
+  notes?: string | null;
   size: Size;
+  tags?: Tag[];
   type: string;
   unit?: string | null;
 };
@@ -1235,6 +1278,7 @@ export type RowPlaced = { note?: string | null; placed: number };
 /** One row's figures. */
 export type RowTotal = {
   area: number;
+  area_type?: AreaType | null;
   count: number;
   depth: number;
   label: string;
@@ -1542,6 +1586,9 @@ export type SpaceTypeInfo = { label: string; type: string };
 /** The shipped bundle, for the server to store under its fingerprint (`standard_bundle`). */
 export type StandardBundle = { files: string[][]; fingerprint: string };
 
+/** How drawn area stands to its target. */
+export type Stands = "not_drawn" | "under" | "met" | "over";
+
 /** One state. */
 export type State = {
   authorities: Authority[];
@@ -1562,6 +1609,9 @@ export type StepRequest = { author: Author; time: number };
 
 /** The answer to the `steps` question: the command entries undo and redo would act on now. */
 export type StepsAnswer = { redo?: number | null; undo?: number | null };
+
+/** One of a row's tags (B0.15): a layer, a phase, a building, or any category a person names. */
+export type Tag = { category: string; value: string };
 
 /** Where an element's target level comes from. */
 export type TargetFrom = "own" | "phase" | "assumed_phase";
@@ -1590,11 +1640,13 @@ export type ToLocalAnswer = { points: [number, number][] };
 /** `to_local`: places to the site's local grid, x east and y north in metres from the pin. */
 export type ToLocalRequest = { pin: Place; places: Place[] };
 
-/** The programme's figures: carpet is the indoor spaces; circulation is the share added to it; gross is carpet plus circulation; outdoor spaces are listed apart. */
+/** The programme's figures: carpet is the net spaces; circulation is the share added to it; gross is carpet, the spaces that count in gross only, and circulation; excluded spaces, the outdoor ones first of all, are listed apart (D-183 item 6). */
 export type Totals = {
   carpet: number;
   circulation: number;
+  excluded?: number;
   gross: number;
+  gross_only?: number;
   outdoor: number;
   rows: RowTotal[];
   spaces: number;
@@ -1780,6 +1832,7 @@ export type QueryName =
   | "grid"
   | "programme.from_template"
   | "programme.totals"
+  | "programme.comparison"
   | "adjacency.score"
   | "planning.conflicts"
   | "grid.propose"

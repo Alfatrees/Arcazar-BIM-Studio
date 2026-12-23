@@ -8,6 +8,7 @@
 //! never a panic; findings are read-outs that never stop an edit (plan 2.5).
 
 mod checks;
+mod comparison;
 mod grid;
 mod totals;
 
@@ -23,13 +24,16 @@ pub use checks::{
     Finding, MinimumSource, MinimumUsed, Minimums, PairResult, Passages, Score, WALL,
     adjacency_score, layout_check, layout_check_with, minimum_for, minimums_of, passages,
 };
+pub use comparison::{
+    Compared, ComparedGroup, ComparedRow, Comparison, ComparisonArgs, Stands, TOLERANCE, comparison,
+};
 pub use grid::{
     Conflict, DragHandle, GridStart, Inside, Proposal, RoomEdge, Snapped, conflicts, grid_start,
     propose, snap, snap_move,
 };
 pub use totals::{
-    ProgrammeOut, RowPlaced, RowTotal, Totals, from_template, placed, placed_rows, totals,
-    totals_placed,
+    ProgrammeOut, RowPlaced, RowTotal, Totals, from_template, known_storey, placed, placed_rows,
+    totals, totals_placed,
 };
 
 /// How much a finding matters, from the space type's need or the check's kind.

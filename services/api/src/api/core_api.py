@@ -72,6 +72,10 @@ class ApplyRequest(TypedDict):
 type AreaClass = Literal["built_up"] | Literal["non_built_up"]
 
 
+# How a row's area counts (D-183 item 6). None of it is RERA carpet.
+type AreaType = Literal["net"] | Literal["gross"] | Literal["excluded"]
+
+
 # The unit areas are shown and typed in.
 type AreaUnit = Literal["m2"] | Literal["ft2"] | Literal["yd2"] | Literal["acre"] | Literal["ha"]
 
@@ -241,6 +245,56 @@ class CloseRequest(TypedDict):
 
     closing: PlotClosing
     points: list[list[float]]
+
+
+class Compared(TypedDict):
+    """A target beside what is drawn."""
+
+    difference: float
+    drawn: float
+    stands: Stands
+    target: float
+
+
+class ComparedGroup(TypedDict):
+    """One department or one storey, compared."""
+
+    area: Compared
+    depth: int
+    name: NotRequired[str | None]
+
+
+class ComparedRow(TypedDict):
+    """One row, compared."""
+
+    area: Compared
+    area_type: AreaType
+    count: int
+    name: str
+    note: NotRequired[str | None]
+    rooms: int
+    row: int
+
+
+class Comparison(TypedDict):
+    """The answer."""
+
+    all: Compared
+    departments: list[ComparedGroup]
+    efficiency: NotRequired[float | None]
+    rows: list[ComparedRow]
+    storeys: list[ComparedGroup]
+    tolerance: float
+
+
+class ComparisonArgs(TypedDict):
+    """Which rows are looked at; every field given must hold."""
+
+    area_type: NotRequired[AreaType | None]
+    department: NotRequired[str | None]
+    level: NotRequired[str | None]
+    tag: NotRequired[Tag | None]
+    tolerance: NotRequired[float | None]
 
 
 class Confirm(TypedDict):
@@ -1501,6 +1555,7 @@ class ProgrammeOut(TypedDict):
 class ProgrammeSet(TypedDict):
     """`programme.set`: replaces the programme, or clears it with `null`."""
 
+    continues: NotRequired[list[int | None] | None]
     programme: NotRequired[Programme | None]
 
 
@@ -1788,10 +1843,14 @@ class Row(TypedDict):
 class Row2(TypedDict):
     """One row of the programme: so many spaces of one type and size."""
 
+    area_type: NotRequired[AreaType | None]
     count: int
+    height: NotRequired[float | None]
     level: NotRequired[str | None]
     name: NotRequired[str | None]
+    notes: NotRequired[str | None]
     size: Size
+    tags: NotRequired[list[Tag]]
     type: str
     unit: NotRequired[str | None]
 
@@ -1830,6 +1889,7 @@ class RowTotal(TypedDict):
     """One row's figures."""
 
     area: float
+    area_type: NotRequired[AreaType | None]
     count: int
     depth: float
     label: str
@@ -2345,6 +2405,10 @@ class StandardBundle(TypedDict):
     fingerprint: str
 
 
+# How drawn area stands to its target.
+type Stands = Literal["not_drawn"] | Literal["under"] | Literal["met"] | Literal["over"]
+
+
 class State(TypedDict):
     """One state."""
 
@@ -2376,6 +2440,13 @@ class StepsAnswer(TypedDict):
 
     redo: NotRequired[int | None]
     undo: NotRequired[int | None]
+
+
+class Tag(TypedDict):
+    """One of a row's tags (B0.15): a layer, a phase, a building, or any category a person names."""
+
+    category: str
+    value: str
 
 
 # Where an element's target level comes from.
@@ -2428,11 +2499,13 @@ class ToLocalRequest(TypedDict):
 
 
 class Totals(TypedDict):
-    """The programme's figures: carpet is the indoor spaces; circulation is the share added to it; gross is carpet plus circulation; outdoor spaces are listed apart."""
+    """The programme's figures: carpet is the net spaces; circulation is the share added to it; gross is carpet, the spaces that count in gross only, and circulation; excluded spaces, the outdoor ones first of all, are listed apart (D-183 item 6)."""
 
     carpet: float
     circulation: float
+    excluded: NotRequired[float]
     gross: float
+    gross_only: NotRequired[float]
     outdoor: float
     rows: list[RowTotal]
     spaces: int

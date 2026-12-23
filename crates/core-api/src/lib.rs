@@ -65,6 +65,8 @@ pub const QUERIES: &[&str] = &[
     "grid",
     "programme.from_template",
     "programme.totals",
+    // B0.15: the programme beside the design, by row, department and storey.
+    "programme.comparison",
     "adjacency.score",
     "planning.conflicts",
     "grid.propose",
@@ -757,6 +759,15 @@ impl Project {
                         placed: model::planning::placed(self.session.model()),
                         placed_rows: model::planning::placed_rows(&p, self.session.model()),
                     }))
+                }
+                "programme.comparison" => {
+                    let a: model::planning::ComparisonArgs = read_args(&r.name, &args)?;
+                    let p = self.programme(None)?;
+                    to(serde_json::to_value(model::planning::comparison(
+                        &p,
+                        self.session.model(),
+                        &a,
+                    )?))
                 }
                 "adjacency.score" => {
                     let a: shapes::LayoutArgs = read_args(&r.name, &args)?;

@@ -93,9 +93,16 @@ pub const WITH_SHEET_ORDERS: &[&str] = &["rules.attach", "rules.update"];
 /// [`WITH_SHEET_ORDERS`] does.
 const GOVERN: &str = "rules.govern";
 
+/// `programme.set`, whose version 2 adds optional fields to a row (area type, height, notes,
+/// tags) and which row each row continues (B0.15, D-183). A version 1 command says nothing of
+/// them, so it is read as it is, with no upgrade step and no `upgrade` entry.
+const PROGRAMME: &str = "programme.set";
+
 /// Whether an older version of a command is read as it is under the current one.
 fn reads_older(name: &str) -> bool {
-    WITH_LEVELS.contains(&name) || WITH_SHEET_ORDERS.contains(&name) || name == GOVERN
+    WITH_LEVELS.contains(&name)
+        || WITH_SHEET_ORDERS.contains(&name)
+        || [GOVERN, PROGRAMME].contains(&name)
 }
 
 /// The test command of check V5 at version 1: `label` was renamed `text` in version 2.
@@ -133,7 +140,7 @@ impl Registry {
     pub fn current_version(&self, name: &str) -> Option<u32> {
         if WITH_SHEET_ORDERS.contains(&name) {
             Some(3)
-        } else if WITH_LEVELS.contains(&name) || name == GOVERN {
+        } else if WITH_LEVELS.contains(&name) || [GOVERN, PROGRAMME].contains(&name) {
             Some(2)
         } else if COMMANDS.contains(&name) {
             Some(1)

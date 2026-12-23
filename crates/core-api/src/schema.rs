@@ -128,6 +128,8 @@ pub fn schema() -> Result<String, String> {
     add::<crate::shapes::GridStartArgs>(&mut g, &mut shapes);
     add::<crate::shapes::GridAnswer>(&mut g, &mut shapes);
     add::<crate::shapes::TotalsAnswer>(&mut g, &mut shapes);
+    add::<model::planning::ComparisonArgs>(&mut g, &mut shapes);
+    add::<model::planning::Comparison>(&mut g, &mut shapes);
     add::<crate::shapes::TemplateInfo>(&mut g, &mut shapes);
     add::<crate::shapes::SpaceTypeInfo>(&mut g, &mut shapes);
     add::<model::programme::PairRule>(&mut g, &mut shapes);
