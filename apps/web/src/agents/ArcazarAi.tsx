@@ -24,8 +24,10 @@ export function ArcazarAi() {
   const [model, setModel] = useState<ModelInfo | null>(null);
   const [off, setOff] = useState(isOff("web.chat"));
   const [note, setNote] = useState<string | null>(null);
+  /** What went wrong, or null once something new is asked: the old words are then untrue. */
   const fault = useCallback((e: unknown) => {
-    if (e instanceof ServerError && e.code === OFF) setOff(true);
+    if (e === null) setNote(null);
+    else if (e instanceof ServerError && e.code === OFF) setOff(true);
     else setNote(e instanceof Error ? e.message : String(e));
   }, []);
   useEffect(() => {

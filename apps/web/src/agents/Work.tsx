@@ -140,6 +140,7 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
       return;
     }
     setNote(null);
+    onFault(null);
     server
       .start(request, tasks)
       .then((made) => {

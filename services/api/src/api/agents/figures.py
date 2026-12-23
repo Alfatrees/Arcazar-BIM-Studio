@@ -58,7 +58,7 @@ _NUMBER = re.compile(r"(?<!\d)(?<!\d[.,])\d[\d,]*(?:\.\d+)?")
 _POWER = re.compile(r"(?<![A-Za-z])([cdkm]?m)([23])(?!\w)")
 _LABEL = re.compile(r"(?<![A-Za-z0-9])[A-Z]\d{1,2}(?!\w)")
 # A clause may be named by its number.
-_CLAUSE = re.compile(r"(?:clause|table|rule|part|section|chapter)s?\s*$", re.IGNORECASE)
+_CLAUSE = re.compile(r"(?:clause|table|rule|part|section|chapter)s? ?$", re.IGNORECASE)
 _POINTER = re.compile(r"\{(task \d+|[a-z_]+(?:\.[a-z_]+)*) ([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)\}")
 # Anything written like a pointer, also when it is none.
 _BRACES = re.compile(r"\{([^{}]*)\}?")
@@ -68,20 +68,20 @@ _FEET, _SQUARE_FEET = Decimal(1) / Decimal("0.3048"), Decimal(1) / Decimal("0.30
 
 def _counted(things: str, but: str = "") -> re.Pattern[str]:
     """A thing that is counted, up to two words after its number, and not across a joining word."""
-    between = r"(?:(?!(?:of|on|in|and|or|over|for|per|with|the|to)\b)[a-z]+\s+){0,2}"
-    return re.compile(rf"[\s-]*{between}(?:{things})\b{but}", re.IGNORECASE)
+    between = r"(?:(?!(?:of|on|in|and|or|over|for|per|with|the|to)\b)[a-z]+ ){0,2}"
+    return re.compile(rf"[ -]?{between}(?:{things})\b{but}", re.IGNORECASE)
 
 
 # The unit written after a number: its kind, and how many of it one metre or square metre is.
 _UNITS = (
-    (re.compile(r"[\s-]*(?:ft²|ft2|sq\.?\s?ft|square f)", re.IGNORECASE), AREA, _SQUARE_FEET),
-    (re.compile(r"[\s-]*(?:m²|sq\.?\s?m|square m)", re.IGNORECASE), AREA, Decimal(1)),
-    (re.compile(r"[\s-]*(?:ft|feet|foot)\b", re.IGNORECASE), LENGTH, _FEET),
-    (re.compile(r"[\s-]*(?:[mM]|metres?|meters?)\b"), LENGTH, Decimal(1)),
-    (re.compile(r"[\s-]*(?:%|per ?cent)", re.IGNORECASE), PERCENT, Decimal(100)),
+    (re.compile(r"[ -]?(?:ft²|ft2|sq\.?\s?ft|square f)", re.IGNORECASE), AREA, _SQUARE_FEET),
+    (re.compile(r"[ -]?(?:m²|sq\.?\s?m|square m)", re.IGNORECASE), AREA, Decimal(1)),
+    (re.compile(r"[ -]?(?:ft|feet|foot)\b", re.IGNORECASE), LENGTH, _FEET),
+    (re.compile(r"[ -]?(?:[mM]|metres?|meters?)\b"), LENGTH, Decimal(1)),
+    (re.compile(r"[ -]?(?:%|per ?cent)", re.IGNORECASE), PERCENT, Decimal(100)),
     # What is counted, with up to two words between: "4 upper floors". A floor area is an area.
     (
-        _counted(r"floors?|levels?|stor(?:e?ys?|ies)", r"(?!\s+(?:area|space|height|plan)s?\b)"),
+        _counted(r"floors?|levels?|stor(?:e?ys?|ies)", r"(?!\s(?:area|space|height|plan)s?\b)"),
         FLOORS,
         Decimal(1),
     ),
@@ -95,12 +95,12 @@ _UNITS = (
     ),
 )
 # Before a number: one more floor than it says, a change of the floors, a name.
-_GROUND = re.compile(r"(?:\bground(?: floor)?|\bG)\s*(?:plus|\+)\s*$", re.IGNORECASE)
-_CHANGE = re.compile(r"\b(?:remove|take off|take away|drop|add)\s*$", re.IGNORECASE)
-_NAMED_BY = re.compile(r"\b(?:option|scheme|task|variant|massing|design)\s*$", re.IGNORECASE)
+_GROUND = re.compile(r"(?:\bground(?: floor)?|\bG) ?(?:plus|\+) ?$", re.IGNORECASE)
+_CHANGE = re.compile(r"\b(?:remove|take off|take away|drop|add) ?$", re.IGNORECASE)
+_NAMED_BY = re.compile(r"\b(?:option|scheme|task|variant|massing|design) ?$", re.IGNORECASE)
 # A word after a bare number that is not the thing it counts.
 _JOINS = r"(?:of|to|by|or|and|is|are|was|on|in|at|with|from|for|than|over|under|against|per|as|but|which|that|the|above|below|out|high|wide|deep|long|total|floors?|ratio|times)\b"
-_THING = re.compile(rf"[\s-]+(?!{_JOINS})[a-z]{{3,}}", re.IGNORECASE)
+_THING = re.compile(rf"[ -](?!{_JOINS})[a-z]{{3,}}", re.IGNORECASE)
 _COUNTED = (None, COUNT, FLOORS)
 # Numbers in words, with what each is worth.
 _ONES = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen"
@@ -112,7 +112,7 @@ _WORDS |= {
 }
 _TIMES = {"hundred": 100, "thousand": 1000, "lakh": 100_000, "crore": 10_000_000}
 _ANY = "|".join(sorted([*_WORDS, *_TIMES], key=len, reverse=True))
-_IN_WORDS = re.compile(rf"\b(?:{_ANY})(?:(?:[\s-]+and)?[\s-]+(?:{_ANY}))*\b", re.IGNORECASE)
+_IN_WORDS = re.compile(rf"\b(?:{_ANY})(?:(?:[ -]and)?[ -](?:{_ANY}))*\b", re.IGNORECASE)
 
 Known = set[tuple[Decimal, str | None]]
 
@@ -176,7 +176,8 @@ def _written(text: str) -> list[tuple[Decimal, str, str, str]]:
     """The numbers written in a text, in digits or in words: each with its own words, what
     stands before it and what follows it. What a pointer stands for is not written by the agent. A
     number in words counts only with what it measures or counts: "one of them" is no figure."""
-    text = _BRACES.sub(lambda m: " " * len(m.group()), text)
+    # Squeezed first: no pattern below meets a long run of blanks, which it would search slowly.
+    text = " ".join(_BRACES.sub(" ", text).split())
     text = _POWER.sub(lambda m: m.group(1) + "²³"[int(m.group(2)) - 2], text)
     text = _LABEL.sub(lambda m: " " * len(m.group()), text)
     found = []
@@ -192,7 +193,7 @@ def _written(text: str) -> list[tuple[Decimal, str, str, str]]:
             value = _in_words(match.group())
         else:
             continue
-        before = text[: match.start()]
+        before = text[max(0, match.start() - 40) : match.start()]
         if _GROUND.search(before):
             # Ground plus three is four floors.
             value, after = value + 1, " floors"
@@ -303,7 +304,7 @@ async def written_out(model: Model, text: str, answers: dict[str, Any]) -> tuple
 
 # What a number may count that no check of a massing looks at.
 _OTHER = re.compile(
-    r"[\s-]*(?:[cmk]m\b|yards?|yd|gaj|acres?|bigha|bhk|bed|bath|rooms?\b|cars?\b|people|famil"
+    r"[ -]?(?:[cmk]m\b|yards?|yd|gaj|acres?|bigha|bhk|bed|bath|rooms?\b|cars?\b|people|famil"
     r"|flats?|homes?|units?|apartments?|years?|days?|lakh|crore|rs\b|rupees?)",
     re.IGNORECASE,
 )
@@ -346,6 +347,6 @@ def _uncovered(
         of = _unit(after)
         other = _OTHER.match(after) is not None
         if other or value not in covers.get(of[0] if of else None, set()):
-            unit = re.match(r"[\s-]*(?:[A-Za-z²%]+)", after)
+            unit = re.match(r"[ -]?(?:[A-Za-z²%]+)", after)
             found.append(f"{words}{unit.group() if unit else ''}")
     return list(dict.fromkeys(found))

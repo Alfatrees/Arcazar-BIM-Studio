@@ -15,6 +15,7 @@ import { isBusy, RUN_STATE, taskWords, UNSAVED } from "./words.js";
 function useSaved(onFault: (e: unknown) => void) {
   const unsent = useShell((s) => s.link.unsent);
   return () => {
+    onFault(null);
     if (unsent === 0) return true;
     onFault(new Error(UNSAVED));
     return false;
@@ -74,6 +75,7 @@ export function RunView({ run, onRun, onFault }: Props) {
   };
   const discard = (confirm: boolean) => {
     setAsked(null);
+    onFault(null);
     server.discard(run.id, confirm).then(onRun).catch(askOnce(null));
   };
   const keep = (task: number, confirm: boolean) => {

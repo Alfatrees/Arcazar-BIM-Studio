@@ -509,10 +509,12 @@ async def _finish(ctx: JobContext, task: dict[str, Any], step: int, summary: str
 
 
 async def _last_refusal(c: Conn, task: str) -> str | None:
-    """The core's own words for why the last refused call was refused, without the full stop."""
+    """The core's own words for why the last refused call was refused, without the full stop. A
+    call that was only wrongly made says nothing to a person while there is another."""
     found = await c.fetchval(
         "SELECT result FROM app.agent_calls WHERE task_id = $1::uuid AND state = 'refused'"
-        " ORDER BY step DESC, call DESC LIMIT 1",
+        " ORDER BY result->'error'->>'code' = 'agents.runtime.tool_refused', step DESC, call DESC"
+        " LIMIT 1",
         task,
     )
     return None if found is None else str(json.loads(found)["error"]["message"]).rstrip(".")

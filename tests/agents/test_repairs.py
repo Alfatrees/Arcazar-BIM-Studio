@@ -3,6 +3,7 @@ One test at least for each: honest failure, checks before a start, the way back 
 finished work kept, odd designs, figures by reference, and the smaller repairs."""
 
 import json
+import time
 
 import pytest
 from agent_kit import ATTACH, F2, call, finish, massing, says, task
@@ -131,6 +132,23 @@ def test_why_nothing_could_be_made_is_said_in_the_cores_words(agents):
     assert found == (
         f"Nothing was changed, so what was asked for is not there. The last refusal: {told}"
     )
+
+
+def test_the_cores_reason_stands_before_a_call_that_was_wrongly_made(agents):
+    """Asked in words on a site with an element: the core says why, then the agent sends a call
+    without its number. Found in the try-out of 2026-12-23."""
+    agents.site()
+    _put(agents)
+    wrong = says(call("massing.apply", candidate=None))
+    steps = [
+        says(call("massing.propose", blocks=1, floors=4, share=1.0)),
+        wrong,
+        finish("None fits."),
+    ]
+    end = says(call("team.finish", recommended=None, summary="None."))
+    agents.script({"supervisor": [_planned({"blocks": 1}), end], "massing-designer": steps})
+    [found] = agents.run()["tasks"][1]["result"]["findings"]
+    assert "The last refusal: The site already has elements" in found
 
 
 def test_an_option_that_misses_the_request_is_not_called_ready(agents):
@@ -520,6 +538,16 @@ def test_everyday_words_with_true_figures_pass(words):
     from api.agents.checks import wrong_figures
 
     assert wrong_figures(f"{words}.", FOUR) == []
+
+
+def test_a_long_run_of_blanks_does_not_slow_the_check():
+    from api.agents.checks import not_covered, wrong_figures
+
+    text = ("ground" + "\t" * 50_000 + "4 ") * 4 + "one hundred " * 5_000
+    started = time.perf_counter()
+    wrong_figures(text, FOUR)
+    not_covered(text, [{"floors": 4}])
+    assert time.perf_counter() - started < 2
 
 
 def test_which_titles_a_task_may_have():
