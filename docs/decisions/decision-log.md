@@ -3725,3 +3725,17 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Decision.** When the step to undo is one single step and the newest change of the history, the guard is not asked, since the undo can only give back the design as it stood one change earlier. For every other undo, and for every redo, the guard stands as it was. No expected value of an older test changes.
 **Alternatives considered.** Changing the check V6 so that these two repairs cannot be undone (a repair that cannot be taken back is what R6 rules out).
 **Consequences.** A kept repair of a missing parent can be undone at once; once another change stands on it, the undo is refused with the reason, as before.
+
+## D-186: Saved states are written smaller, and an agent never pronounces the verdict
+
+**Date.** 2026-12-24. **Package.** B0.9, pull request 2. **Decided** by Claude under the full authority the owner gave on 2026-12-24 for B0.9, B0.16 and B0.17.
+**Context.** The plan bounds a saved state at 1.2 times the model's own encoding (INV-18, FF-12). The guard was written first and failed: 1,000 elements were stored at 1.58 times, because the change at which each property was last touched was written out in full for every element.
+**Decision.**
+1. **Format 5 of a saved state** writes each list of property names once, and an element points to it. A mark that can be worked out from the others is left out, and so are the marks of elements that are no longer there. Format 4 still opens and gives the same design and marks; nothing stored is rewritten. Formats 1 to 3 stay refused.
+2. **The bound is 1.2 times the model beside a fixed part of 600 bytes** (identities, fingerprints, field names, the names of properties once). Without it an empty project, whose model is a few bytes, could never pass. INV-18, FF-12 and R39 say so now. This is a change of a check.
+3. **The audit does not hold a saved state of another format against the replay:** it answers "not run", since the same design is written another way there. The next saved state is checked again.
+4. **No agent says that a design complies, is compliant or is approved for submission.** Such a sentence is a fault the agent has to put right; if it stays, its words are not shown, in the result or in its log. The database keeps the record whole.
+5. **Changed expected values, each for one of these reasons alone.** The current format is 5 and the first one refused as newer is 6 (`crates/core-model/tests/properties.rs`, `b014.rs`). In `tests/fixtures/audit-contract.json` the saved states of fault 8 are written in format 5, converted by hand from its definition; the planted fault and what is expected are the same. The team counts eight agents, with Ready to submit (`tests/agents/test_door.py`, `test_limits.py`).
+6. **Small numbers of the core stand in one place:** the tolerances found outside `geom2d::tolerance` moved there with the same values, and a test refuses a new one elsewhere.
+**Alternatives considered.** Raising the bound to 1.6 (the figure is the plan's, and the waste was real). Compressing the file (the bound is on what is encoded, and the reason for the size would stay).
+**Consequences.** `docs/core-build-plan/15-architecture.md` INV-18 and FF-12, and R39 and V37 of B0.9, are amended in the same change.

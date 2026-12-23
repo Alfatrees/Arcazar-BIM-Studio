@@ -29,6 +29,8 @@ from api.agents import (
     tools,
 )
 from api.agents.tokens import AgentCaller
+from api.audit.look import Look
+from api.audit.ready import ready
 from api.core import CoreError, Model
 from api.db import Conn
 from api.errors import ApiError, Invalid
@@ -294,6 +296,22 @@ class Call:
             return {"done": True, **result}
         return {**await self.command("programme.set", args), **result}
 
+    async def submission(self) -> dict[str, Any]:
+        """The list Ready to submit of the option the agent reads (B0.9 R33)."""
+        who = self.who
+        async with self.svc.db.tx(who.account, who.project) as c:
+            row = await option_row(c, who.project, self.reads, lock=False)
+            look = Look(
+                c,
+                self.svc.storage,
+                self.svc.settings,
+                who.account,
+                who.project,
+                str(row["option_id"]),
+                last=int(row["last_sequence"]),
+            )
+            return await ready(look, str(row["name"]))
+
     async def own(self, c: Conn, name: str, args: dict[str, Any]) -> tuple[str, Any, str | None]:
         """A step of the work itself, in the transaction that writes the call down."""
         await self.going_on(c)
@@ -518,6 +536,8 @@ async def _carry_out(call: Call, name: str, arguments: dict[str, Any]) -> dict[s
         result = await call.from_brief(arguments)
     elif name == "option.check":
         result = await call.read(checks.verify)
+    elif name == "submission.check":
+        result = await call.submission()
     else:
         async with call.svc.db.tx(who.account, who.project) as c:
             state, result, job = await call.own(c, name, arguments)

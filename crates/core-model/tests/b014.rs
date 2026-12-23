@@ -673,7 +673,7 @@ fn a_saved_state_of_a_newer_format_is_refused_with_its_code() {
     // Finding 5: the refusal had no module code.
     let h = Host::new(Bundle::standard());
     let mut v = serde_json::to_value(h.s.save_state()).unwrap();
-    v["format"] = json!(5);
+    v["format"] = json!(6); // One above the current: 5 from B0.9 (D-186).
     let saved: SavedState = serde_json::from_value(v).unwrap();
     let e = Session::open(Opening {
         project: project(),

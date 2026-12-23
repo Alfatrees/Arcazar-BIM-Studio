@@ -516,7 +516,10 @@ async def _finish(ctx: JobContext, task: dict[str, Any], step: int, summary: str
     }
     if explained is not None:
         result["explanation"] = explained
-    await team.end_task(c, task, "done", result)
+    # The option it made, or the one it read.
+    _, run = await team.task_and_run(c, task["task_id"])
+    stands, _ = await _model(ctx, task["option_id"] or run["base_option"])
+    await team.end_task(c, task, "done", result, state_hash=await stands.state_hash())
 
 
 async def _last_refusal(c: Conn, task: str) -> str | None:
@@ -617,11 +620,7 @@ async def _keep_unfinished(ctx: JobContext, task: dict[str, Any]) -> None:
     if await _cut_short(c, task["task_id"]):
         _say_cut_short(found)
     task["result"] = json.dumps(found)
-    await c.execute(
-        "UPDATE app.agent_tasks SET result = $2::jsonb WHERE task_id = $1::uuid",
-        task["task_id"],
-        task["result"],
-    )
+    await _store_result(ctx, task, found)
 
 
 async def _last_step(c: Conn, task: str) -> int:
@@ -732,7 +731,7 @@ async def close_job(ctx: JobContext) -> None:
             # Its one check: ending the connection waits for none.
             if await _cut_short(c, chosen["task_id"]):
                 _say_cut_short(proposal)
-            await _outside_result(c, chosen["task_id"], proposal)
+            await _store_result(ctx, chosen, {"summary": None, **proposal})
             if not proposal["passed"]:
                 chosen = None  # It waits to be kept, and nobody recommends it.
     has_option = any(t["option_id"] is not None for t in done) or any(
@@ -776,11 +775,16 @@ async def _cut_short(c: Conn, task: str) -> bool:
     return last is not None and last["tool"] == "massing.apply" and last["state"] != "done"
 
 
-async def _outside_result(c: Conn, task: str, proposal: dict[str, Any]) -> None:
-    await c.execute(
-        "UPDATE app.agent_tasks SET result = $2::jsonb WHERE task_id = $1::uuid",
-        task,
-        json.dumps({"summary": None, **proposal}),
+async def _store_result(ctx: JobContext, task: dict[str, Any], result: dict[str, Any]) -> None:
+    """The result of a task whose option was checked after it ended, with both fingerprints."""
+    model, _ = await _model(ctx, task["option_id"])
+    await ctx.conn.execute(
+        "UPDATE app.agent_tasks SET result = $2::jsonb, state_hash = $3, result_hash = $4"
+        " WHERE task_id = $1::uuid",
+        task["task_id"],
+        json.dumps(result),
+        await model.state_hash(),
+        team.fingerprint(result),
     )
 
 

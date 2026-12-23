@@ -9,6 +9,7 @@
 
 use crate::error::{ErrorCode, GeomError};
 use crate::math;
+use crate::tolerance::{PLACE_FAIL, PLACE_STOP};
 use crate::types::Point2;
 
 /// A place on the WGS84 ellipsoid: latitude and longitude in degrees, the geographic
@@ -46,11 +47,6 @@ const A: f64 = 6_378_137.0;
 const F: f64 = 1.0 / 298.257_223_563;
 /// First eccentricity squared, f (2 − f).
 const E2: f64 = F * (2.0 - F);
-/// The way back stops once its place converts to within this of the target, metres.
-const NEWTON_STOP: f64 = 1e-9;
-/// The way back fails if its place converts further than this from the target, metres:
-/// 0.01 mm, ten times inside the promised 0.1 mm.
-const NEWTON_FAIL: f64 = 1e-5;
 /// Most Newton steps. Two or three are enough within 100 km.
 const NEWTON_STEPS: usize = 20;
 
@@ -217,7 +213,7 @@ impl LocalFrame {
         for _ in 0..NEWTON_STEPS {
             let q = self.enu.local(ecef(lat, lon));
             let (rx, ry) = (p.x - q.x, p.y - q.y);
-            if math::sqrt(rx * rx + ry * ry) <= NEWTON_STOP {
+            if math::sqrt(rx * rx + ry * ry) <= PLACE_STOP {
                 break;
             }
             // How the earth-centred point moves with latitude (meridian radius M) and with
@@ -236,7 +232,7 @@ impl LocalFrame {
             lon += (j11 * ry - j21 * rx) / det;
         }
         let miss = math::dist(p, self.enu.local(ecef(lat, lon)));
-        if miss.is_nan() || miss > NEWTON_FAIL {
+        if miss.is_nan() || miss > PLACE_FAIL {
             return Err(GeomError::new(
                 ErrorCode::Unsupported,
                 format!(

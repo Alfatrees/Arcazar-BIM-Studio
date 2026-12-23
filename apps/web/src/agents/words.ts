@@ -12,6 +12,7 @@ const TOOL: Record<string, string> = {
   "massing.apply": "Putting the elements in its option",
   "massing.met": "Comparing with what was asked",
   "option.check": "Checking the rules",
+  "submission.check": "Listing what is left to do before the design is handed in",
   "report.generate": "Making the report",
   children: "Looking at the elements",
   object: "Looking at an element",

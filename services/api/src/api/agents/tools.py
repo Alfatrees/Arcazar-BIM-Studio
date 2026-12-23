@@ -220,6 +220,12 @@ OWN: dict[str, tuple[str, str, dict[str, Any]]] = {
         "Makes the feasibility report of the model as it is now, and answers when it is ready.",
         _object([]),
     ),
+    "submission.check": (
+        PARAMETER,
+        "What is missing, broken or not checked before the design is handed in, each with its"
+        " source. Advice: it never says that a design may be handed in.",
+        _object([]),
+    ),
     "task.finish": (
         WORK,
         "Says your task is finished, in a few plain sentences. Name only figures a tool gave you.",

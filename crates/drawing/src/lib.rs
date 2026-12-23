@@ -653,7 +653,7 @@ fn before(a: &Solid, b: &Solid, ha: &[[f64; 2]], hb: &[[f64; 2]]) -> Option<bool
         for i in 0..h.len() {
             let (p, q) = (h[i], h[(i + 1) % h.len()]);
             let n = [q[1] - p[1], p[0] - q[0]];
-            let len = n[0].hypot(n[1]);
+            let len = geom2d::math::norm(geom2d::Point2::new(n[0], n[1]));
             if len <= eps {
                 continue;
             }

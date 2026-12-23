@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from api import agents, gateway
-from api.agents import connections, door, team
+from api.agents import checks, connections, door, team
 from api.agents.tokens import AgentCaller
 from api.db import Conn
 from api.errors import ApiError, NotFound, identity
@@ -363,7 +363,7 @@ async def log(
                 "call": r["call"],
                 "tool": r["tool"],
                 "state": r["state"],
-                "arguments": _json(r["arguments"]),
+                "arguments": checks.without_verdict(_json(r["arguments"])),
                 "error": (_json(r["result"]) or {}).get("error")
                 if r["state"] == "refused"
                 else None,

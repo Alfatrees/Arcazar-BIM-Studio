@@ -3,6 +3,7 @@ and the quality checker compares the result with the request, the core and the h
 asks a model anything, and neither works a figure out: the core does."""
 
 import json
+import re
 from typing import Any
 
 from api.agents.figures import not_covered, written_out, wrong_figures
@@ -157,6 +158,22 @@ async def verify(model: Model) -> dict[str, Any]:
     }
 
 
+# What only an authority can say of a design (B0.9 R33): no agent's words say it.
+_VERDICT = re.compile(
+    r"\b(?:non-?)?compl(?:y|ies|ied|ying|iant|iance)\b|\bapproved\s+for\s+submission\b",
+    re.IGNORECASE,
+)
+NO_VERDICT = "The summary judges the design as only the authority can"
+
+
+def without_verdict(arguments: Any) -> Any:
+    """A call's arguments as a person reads them in the log. The record itself stays whole."""
+    summary = arguments.get("summary") if isinstance(arguments, dict) else None
+    if not isinstance(summary, str) or not _VERDICT.search(summary):
+        return arguments
+    return {**arguments, "summary": f"Not shown. {NO_VERDICT}."}
+
+
 async def words(
     model: Model, summary: str, sources: list[Any], answers: dict[str, Any]
 ) -> tuple[str | None, list[str]]:
@@ -168,6 +185,8 @@ async def words(
         f"The summary says {w}, which no answer of the core gives"
         for w in wrong_figures(summary, sources)
     ]
+    if _VERDICT.search(summary):
+        faults.append(NO_VERDICT)
     return (None if faults else said), faults
 
 

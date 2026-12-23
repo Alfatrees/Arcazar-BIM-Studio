@@ -2898,15 +2898,12 @@
     },
     "saved_state": {
      "changed": {
-      "0193d0000000700080000000000000b1": 3,
-      "d62d44a7452f384ee97cb7fe01eb2ebd": 3,
-      "dee6926c8c5a5cc89aa5968ea1aec614": 3,
       "project": 2,
       "site": 3
      },
      "epoch": 1,
      "fingerprint": "fcc986691d5bd953c39ecf6f9ff2378cf515fd89d2220ad7157bd48a7281dcb9",
-     "format": 4,
+     "format": 5,
      "model": {
       "objects": {
        "0193d0000000700080000000000000b1": {
@@ -3087,24 +3084,34 @@
      },
      "project": "0193d000000070008000000000000001",
      "property_changed": {
-      "0193d0000000700080000000000000b1": {
-       "arc.block.base_level": 3,
-       "arc.block.floor_height": 3,
-       "arc.block.floors": 3,
-       "arc.depth": 3,
-       "arc.name": 3,
-       "arc.width": 3
-      },
-      "d62d44a7452f384ee97cb7fe01eb2ebd": {
-       "arc.level.elevation": 3,
-       "arc.name": 3
-      },
-      "dee6926c8c5a5cc89aa5968ea1aec614": {
-       "arc.level.elevation": 3,
-       "arc.name": 3
-      },
-      "project": {},
-      "site": {}
+      "names": [
+       [
+        "arc.block.base_level",
+        "arc.block.floor_height",
+        "arc.block.floors",
+        "arc.depth",
+        "arc.name",
+        "arc.width"
+       ],
+       [
+        "arc.level.elevation",
+        "arc.name"
+       ]
+      ],
+      "of": {
+       "0193d0000000700080000000000000b1": [
+        0,
+        3
+       ],
+       "d62d44a7452f384ee97cb7fe01eb2ebd": [
+        1,
+        3
+       ],
+       "dee6926c8c5a5cc89aa5968ea1aec614": [
+        1,
+        3
+       ]
+      }
      },
      "sequence": 3
     },
@@ -3915,15 +3922,12 @@
      "opens": false,
      "restored": {
       "changed": {
-       "0193d0000000700080000000000000b1": 3,
-       "d62d44a7452f384ee97cb7fe01eb2ebd": 3,
-       "dee6926c8c5a5cc89aa5968ea1aec614": 3,
        "project": 2,
        "site": 3
       },
       "epoch": 1,
       "fingerprint": "fcc986691d5bd953c39ecf6f9ff2378cf515fd89d2220ad7157bd48a7281dcb9",
-      "format": 4,
+      "format": 5,
       "model": {
        "objects": {
         "0193d0000000700080000000000000b1": {
@@ -4104,24 +4108,34 @@
       },
       "project": "0193d000000070008000000000000001",
       "property_changed": {
-       "0193d0000000700080000000000000b1": {
-        "arc.block.base_level": 3,
-        "arc.block.floor_height": 3,
-        "arc.block.floors": 3,
-        "arc.depth": 3,
-        "arc.name": 3,
-        "arc.width": 3
-       },
-       "d62d44a7452f384ee97cb7fe01eb2ebd": {
-        "arc.level.elevation": 3,
-        "arc.name": 3
-       },
-       "dee6926c8c5a5cc89aa5968ea1aec614": {
-        "arc.level.elevation": 3,
-        "arc.name": 3
-       },
-       "project": {},
-       "site": {}
+       "names": [
+        [
+         "arc.block.base_level",
+         "arc.block.floor_height",
+         "arc.block.floors",
+         "arc.depth",
+         "arc.name",
+         "arc.width"
+        ],
+        [
+         "arc.level.elevation",
+         "arc.name"
+        ]
+       ],
+       "of": {
+        "0193d0000000700080000000000000b1": [
+         0,
+         3
+        ],
+        "d62d44a7452f384ee97cb7fe01eb2ebd": [
+         1,
+         3
+        ],
+        "dee6926c8c5a5cc89aa5968ea1aec614": [
+         1,
+         3
+        ]
+       }
       },
       "sequence": 3
      },

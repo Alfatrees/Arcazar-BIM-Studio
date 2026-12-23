@@ -274,7 +274,7 @@ impl num_traits::real::Real for Lf {
 
 impl FuzzyEq for Lf {
     fn fuzzy_epsilon() -> Self {
-        Lf(1e-8)
+        Lf(tolerance::OFFSET_FUZZY_EPS)
     }
     fn fuzzy_eq_eps(&self, other: Self, eps: Self) -> bool {
         libm::fabs(self.0 - other.0) < eps.0

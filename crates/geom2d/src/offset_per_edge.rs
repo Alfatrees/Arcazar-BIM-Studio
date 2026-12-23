@@ -18,7 +18,7 @@ use crate::error::{ErrorCode, GeomError};
 use crate::flatten;
 use crate::lib_overlay::{self, Fill, Op, Ring};
 use crate::math::{add, cross, dot, norm, scale, sub};
-use crate::tolerance::{BOOLEAN_SAGITTA, MITRE_LIMIT};
+use crate::tolerance::{ANGLE, BOOLEAN_SAGITTA, MITRE_LIMIT};
 use crate::types::{Outline, Point2, Region, Shape, Vertex};
 use crate::validate;
 
@@ -459,12 +459,12 @@ fn moved_loop(p: &[Point2], d: &[f64]) -> Ring {
         let in_line = dot(ta, tb) > 0.999;
         let meet = || add(a, scale(ta, cross(sub(b, a), tb) / turn));
         let mut push = |q: Point2| out.push([q.x, q.y]);
-        if in_line && (d[i] != d[j] || turn.abs() <= 1e-12) {
+        if in_line && (d[i] != d[j] || turn.abs() <= ANGLE) {
             push(a);
             push(b);
         } else if in_line {
             push(meet());
-        } else if turn < 0.0 && turn.abs() > 1e-12 {
+        } else if turn < 0.0 && turn.abs() > ANGLE {
             // Extended to meet, unless the meeting point is more than MITRE_LIMIT times the
             // larger distance from the corner: then cut square across the bisector of the
             // normals at that larger distance, as the uniform mitre offset does.
@@ -472,7 +472,7 @@ fn moved_loop(p: &[Point2], d: &[f64]) -> Ring {
             let h = d[i].max(d[j]);
             let u = unit(add(left(ta), left(tb)));
             let (ua, ub) = (dot(ta, u), dot(tb, u));
-            if norm(sub(m, p[i])) <= MITRE_LIMIT * h || ua.abs() < 1e-12 || ub.abs() < 1e-12 {
+            if norm(sub(m, p[i])) <= MITRE_LIMIT * h || ua.abs() < ANGLE || ub.abs() < ANGLE {
                 push(m);
             } else {
                 push(add(a, scale(ta, (h - dot(sub(a, p[i]), u)) / ua)));

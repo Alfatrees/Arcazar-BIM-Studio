@@ -172,7 +172,7 @@ The plan's spine is also kept whole: all calculation in the Rust core; a languag
 | INV-15 | No licence or notice obligation is missed in published code | Invariant | Licence-header check; notice generator diff (FF-34) |
 | INV-16 | **No wait for a person is held inside a running workflow.** A workflow ends at a human gate; the decision starts a new workflow from stored data | Invariant | Restart test during any wait (FF-19); lint against long waits in workflow code |
 | INV-17 | No derived fact is stored as truth. Adjacency, bounding, reachability, clashes and rule results are computed | Invariant | Commands naming derived relations are refused; an audit compares stored against recomputed |
-| INV-18 | No snapshot contains undo or redo data, and no snapshot exceeds 1.2 × the canonical model encoding | Invariant | Size and type test on the corpus (FF-12, which tests the same 1.2 × figure) |
+| INV-18 | No snapshot contains undo or redo data, and no snapshot exceeds 1.2 × the canonical model encoding, beside a fixed part of 600 bytes (D-186) | Invariant | Size and type test on the corpus (FF-12, which tests the same 1.2 × figure) |
 | INV-19 | No backup is trusted until restored, including files | Invariant | A real restore (FF-29): once before go-live, then on the schedule of section 21 |
 | INV-20 | No tolerance or float threshold is defined outside the one tolerance module. The length tolerance stays 1e-6 m | Invariant | Lint (FF-21) |
 | INV-21 | No module depends on another outside its declared contract; no cycles | Invariant | `just modules`, crate graph test, import-linter, dependency-cruiser (FF-02, FF-03) |
@@ -5240,7 +5240,7 @@ A fitness function is an automated check that a property of the architecture sti
 | FF-09 | Determinism (INV-04) | State fingerprints equal, native and WebAssembly, on the replay corpus. **Nightly also on ARM native and in Firefox.** When merged parallel tasks exist: result independent of finishing order, and valid | Every core pull request; nightly | Yes | **Now** |
 | FF-10 | Replay stability (INV-05) | The corpus of old projects opens to its stored state fingerprints, including with a tightened catalogue | Every core or catalogue pull request | Yes | **Now** |
 | FF-11 | Result drift declared | Results recomputed with the new engine: the changed result fingerprints equal the declared list | Release | Yes | **Now** |
-| FF-12 | Snapshot bound (INV-18) | No snapshot exceeds **1.2 ×** the canonical model encoding; no undo data in a snapshot; fingerprint update cost grows with what changed, not with model size | Every core pull request | Yes | **Now** |
+| FF-12 | Snapshot bound (INV-18) | No snapshot exceeds **1.2 ×** the canonical model encoding, beside a fixed part of 600 bytes (D-186); no undo data in a snapshot; fingerprint update cost grows with what changed, not with model size | Every core pull request | Yes | **Now** |
 | FF-13 | Schema versioning | A changed command schema has a version bump and an upgrade fixture | Every pull request | Yes | **Now** |
 | FF-14 | Append-only log (INV-03) | UPDATE and DELETE on log tables fail | Every server pull request | Yes | **Now** |
 | FF-15 | Forced row-level security (INV-07, INV-08) | Every tenant table has row-level security enabled and forced, with separate read and write policies; no role can bypass it; the operations role reads only its named metadata columns | Every migration pull request; every table added as the model grows (D-105) | Yes | **Now** |

@@ -889,7 +889,7 @@ fn a_format_1_saved_state_is_refused() {
     // format 1, 2 or 3 is refused with a clear message.
     let s = model();
     let mut v = serde_json::to_value(s.save_state()).unwrap();
-    assert_eq!(v["format"], json!(4)); // The current format: 4 from B0.14 (R16).
+    assert_eq!(v["format"], json!(5)); // The current format: 5 from B0.9 (D-186).
     let o = v.as_object_mut().unwrap();
     o.insert("format".into(), json!(1));
     o.retain(|k, _| ["format", "project", "option", "sequence", "model"].contains(&k.as_str()));
