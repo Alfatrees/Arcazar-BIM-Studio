@@ -132,3 +132,11 @@
 .drawing-note { position: fixed; right: var(--space-7); top: var(--space-4); z-index: 40; }
 .specimens { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-9); align-items: start; }
 .states { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: center; }
+
+/* The programme's import and targets (B0.15) */
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--field-width), 1fr)); gap: var(--space-5) var(--space-7); }
+.ask-row { display: grid; grid-template-columns: 1fr minmax(var(--field-width), 1fr) auto; gap: var(--space-7); align-items: end; }
+.badge.is-under { color: var(--muted); }
+.badge.is-over { background: var(--text); color: var(--bg); }
+.table td.text { text-align: left; }
+.plain { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-3); }

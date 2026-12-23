@@ -293,3 +293,28 @@ fn a_sketch_with_low_floors_is_odd_too() {
         json!(["Idea has floors 2.40 m high; below 2.75 m is unusually low"])
     );
 }
+
+/// B0.15 R19 (IMP-018): the floor area ratio used and allowed, beside the programme.
+#[test]
+fn the_comparison_gives_the_ratio_used_and_allowed() {
+    let ask = |p: &Project| -> Value {
+        let q = json!({"name": "programme.comparison", "args": {}}).to_string();
+        serde_json::from_str::<Value>(&p.query(&q)).unwrap()["ok"].clone()
+    };
+    let rooms = json!({"programme": {"circulation": 0.0, "rows": [
+        {"name": "Hall", "type": "waiting", "count": 1, "size": {"area": 50.0}}]}});
+    let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+    apply(&mut p, "programme.set", 2, rooms.clone());
+    let found = ask(&p);
+    assert_eq!(found["comparison"]["all"]["target"], 50.0, "{found}");
+    assert!(found["ratio_used"].is_null() && found["ratio_allowed"].is_null());
+    // 20 × 20 m × 3 floors = 1,200 m² on a plot of 1,200: 1.0; 1,800 of 1,200 is 1.5.
+    let mut p = f2();
+    apply(&mut p, "programme.set", 2, rooms);
+    element(&mut p, [15.0, 20.0], [20.0, 20.0], 3, 3.0);
+    let found = ask(&p);
+    assert_eq!(
+        (&found["ratio_used"], &found["ratio_allowed"]),
+        (&json!(1.0), &json!(1.5))
+    );
+}

@@ -2,6 +2,21 @@
 
 from typing import Literal, NotRequired, TypedDict
 
+# What a note is about.
+type About = (
+    Literal["divided"]
+    | Literal["total_differs"]
+    | Literal["size_differs"]
+    | Literal["unknown_level"]
+    | Literal["merged_figure"]
+    | Literal["not_read"]
+    | Literal["cut"]
+    | Literal["unit_assumed"]
+    | Literal["no_counts"]
+    | Literal["column_left_out"]
+    | Literal["circulation"]
+)
+
 
 class AdjacencySet(TypedDict):
     """`adjacency.set`: sets the relationship of two space types; `null` returns the pair to the library's."""
@@ -72,8 +87,18 @@ class ApplyRequest(TypedDict):
 type AreaClass = Literal["built_up"] | Literal["non_built_up"]
 
 
+# How a row's area counts (D-183 item 6). None of it is RERA carpet.
+type AreaType = Literal["net"] | Literal["gross"] | Literal["excluded"]
+
+
 # The unit areas are shown and typed in.
 type AreaUnit = Literal["m2"] | Literal["ft2"] | Literal["yd2"] | Literal["acre"] | Literal["ha"]
+
+
+# Something a row lacks, so that it waits.
+type Asks = (
+    Literal["name"] | Literal["type"] | Literal["count"] | Literal["size"] | Literal["another"]
+)
 
 
 # How sure a value is (plan § 4.3).
@@ -218,6 +243,17 @@ class BundleFiles(TypedDict):
     files: list[list[str]]
 
 
+# One cell: a number, a text, or nothing.
+type Cell = float | str | None
+
+
+class ChangedRow(TypedDict):
+    """A row that both programmes have, with something of it changed."""
+
+    row: int
+    was: Row2
+
+
 class ChildInfo(TypedDict):
     """One child in the answer to `children`."""
 
@@ -241,6 +277,85 @@ class CloseRequest(TypedDict):
 
     closing: PlotClosing
     points: list[list[float]]
+
+
+# What a column of a table holds.
+type Column = (
+    Literal["name"]
+    | Literal["type"]
+    | Literal["count"]
+    | Literal["area"]
+    | Literal["total_area"]
+    | Literal["width"]
+    | Literal["depth"]
+    | Literal["size"]
+    | Literal["height"]
+    | Literal["level"]
+    | Literal["department"]
+    | Literal["sub_department"]
+    | Literal["area_type"]
+    | Literal["notes"]
+    | Literal["tag"]
+    | Literal["skip"]
+)
+
+
+class Compared(TypedDict):
+    """A target beside what is drawn."""
+
+    difference: float
+    drawn: float
+    stands: Stands
+    target: float
+
+
+class ComparedGroup(TypedDict):
+    """One department or one storey, compared."""
+
+    area: Compared
+    depth: int
+    name: NotRequired[str | None]
+
+
+class ComparedRow(TypedDict):
+    """One row, compared."""
+
+    area: Compared
+    area_type: AreaType
+    count: int
+    name: str
+    note: NotRequired[str | None]
+    rooms: int
+    row: int
+
+
+class Comparison(TypedDict):
+    """The answer."""
+
+    all: Compared
+    departments: list[ComparedGroup]
+    efficiency: NotRequired[float | None]
+    rows: list[ComparedRow]
+    storeys: list[ComparedGroup]
+    tolerance: float
+
+
+class ComparisonAnswer(TypedDict):
+    """The answer to `programme.comparison`: the programme beside the design, and the design's floor area ratio beside what the rules allow (IMP-018)."""
+
+    comparison: Comparison
+    ratio_allowed: NotRequired[float | None]
+    ratio_used: NotRequired[float | None]
+
+
+class ComparisonArgs(TypedDict):
+    """Which rows are looked at; every field given must hold."""
+
+    area_type: NotRequired[AreaType | None]
+    department: NotRequired[str | None]
+    level: NotRequired[str | None]
+    tag: NotRequired[Tag | None]
+    tolerance: NotRequired[float | None]
 
 
 class Confirm(TypedDict):
@@ -352,6 +467,24 @@ class DetachEmpty(TypedDict):
 
 # `rules.detach`: removes the attached sheet; the site facts stay.
 type Detach = DetachEmpty
+
+
+class Difference(TypedDict):
+    """What a proposed programme would change."""
+
+    added: list[int]
+    changed: list[ChangedRow]
+    continues: list[int | None]
+    removed: list[Row2]
+    rooms_kept: int
+    rooms_let_go: list[str]
+    same: int
+
+
+class DifferenceArgs(TypedDict):
+    """Arguments of `programme.difference`: a proposed programme."""
+
+    programme: Programme
 
 
 class DisplayIndex(TypedDict):
@@ -1080,6 +1213,15 @@ class MeasureRequest(TypedDict):
     points: list[list[float]]
 
 
+class Merged(TypedDict):
+    """Cells made into one: rows and columns from 0, both ends included."""
+
+    bottom: int
+    left: int
+    right: int
+    top: int
+
+
 class MetAnswer(TypedDict):
     """`massing.met`'s answer."""
 
@@ -1501,7 +1643,15 @@ class ProgrammeOut(TypedDict):
 class ProgrammeSet(TypedDict):
     """`programme.set`: replaces the programme, or clears it with `null`."""
 
+    continues: NotRequired[list[int | None] | None]
     programme: NotRequired[Programme | None]
+
+
+class ProgrammeTable(TypedDict):
+    """The programme as tables: its rows, and what is not a row."""
+
+    rows: Table
+    settings: Table
 
 
 class ProjectInfo(TypedDict):
@@ -1627,12 +1777,76 @@ class ReadArgs(TypedDict):
     text: str
 
 
+# What a row of the table is.
+type ReadAs = Literal["room"] | Literal["heading"] | Literal["total"] | Literal["left_out"]
+
+
+class ReadColumn(TypedDict):
+    """A column, as read."""
+
+    column: Column
+    heading: str
+
+
+class ReadNote(TypedDict):
+    """A note."""
+
+    about: About
+    text: str
+
+
 class ReadPropertyArgs(TypedDict):
     """The arguments of `read_property`: a typed answer for one property of an element."""
 
     element: str
     property: str
     text: str
+
+
+class ReadRow(TypedDict):
+    """One row of the table, read."""
+
+    asks: NotRequired[list[Asks]]
+    at: int
+    closest: NotRequired[list[TypeOffer]]
+    name: str
+    notes: NotRequired[list[ReadNote]]
+    read_as: ReadAs
+    row: NotRequired[Row2 | None]
+
+
+class ReadTable(TypedDict):
+    """The answer to `programme.read_table`."""
+
+    columns: list[ReadColumn]
+    header: NotRequired[int | None]
+    hidden: list[int]
+    notes: list[ReadNote]
+    programme: Programme
+    rows: list[ReadRow]
+    totals: list[ReadTotal]
+    unread: list[Unread]
+
+
+class ReadTableArgs(TypedDict):
+    """Arguments of `programme.read_table`."""
+
+    answers: NotRequired[list[RowAnswer]]
+    columns: NotRequired[list[Column] | None]
+    header: NotRequired[int | None]
+    settings: NotRequired[Table | None]
+    table: Table
+
+
+class ReadTotal(TypedDict):
+    """A total of the table, held against its rows."""
+
+    at: int
+    differs: bool
+    name: str
+    said: float
+    sum: float
+    without_area: int
 
 
 class Readiness(TypedDict):
@@ -1788,10 +2002,14 @@ class Row(TypedDict):
 class Row2(TypedDict):
     """One row of the programme: so many spaces of one type and size."""
 
+    area_type: NotRequired[AreaType | None]
     count: int
+    height: NotRequired[float | None]
     level: NotRequired[str | None]
     name: NotRequired[str | None]
+    notes: NotRequired[str | None]
     size: Size
+    tags: NotRequired[list[Tag]]
     type: str
     unit: NotRequired[str | None]
 
@@ -1812,6 +2030,17 @@ class Row3(TypedDict):
     value: Amount
 
 
+class RowAnswer(TypedDict):
+    """What a person says of one row of the table."""
+
+    at: int
+    count: NotRequired[int | None]
+    name: NotRequired[str | None]
+    read_as: NotRequired[ReadAs | None]
+    size: NotRequired[Size | None]
+    type: NotRequired[str | None]
+
+
 class RowLink(TypedDict):
     """The programme row a room fulfils: its place in the programme's rows, from 0, and the row's space type, so a row moved or changed is seen and not taken for another."""
 
@@ -1830,6 +2059,7 @@ class RowTotal(TypedDict):
     """One row's figures."""
 
     area: float
+    area_type: NotRequired[AreaType | None]
     count: int
     depth: float
     label: str
@@ -2345,6 +2575,10 @@ class StandardBundle(TypedDict):
     fingerprint: str
 
 
+# How drawn area stands to its target.
+type Stands = Literal["not_drawn"] | Literal["under"] | Literal["met"] | Literal["over"]
+
+
 class State(TypedDict):
     """One state."""
 
@@ -2376,6 +2610,41 @@ class StepsAnswer(TypedDict):
 
     redo: NotRequired[int | None]
     undo: NotRequired[int | None]
+
+
+class Table(TypedDict):
+    """A table."""
+
+    hidden: NotRequired[list[int]]
+    merged: NotRequired[list[Merged]]
+    rows: list[list[Cell]]
+    unread: NotRequired[list[Unread]]
+
+
+class TableAnswer(TypedDict):
+    """The answer to `read_table`: the cells, for `programme.read_table`."""
+
+    settings: NotRequired[Table | None]
+    sheet: NotRequired[str | None]
+    sheets: list[str]
+    table: Table
+
+
+# The kinds of file `write_table` makes.
+type TableFile = Literal["csv"] | Literal["xlsx"]
+
+
+class TableRequest(TypedDict):
+    """`read_table`: which sheet of a spreadsheet. The bytes are passed beside it."""
+
+    sheet: NotRequired[str | None]
+
+
+class Tag(TypedDict):
+    """One of a row's tags (B0.15): a layer, a phase, a building, or any category a person names."""
+
+    category: str
+    value: str
 
 
 # Where an element's target level comes from.
@@ -2428,11 +2697,13 @@ class ToLocalRequest(TypedDict):
 
 
 class Totals(TypedDict):
-    """The programme's figures: carpet is the indoor spaces; circulation is the share added to it; gross is carpet plus circulation; outdoor spaces are listed apart."""
+    """The programme's figures: carpet is the net spaces; circulation is the share added to it; gross is carpet, the spaces that count in gross only, and circulation; excluded spaces, the outdoor ones first of all, are listed apart (D-183 item 6)."""
 
     carpet: float
     circulation: float
+    excluded: NotRequired[float]
     gross: float
+    gross_only: NotRequired[float]
     outdoor: float
     rows: list[RowTotal]
     spaces: int
@@ -2493,6 +2764,13 @@ class TraverseAnswer(TypedDict):
     points: list[list[float]]
 
 
+class TypeOffer(TypedDict):
+    """A space type offered."""
+
+    label: str
+    type: str
+
+
 class UnitChoice(TypedDict):
     """The project's choice of units (D-071), read from the model."""
 
@@ -2509,6 +2787,14 @@ type UnitGrouping = Literal["international"] | Literal["indian"]
 
 # Display units of the project.
 type Units = Literal["m"] | Literal["mm"] | Literal["ft"] | Literal["cm"] | Literal["ft_in"]
+
+
+class Unread(TypedDict):
+    """A cell that was not read."""
+
+    column: int
+    row: int
+    why: Why
 
 
 class Update(TypedDict):
@@ -2576,6 +2862,17 @@ class VersionedLayer(TypedDict):
     file: str
     text: str
     version: int
+
+
+# Why a cell holds something that was not read.
+type Why = Literal["formula"] | Literal["error"] | Literal["date"]
+
+
+class WriteTableRequest(TypedDict):
+    """`write_table`: the answer of `programme.table` as a file."""
+
+    kind: TableFile
+    tables: ProgrammeTable
 
 
 class ZoneAdd(TypedDict):

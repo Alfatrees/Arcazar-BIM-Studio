@@ -7,6 +7,7 @@
  */
 import { Empty, Notice } from "../design/parts.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { save } from "../state/save.js";
 import "./reports.css";
 import { Button } from "../design/controls.js";
 import { planted } from "../panels/PanelBoundary.js";
@@ -30,18 +31,6 @@ const STATE_TEXT: Record<ReportRecord["state"], string> = {
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-
-/** Saves a downloaded file under its name, as the browser saves any download. */
-function save(blob: Blob, name: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => {
-    URL.revokeObjectURL(url);
-  });
-}
 
 export function ReportsPanel() {
   if (planted("web.reports.panel")) throw new Error("A fault planted by a test.");

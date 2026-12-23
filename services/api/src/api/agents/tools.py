@@ -85,6 +85,14 @@ QUESTIONS: dict[str, tuple[str, str | None, str]] = {
     "grid": (PARAMETER, "IdArgs", "The lines and bays of a grid."),
     "programme.from_template": (PARAMETER, "FromTemplateArgs", "A programme from a template."),
     "programme.totals": (PARAMETER, "TotalsArgs", "The areas a programme asks for."),
+    "programme.comparison": (
+        PARAMETER,
+        "ComparisonArgs",
+        "What the programme asks for beside what is drawn, by room, department and storey.",
+    ),
+    "programme.read_table": (SCREEN, "ReadTableArgs", ""),
+    "programme.difference": (SCREEN, "DifferenceArgs", ""),
+    "programme.table": (SCREEN, None, ""),
     "adjacency.score": (PARAMETER, "LayoutArgs", "How well a layout keeps rooms near each other."),
     "planning.conflicts": (SCREEN, "ConflictsArgs", ""),
     "grid.propose": (PARAMETER, "ProposeArgs", "Structural grids that suit the programme."),
@@ -336,15 +344,90 @@ NARROW: dict[str, dict[str, dict[str, Any] | None]] = {
 }
 
 
+# The tools that take a programme. The clear height a row wants is a person's to give (B0.15): an
+# agent of ours is not offered it, and the door carries it over (`keep_heights`).
+WITH_ROWS = ("programme.set", "programme.totals", "grid.propose")
+
+
+def _rows(arguments: dict[str, Any]) -> list[dict[str, Any]]:
+    programme = arguments.get("programme")
+    rows = programme.get("rows") if isinstance(programme, dict) else None
+    return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+
+
+def gives_height(name: str, arguments: dict[str, Any]) -> bool:
+    """Whether a row gives a height, or is written so that it cannot be seen that none does: a
+    question of the core would take a programme or a row without its field names."""
+    if name not in WITH_ROWS or arguments.get("programme") is None:
+        return False
+    programme = arguments["programme"]
+    rows = programme.get("rows") if isinstance(programme, dict) else None
+    if not isinstance(rows, list):
+        return True
+    return any(not isinstance(r, dict) or "height" in r for r in rows)
+
+
+def keep_heights(arguments: dict[str, Any], now: dict[str, Any]) -> dict[str, Any]:
+    """The arguments of `programme.set` with the clear height each row has in the project
+    `now`, for the rows that stay. A row takes the height of one old row, the one equal to it
+    in all else first, then the next of the same name, type, department and storey."""
+
+    def named(row: dict[str, Any]) -> str:
+        # "A/B" and "A / B" are one department, as the core reads them.
+        unit = row.get("unit")
+        parts = [p.strip() for p in unit.split("/")] if isinstance(unit, str) else []
+        rest = [row.get(k) for k in ("name", "type", "level")]
+        return json.dumps([*rest, [p for p in parts if p]])
+
+    def plain(value: Any) -> Any:
+        # 5 and 5.0 are one figure.
+        if isinstance(value, dict):
+            return {k: plain(v) for k, v in value.items() if v is not None}
+        if isinstance(value, list):
+            return [plain(v) for v in value]
+        # A longer whole number is no float; the core refuses it.
+        return float(value) if type(value) is int and abs(value) <= 2**53 else value
+
+    def whole(row: dict[str, Any]) -> str:
+        return json.dumps(plain({**row, "height": None}), sort_keys=True)
+
+    left = _rows(now)
+    if not any("height" in r for r in left) or not _rows(arguments):
+        return arguments
+    programme = arguments["programme"]
+    rows = list(programme["rows"])
+    waiting = [i for i, r in enumerate(rows) if isinstance(r, dict)]
+    for key in (whole, named):
+        old: dict[str, list[dict[str, Any]]] = {}
+        for r in left:
+            old.setdefault(key(r), []).append(r)
+        still = []
+        for i in waiting:
+            found = old.get(key(rows[i]))
+            if not found:
+                still.append(i)
+                continue
+            was = found.pop(0)
+            if "height" in was:
+                rows[i] = {**rows[i], "height": was["height"]}
+        waiting, left = still, [r for rs in old.values() for r in rs]
+    return {**arguments, "programme": {**programme, "rows": rows}}
+
+
 def narrowed(tool: Tool) -> Tool:
     """The tool as an agent of ours has it: no height, level, size or position."""
-    if tool.name not in NARROW:
+    if tool.name not in NARROW and tool.name not in WITH_ROWS:
         return tool
-    properties = {**tool.parameters["properties"], **NARROW[tool.name]}
+    properties = {**tool.parameters["properties"], **NARROW.get(tool.name, {})}
     shape = {k: v for k, v in tool.parameters.items() if k != "$defs"}
     shape["properties"] = {k: v for k, v in properties.items() if v is not None}
     found: dict[str, Any] = {}
     _used(shape["properties"], tool.parameters.get("$defs", {}), found)
+    if tool.name in WITH_ROWS:
+        for n, d in found.items():
+            if "area_type" in d.get("properties", {}):
+                kept = {k: v for k, v in d["properties"].items() if k != "height"}
+                found[n] = {**d, "properties": kept}
     return replace(tool, parameters={**shape, **({"$defs": found} if found else {})})
 
 

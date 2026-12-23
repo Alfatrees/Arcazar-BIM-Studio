@@ -93,137 +93,164 @@
     {
      "id": "burnt_clay_brick",
      "label": "Burnt clay brick, one-brick and half-brick",
-     "group": "Masonry"
+     "group": "Masonry",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "fly_ash_brick",
      "label": "Fly ash brick",
-     "group": "Masonry"
+     "group": "Masonry",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "aac_block",
      "label": "AAC block",
-     "group": "Masonry"
+     "group": "Masonry",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "concrete_block",
      "label": "Concrete block, solid or hollow",
-     "group": "Masonry"
+     "group": "Masonry",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "stone_masonry",
      "label": "Stone masonry: random rubble, coursed, ashlar",
-     "group": "Masonry"
+     "group": "Masonry",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "rat_trap_bond",
      "label": "Rat-trap bond brick",
-     "group": "Masonry"
+     "group": "Masonry",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "cavity_wall",
      "label": "Cavity wall",
-     "group": "Masonry"
+     "group": "Masonry",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "earth_wall",
      "label": "Compressed earth block, adobe, rammed earth",
-     "group": "Masonry"
+     "group": "Masonry",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "rcc_wall",
      "label": "Cast-in-place RCC wall and shear wall",
-     "group": "Concrete"
+     "group": "Concrete",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "aluminium_formwork_wall",
      "label": "Monolithic wall in aluminium formwork",
-     "group": "Concrete"
+     "group": "Concrete",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "precast_panel",
      "label": "Precast concrete panel",
-     "group": "Concrete"
+     "group": "Concrete",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "icf_wall",
      "label": "Insulated concrete form wall",
-     "group": "Concrete"
+     "group": "Concrete",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "retaining_wall",
      "label": "Retaining wall",
-     "group": "Concrete"
+     "group": "Concrete",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "timber_stud",
      "label": "Timber stud wall",
-     "group": "Framed and dry construction"
+     "group": "Framed and dry construction",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "steel_stud_gypsum",
      "label": "Light steel stud partition with gypsum board",
-     "group": "Framed and dry construction"
+     "group": "Framed and dry construction",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "sip_wall",
      "label": "Structural insulated panel",
-     "group": "Framed and dry construction"
+     "group": "Framed and dry construction",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "clt_wall",
      "label": "Cross-laminated timber wall",
-     "group": "Framed and dry construction"
+     "group": "Framed and dry construction",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "glass_partition",
      "label": "Structural glazing and glass partition",
-     "group": "Glazed and panel walls"
+     "group": "Glazed and panel walls",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "sandwich_panel",
      "label": "Insulated metal sandwich panel",
-     "group": "Glazed and panel walls"
+     "group": "Glazed and panel walls",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "jali_screen",
      "label": "Jali or perforated screen wall",
-     "group": "Glazed and panel walls"
+     "group": "Glazed and panel walls",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "stone_cladding",
      "label": "Stone cladding, wet or dry fixed",
-     "group": "Cladding on a backing wall"
+     "group": "Cladding on a backing wall",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "brick_veneer",
      "label": "Brick veneer",
-     "group": "Cladding on a backing wall"
+     "group": "Cladding on a backing wall",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "acp_metal_panel",
      "label": "Aluminium composite and metal panels",
-     "group": "Cladding on a backing wall"
+     "group": "Cladding on a backing wall",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "eifs",
      "label": "External insulation and render",
-     "group": "Cladding on a backing wall"
+     "group": "Cladding on a backing wall",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "tile_terracotta_fc_cladding",
      "label": "Tile, terracotta and fibre cement cladding",
-     "group": "Cladding on a backing wall"
+     "group": "Cladding on a backing wall",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "compound_wall",
      "label": "Compound and boundary wall",
-     "group": "Site and special walls"
+     "group": "Site and special walls",
+     "ifc_class": "IfcWall"
     },
     {
      "id": "parapet",
      "label": "Parapet",
-     "group": "Site and special walls"
+     "group": "Site and special walls",
+     "ifc_class": "IfcWall"
     }
    ],
    "variants": [
@@ -378,7 +405,8 @@
     {
      "id": "curtain_wall_stick_unitised",
      "label": "Curtain wall, stick or unitised",
-     "group": "Glazed and panel walls"
+     "group": "Glazed and panel walls",
+     "ifc_class": "IfcCurtainWall"
     }
    ]
   },
@@ -443,22 +471,26 @@
     {
      "id": "sunshade_chajja",
      "label": "Sunshade over the opening",
-     "group": "Projections"
+     "group": "Projections",
+     "ifc_class": "IfcShadingDevice"
     },
     {
      "id": "balcony",
      "label": "Balcony",
-     "group": "Projections"
+     "group": "Projections",
+     "ifc_class": "IfcSlab"
     },
     {
      "id": "canopy",
      "label": "Canopy",
-     "group": "Projections"
+     "group": "Projections",
+     "ifc_class": "IfcSlab"
     },
     {
      "id": "louvre_fins",
      "label": "Louvres and fins",
-     "group": "Projections"
+     "group": "Projections",
+     "ifc_class": "IfcShadingDevice"
     }
    ]
   },
@@ -531,52 +563,62 @@
     {
      "id": "rcc_terrace",
      "label": "RCC terrace with waterproofing",
-     "group": "Flat roofs"
+     "group": "Flat roofs",
+     "ifc_class": "IfcRoof"
     },
     {
      "id": "insulated_membrane",
      "label": "Insulated membrane roof",
-     "group": "Flat roofs"
+     "group": "Flat roofs",
+     "ifc_class": "IfcRoof"
     },
     {
      "id": "green_roof",
      "label": "Green roof",
-     "group": "Flat roofs"
+     "group": "Flat roofs",
+     "ifc_class": "IfcRoof"
     },
     {
      "id": "timber_tiled",
      "label": "Timber rafter or truss roof with tiles or shingles",
-     "group": "Pitched and framed roofs"
+     "group": "Pitched and framed roofs",
+     "ifc_class": "IfcRoof"
     },
     {
      "id": "steel_sheeted",
      "label": "Steel truss and purlin roof with sheeting",
-     "group": "Pitched and framed roofs"
+     "group": "Pitched and framed roofs",
+     "ifc_class": "IfcRoof"
     },
     {
      "id": "clay_tile",
      "label": "Clay tile roof on timber or steel",
-     "group": "Pitched and framed roofs"
+     "group": "Pitched and framed roofs",
+     "ifc_class": "IfcRoof"
     },
     {
      "id": "standing_seam",
      "label": "Standing seam metal roof",
-     "group": "Pitched and framed roofs"
+     "group": "Pitched and framed roofs",
+     "ifc_class": "IfcRoof"
     },
     {
      "id": "shell_space_frame",
      "label": "Shell, folded plate and space frame",
-     "group": "Special roofs"
+     "group": "Special roofs",
+     "ifc_class": "IfcRoof"
     },
     {
      "id": "tensile_fabric",
      "label": "Tensile fabric roof",
-     "group": "Special roofs"
+     "group": "Special roofs",
+     "ifc_class": "IfcRoof"
     },
     {
      "id": "skylight",
      "label": "Skylight and roof light",
-     "group": "Special roofs"
+     "group": "Special roofs",
+     "ifc_class": "IfcWindow"
     }
    ],
    "variants": [
@@ -688,22 +730,26 @@
     {
      "id": "plaster_to_soffit",
      "label": "Plaster and paint to slab soffit",
-     "group": "Ceilings"
+     "group": "Ceilings",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "gypsum_false_ceiling",
      "label": "Gypsum board false ceiling",
-     "group": "Ceilings"
+     "group": "Ceilings",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "grid_ceiling",
      "label": "Grid ceiling with tiles",
-     "group": "Ceilings"
+     "group": "Ceilings",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "metal_timber_stretch",
      "label": "Metal, timber and stretch ceilings",
-     "group": "Ceilings"
+     "group": "Ceilings",
+     "ifc_class": "IfcCovering"
     }
    ]
   },
@@ -792,27 +838,32 @@
     {
      "id": "rcc_waist_slab",
      "label": "RCC waist slab with steps",
-     "group": "Stairs by construction"
+     "group": "Stairs by construction",
+     "ifc_class": "IfcStair"
     },
     {
      "id": "folded_cantilever",
      "label": "Folded plate and cantilever tread",
-     "group": "Stairs by construction"
+     "group": "Stairs by construction",
+     "ifc_class": "IfcStair"
     },
     {
      "id": "steel_stringer",
      "label": "Steel stringer with treads",
-     "group": "Stairs by construction"
+     "group": "Stairs by construction",
+     "ifc_class": "IfcStair"
     },
     {
      "id": "timber_stair",
      "label": "Timber stair",
-     "group": "Stairs by construction"
+     "group": "Stairs by construction",
+     "ifc_class": "IfcStair"
     },
     {
      "id": "precast_flight",
      "label": "Precast flight",
-     "group": "Stairs by construction"
+     "group": "Stairs by construction",
+     "ifc_class": "IfcStair"
     }
    ]
   },
@@ -889,7 +940,8 @@
     {
      "id": "ramp",
      "label": "Ramp",
-     "group": "Ramps and lifts"
+     "group": "Ramps and lifts",
+     "ifc_class": "IfcRamp"
     }
    ]
   },
@@ -955,12 +1007,14 @@
     {
      "id": "passenger_lift",
      "label": "Lift",
-     "group": "Ramps and lifts"
+     "group": "Ramps and lifts",
+     "ifc_class": "IfcTransportElement"
     },
     {
      "id": "service_lift",
      "label": "Service and goods lift",
-     "group": "Ramps and lifts"
+     "group": "Ramps and lifts",
+     "ifc_class": "IfcTransportElement"
     }
    ]
   },
@@ -1022,7 +1076,8 @@
     {
      "id": "escalator_travelator",
      "label": "Escalator and travelator",
-     "group": "Ramps and lifts"
+     "group": "Ramps and lifts",
+     "ifc_class": "IfcTransportElement"
     }
    ]
   },
@@ -1087,7 +1142,8 @@
     {
      "id": "railing_balustrade",
      "label": "Railing and balustrade",
-     "group": "Guarding"
+     "group": "Guarding",
+     "ifc_class": "IfcRailing"
     }
    ]
   },
@@ -1195,77 +1251,92 @@
     {
      "id": "flush_door",
      "label": "Flush door on timber frame",
-     "group": "Hinged doors"
+     "group": "Hinged doors",
+     "ifc_class": "IfcDoor"
     },
     {
      "id": "panelled_door",
      "label": "Panelled timber door",
-     "group": "Hinged doors"
+     "group": "Hinged doors",
+     "ifc_class": "IfcDoor"
     },
     {
      "id": "hollow_core_door",
      "label": "Moulded or hollow-core door in lined opening",
-     "group": "Hinged doors"
+     "group": "Hinged doors",
+     "ifc_class": "IfcDoor"
     },
     {
      "id": "glazed_door",
      "label": "Glazed door",
-     "group": "Hinged doors"
+     "group": "Hinged doors",
+     "ifc_class": "IfcDoor"
     },
     {
      "id": "steel_door",
      "label": "Pressed steel frame and steel door",
-     "group": "Hinged doors"
+     "group": "Hinged doors",
+     "ifc_class": "IfcDoor"
     },
     {
      "id": "fire_door",
      "label": "Fire-rated door set",
-     "group": "Hinged doors"
+     "group": "Hinged doors",
+     "ifc_class": "IfcDoor"
     },
     {
      "id": "pvc_wpc_frp_door",
      "label": "PVC, WPC and FRP door for wet areas",
-     "group": "Hinged doors"
+     "group": "Hinged doors",
+     "ifc_class": "IfcDoor"
     },
     {
      "id": "sliding_pocket",
      "label": "Sliding and pocket door",
-     "group": "Sliding and folding"
+     "group": "Sliding and folding",
+     "ifc_class": "IfcDoor"
     },
     {
      "id": "folding_bifold",
      "label": "Folding and bi-fold door",
-     "group": "Sliding and folding"
+     "group": "Sliding and folding",
+     "ifc_class": "IfcDoor"
     },
     {
      "id": "sliding_patio",
      "label": "Sliding glass and patio door",
-     "group": "Sliding and folding"
+     "group": "Sliding and folding",
+     "ifc_class": "IfcDoor"
     },
     {
      "id": "glass_entrance",
      "label": "Aluminium and frameless glass entrance",
-     "group": "Entrance and service"
+     "group": "Entrance and service",
+     "ifc_class": "IfcDoor"
     },
     {
      "id": "revolving_automatic",
      "label": "Revolving and automatic door",
-     "group": "Entrance and service"
+     "group": "Entrance and service",
+     "ifc_class": "IfcDoor"
     },
     {
      "id": "rolling_shutter",
      "label": "Rolling shutter",
-     "group": "Entrance and service"
+     "group": "Entrance and service",
+     "ifc_class": "IfcDoor"
     },
     {
      "id": "sectional_garage",
      "label": "Sectional and garage door",
-     "group": "Entrance and service"
+     "group": "Entrance and service",
+     "ifc_class": "IfcDoor"
     },
     {
      "id": "collapsible_gate",
      "label": "Collapsible gate",
-     "group": "Entrance and service"
+     "group": "Entrance and service",
+     "ifc_class": "IfcDoor"
     }
    ],
    "variants": [
@@ -1405,57 +1476,68 @@
     {
      "id": "casement",
      "label": "Casement, side-hung",
-     "group": "By operation"
+     "group": "By operation",
+     "ifc_class": "IfcWindow"
     },
     {
      "id": "sliding_window",
      "label": "Sliding",
-     "group": "By operation"
+     "group": "By operation",
+     "ifc_class": "IfcWindow"
     },
     {
      "id": "fixed_light",
      "label": "Fixed light",
-     "group": "By operation"
+     "group": "By operation",
+     "ifc_class": "IfcWindow"
     },
     {
      "id": "top_bottom_hung",
      "label": "Top-hung and bottom-hung",
-     "group": "By operation"
+     "group": "By operation",
+     "ifc_class": "IfcWindow"
     },
     {
      "id": "louvred_ventilator",
      "label": "Louvred window and ventilator",
-     "group": "By operation"
+     "group": "By operation",
+     "ifc_class": "IfcWindow"
     },
     {
      "id": "sash",
      "label": "Single-hung and double-hung sash",
-     "group": "By operation"
+     "group": "By operation",
+     "ifc_class": "IfcWindow"
     },
     {
      "id": "tilt_turn",
      "label": "Tilt-and-turn",
-     "group": "By operation"
+     "group": "By operation",
+     "ifc_class": "IfcWindow"
     },
     {
      "id": "pivot_window",
      "label": "Pivot",
-     "group": "By operation"
+     "group": "By operation",
+     "ifc_class": "IfcWindow"
     },
     {
      "id": "bay_bow_corner",
      "label": "Bay, bow and corner",
-     "group": "By operation"
+     "group": "By operation",
+     "ifc_class": "IfcWindow"
     },
     {
      "id": "french_window",
      "label": "French window",
-     "group": "By operation"
+     "group": "By operation",
+     "ifc_class": "IfcWindow"
     },
     {
      "id": "roof_window",
      "label": "Roof window and clerestory",
-     "group": "By operation"
+     "group": "By operation",
+     "ifc_class": "IfcWindow"
     }
    ]
   },
@@ -1579,77 +1661,92 @@
     {
      "id": "cement_floor",
      "label": "Cement floor",
-     "group": "Floors"
+     "group": "Floors",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "vitrified_ceramic_tile",
      "label": "Vitrified and ceramic tile",
-     "group": "Floors"
+     "group": "Floors",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "natural_stone_floor",
      "label": "Natural stone: kota, marble, granite",
-     "group": "Floors"
+     "group": "Floors",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "terrazzo_mosaic",
      "label": "Terrazzo and mosaic",
-     "group": "Floors"
+     "group": "Floors",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "timber_engineered_floor",
      "label": "Timber and engineered wood",
-     "group": "Floors"
+     "group": "Floors",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "laminate_vinyl_carpet",
      "label": "Laminate, vinyl and carpet",
-     "group": "Floors"
+     "group": "Floors",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "epoxy_industrial",
      "label": "Epoxy and industrial floors",
-     "group": "Floors"
+     "group": "Floors",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "plaster_putty_paint",
      "label": "Cement plaster, putty and paint",
-     "group": "Walls"
+     "group": "Walls",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "gypsum_skim",
      "label": "Gypsum plaster or skim on board",
-     "group": "Walls"
+     "group": "Walls",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "tile_dado",
      "label": "Tile dado",
-     "group": "Walls"
+     "group": "Walls",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "stone_timber_panelling",
      "label": "Stone and timber panelling",
-     "group": "Walls"
+     "group": "Walls",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "wallpaper_texture",
      "label": "Wallpaper and texture",
-     "group": "Walls"
+     "group": "Walls",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "exposed_brick_concrete",
      "label": "Exposed brick or concrete",
-     "group": "Walls"
+     "group": "Walls",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "weatherproof_paint",
      "label": "Weatherproof paint and texture",
-     "group": "External"
+     "group": "External",
+     "ifc_class": "IfcCovering"
     },
     {
      "id": "render_siding_shingles",
      "label": "Render, siding and shingles",
-     "group": "External"
+     "group": "External",
+     "ifc_class": "IfcCovering"
     }
    ]
   },

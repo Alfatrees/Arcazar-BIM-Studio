@@ -1,0 +1,93 @@
+{
+  "name": "Programme of three rooms",
+  "about": "B0.15: a plot of 20 by 10 m (200 m²), an element of 10 by 6 m on two floors (120 m²), and a programme of Pantry 4 m², Larder 5 m² and Shaft 6 m² in gross only, with 30% circulation. Written by hand.",
+  "commands": [
+    {
+      "args": {
+        "outline": [
+          [0, 0, 0],
+          [20, 0, 0],
+          [20, 10, 0],
+          [0, 10, 0]
+        ],
+        "edges": [
+          {
+            "role": "side"
+          },
+          {
+            "role": "side"
+          },
+          {
+            "role": "side"
+          },
+          {
+            "role": "side"
+          }
+        ]
+      },
+      "name": "site.set_plot",
+      "version": 1
+    },
+    {
+      "args": {
+        "id": "0193c000000070008000000000000021",
+        "parent": "site",
+        "name": "House",
+        "footprint": {
+          "box": {
+            "centre": [10, 5],
+            "width": 10,
+            "depth": 6,
+            "rotation": 0
+          }
+        },
+        "floors": 2,
+        "floor_height": 3,
+        "base_level": 0
+      },
+      "name": "block.add",
+      "version": 1
+    },
+    {
+      "args": {
+        "programme": {
+          "circulation": 0.3,
+          "rows": [
+            {
+              "name": "Pantry",
+              "type": "store",
+              "count": 1,
+              "size": {
+                "area": 4
+              },
+              "unit": "Service",
+              "level": "ground"
+            },
+            {
+              "name": "Larder",
+              "type": "store",
+              "count": 1,
+              "size": {
+                "area": 5
+              },
+              "unit": "Kitchen",
+              "level": "first"
+            },
+            {
+              "name": "Shaft",
+              "type": "store",
+              "count": 1,
+              "size": {
+                "area": 6
+              },
+              "unit": "Service",
+              "area_type": "gross"
+            }
+          ]
+        }
+      },
+      "name": "programme.set",
+      "version": 2
+    }
+  ]
+}

@@ -17,6 +17,7 @@ import init, {
   readQuantity,
   readDxf,
   readDxfText,
+  readTable,
   rules,
   runScript,
   toGeo,
@@ -24,6 +25,7 @@ import init, {
   translateOutline,
   traverseBearings,
   traverseSidesAngles,
+  writeTable,
 } from "./wasm/core_wasm.js";
 
 type Wasm = typeof import("./wasm/core_wasm.js");
@@ -81,6 +83,10 @@ export interface Core {
   readDxf(bytes: Uint8Array, request: string): string;
   /** The closed outlines of a DXF drawing given as text. */
   readDxfText(text: string, request: string): string;
+  /** The cells of a CSV or XLSX file, or of pasted text, given as bytes (B0.15). */
+  readTable(bytes: Uint8Array, request: string): string;
+  /** The bytes of a CSV or XLSX file of the programme (B0.15). Throws the core's words. */
+  writeTable(request: string): Uint8Array;
 }
 
 /**
@@ -110,5 +116,7 @@ export async function loadCore(bytes?: BufferSource): Promise<Core> {
     translateOutline,
     readDxf,
     readDxfText,
+    readTable,
+    writeTable,
   };
 }

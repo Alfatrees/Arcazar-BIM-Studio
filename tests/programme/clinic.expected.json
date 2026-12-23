@@ -1,0 +1,21 @@
+{
+ "worked": "By hand, 2026-12-23. Rows are counted from 0, the heading is row 0. CLINICAL holds OPD, since OPD follows it at once; Ward stands beside OPD; 'Total clinical' closes CLINICAL. Storey 1 is the first floor. 150 sft x 0.09290304 = 13.9355 m2. Ward: 90 / 2 = 45. The first subtotal is right: 56 + 20 + 4 = 80. The second is wrong: 90 + 4 + 9 = 103, not 110. 'Total clinical' is right: 80 + 103 = 183. Meeting: 2 x 15 = 30, not 35.",
+ "header": 0,
+ "ready": [
+  [3, "Consulting", "consultation_room", 4, 14.0, "first", "CLINICAL / OPD", "1"],
+  [4, "Waiting", "waiting", 1, 20.0, "first", "CLINICAL / OPD", "1"],
+  [5, "Toilet", "common_toilet", 1, 4.0, "first", "CLINICAL / OPD", "1"],
+  [8, "General ward", "ward", 2, 45.0, "second", "CLINICAL / Ward", "2"],
+  [9, "Toilet", "common_toilet", 1, 4.0, "second", "CLINICAL / Ward", "2"],
+  [14, "Server room", "server_room", 1, 13.9355, "Podium", "SUPPORT", "1"],
+  [15, "Records", "store", 1, 120000.0, "ground", "SUPPORT", "1"],
+  [20, "Meeting", "meeting_room", 2, 15.0, "ground", "SUPPORT", "1"]
+ ],
+ "waits": {"10": ["type"], "16": ["count"], "17": ["name", "type"], "18": ["size"], "19": ["count"]},
+ "notes": {"8": ["divided"], "14": ["unknown_level"], "20": ["total_differs"]},
+ "totals": [
+  {"at": 6, "said": 80.0, "sum": 80.0, "differs": false},
+  {"at": 11, "said": 110.0, "sum": 103.0, "differs": true},
+  {"at": 12, "said": 183.0, "sum": 183.0, "differs": false}
+ ]
+}

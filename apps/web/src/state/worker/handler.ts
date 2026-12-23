@@ -47,6 +47,10 @@ export function createHandler(core: Core): (request: WorkerRequest) => WorkerAns
         return { text: core.readDxf(r.bytes, r.request) };
       case "readDxfText":
         return { text: core.readDxfText(r.text, r.request) };
+      case "readTable":
+        return { text: core.readTable(r.bytes, r.request) };
+      case "writeTable":
+        return { bytes: core.writeTable(r.request) };
     }
     if (open === null) return nothingOpen;
     switch (r.op) {

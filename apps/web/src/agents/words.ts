@@ -49,6 +49,7 @@ const TOOL: Record<string, string> = {
   grid: "Looking at the grid",
   "programme.from_template": "Reading a programme template",
   "programme.totals": "Reading the programme's figures",
+  "programme.comparison": "Comparing the programme with the design",
   "adjacency.score": "Scoring which rooms stand together",
   "layout.check": "Checking the layout",
   templates: "Reading the templates",

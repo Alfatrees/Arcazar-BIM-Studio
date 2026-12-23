@@ -1,0 +1,192 @@
+{
+  "$defs": {
+    "AreaType": {
+      "oneOf": [
+        {
+          "const": "net",
+          "type": "string"
+        },
+        {
+          "const": "gross",
+          "type": "string"
+        },
+        {
+          "const": "excluded",
+          "type": "string"
+        }
+      ]
+    },
+    "Programme": {
+      "additionalProperties": false,
+      "properties": {
+        "circulation": {
+          "format": "double",
+          "type": "number"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/Row"
+          },
+          "type": "array"
+        },
+        "template": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "circulation",
+        "rows"
+      ],
+      "type": "object"
+    },
+    "ProgrammeSet": {
+      "additionalProperties": false,
+      "properties": {
+        "continues": {
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "programme": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Programme"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Row": {
+      "additionalProperties": false,
+      "properties": {
+        "area_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AreaType"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "count": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "height": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "level": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "size": {
+          "$ref": "#/$defs/Size2"
+        },
+        "tags": {
+          "items": {
+            "$ref": "#/$defs/Tag"
+          },
+          "type": "array"
+        },
+        "type": {
+          "type": "string"
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "count",
+        "size"
+      ],
+      "type": "object"
+    },
+    "Size2": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        {
+          "properties": {
+            "area": {
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "area"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Tag": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "category",
+        "value"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/ProgrammeSet"
+  }
+}

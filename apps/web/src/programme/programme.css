@@ -125,3 +125,102 @@
   padding: 0;
   border: 0;
 }
+/* B0.15: the import, the details of a row and the targets, as drawn in docs/design/screens 12 to 14. */
+.programme-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.programme-grid,
+.programme-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--field-width), 1fr));
+  gap: var(--space-5) var(--space-7);
+  align-items: end;
+}
+.programme-details {
+  padding: var(--space-4) 0 var(--space-7);
+  text-align: left;
+}
+.programme-end {
+  align-self: end;
+}
+.programme-title {
+  margin: var(--space-5) 0 0;
+  font-size: var(--font-md);
+  font-weight: var(--weight-strong);
+}
+.programme-asks,
+.programme-plain {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.programme-asks {
+  gap: var(--space-7);
+}
+.programme-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-4) var(--space-7);
+  padding: var(--space-5) var(--space-7);
+  border-radius: var(--radius-lg);
+  background: var(--field);
+}
+.programme-ask > div:first-child {
+  flex: 1 1 var(--picture);
+}
+.programme-ask > .programme-grid {
+  flex: 1 1 var(--field-width);
+}
+.programme-ask > .notice {
+  flex-basis: 100%;
+}
+.programme-quiet {
+  color: var(--muted);
+}
+.programme-department th,
+.programme-department td {
+  font-weight: var(--weight-strong);
+}
+.programme-table [data-depth="1"] {
+  padding-left: var(--space-7);
+}
+.programme-table [data-depth="2"],
+.programme-table [data-depth="3"] {
+  padding-left: var(--space-9);
+}
+.programme-read th:nth-of-type(2),
+.programme-read th:nth-of-type(3),
+.programme-read th:last-child,
+.programme-read td:nth-of-type(1),
+.programme-read td:nth-of-type(2),
+.programme-read td:last-child {
+  text-align: left;
+}
+.programme-targets .badge {
+  display: inline-flex;
+  align-items: center;
+  height: var(--status-item);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-round);
+  background: var(--field);
+  font-size: var(--font-sm);
+  white-space: nowrap;
+}
+.programme-targets .is-met {
+  background: var(--sel-soft);
+}
+.programme-targets .is-not_drawn,
+.programme-targets .is-under {
+  color: var(--muted);
+}
+.programme-targets .is-over {
+  background: var(--text);
+  color: var(--bg);
+}

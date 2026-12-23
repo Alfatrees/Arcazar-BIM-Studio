@@ -8,7 +8,11 @@
 //! never a panic; findings are read-outs that never stop an edit (plan 2.5).
 
 mod checks;
+mod comparison;
+mod exchange;
 mod grid;
+mod headings;
+mod import;
 mod totals;
 
 use serde::{Deserialize, Serialize};
@@ -23,13 +27,22 @@ pub use checks::{
     Finding, MinimumSource, MinimumUsed, Minimums, PairResult, Passages, Score, WALL,
     adjacency_score, layout_check, layout_check_with, minimum_for, minimums_of, passages,
 };
+pub use comparison::{
+    Compared, ComparedGroup, ComparedRow, Comparison, ComparisonArgs, Stands, TOLERANCE, comparison,
+};
+pub use exchange::{ChangedRow, Difference, ProgrammeTable, difference, table};
 pub use grid::{
     Conflict, DragHandle, GridStart, Inside, Proposal, RoomEdge, Snapped, conflicts, grid_start,
     propose, snap, snap_move,
 };
+pub use headings::Column;
+pub use import::{
+    About, Asks, ReadAs, ReadColumn, ReadNote, ReadRow, ReadTable, ReadTableArgs, ReadTotal,
+    RowAnswer, SETTINGS_SHEET, TypeOffer, read_table,
+};
 pub use totals::{
-    ProgrammeOut, RowPlaced, RowTotal, Totals, from_template, placed, placed_rows, totals,
-    totals_placed,
+    ProgrammeOut, RowPlaced, RowTotal, Totals, from_template, known_storey, placed, placed_rows,
+    totals, totals_placed,
 };
 
 /// How much a finding matters, from the space type's need or the check's kind.
@@ -322,6 +335,12 @@ pub(crate) fn invalid(detail: &str) -> ModelError {
         format!("The plan has a shape the planning checks cannot read: {detail}"),
     )
     .with_module_code("core.planning.invalid_input")
+}
+
+/// A request that cannot be answered, in its own words.
+pub(crate) fn refused(message: impl Into<String>) -> ModelError {
+    ModelError::new(ErrorCode::InvalidArgument, message)
+        .with_module_code("core.planning.invalid_input")
 }
 
 /// A space read for planning: its shape and its type.

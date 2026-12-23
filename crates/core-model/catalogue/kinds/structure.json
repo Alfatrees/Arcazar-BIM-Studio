@@ -78,67 +78,80 @@
     {
      "id": "rcc_rect",
      "label": "Rectangular and square, tied",
-     "group": "Reinforced concrete"
+     "group": "Reinforced concrete",
+     "ifc_class": "IfcColumn"
     },
     {
      "id": "rcc_circular",
      "label": "Circular, with ties or spiral",
-     "group": "Reinforced concrete"
+     "group": "Reinforced concrete",
+     "ifc_class": "IfcColumn"
     },
     {
      "id": "rcc_shaped",
      "label": "Shaped: L, T and cross",
-     "group": "Reinforced concrete"
+     "group": "Reinforced concrete",
+     "ifc_class": "IfcColumn"
     },
     {
      "id": "precast_column",
      "label": "Precast",
-     "group": "Reinforced concrete"
+     "group": "Reinforced concrete",
+     "ifc_class": "IfcColumn"
     },
     {
      "id": "stub_pedestal",
      "label": "Stub column and pedestal",
-     "group": "Reinforced concrete"
+     "group": "Reinforced concrete",
+     "ifc_class": "IfcColumn"
     },
     {
      "id": "steel_rolled",
      "label": "Rolled I and H sections",
-     "group": "Steel"
+     "group": "Steel",
+     "ifc_class": "IfcColumn"
     },
     {
      "id": "steel_hollow",
      "label": "Hollow sections: square, rectangular, circular",
-     "group": "Steel"
+     "group": "Steel",
+     "ifc_class": "IfcColumn"
     },
     {
      "id": "steel_built_up",
      "label": "Built-up, box, laced and battened",
-     "group": "Steel"
+     "group": "Steel",
+     "ifc_class": "IfcColumn"
     },
     {
      "id": "cfst",
      "label": "Concrete-filled steel tube",
-     "group": "Composite"
+     "group": "Composite",
+     "ifc_class": "IfcColumn"
     },
     {
      "id": "encased_steel",
      "label": "Concrete-encased steel",
-     "group": "Composite"
+     "group": "Composite",
+     "ifc_class": "IfcColumn"
     },
     {
      "id": "timber_post",
      "label": "Solid timber post and glulam",
-     "group": "Timber and masonry"
+     "group": "Timber and masonry",
+     "ifc_class": "IfcColumn"
     },
     {
      "id": "masonry_pier",
      "label": "Brick and stone pier",
-     "group": "Timber and masonry"
+     "group": "Timber and masonry",
+     "ifc_class": "IfcColumn"
     },
     {
      "id": "carved_stone",
      "label": "Carved stone column",
-     "group": "Timber and masonry"
+     "group": "Timber and masonry",
+     "ifc_class": "IfcColumn"
     }
    ],
    "variants": [
@@ -295,57 +308,68 @@
     {
      "id": "rcc_rect_beam",
      "label": "Rectangular beam",
-     "group": "Reinforced concrete"
+     "group": "Reinforced concrete",
+     "ifc_class": "IfcBeam"
     },
     {
      "id": "rcc_t_l_beam",
      "label": "T and L beam cast with slab",
-     "group": "Reinforced concrete"
+     "group": "Reinforced concrete",
+     "ifc_class": "IfcBeam"
     },
     {
      "id": "inverted_concealed",
      "label": "Inverted and concealed beam",
-     "group": "Reinforced concrete"
+     "group": "Reinforced concrete",
+     "ifc_class": "IfcBeam"
     },
     {
      "id": "plinth_tie_beam",
      "label": "Plinth beam and tie beam",
-     "group": "Reinforced concrete"
+     "group": "Reinforced concrete",
+     "ifc_class": "IfcBeam"
     },
     {
      "id": "lintel",
      "label": "Lintel and lintel band",
-     "group": "Reinforced concrete"
+     "group": "Reinforced concrete",
+     "ifc_class": "IfcBeam"
     },
     {
      "id": "pt_beam",
      "label": "Post-tensioned beam",
-     "group": "Reinforced concrete"
+     "group": "Reinforced concrete",
+     "ifc_class": "IfcBeam"
     },
     {
      "id": "precast_beam",
      "label": "Precast beam",
-     "group": "Reinforced concrete"
+     "group": "Reinforced concrete",
+     "ifc_class": "IfcBeam"
     },
     {
      "id": "steel_rolled_beam",
      "label": "Rolled steel beam",
-     "group": "Steel and composite"
+     "group": "Steel and composite",
+     "ifc_class": "IfcBeam"
     },
     {
      "id": "plate_girder",
      "label": "Plate girder and castellated beam",
-     "group": "Steel and composite"
+     "group": "Steel and composite",
+     "ifc_class": "IfcBeam"
     },
     {
      "id": "composite_beam",
      "label": "Composite beam with metal deck",
-     "group": "Steel and composite"
+     "group": "Steel and composite",
+     "ifc_class": "IfcBeam"
     },
     {
      "id": "timber_beam",
      "label": "Solid joist, glulam and LVL beam",
-     "group": "Timber"
+     "group": "Timber",
+     "ifc_class": "IfcBeam"
     }
    ],
    "variants": [
@@ -480,12 +504,14 @@
     {
      "id": "steel_truss",
      "label": "Steel truss",
-     "group": "Steel and composite"
+     "group": "Steel and composite",
+     "ifc_class": "IfcMember"
     },
     {
      "id": "timber_truss",
      "label": "Timber truss",
-     "group": "Timber"
+     "group": "Timber",
+     "ifc_class": "IfcMember"
     }
    ],
    "variants": [
@@ -648,72 +674,86 @@
     {
      "id": "solid_slab",
      "label": "One-way and two-way solid slab",
-     "group": "Cast-in-place concrete"
+     "group": "Cast-in-place concrete",
+     "ifc_class": "IfcSlab"
     },
     {
      "id": "flat_slab",
      "label": "Flat slab with drops, and flat plate",
-     "group": "Cast-in-place concrete"
+     "group": "Cast-in-place concrete",
+     "ifc_class": "IfcSlab"
     },
     {
      "id": "ribbed_waffle",
      "label": "Ribbed and waffle slab",
-     "group": "Cast-in-place concrete"
+     "group": "Cast-in-place concrete",
+     "ifc_class": "IfcSlab"
     },
     {
      "id": "pt_flat_slab",
      "label": "Post-tensioned flat slab",
-     "group": "Cast-in-place concrete"
+     "group": "Cast-in-place concrete",
+     "ifc_class": "IfcSlab"
     },
     {
      "id": "filler_slab",
      "label": "Filler slab",
-     "group": "Cast-in-place concrete"
+     "group": "Cast-in-place concrete",
+     "ifc_class": "IfcSlab"
     },
     {
      "id": "sunken_slab",
      "label": "Sunken slab for wet areas",
-     "group": "Cast-in-place concrete"
+     "group": "Cast-in-place concrete",
+     "ifc_class": "IfcSlab"
     },
     {
      "id": "hollow_core",
      "label": "Hollow-core plank",
-     "group": "Precast and composite"
+     "group": "Precast and composite",
+     "ifc_class": "IfcSlab"
     },
     {
      "id": "plank_joist",
      "label": "Precast plank and joist with topping",
-     "group": "Precast and composite"
+     "group": "Precast and composite",
+     "ifc_class": "IfcSlab"
     },
     {
      "id": "metal_deck",
      "label": "Composite metal deck slab",
-     "group": "Precast and composite"
+     "group": "Precast and composite",
+     "ifc_class": "IfcSlab"
     },
     {
      "id": "timber_joist_floor",
      "label": "Timber joist floor",
-     "group": "Timber"
+     "group": "Timber",
+     "ifc_class": "IfcSlab"
     },
     {
      "id": "clt_floor",
      "label": "Cross-laminated timber floor",
-     "group": "Timber"
+     "group": "Timber",
+     "ifc_class": "IfcSlab"
     },
     {
      "id": "ground_slab",
      "label": "Ground floor slab",
-     "group": "On the ground"
+     "group": "On the ground",
+     "ifc_class": "IfcSlab"
     },
     {
      "id": "raft_slab",
      "label": "Raft slab",
-     "group": "On the ground"
+     "group": "On the ground",
+     "ifc_class": "IfcSlab"
     },
     {
      "id": "jack_arch",
      "label": "Jack arch and stone slab roof",
-     "group": "Traditional"
+     "group": "Traditional",
+     "ifc_class": "IfcSlab"
     }
    ],
    "variants": [
@@ -844,52 +884,62 @@
     {
      "id": "isolated_footing",
      "label": "Isolated pad footing, flat, stepped or sloped",
-     "group": "Shallow"
+     "group": "Shallow",
+     "ifc_class": "IfcFooting"
     },
     {
      "id": "combined_strap",
      "label": "Combined and strap footing",
-     "group": "Shallow"
+     "group": "Shallow",
+     "ifc_class": "IfcFooting"
     },
     {
      "id": "strip_footing",
      "label": "Strip footing under walls",
-     "group": "Shallow"
+     "group": "Shallow",
+     "ifc_class": "IfcFooting"
     },
     {
      "id": "stepped_masonry_footing",
      "label": "Stepped brick or stone wall footing",
-     "group": "Shallow"
+     "group": "Shallow",
+     "ifc_class": "IfcFooting"
     },
     {
      "id": "raft",
      "label": "Raft or mat",
-     "group": "Shallow"
+     "group": "Shallow",
+     "ifc_class": "IfcSlab"
     },
     {
      "id": "bored_pile",
      "label": "Bored cast-in-place pile and pile cap",
-     "group": "Deep"
+     "group": "Deep",
+     "ifc_class": "IfcPile"
     },
     {
      "id": "under_reamed_pile",
      "label": "Under-reamed pile",
-     "group": "Deep"
+     "group": "Deep",
+     "ifc_class": "IfcPile"
     },
     {
      "id": "driven_pile",
      "label": "Driven precast and steel pile",
-     "group": "Deep"
+     "group": "Deep",
+     "ifc_class": "IfcPile"
     },
     {
      "id": "plinth",
      "label": "Plinth: beam, filling and protection",
-     "group": "Substructure items"
+     "group": "Substructure items",
+     "ifc_class": "IfcFooting"
     },
     {
      "id": "basement_wall",
      "label": "Basement wall and waterproofing",
-     "group": "Substructure items"
+     "group": "Substructure items",
+     "ifc_class": "IfcWall"
     }
    ],
    "variants": [

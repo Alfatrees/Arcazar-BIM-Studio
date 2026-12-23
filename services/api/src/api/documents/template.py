@@ -35,12 +35,14 @@ REQUIRED = (
     "labels",
     "block_columns",
     "room_columns",
+    "programme_columns",
     "sheets",
     "page_titles",
     "title_block",
     "drawing_words",
     "label_line_mm",
     "no_items",
+    "no_letter",
     "clause_heading",
 )
 TITLE_BLOCK = ("project", "sheet", "date", "scale", "number", "no_scale", "record")
@@ -63,7 +65,7 @@ class Template:
 
 TEXT_SIZES = ("title", "heading", "body", "small")
 PAGE_KEYS = ("size_mm", "margin_mm", "header_mm", "footer_mm")
-PARTS = ("title", "plan", "axonometric", "notice", 1, 2, 3, 4, 5, 6, 7)
+PARTS = ("title", "plan", "axonometric", "notice", 1, 2, 3, 4, 5, 6, 7, 8)
 VIEWS = ("plan", "axonometric")
 
 
@@ -107,6 +109,7 @@ PLACEHOLDERS: dict[str, set[str]] = {
     "id": set(),
     "version": set(),
     "no_items": set(),
+    "no_letter": set(),
     "clause_heading": set(),
 }
 SHEET_TITLE_BAD = set("[]:*?/\\")
@@ -172,7 +175,7 @@ def _bad_value(s: dict[str, Any]) -> str | None:
         _fits(label, _fields(key) or set()) for key, label in labels.items()
     ):
         return "labels"
-    for key in ("block_columns", "room_columns"):
+    for key in ("block_columns", "room_columns", "programme_columns"):
         columns = s[key]
         if (
             not isinstance(columns, list)

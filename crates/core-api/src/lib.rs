@@ -21,6 +21,7 @@ mod rule_questions;
 #[cfg(feature = "schema")]
 pub mod schema;
 pub mod shapes;
+mod table;
 
 pub use canvas::{angle, measure};
 pub use coordinate::read_coordinate;
@@ -30,6 +31,7 @@ pub use plot::{
     traverse_sides_angles,
 };
 pub use quantity::{format_quantity, in_units, parse_quantity, read_quantity};
+pub use table::{read_table, write_table};
 
 use model::{ErrorCode, ModelError, OptionRecord, Session};
 use serde::de::DeserializeOwned;
@@ -65,6 +67,12 @@ pub const QUERIES: &[&str] = &[
     "grid",
     "programme.from_template",
     "programme.totals",
+    // B0.15: the programme beside the design, by row, department and storey.
+    "programme.comparison",
+    // B0.15: a table into proposed rows, what they would change, and the table to export.
+    "programme.read_table",
+    "programme.difference",
+    "programme.table",
     "adjacency.score",
     "planning.conflicts",
     "grid.propose",
@@ -757,6 +765,46 @@ impl Project {
                         placed: model::planning::placed(self.session.model()),
                         placed_rows: model::planning::placed_rows(&p, self.session.model()),
                     }))
+                }
+                "programme.comparison" => {
+                    let a: model::planning::ComparisonArgs = read_args(&r.name, &args)?;
+                    let p = self.programme(None)?;
+                    let comparison = model::planning::comparison(&p, self.session.model(), &a)?;
+                    let site = self.session.values(model::SITE);
+                    let value = |key: &str| site.iter().find(|v| v.0 == key).map(|v| v.1);
+                    let allowed = model::rules::results(self.session.model())
+                        .ok()
+                        .and_then(|r| r.check.far.base);
+                    to(serde_json::to_value(shapes::ComparisonAnswer {
+                        comparison,
+                        ratio_used: value("far_achieved"),
+                        ratio_allowed: value("plot_area")
+                            .filter(|a| *a > geom2d::tolerance::AREA)
+                            .and_then(|a| Some(allowed? / a)),
+                    }))
+                }
+                "programme.read_table" => {
+                    let a: model::planning::ReadTableArgs = read_args(&r.name, &args)?;
+                    let units = self.session.unit_choice();
+                    to(serde_json::to_value(model::planning::read_table(
+                        self.session.model(),
+                        units,
+                        &a,
+                    )?))
+                }
+                "programme.difference" => {
+                    let a: shapes::DifferenceArgs = read_args(&r.name, &args)?;
+                    to(serde_json::to_value(model::planning::difference(
+                        self.session.model(),
+                        &a.programme,
+                    )))
+                }
+                "programme.table" => {
+                    let p = self.programme(None)?;
+                    to(serde_json::to_value(model::planning::table(
+                        self.session.model().catalogue(),
+                        &p,
+                    )?))
                 }
                 "adjacency.score" => {
                     let a: shapes::LayoutArgs = read_args(&r.name, &args)?;

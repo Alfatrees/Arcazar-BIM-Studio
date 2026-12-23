@@ -71,17 +71,20 @@
     {
      "id": "cable_tray",
      "label": "Cable tray",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcCableCarrierSegment"
     },
     {
      "id": "cable_ladder",
      "label": "Cable ladder",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcCableCarrierSegment"
     },
     {
      "id": "trunking",
      "label": "Trunking",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcCableCarrierSegment"
     }
    ]
   },
@@ -150,12 +153,14 @@
     {
      "id": "pvc_conduit",
      "label": "PVC conduit",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcCableCarrierSegment"
     },
     {
      "id": "steel_conduit",
      "label": "Steel conduit",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcCableCarrierSegment"
     }
    ]
   },
@@ -228,12 +233,14 @@
     {
      "id": "power_cable",
      "label": "Power cable",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcCableSegment"
     },
     {
      "id": "bus_duct",
      "label": "Bus duct",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcCableSegment"
     }
    ]
   },
@@ -307,17 +314,20 @@
     {
      "id": "main_panel",
      "label": "Main panel",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcElectricDistributionBoard"
     },
     {
      "id": "distribution_board",
      "label": "Distribution board",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcElectricDistributionBoard"
     },
     {
      "id": "meter_board",
      "label": "Meter board",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcElectricDistributionBoard"
     }
    ]
   },
@@ -387,17 +397,20 @@
     {
      "id": "transformer",
      "label": "Transformer",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcTransformer"
     },
     {
      "id": "generator",
      "label": "Generator set",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcElectricGenerator"
     },
     {
      "id": "ups",
      "label": "UPS",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcElectricFlowStorageDevice"
     }
    ]
   },
@@ -467,17 +480,20 @@
     {
      "id": "luminaire",
      "label": "Luminaire",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcLightFixture"
     },
     {
      "id": "emergency_exit_light",
      "label": "Emergency and exit light",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcLightFixture"
     },
     {
      "id": "external_light",
      "label": "External and street light",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcLightFixture"
     }
    ]
   },
@@ -543,17 +559,20 @@
     {
      "id": "switch",
      "label": "Switch and sensor",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcSwitchingDevice"
     },
     {
      "id": "socket",
      "label": "Socket outlet",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcOutlet"
     },
     {
      "id": "equipment_connection",
      "label": "Equipment connection",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcOutlet"
     }
    ]
   },
@@ -615,27 +634,32 @@
     {
      "id": "data_point",
      "label": "Data and telephone point",
-     "group": "Low-voltage"
+     "group": "Low-voltage",
+     "ifc_class": "IfcOutlet"
     },
     {
      "id": "cctv",
      "label": "CCTV camera",
-     "group": "Low-voltage"
+     "group": "Low-voltage",
+     "ifc_class": "IfcAudioVisualAppliance"
     },
     {
      "id": "access_control",
      "label": "Access control",
-     "group": "Low-voltage"
+     "group": "Low-voltage",
+     "ifc_class": "IfcSensor"
     },
     {
      "id": "public_address",
      "label": "Public address speaker",
-     "group": "Low-voltage"
+     "group": "Low-voltage",
+     "ifc_class": "IfcAudioVisualAppliance"
     },
     {
      "id": "nurse_call",
      "label": "Nurse call",
-     "group": "Low-voltage"
+     "group": "Low-voltage",
+     "ifc_class": "IfcCommunicationsAppliance"
     }
    ]
   },
@@ -705,12 +729,14 @@
     {
      "id": "pv_module",
      "label": "Photovoltaic module",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcSolarDevice"
     },
     {
      "id": "inverter",
      "label": "Inverter",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcTransformer"
     }
    ]
   },
@@ -776,17 +802,20 @@
     {
      "id": "earth_pit",
      "label": "Earth pit",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcProtectiveDevice"
     },
     {
      "id": "earth_strip",
      "label": "Earthing conductor",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcCableSegment"
     },
     {
      "id": "lightning_air_terminal",
      "label": "Lightning air terminal and down conductor",
-     "group": "Electrical"
+     "group": "Electrical",
+     "ifc_class": "IfcProtectiveDevice"
     }
    ]
   }

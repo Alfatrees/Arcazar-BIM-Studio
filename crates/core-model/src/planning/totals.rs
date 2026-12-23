@@ -5,11 +5,11 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::invalid;
-use crate::catalogue::Catalogue;
+use crate::catalogue::{Catalogue, SpaceType};
 use crate::error::ModelError;
 use crate::id::ObjectId;
 use crate::object::{Body, Model, Parent};
-use crate::programme::{Programme, Row, Size};
+use crate::programme::{AreaType, Programme, Row, Size};
 
 /// One row's figures.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -41,10 +41,15 @@ pub struct RowTotal {
     /// from it, m². Not written for template rows (B0.18).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub placed: Option<f64>,
+    /// How its area counts, where that is not carpet for an indoor space or excluded for an
+    /// outdoor one (B0.15).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub area_type: Option<AreaType>,
 }
 
-/// The programme's figures: carpet is the indoor spaces; circulation is the share added to
-/// it; gross is carpet plus circulation; outdoor spaces are listed apart.
+/// The programme's figures: carpet is the net spaces; circulation is the share added to it;
+/// gross is carpet, the spaces that count in gross only, and circulation; excluded spaces,
+/// the outdoor ones first of all, are listed apart (D-183 item 6).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct Totals {
@@ -56,6 +61,12 @@ pub struct Totals {
     pub carpet: f64,
     /// Outdoor area, m².
     pub outdoor: f64,
+    /// Area of the spaces that count in gross only, m². Not written when 0.
+    #[serde(default, skip_serializing_if = "is_none")]
+    pub gross_only: f64,
+    /// Area of the indoor spaces a person left out, m². Not written when 0.
+    #[serde(default, skip_serializing_if = "is_none")]
+    pub excluded: f64,
     /// Circulation, m².
     pub circulation: f64,
     /// Gross area, m².
@@ -70,6 +81,37 @@ pub struct ProgrammeOut {
     pub programme: Programme,
     /// Its figures.
     pub totals: Totals,
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)] // serde gives a reference.
+fn is_none(area: &f64) -> bool {
+    *area == 0.0
+}
+
+/// How a row's area counts: as the person says, or as the library's area category does. A
+/// staircase inside a home and a server room are carpet (D-183 item 6).
+pub(super) fn area_type(r: &Row, kind: &SpaceType) -> AreaType {
+    r.area_type.unwrap_or(if kind.zone == "outdoor" {
+        AreaType::Excluded
+    } else if kind.area_category == "carpet"
+        || ["staircase_hall", "server_room"].contains(&kind.id.as_str())
+    {
+        AreaType::Net
+    } else {
+        AreaType::Gross
+    })
+}
+
+/// The area a row asks for, m²: its count times its own area, or its width by depth.
+pub(super) fn asked(c: &Catalogue, r: &Row) -> Result<f64, ModelError> {
+    let one = match &r.size {
+        Size::Area { area } => *area,
+        _ => {
+            let (w, d) = size_of(c, r)?;
+            w * d
+        }
+    };
+    Ok(one * f64::from(r.count))
 }
 
 /// The size of one space of a row: its preset from the type, or the size given.
@@ -97,6 +139,8 @@ pub fn totals(c: &Catalogue, p: &Programme) -> Result<Totals, ModelError> {
         spaces: 0,
         carpet: 0.0,
         outdoor: 0.0,
+        gross_only: 0.0,
+        excluded: 0.0,
         circulation: 0.0,
         gross: 0.0,
     };
@@ -105,18 +149,14 @@ pub fn totals(c: &Catalogue, p: &Programme) -> Result<Totals, ModelError> {
             .space_type(&r.space_type)
             .ok_or_else(|| invalid(&format!("{} is not a space type", r.space_type)))?;
         let (w, d) = size_of(c, r)?;
-        // An own row requires its area times its count (R6); a template row its width by
-        // depth times its count, as before.
-        let one = match &r.size {
-            Size::Area { area } => *area,
-            _ => w * d,
-        };
-        let area = one * f64::from(r.count);
+        let area = asked(c, r)?;
         let outdoor = kind.zone == "outdoor";
-        if outdoor {
-            t.outdoor += area;
-        } else {
-            t.carpet += area;
+        let counts = area_type(r, kind);
+        match counts {
+            AreaType::Net => t.carpet += area,
+            AreaType::Gross => t.gross_only += area,
+            AreaType::Excluded if outdoor => t.outdoor += area,
+            AreaType::Excluded => t.excluded += area,
         }
         t.spaces += r.count;
         t.rows.push(RowTotal {
@@ -131,10 +171,17 @@ pub fn totals(c: &Catalogue, p: &Programme) -> Result<Totals, ModelError> {
             level: r.level.clone(),
             unit: r.unit.clone(),
             placed: None,
+            area_type: (counts
+                != if outdoor {
+                    AreaType::Excluded
+                } else {
+                    AreaType::Net
+                })
+            .then_some(counts),
         });
     }
     t.circulation = t.carpet * p.circulation;
-    t.gross = t.carpet + t.circulation;
+    t.gross = t.carpet + t.gross_only + t.circulation;
     Ok(t)
 }
 
@@ -215,14 +262,14 @@ fn counted(p: &Programme, m: &Model, by_name: bool) -> Vec<RowPlaced> {
 }
 
 /// The words a programme row names its level by, from the ground storey up (D-130).
-const ABOVE_GROUND: [&str; 11] = [
+pub(super) const ABOVE_GROUND: [&str; 11] = [
     "ground", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth",
     "tenth",
 ];
 
 /// A level word's storey, in any case: 0 the ground storey, 1 the first floor and so on up;
 /// −1 the basement. None for a word that names no storey.
-fn position(word: &str) -> Option<i32> {
+pub(super) fn position(word: &str) -> Option<i32> {
     let word = word.to_lowercase();
     if word == "basement" {
         return Some(-1);
@@ -233,8 +280,14 @@ fn position(word: &str) -> Option<i32> {
         .and_then(|i| i32::try_from(i).ok())
 }
 
+/// True for a word that names a storey, such as `ground`: the application's own word.
+#[must_use]
+pub fn known_storey(word: &str) -> bool {
+    position(word).is_some()
+}
+
 /// The plain words for a storey no block has, or for a word that names no storey.
-fn missing(word: &str) -> String {
+pub(super) fn missing(word: &str) -> String {
     match position(word) {
         Some(-1) => "No basement yet".to_string(),
         Some(_) => format!("No {} floor yet", word.to_lowercase()),
@@ -245,7 +298,7 @@ fn missing(word: &str) -> String {
 /// Every level's storey among the levels of its block (or of the site), ordered by
 /// elevation (D-130): elevations of 0 m or above count 0, 1, 2 from the lowest up; those
 /// below count −1, −2 from the highest down. Levels at the same elevation share one storey.
-fn storeys(m: &Model) -> BTreeMap<ObjectId, i32> {
+pub(super) fn storeys(m: &Model) -> BTreeMap<ObjectId, i32> {
     let mut groups: BTreeMap<&Parent, Vec<(&ObjectId, f64)>> = BTreeMap::new();
     for (id, o) in &m.objects {
         if let Body::Level { elevation, .. } = &o.body {
@@ -269,21 +322,24 @@ fn storeys(m: &Model) -> BTreeMap<ObjectId, i32> {
 }
 
 /// A drawn room: its type, its name, its area in m² and its storey, if it is on a level.
-struct Room<'a> {
-    space_type: &'a str,
-    name: &'a str,
-    area: f64,
-    storey: Option<i32>,
+pub(super) struct Room<'a> {
+    pub(super) space_type: &'a str,
+    pub(super) name: &'a str,
+    pub(super) area: f64,
+    pub(super) storey: Option<i32>,
+    /// The programme row it is linked to, if any.
+    pub(super) fulfils: Option<&'a crate::links::RowLink>,
 }
 
 /// Every drawn room of the model with an outline and a type.
-fn drawn<'a>(m: &'a Model, storeys: &BTreeMap<ObjectId, i32>) -> Vec<Room<'a>> {
+pub(super) fn drawn<'a>(m: &'a Model, storeys: &BTreeMap<ObjectId, i32>) -> Vec<Room<'a>> {
     m.objects
         .iter()
         .filter_map(|(id, o)| {
             let Body::Space {
                 name,
                 outline: Some(_),
+                fulfils,
                 ..
             } = &o.body
             else {
@@ -300,6 +356,7 @@ fn drawn<'a>(m: &'a Model, storeys: &BTreeMap<ObjectId, i32>) -> Vec<Room<'a>> {
                 name: name.as_str(),
                 area: info.area,
                 storey,
+                fulfils: fulfils.as_ref(),
             })
         })
         .collect()

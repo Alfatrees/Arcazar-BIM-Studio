@@ -3,7 +3,13 @@
  * outside a project (the design gallery), where they show their empty state.
  */
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
-import type { QueryName, RawCommand } from "./generated/core-api.js";
+import type {
+  QueryName,
+  RawCommand,
+  TableAnswer,
+  TableRequest,
+  WriteTableRequest,
+} from "./generated/core-api.js";
 import type { ModelSnapshot, ModelView } from "./modelView.js";
 import type { FreeFunction } from "./worker/protocol.js";
 
@@ -15,6 +21,10 @@ export interface ModelTools {
   query: <A>(name: QueryName, args: unknown) => Promise<A>;
   /** One of the core's free functions, such as `measure` or `angle`. */
   call: <A>(fn: FreeFunction, request: unknown) => Promise<A>;
+  /** The cells of a CSV or XLSX file, or of pasted text, read on this computer (B0.15). */
+  readTable: (bytes: Uint8Array, request: TableRequest) => Promise<TableAnswer>;
+  /** A CSV or XLSX file of the programme. */
+  writeTable: (request: WriteTableRequest) => Promise<Uint8Array>;
 }
 
 const ModelContext = createContext<ModelTools | null>(null);

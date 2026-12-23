@@ -853,6 +853,76 @@ pub struct TranslateAnswer {
     pub area: f64,
 }
 
+/// `read_table`: which sheet of a spreadsheet. The bytes are passed beside it.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct TableRequest {
+    /// The sheet's name; the first when not given. A CSV file and pasted text have none.
+    #[serde(default)]
+    pub sheet: Option<String>,
+}
+
+/// The answer to `read_table`: the cells, for `programme.read_table`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct TableAnswer {
+    /// The names of the sheets a person can choose; empty for a CSV file and pasted text.
+    pub sheets: Vec<String>,
+    /// The sheet read.
+    pub sheet: Option<String>,
+    /// Its cells.
+    pub table: interop::table::Table,
+    /// The sheet of settings of a file this application wrote.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settings: Option<interop::table::Table>,
+}
+
+/// The kinds of file `write_table` makes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "lowercase")]
+pub enum TableFile {
+    /// Comma-separated values: the rows alone.
+    Csv,
+    /// A spreadsheet: the rows, and the settings in a second sheet.
+    Xlsx,
+}
+
+/// `write_table`: the answer of `programme.table` as a file.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct WriteTableRequest {
+    /// The kind of file.
+    pub kind: TableFile,
+    /// The cells.
+    pub tables: model::planning::ProgrammeTable,
+}
+
+/// The answer to `programme.comparison`: the programme beside the design, and the design's
+/// floor area ratio beside what the rules allow (IMP-018).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct ComparisonAnswer {
+    /// The programme beside the design.
+    pub comparison: model::planning::Comparison,
+    /// The floor area ratio of what is drawn; none without a plot.
+    pub ratio_used: Option<f64>,
+    /// The base floor area ratio the rules allow; none without a plot or a rule sheet, or
+    /// where the sheet gives none.
+    pub ratio_allowed: Option<f64>,
+}
+
+/// Arguments of `programme.difference`: a proposed programme.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct DifferenceArgs {
+    /// The programme that would take the place of the present one.
+    pub programme: model::programme::Programme,
+}
+
 /// `read_dxf`: the person's choices for a DXF drawing. The bytes are passed beside it.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]

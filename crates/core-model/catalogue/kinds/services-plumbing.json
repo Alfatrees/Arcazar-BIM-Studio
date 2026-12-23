@@ -79,32 +79,38 @@
     {
      "id": "water_supply_pipe",
      "label": "Water supply pipe: CPVC, PPR, GI, copper",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcPipeSegment"
     },
     {
      "id": "swv_pipe",
      "label": "Soil, waste and vent pipe: uPVC, cast iron",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcPipeSegment"
     },
     {
      "id": "rainwater_pipe",
      "label": "Rainwater system and harvesting",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcPipeSegment"
     },
     {
      "id": "chilled_refrigerant_pipe",
      "label": "Chilled water and refrigerant piping",
-     "group": "HVAC"
+     "group": "HVAC",
+     "ifc_class": "IfcPipeSegment"
     },
     {
      "id": "fire_pipe",
      "label": "Hydrant and sprinkler pipe",
-     "group": "Fire protection"
+     "group": "Fire protection",
+     "ifc_class": "IfcPipeSegment"
     },
     {
      "id": "gas_pipe",
      "label": "Gas piping",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcPipeSegment"
     }
    ]
   },
@@ -170,7 +176,8 @@
     {
      "id": "pipe_bend_tee",
      "label": "Bend, tee, reducer and coupling",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcPipeFitting"
     }
    ]
   },
@@ -240,22 +247,26 @@
     {
      "id": "isolating_valve",
      "label": "Isolating valve",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcValve"
     },
     {
      "id": "check_valve",
      "label": "Non-return valve",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcValve"
     },
     {
      "id": "prv",
      "label": "Pressure reducing valve",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcValve"
     },
     {
      "id": "water_meter",
      "label": "Water meter",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcFlowMeter"
     }
    ]
   },
@@ -329,22 +340,26 @@
     {
      "id": "transfer_pump",
      "label": "Transfer pump",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcPump"
     },
     {
      "id": "booster_pump",
      "label": "Booster pump",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcPump"
     },
     {
      "id": "sump_pump",
      "label": "Sump and drainage pump",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcPump"
     },
     {
      "id": "fire_pump",
      "label": "Fire pump",
-     "group": "Fire protection"
+     "group": "Fire protection",
+     "ifc_class": "IfcPump"
     }
    ]
   },
@@ -422,17 +437,20 @@
     {
      "id": "overhead_tank",
      "label": "Overhead tank",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcTank"
     },
     {
      "id": "underground_tank",
      "label": "Underground tank",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcTank"
     },
     {
      "id": "fire_tank",
      "label": "Fire water tank",
-     "group": "Fire protection"
+     "group": "Fire protection",
+     "ifc_class": "IfcTank"
     }
    ]
   },
@@ -502,17 +520,20 @@
     {
      "id": "water_heater",
      "label": "Water heater",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcBoiler"
     },
     {
      "id": "wtp",
      "label": "Water treatment plant",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcUnitaryEquipment"
     },
     {
      "id": "stp",
      "label": "Sewage treatment plant",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcUnitaryEquipment"
     }
    ]
   },
@@ -582,22 +603,26 @@
     {
      "id": "wc_urinal",
      "label": "Water closet and urinal",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcSanitaryTerminal"
     },
     {
      "id": "basin_sink",
      "label": "Basin and sink",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcSanitaryTerminal"
     },
     {
      "id": "shower_tap",
      "label": "Shower and tap",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcSanitaryTerminal"
     },
     {
      "id": "kitchen_fixture",
      "label": "Kitchen fixture",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcSanitaryTerminal"
     }
    ]
   },
@@ -663,22 +688,26 @@
     {
      "id": "floor_trap",
      "label": "Floor trap",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcWasteTerminal"
     },
     {
      "id": "gully_trap",
      "label": "Gully trap",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcWasteTerminal"
     },
     {
      "id": "cleanout",
      "label": "Cleanout",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcWasteTerminal"
     },
     {
      "id": "rainwater_outlet",
      "label": "Rainwater outlet",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcWasteTerminal"
     }
    ]
   },
@@ -748,22 +777,26 @@
     {
      "id": "manhole",
      "label": "Manhole",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcDistributionChamberElement"
     },
     {
      "id": "inspection_chamber",
      "label": "Inspection chamber",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcDistributionChamberElement"
     },
     {
      "id": "recharge_pit",
      "label": "Rainwater recharge pit",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcDistributionChamberElement"
     },
     {
      "id": "septic_soak",
      "label": "Septic tank and soak pit",
-     "group": "Plumbing"
+     "group": "Plumbing",
+     "ifc_class": "IfcDistributionChamberElement"
     }
    ]
   }

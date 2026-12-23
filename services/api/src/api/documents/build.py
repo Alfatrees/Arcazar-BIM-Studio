@@ -186,6 +186,18 @@ class Layout:
             lines.append(line[start:])
         return lines
 
+    def printable(self, words: str) -> str:
+        """The text with "?" for each letter the report's font does not have."""
+
+        def known(letter: str) -> bool:
+            try:
+                self.measure(letter, "body")
+            except DocumentError:
+                return False
+            return True
+
+        return "".join(c if known(c) else "?" for c in words)
+
     def measure(self, words: str, kind: str, bold: bool = False) -> float:
         try:
             return core.text_width(
@@ -377,7 +389,11 @@ def _rows(lay: Layout, section: dict[str, Any], names: dict[str, str], mark: str
 
 # The sections printed as tables: each one's entries are `<kind>.<key>.<column>`, and the
 # template names its columns.
-TABLES = {6: ("block", "block_columns"), 7: ("room", "room_columns")}
+TABLES = {
+    6: ("block", "block_columns"),
+    7: ("room", "room_columns"),
+    8: ("programme", "programme_columns"),
+}
 
 
 def _table_rows(
@@ -397,10 +413,10 @@ def _table_rows(
 
 
 def _table(lay: Layout, section: dict[str, Any], mark: str) -> None:
-    """A section as a ruled table: one row per element or room, the columns the template
-    names, the name set from the left and the rest to the right of their columns. With no row
-    the table keeps its columns and says so (owner, 2026-12-21). A row resting on an unverified
-    value carries the mark after its name."""
+    """A section as a ruled table: one row per element, room or row of the programme, the
+    columns the template names, the name set from the left and the rest to the right of their
+    columns. With no row the table keeps its columns and says so (owner, 2026-12-21). A row
+    resting on an unverified value carries the mark after its name."""
     headings, rows = _table_rows(section, lay.template)
     _heading(lay, section, 4 * lay.line)
     x0 = lay.margin + 8.0
@@ -417,6 +433,20 @@ def _table(lay: Layout, section: dict[str, Any], mark: str) -> None:
         lay.y -= lay.line * 1.3
 
     head()
+    # A row of the programme is words a person typed or read from a list: a letter the font does
+    # not have is shown as "?" and said, and never stops the report.
+    typed = section["number"] == 8
+    replaced = False
+
+    def words(entry: dict[str, Any]) -> str:
+        nonlocal replaced
+        text = str(entry["text"])
+        if not typed:
+            return text
+        shown = lay.printable(text)
+        replaced = replaced or shown != text
+        return shown
+
     if not rows:
         lay.text(x0, lay.template["no_items"], colour=MUTED)
         lay.y -= lay.line
@@ -424,13 +454,14 @@ def _table(lay: Layout, section: dict[str, Any], mark: str) -> None:
     for row in rows:
         marked = any(e is not None and e["unverified"] for e in row)
         room = span - 3.0 - (16.0 if marked else 0.0)
-        # A word, such as a name or a level, wraps within its column; a figure never does.
+        # A word, such as a name or a level, wraps within its column, broken where it is longer
+        # than that; a figure never does.
         cells = [
             [""]
             if e is None
             else [str(e["text"])]
             if "value" in e
-            else lay.wrap(str(e["text"]), "body", room if i == 0 else span - 3.0)
+            else lay.broken(words(e), "body", room if i == 0 else span - 3.0)
             for i, e in enumerate(row)
         ]
         height = max(len(c) for c in cells)
@@ -457,6 +488,8 @@ def _table(lay: Layout, section: dict[str, Any], mark: str) -> None:
                 lay.text(x, part, align=align, y=lay.y - k * lay.line)
         lay.y -= lay.line * height
         lay.rule(x0, lay.right, lay.y + lay.line * 0.7)
+    if replaced:
+        lay.wrapped(lay.template["no_letter"], "small", colour=MUTED)
     lay.y -= lay.line * 0.6
 
 

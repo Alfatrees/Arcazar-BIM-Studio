@@ -87,12 +87,14 @@
     {
      "id": "rect_round_duct",
      "label": "Rectangular and round sheet-metal duct",
-     "group": "HVAC"
+     "group": "HVAC",
+     "ifc_class": "IfcDuctSegment"
     },
     {
      "id": "flexible_duct",
      "label": "Flexible duct",
-     "group": "HVAC"
+     "group": "HVAC",
+     "ifc_class": "IfcDuctSegment"
     }
    ]
   },
@@ -162,7 +164,8 @@
     {
      "id": "duct_bend_tee",
      "label": "Bend, tee, transition and offset",
-     "group": "HVAC"
+     "group": "HVAC",
+     "ifc_class": "IfcDuctFitting"
     }
    ]
   },
@@ -228,12 +231,14 @@
     {
      "id": "volume_damper",
      "label": "Volume control damper",
-     "group": "HVAC"
+     "group": "HVAC",
+     "ifc_class": "IfcDamper"
     },
     {
      "id": "fire_damper",
      "label": "Fire and smoke damper",
-     "group": "HVAC"
+     "group": "HVAC",
+     "ifc_class": "IfcDamper"
     }
    ]
   },
@@ -307,12 +312,14 @@
     {
      "id": "grille_diffuser",
      "label": "Grilles and diffusers",
-     "group": "HVAC"
+     "group": "HVAC",
+     "ifc_class": "IfcAirTerminal"
     },
     {
      "id": "plenum_box",
      "label": "Plenum box",
-     "group": "HVAC"
+     "group": "HVAC",
+     "ifc_class": "IfcAirTerminal"
     }
    ]
   },
@@ -390,32 +397,38 @@
     {
      "id": "ahu",
      "label": "Air handling unit",
-     "group": "HVAC"
+     "group": "HVAC",
+     "ifc_class": "IfcUnitaryEquipment"
     },
     {
      "id": "fcu",
      "label": "Fan coil unit",
-     "group": "HVAC"
+     "group": "HVAC",
+     "ifc_class": "IfcUnitaryEquipment"
     },
     {
      "id": "chiller_heat_pump",
      "label": "Chiller and heat pump",
-     "group": "HVAC"
+     "group": "HVAC",
+     "ifc_class": "IfcChiller"
     },
     {
      "id": "cooling_tower",
      "label": "Cooling tower",
-     "group": "HVAC"
+     "group": "HVAC",
+     "ifc_class": "IfcCoolingTower"
     },
     {
      "id": "split_vrf",
      "label": "Split and VRF unit",
-     "group": "HVAC"
+     "group": "HVAC",
+     "ifc_class": "IfcUnitaryEquipment"
     },
     {
      "id": "fan",
      "label": "Fan",
-     "group": "HVAC"
+     "group": "HVAC",
+     "ifc_class": "IfcFan"
     }
    ]
   }

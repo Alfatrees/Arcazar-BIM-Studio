@@ -120,6 +120,63 @@ def test_ff18b_what_our_agents_are_shown_is_narrower_than_an_outside_assistant_i
     assert tools.fault(tool.parameters, given) == "layout must be string"
 
 
+def test_a_wanted_height_is_a_persons_and_an_agent_keeps_it(agents):
+    """B0.15: an agent gives no row a height; those a person gave stay when it rewrites the
+    programme; and a change made since it last read is still noticed."""
+    tools = ["project", "programme.set", "programme.totals"]
+    body = {"name": "Programmer", "purpose": "Keeps the programme.", "tools": tools}
+    made = agents.a.ok("POST", f"/projects/{agents.project}/agents", json=body)
+    _, option, one, _ = _one_element(agents, made["agent"]["id"])
+    ward = {"name": "Ward", "type": "store", "count": 1, "size": {"area": 40.0}, "level": "ground"}
+    more = {**ward, "name": "Linen"}
+
+    def args(*rows):
+        return {"programme": {"circulation": 0.2, "rows": list(rows)}}
+
+    given = {"name": "programme.set", "version": 2, "args": args({**ward, "height": 3.6})}
+    agents.command(given, option)
+    agents.door(one, 1, 1, "project")
+    for n, name in enumerate(("programme.set", "programme.totals"), 2):
+        answer = agents.door(one, 1, n, name, **args({**ward, "height": 9.0}))
+        assert answer.json()["state"] == "refused", name
+        assert answer.json()["result"]["error"]["code"] == "agents.runtime.tool_refused"
+    listed = ["Ward", "store", 1, {"area": 40.0}, "ground", None, None, 9.0]
+    for n, programme in enumerate((args(listed)["programme"], [0.2, [listed]]), 10):
+        answer = agents.door(one, 1, n, "programme.totals", programme=programme).json()
+        assert answer["result"]["error"]["code"] == "agents.runtime.tool_refused"
+    assert agents.door(one, 1, 14, "programme.set", **args(ward, more)).json()["state"] == "done"
+    rows = agents.history(option)[-1]["command"]["args"]["programme"]["rows"]
+    assert [r.get("height") for r in rows] == [3.6, None]
+    agents.command({**given, "args": args(ward)}, option)
+    late = agents.door(one, 1, 15, "programme.set", **args(more)).json()
+    assert late["state"] == "refused"
+    assert late["result"]["error"]["code"] == "core.authority.stale_base"
+
+
+def test_each_row_keeps_its_own_height():
+    """The review of 2026-12-23: three unnamed bedrooms with 3.0 m, 4.0 m and none all became
+    4.0 m, and a department written "X / Y" for "X/Y" lost its height."""
+    from api.agents.tools import keep_heights
+
+    bed = {"type": "bedroom", "count": 1, "size": "M"}
+    ward = {"name": "Ward", "type": "ward", "count": 1, "size": "L", "unit": "X/Y"}
+    now = [{**bed, "height": 3.0}, {**bed, "size": "L", "height": 4.0}, {**bed, "size": "S"}]
+    now.append({**ward, "height": 3.6})
+    asked = [{**bed, "size": "S"}, {**ward, "count": 2, "unit": "X / Y"}, bed]
+    asked += [{**bed, "size": "L"}, bed]
+
+    def of(rows):
+        return {"programme": {"circulation": 0.0, "rows": rows}}
+
+    kept = keep_heights(of(asked), of(now))["programme"]["rows"]
+    assert [r.get("height") for r in kept] == [None, 3.6, 3.0, 4.0, None]
+    # 5 and 5.0 are one figure: the second room alone is left, and keeps its own height.
+    now = [{**bed, "size": [3.0, 4.0], "height": 2.7}, {**bed, "size": [5.0, 4.0], "height": 3.6}]
+    kept = keep_heights(of([{**bed, "size": [5, 4], "tags": None}]), of(now))["programme"]["rows"]
+    assert [r["height"] for r in kept] == [3.6]
+    keep_heights(of([{**bed, "size": [10**400, 4]}]), of(now))
+
+
 # What a brief may ask for, passed on by an agent: the floor height and the gap of a new proposal
 # (D-166 item 11), and the size of a room in the programme. The core makes every shape from them.
 ASKED = {
@@ -433,7 +490,7 @@ def test_v28_every_change_of_a_run_names_who_made_it(agents):
     assert hand["agent"] is None and hand["command"] == "site.set_plot"
 
 
-def _one_element(agents):
+def _one_element(agents, agent="rule-adviser"):
     """A1's option with one element, two tasks at work on that same option."""
     agents.site()
     element = "0193d00000007000800000000000000c"
@@ -450,7 +507,7 @@ def _one_element(agents):
     path = f"/projects/{agents.project}/options"
     option = agents.a.ok("POST", path, json={"name": "Shared"})["option"]["id"]
     agents.command({"name": "block.add", "version": 2, "args": args}, option)
-    run = agents.start(task(agent="rule-adviser"), task(agent="rule-adviser"))
+    run = agents.start(task(agent=agent), task(agent=agent))
     agents.env.admin(
         "UPDATE app.agent_tasks SET option_id = $1::uuid WHERE number > 0 RETURNING 1", option
     )

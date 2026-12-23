@@ -1,6 +1,6 @@
 [package]
 name = "interop"
-description = "Our own interface for drawing files: closed outlines from DXF, read by our own narrow reader (B0.5); PDF written from pages of text, lines and shapes (B0.8, D-159)."
+description = "Our own interface for drawing files: closed outlines from DXF, read by our own narrow reader (B0.5); PDF written from pages of text, lines and shapes (B0.8, D-159); tables read from and written to CSV and XLSX (B0.15, D-183)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -15,17 +15,26 @@ geom2d = { path = "../geom2d" }
 pdf-writer = { workspace = true, optional = true }
 subsetter = { workspace = true, optional = true }
 ttf-parser = { workspace = true, optional = true }
-serde = { workspace = true, optional = true }
+# The tables (B0.15): `files` reads and writes them; without it only their types are there.
+miniz_oxide = { workspace = true, optional = true }
+quick-xml = { workspace = true, optional = true }
+serde = { workspace = true }
+schemars = { workspace = true, optional = true }
 
 [features]
-default = ["pdf"]
-pdf = ["dep:pdf-writer", "dep:subsetter", "dep:ttf-parser", "dep:serde"]
+default = ["pdf", "files"]
+pdf = ["dep:pdf-writer", "dep:subsetter", "dep:ttf-parser"]
+files = ["dep:miniz_oxide", "dep:quick-xml"]
+schema = ["dep:schemars"]
 
 [dev-dependencies]
 # The tests read a document from JSON and compute expected widths from the font's tables.
 serde_json = { workspace = true }
 # The seeded generator of the mutation test.
 geom2d = { path = "../geom2d", features = ["testkit"] }
+# The tests change the inside of a file and pack it again: a second reader and writer of the
+# container, in the tests alone, because it brings random numbers with it (D-183 item 16).
+zip = { workspace = true }
 
 [lints]
 workspace = true

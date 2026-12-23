@@ -253,7 +253,9 @@ class Python:
         for name in schema["$defs"]:
             if keyword.iskeyword(name):
                 raise SchemaError(f"shape name {name!r} is a Python keyword")
-        return head + "\n\n" + "\n\n".join(self.blocks)
+        # The linter wants one empty line between the imports and a comment, two before a class.
+        gap = "\n" if self.blocks[0].startswith("#") else "\n\n"
+        return head + gap + "\n\n".join(self.blocks)
 
 
 def formatted(path: Path, text: str) -> str:

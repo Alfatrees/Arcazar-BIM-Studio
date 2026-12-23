@@ -64,17 +64,20 @@
     {
      "id": "pendent",
      "label": "Pendent sprinkler",
-     "group": "Fire protection"
+     "group": "Fire protection",
+     "ifc_class": "IfcFireSuppressionTerminal"
     },
     {
      "id": "upright",
      "label": "Upright sprinkler",
-     "group": "Fire protection"
+     "group": "Fire protection",
+     "ifc_class": "IfcFireSuppressionTerminal"
     },
     {
      "id": "sidewall",
      "label": "Sidewall sprinkler",
-     "group": "Fire protection"
+     "group": "Fire protection",
+     "ifc_class": "IfcFireSuppressionTerminal"
     }
    ]
   },
@@ -140,17 +143,20 @@
     {
      "id": "yard_hydrant",
      "label": "Yard hydrant",
-     "group": "Fire protection"
+     "group": "Fire protection",
+     "ifc_class": "IfcFireSuppressionTerminal"
     },
     {
      "id": "hose_reel",
      "label": "Hose reel",
-     "group": "Fire protection"
+     "group": "Fire protection",
+     "ifc_class": "IfcFireSuppressionTerminal"
     },
     {
      "id": "landing_valve",
      "label": "Landing valve on riser",
-     "group": "Fire protection"
+     "group": "Fire protection",
+     "ifc_class": "IfcFireSuppressionTerminal"
     }
    ]
   },
@@ -212,22 +218,26 @@
     {
      "id": "smoke_heat_detector",
      "label": "Smoke and heat detector",
-     "group": "Fire protection"
+     "group": "Fire protection",
+     "ifc_class": "IfcSensor"
     },
     {
      "id": "manual_call_point",
      "label": "Manual call point",
-     "group": "Fire protection"
+     "group": "Fire protection",
+     "ifc_class": "IfcAlarm"
     },
     {
      "id": "sounder",
      "label": "Sounder and strobe",
-     "group": "Fire protection"
+     "group": "Fire protection",
+     "ifc_class": "IfcAlarm"
     },
     {
      "id": "fire_alarm_panel",
      "label": "Fire alarm panel",
-     "group": "Fire protection"
+     "group": "Fire protection",
+     "ifc_class": "IfcUnitaryControlElement"
     }
    ]
   },
@@ -289,12 +299,14 @@
     {
      "id": "extinguisher",
      "label": "Portable extinguisher",
-     "group": "Fire protection"
+     "group": "Fire protection",
+     "ifc_class": "IfcFireSuppressionTerminal"
     },
     {
      "id": "gas_suppression",
      "label": "Gas suppression unit",
-     "group": "Fire protection"
+     "group": "Fire protection",
+     "ifc_class": "IfcFireSuppressionTerminal"
     }
    ]
   }

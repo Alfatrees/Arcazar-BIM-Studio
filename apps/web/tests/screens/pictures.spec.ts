@@ -131,5 +131,10 @@ test("V16: the programme and the reports", async ({ page }) => {
   await expect(reports.locator("[data-report]")).toHaveAttribute("data-state", "done", {
     timeout: 60_000,
   });
+  // The cover is as wide as the time it hides, and "9:05" is shorter than "10:36": one width, so
+  // that the hour of the run decides nothing.
+  await reports.locator("[data-varies]").evaluate((e: HTMLElement) => {
+    Object.assign(e.style, { width: "130.5px", overflow: "hidden", whiteSpace: "nowrap" });
+  });
   await pictures(page, "09-reports");
 });

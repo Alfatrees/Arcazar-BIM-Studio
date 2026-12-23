@@ -12,6 +12,9 @@ import type {
   OpenRequest,
   QueryName,
   StepRequest,
+  TableAnswer,
+  TableRequest,
+  WriteTableRequest,
 } from "../generated/core-api.js";
 import type {
   DisplayPayload,
@@ -119,6 +122,7 @@ export class CoreWorker {
   async display(): Promise<DisplayPayload> {
     const answer = await this.send({ op: "display" });
     if ("display" in answer) return answer.display;
+    if ("bytes" in answer) throw new Error("The worker answered with a file.");
     return read(answer.text) as DisplayPayload;
   }
 
@@ -137,6 +141,20 @@ export class CoreWorker {
     return this.json({ op: "readDxfText", text, request: JSON.stringify(request) });
   }
 
+  /** The cells of a CSV or XLSX file, or of pasted text. The bytes stay the caller's: another
+   * sheet is read from them again. */
+  readTable(bytes: Uint8Array, request: TableRequest): Promise<TableAnswer> {
+    return this.json({ op: "readTable", bytes, request: JSON.stringify(request) });
+  }
+
+  /** The bytes of a file of the programme. */
+  async writeTable(request: WriteTableRequest): Promise<Uint8Array> {
+    const answer = await this.send({ op: "writeTable", request: JSON.stringify(request) });
+    if ("bytes" in answer) return answer.bytes;
+    if ("display" in answer) throw new Error("The worker answered with display data.");
+    return read(answer.text) as Uint8Array;
+  }
+
   /** Stops the worker. Everything it held is gone; requests still waiting are refused. */
   terminate(): void {
     if (this.closed) return;
@@ -150,7 +168,7 @@ export class CoreWorker {
 
   private async json<T>(request: WorkerRequest): Promise<T> {
     const answer = await this.send(request);
-    if ("display" in answer) throw new Error("The worker answered with display data.");
+    if (!("text" in answer)) throw new Error("The worker did not answer in text.");
     return read(answer.text) as T;
   }
 

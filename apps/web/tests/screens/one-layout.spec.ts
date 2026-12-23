@@ -144,6 +144,8 @@ for (const [width, height] of [
       site: false,
     };
     const both = width >= BOTH_SIDES;
+    // The page hears of its new size a frame later, and puts one side away under that width.
+    await expect.poll(async () => (await look(page)).panels.includes("ai")).toBe(both);
     const LEFT = ["left", "figures", "site"];
     const seen = new Set<string>();
     let right = "none";
