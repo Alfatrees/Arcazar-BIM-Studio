@@ -607,9 +607,11 @@ async def close_job(ctx: JobContext) -> None:
             try:
                 async with c.savepoint():
                     await _keep_unfinished(ctx, t)
-            except Exception:
+            except Exception as error:
                 # What cannot be checked is not offered, and takes nothing from the others.
-                log.exception("unfinished work of a task could not be checked")
+                # The type only: a fault's words may hold what a person wrote.
+                kind = type(error).__name__
+                log.error("unfinished work not checked task=%s type=%s", t["task_id"], kind)
                 t["result"] = None
     done = [t for t in workers if t["state"] == "done"]
     sources: list[Any] = []
