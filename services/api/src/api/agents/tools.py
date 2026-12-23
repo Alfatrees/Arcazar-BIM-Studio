@@ -369,19 +369,39 @@ def gives_height(name: str, arguments: dict[str, Any]) -> bool:
 
 def keep_heights(arguments: dict[str, Any], now: dict[str, Any]) -> dict[str, Any]:
     """The arguments of `programme.set` with the clear height each row has in the project
-    `now`, for the rows that stay: the same name, type, department and storey."""
+    `now`, for the rows that stay. A row takes the height of one old row, the one equal to it
+    in all else first, then the next of the same name, type, department and storey."""
 
-    def same(row: dict[str, Any]) -> str:
-        return json.dumps([row.get(k) for k in ("name", "type", "unit", "level")])
+    def named(row: dict[str, Any]) -> str:
+        # "A/B" and "A / B" are one department, as the core reads them.
+        unit = row.get("unit")
+        parts = [p.strip() for p in unit.split("/")] if isinstance(unit, str) else []
+        rest = [row.get(k) for k in ("name", "type", "level")]
+        return json.dumps([*rest, [p for p in parts if p]])
 
-    had = {same(r): r["height"] for r in _rows(now) if "height" in r}
-    if not had or not _rows(arguments):
+    def whole(row: dict[str, Any]) -> str:
+        return json.dumps({k: v for k, v in row.items() if k != "height"}, sort_keys=True)
+
+    left = _rows(now)
+    if not any("height" in r for r in left) or not _rows(arguments):
         return arguments
     programme = arguments["programme"]
-    rows = [
-        {**r, "height": had[same(r)]} if isinstance(r, dict) and same(r) in had else r
-        for r in programme["rows"]
-    ]
+    rows = list(programme["rows"])
+    waiting = [i for i, r in enumerate(rows) if isinstance(r, dict)]
+    for key in (whole, named):
+        old: dict[str, list[dict[str, Any]]] = {}
+        for r in left:
+            old.setdefault(key(r), []).append(r)
+        still = []
+        for i in waiting:
+            found = old.get(key(rows[i]))
+            if not found:
+                still.append(i)
+                continue
+            was = found.pop(0)
+            if "height" in was:
+                rows[i] = {**rows[i], "height": was["height"]}
+        waiting, left = still, [r for rs in old.values() for r in rs]
     return {**arguments, "programme": {**programme, "rows": rows}}
 
 

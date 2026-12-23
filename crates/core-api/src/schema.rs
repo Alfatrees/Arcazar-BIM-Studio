@@ -129,7 +129,7 @@ pub fn schema() -> Result<String, String> {
     add::<crate::shapes::GridAnswer>(&mut g, &mut shapes);
     add::<crate::shapes::TotalsAnswer>(&mut g, &mut shapes);
     add::<model::planning::ComparisonArgs>(&mut g, &mut shapes);
-    add::<model::planning::Comparison>(&mut g, &mut shapes);
+    add::<crate::shapes::ComparisonAnswer>(&mut g, &mut shapes);
     add::<crate::shapes::TableRequest>(&mut g, &mut shapes);
     add::<crate::shapes::TableAnswer>(&mut g, &mut shapes);
     add::<crate::shapes::WriteTableRequest>(&mut g, &mut shapes);

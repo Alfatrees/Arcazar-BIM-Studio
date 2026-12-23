@@ -900,6 +900,20 @@ pub struct WriteTableRequest {
     pub tables: model::planning::ProgrammeTable,
 }
 
+/// The answer to `programme.comparison`: the programme beside the design, and the design's
+/// floor area ratio beside what the rules allow (IMP-018).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct ComparisonAnswer {
+    /// The programme beside the design.
+    pub comparison: model::planning::Comparison,
+    /// The floor area ratio of what is drawn; none without a plot.
+    pub ratio_used: Option<f64>,
+    /// The base floor area ratio the rules allow; none without a plot or a rule sheet, or
+    /// where the sheet gives none.
+    pub ratio_allowed: Option<f64>,
+}
+
 /// Arguments of `programme.difference`: a proposed programme.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]

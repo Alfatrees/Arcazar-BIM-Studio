@@ -22,6 +22,9 @@ Open a page in a browser. It opens dark; add `?theme=light` to its address for t
 | Option comparison | `06-option-comparison.html` | The options side by side, with the same rows. |
 | Team | `07-team.html` | What each agent does and may do, in plain words. |
 | Programme | `08-programme.html` | One table, one total. |
+| Importing a list | `12-programme-import.html` | What was read, what waits for an answer, what would change; nothing before Apply (B0.15). |
+| Area targets | `13-programme-targets.html` | Target, drawn, difference and a word for each; orange is not used, since no rule is broken (B0.15). |
+| A room opened | `14-programme-room.html` | Every field of one room, under its row (B0.15). |
 | Reports | `09-reports.html` | The reports made, and whether the design has changed since. |
 | Sign-in and projects | `10-sign-in.html`, `10-projects.html` | The same parts as inside a project. |
 | Standard parts | `11-standard-parts.html` | Every part, in every state. |
@@ -29,5 +32,7 @@ Open a page in a browser. It opens dark; add `?theme=light` to its address for t
 `parts.css` holds the standard parts and the layout, on the tokens of `apps/web/src/design/tokens.css`. `frame.js` draws the shared bars and the plan.
 
 **Approved** on 2026-12-23 by Claude, on the authority the owner gave for the questions of this plan (B0.23 log, section 2). The owner may ask for a change at any time.
+
+The three drawings of B0.15 (12 to 14) follow the same approval: Claude, 2026-12-23, on the authority the owner gave.
 
 **The built screens.** `just pictures` compares each set with its approved picture in `apps/web/tests/pictures/linux`, dark and light. Where a built screen differs from its drawing on purpose, D-181 says so.

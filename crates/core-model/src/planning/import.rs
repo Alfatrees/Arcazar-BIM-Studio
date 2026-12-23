@@ -8,7 +8,7 @@ use interop::table::{Cell, Table, Unread};
 use serde::{Deserialize, Serialize};
 use units::{Quantity, UnitChoice};
 
-use super::headings::{Column, Unit, by, heading, measure, storey, words};
+use super::headings::{Column, Unit, bare, by, heading, measure, storey, unit as unit_of, words};
 use super::totals::{ABOVE_GROUND, storeys};
 use crate::catalogue::{Catalogue, SpaceType};
 use crate::error::{ErrorCode, ModelError};
@@ -318,6 +318,8 @@ struct Walk {
     /// The rows' departments and areas, and where the present stretch of rows began.
     areas: Vec<(Vec<String>, Option<f64>)>,
     stretch: usize,
+    /// The words of the storey that stands over the rows, and where it began.
+    storey: Option<(Vec<String>, usize)>,
 }
 
 impl Walk {
@@ -357,7 +359,10 @@ impl Walk {
             .iter()
             .position(|o| !w.is_empty() && words(&o.name) == w);
         let stretch = &self.areas[self.stretch.min(self.areas.len())..];
-        let answer = if let Some(i) = named {
+        let storey = self.storey.as_ref().filter(|s| s.0 == w);
+        let answer = if let Some((_, from)) = storey {
+            of(&self.areas[*from..])
+        } else if let Some(i) = named {
             let path = &self.path()[..=i];
             let own = self.areas.iter().filter(|r| r.0.starts_with(path));
             let own: Vec<_> = own.cloned().collect();
@@ -395,9 +400,37 @@ struct Reader<'a> {
     units: UnitChoice,
     columns: Vec<(Column, Option<Unit>)>,
     headings: Vec<String>,
+    /// For each cell, row by row of `width`, the area of cells made into one that holds it.
+    /// Looked up, never searched: a file can name very many areas.
+    areas: Vec<Option<usize>>,
+    width: usize,
+    /// The column that gives each row's unit, such as "Unit" with `sqft` under it.
+    unit_column: Option<usize>,
+}
+
+/// `Reader::areas`. Where two areas share a cell the first one holds.
+fn areas(t: &Table, width: usize) -> Vec<Option<usize>> {
+    let mut out = vec![None; t.rows.len() * width];
+    for (n, m) in t.merged.iter().enumerate() {
+        'one: for row in m.top..=m.bottom.min(t.rows.len().saturating_sub(1)) {
+            for column in m.left..=m.right.min(width.saturating_sub(1)) {
+                match out.get_mut(row * width + column) {
+                    Some(held @ None) => *held = Some(n),
+                    _ => break 'one,
+                }
+            }
+        }
+    }
+    out
 }
 
 impl Reader<'_> {
+    /// The area of cells made into one that holds a cell.
+    fn area(&self, at: usize, column: usize) -> Option<&interop::table::Merged> {
+        let n = *self.areas.get(at * self.width + column)?;
+        self.t.merged.get(n?)
+    }
+
     fn cell(&self, at: usize, column: usize) -> Option<&Cell> {
         self.t
             .rows
@@ -418,10 +451,7 @@ impl Reader<'_> {
         };
         let mut from = at;
         if down && self.cell(at, i).is_none() {
-            let over = |m: &&interop::table::Merged| {
-                (m.top..=m.bottom).contains(&at) && (m.left..=m.right).contains(&i)
-            };
-            from = self.t.merged.iter().find(over).map_or(at, |m| m.top);
+            from = self.area(at, i).map_or(at, |m| m.top);
         }
         text(self.cell(from, i))
     }
@@ -431,6 +461,12 @@ impl Reader<'_> {
         let said = self.said(at, column, false);
         let unit = self.first(column).and_then(|i| self.columns[i].1);
         let q = column.quantity()?;
+        // A unit in a column of its own, for the figures whose heading gives none.
+        let beside = self
+            .unit_column
+            .and_then(|i| unit_of(&text(self.cell(at, i))));
+        let fits = |u: &Unit| matches!(u, Unit::Area(_)) == (q == Quantity::Area);
+        let unit = unit.or(beside.filter(fits));
         (!said.is_empty()).then(|| measure(&said, q, unit, self.units))
     }
 
@@ -462,6 +498,18 @@ fn note(about: About, text: impl Into<String>) -> ReadNote {
 fn m2(v: f64) -> String {
     format!("{v:.2} m²")
 }
+
+/// The largest figure of a column that `programme.set` takes.
+fn most(column: Column) -> f64 {
+    match column {
+        Column::Height => 1e3,
+        Column::Width | Column::Depth => 1e4,
+        _ => 1e8,
+    }
+}
+
+/// The largest share of circulation that `programme.set` takes.
+const CIRCULATION_MAX: f64 = 10.0;
 
 /// At most `most` characters of a text, with a note when it had more.
 fn cut(what: &str, s: String, most: usize, notes: &mut Vec<ReadNote>) -> String {
@@ -522,9 +570,16 @@ pub fn read_table(
         found.filter(|_| a.columns.is_none())
     });
     let width = t.rows.iter().map(Vec::len).max().unwrap_or(0);
+    // The limits of a file hold for a table however it came.
+    if t.rows.len() > interop::table::MAX_ROWS || width > interop::table::MAX_COLUMNS {
+        return Err(super::refused(
+            "The table is too large: at most 5,000 rows and 100 columns",
+        ));
+    }
     let mut notes = Vec::new();
     let mut columns: Vec<(Column, Option<Unit>)> = Vec::new();
-    let mut headings = Vec::new();
+    let mut headings: Vec<String> = Vec::new();
+    let mut unit_column = None;
     for i in 0..width {
         let said = header.map_or_else(String::new, |h| text(t.rows[h].get(i)));
         let (read, unit) = heading(&said);
@@ -534,10 +589,26 @@ pub fn read_table(
         } else {
             Column::Tag
         });
-        let again = |c: &Column| {
-            columns.iter().any(|o| o.0 == *c) && ![Column::Tag, Column::Skip].contains(c)
+        let again = |c: &Column| match c {
+            Column::Skip => false,
+            Column::Tag => {
+                let mut before = columns.iter().zip(&headings);
+                before.any(|(o, h)| o.0 == Column::Tag && *h == said && !said.is_empty())
+            }
+            c => columns.iter().any(|o| o.0 == *c),
         };
         let from = header.map_or(0, |h| h + 1);
+        // "Unit" over measures gives the unit of each row; over other words, departments.
+        let mut under = t.rows.iter().skip(from).map(|r| text(r.get(i)));
+        let mut said_under = under.by_ref().filter(|s| !s.is_empty()).peekable();
+        let measures = ["unit", "units"].contains(&words(&said).join(" ").as_str())
+            && given.is_none_or(|g| g == Column::Skip)
+            && said_under.peek().is_some()
+            && said_under.all(|s| unit_of(&s).is_some());
+        if measures {
+            unit_column = Some(i);
+            column = Column::Skip;
+        }
         let holds = t
             .rows
             .iter()
@@ -582,6 +653,9 @@ pub fn read_table(
         units,
         columns,
         headings,
+        areas: areas(t, width),
+        width,
+        unit_column,
     };
     if r.first(Column::Name).is_none() && r.first(Column::Type).is_none() {
         return Err(none());
@@ -594,8 +668,23 @@ pub fn read_table(
         ));
     }
     for (i, (column, unit)) in r.columns.iter().enumerate() {
+        // Told of a column where a figure stands without a unit.
+        let from = header.map_or(0, |h| h + 1);
+        let without = |at: usize| {
+            let said = text(r.cell(at, i))
+                .to_lowercase()
+                .replace(['×', '*', 'x'], " ");
+            let said = said.replace(" by ", " ");
+            let beside = r.unit_column.and_then(|c| r.cell(at, c)).is_some();
+            !beside && bare(&said) && said.contains(|c: char| c.is_ascii_digit())
+        };
+        if *column == Column::Size && unit.is_none() && (from..t.rows.len()).any(without) {
+            let said = format!("{} gives no unit everywhere: as the project", r.headings[i]);
+            notes.push(note(About::UnitAssumed, said));
+        }
         if let (Some(q), None) = (column.quantity(), unit)
             && *column != Column::Size
+            && (r.unit_column.is_none() || (from..t.rows.len()).any(without))
         {
             let unit = match (q, units.length) {
                 (Quantity::Area, _) if units.area == units::AreaUnit::Ft2 => "ft²",
@@ -633,7 +722,15 @@ pub fn read_table(
             .unwrap_or_default();
         let name_said = r.said(at, Column::Name, false);
         let first = text(r.cell(at, cells[0]));
-        let lone = matches!(r.cell(at, cells[0]), Some(Cell::Text(_))) && cells.len() == 1;
+        // A row with a number of its own is a room, though nothing else is written in it.
+        let numbered = (0..width).any(|i| {
+            let said = text(r.cell(at, i));
+            r.columns[i].0 == Column::Skip
+                && !said.is_empty()
+                && said.chars().all(|c| c.is_ascii_digit() || c == '.')
+        });
+        let lone =
+            matches!(r.cell(at, cells[0]), Some(Cell::Text(_))) && cells.len() == 1 && !numbered;
         let is_total = |s: &str| {
             let w = words(s);
             let end = |x: Option<&String>| x.is_some_and(|x| TOTALS.contains(&x.as_str()));
@@ -681,6 +778,8 @@ pub fn read_table(
                 read.name.clone_from(&first);
                 if let (word, true) = r.level(&first) {
                     walk.level = Some(word);
+                    walk.stretch = walk.areas.len();
+                    walk.storey = Some((words(&first), walk.stretch));
                 } else {
                     let small = first.chars().any(char::is_lowercase);
                     let name = first.replace('/', "-");
@@ -734,8 +833,31 @@ pub fn read_table(
         let row = s.rows.iter().find(|r| words(&text(r.first())) == [key])?;
         Some(text(row.get(1))).filter(|v| !v.is_empty())
     };
-    let circulation = set("circulation").and_then(|v| v.parse().ok());
-    if circulation.is_none() {
+    let said = set("circulation");
+    let circulation = said.as_ref().and_then(|v| {
+        let share = match v.strip_suffix('%') {
+            Some(p) => p.trim().parse::<f64>().ok()? / 100.0,
+            None => v.parse().ok()?,
+        };
+        (0.0..=CIRCULATION_MAX).contains(&share).then_some(share)
+    });
+    let template = set("template");
+    // A file's words never enter the history as a template: it is one of the library or none.
+    let known = template
+        .clone()
+        .filter(|t| m.bundle().templates().get(t).is_some());
+    if let (Some(said), None) = (&template, &known) {
+        let said = cut("The template", said.clone(), NAME_MAX, &mut notes);
+        notes.push(note(
+            About::NotRead,
+            format!("No template is called {said}"),
+        ));
+    }
+    if let (Some(said), None) = (&said, circulation) {
+        let said = cut("The circulation", said.clone(), NAME_MAX, &mut notes);
+        let said = format!("{said} is no share of circulation; write it as 30%");
+        notes.push(note(About::NotRead, said));
+    } else if circulation.is_none() {
         let share = present.map_or(0.0, |p| p.circulation) * 100.0;
         let said = format!("The table gives no circulation: {share:.1}% holds");
         notes.push(note(About::Circulation, said));
@@ -757,7 +879,7 @@ pub fn read_table(
         unread: t.unread.clone(),
         hidden: t.hidden.clone(),
         programme: Programme {
-            template: set("template"),
+            template: known,
             circulation: circulation
                 .or(present.map(|p| p.circulation))
                 .unwrap_or(0.0),
@@ -804,10 +926,7 @@ fn room(
 
     // Figures over several rows made into one hold for none of them alone.
     for (i, (column, _)) in r.columns.iter().enumerate() {
-        let over = |m: &interop::table::Merged| {
-            m.top < m.bottom && (m.top..=m.bottom).contains(&at) && (m.left..=m.right).contains(&i)
-        };
-        if column.is_figure() && r.t.merged.iter().any(over) {
+        if column.is_figure() && r.area(at, i).is_some_and(|m| m.top < m.bottom) {
             let said = format!(
                 "{} is written over several rows made into one; it is read for the first alone",
                 r.headings[i]
@@ -821,22 +940,7 @@ fn room(
             return Some(1);
         }
         let said = r.said(at, Column::Count, false);
-        let w = words(&said);
-        let digits = match w.as_slice() {
-            [n] => n
-                .strip_suffix("nos")
-                .or_else(|| n.strip_suffix("no"))
-                .unwrap_or(n),
-            [n, unit]
-                if ["no", "nos", "rooms", "room", "units", "unit"].contains(&unit.as_str()) =>
-            {
-                n
-            }
-            _ => "",
-        };
-        // 2.5 rooms cannot be; `words` would read it as 25.
-        let whole = !said.contains('.') || said.trim_end_matches('.').parse::<f64>().is_err();
-        let n = digits.parse::<u32>().ok().filter(|n| *n > 0 && whole);
+        let n = super::headings::count(&said);
         if n.is_none() && !said.is_empty() {
             notes.push(note(
                 About::NotRead,
@@ -849,7 +953,16 @@ fn room(
         asks.push(Asks::Count);
     }
 
+    // Past these the command refuses the whole programme, so the row says it here.
     let mut figure = |column: Column| match r.figure(at, column) {
+        Some(Ok(v)) if v > most(column) => {
+            let said = r.said(at, column, false);
+            notes.push(note(
+                About::NotRead,
+                format!("{said} is too large to be true"),
+            ));
+            None
+        }
         Some(Ok(v)) => Some(v),
         Some(Err(why)) => {
             notes.push(note(About::NotRead, why));
@@ -862,7 +975,11 @@ fn room(
     let height = figure(Column::Height);
     let said = r.said(at, Column::Size, false);
     let mut size = w.zip(d).map(|(w, d)| Size::Given([w, d]));
-    if size.is_none() && !said.is_empty() {
+    if w.is_some() != d.is_some() {
+        let said = "A width and a depth are read only together";
+        notes.push(note(About::NotRead, said));
+    }
+    if !said.is_empty() {
         let unit = r.first(Column::Size).and_then(|i| r.columns[i].1);
         let preset = said.to_uppercase();
         let read = if ["S", "M", "L"].contains(&preset.as_str()) {
@@ -872,9 +989,36 @@ fn room(
         } else {
             measure(&said, Quantity::Area, unit, r.units).map(|area| Size::Area { area })
         };
-        match read {
-            Ok(s) => size = Some(s),
-            Err(why) => notes.push(note(About::NotRead, why)),
+        let large = |v: f64, c: Column| v > most(c);
+        match (read, &size) {
+            (Err(why), _) => notes.push(note(About::NotRead, why)),
+            (Ok(Size::Given([w, d])), None)
+                if large(w, Column::Width) || large(d, Column::Width) =>
+            {
+                notes.push(note(
+                    About::NotRead,
+                    format!("{said} is too large to be true"),
+                ));
+            }
+            (Ok(Size::Area { area }), None) if large(area, Column::Area) => {
+                notes.push(note(
+                    About::NotRead,
+                    format!("{said} is too large to be true"),
+                ));
+            }
+            (Ok(s), None) => size = Some(s),
+            (Ok(s), Some(own)) => {
+                let near = |a: f64, b: f64| (a - b).abs() <= 0.01 * a.max(b);
+                let same = match (&s, own) {
+                    (Size::Given(a), Size::Given(b)) => near(a[0], b[0]) && near(a[1], b[1]),
+                    (Size::Area { area }, Size::Given(b)) => near(*area, b[0] * b[1]),
+                    _ => false,
+                };
+                if !same {
+                    let said = format!("The size says {said}; the width and the depth hold");
+                    notes.push(note(About::SizeDiffers, said));
+                }
+            }
         }
     }
     let n = count.map(f64::from);
@@ -991,8 +1135,6 @@ fn room(
             });
         }
     }
-    let height = height.filter(|h| *h <= 1e3);
-
     let name = (!name.is_empty()).then_some(name);
     if name.is_none() && (kind.is_none() || matches!(size, Some(Size::Area { .. }))) {
         asks.push(Asks::Name);

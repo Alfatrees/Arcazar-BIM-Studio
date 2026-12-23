@@ -435,3 +435,215 @@ fn v5_the_difference_and_the_rows_that_go_on() {
     assert_eq!(d.removed.len(), 1);
     assert_eq!(d.removed[0].name.as_deref(), Some("C"));
 }
+
+/// B0.15 V2, security review of 2026-12-23: areas of cells made into one, very many and over
+/// one another, do not hold the reader up: each cell is looked at once.
+#[test]
+fn v2_very_many_merged_areas_are_read_at_once() {
+    let mut rows = vec![vec!["Room", "Type", "Count", "Area"]];
+    rows.extend(vec![vec!["Store", "store", "1", "9"]; 2000]);
+    let text = |s: &str| Cell::Text(s.to_string());
+    let whole = Merged {
+        top: 0,
+        left: 0,
+        bottom: 4999,
+        right: 99,
+    };
+    let table = Table {
+        rows: rows
+            .iter()
+            .map(|r| r.iter().map(|s| text(s)).collect())
+            .collect(),
+        merged: vec![whole; 200_000],
+        ..Table::default()
+    };
+    let read = read(&empty(), &of(table));
+    assert_eq!(read.rows.len(), 2000);
+}
+
+// The review of 2026-12-23. Each case below was read wrongly, or lost without a word.
+
+fn size_of(r: &ReadTable, i: usize) -> Option<Size> {
+    r.rows[i].row.as_ref().map(|r| r.size.clone())
+}
+
+fn says(r: &ReadTable, i: usize, about: About) -> bool {
+    r.rows[i].notes.iter().any(|n| n.about == about)
+}
+
+#[test]
+fn r11_a_storey_is_never_another_than_it_says() {
+    let of = |s: &str| {
+        let r = lines(&format!(
+            "Room,Type,Count,Area,Floor\nStore,store,1,9,{s}\n"
+        ));
+        let level = r.rows[0].row.as_ref().unwrap().level.clone().unwrap();
+        (level, says(&r, 0, About::UnknownLevel))
+    };
+    assert_eq!(of("1.0"), ("first".to_string(), false));
+    assert_eq!(of("-1.0"), ("basement".to_string(), false));
+    for unknown in ["-2", "0.5", "Level -2", "Floor-1", "1.5"] {
+        assert_eq!(of(unknown), (unknown.to_string(), true));
+    }
+}
+
+#[test]
+fn r6_a_broken_count_waits() {
+    let of = |s: &str| {
+        let r = lines(&format!("Room;Type;Count;Area\nStore;store;{s};9\n"));
+        r.rows[0].row.as_ref().map(|r| r.count)
+    };
+    for (said, n) in [
+        ("2.0 nos", 2),
+        ("3 nos.", 3),
+        ("4", 4),
+        ("1,200", 1200),
+        ("6 rooms", 6),
+    ] {
+        assert_eq!(of(said), Some(n), "{said}");
+    }
+    for bad in ["-3", "2.5 nos", "1.5 units", "0", "1,5", "2-3", "2/3"] {
+        assert_eq!(of(bad), None, "{bad}");
+    }
+}
+
+#[test]
+fn r4_a_unit_on_one_side_holds_for_both_and_none_is_said() {
+    const FT: f64 = 0.3048;
+    let of =
+        |heading: &str, s: &str| lines(&format!("Room;Type;Count;{heading}\nStore;store;1;{s}\n"));
+    let feet = |w: f64, d: f64| [w * FT, d * FT];
+    for (said, want) in [
+        ("10' x 12", feet(10.0, 12.0)),
+        ("10 x 12'", feet(10.0, 12.0)),
+        ("12 x 10'6\"", feet(12.0, 10.5)),
+        ("10 ft x 12", feet(10.0, 12.0)),
+        ("10 x 12 ft", feet(10.0, 12.0)),
+        ("3 m x 4", [3.0, 4.0]),
+    ] {
+        let r = of("Size", said);
+        let Some(Size::Given(got)) = size_of(&r, 0) else {
+            panic!("{said}: {:?}", r.rows[0]);
+        };
+        assert!(
+            (got[0] - want[0]).abs() + (got[1] - want[1]).abs() < 1e-9,
+            "{said}: {got:?}"
+        );
+        assert!(
+            !r.notes.iter().any(|n| n.about == About::UnitAssumed),
+            "{said}"
+        );
+    }
+    // Without a unit anywhere the project's holds, and the report says so.
+    let r = of("Size", "3 x 4");
+    assert!(size_of(&r, 0).is_some());
+    assert!(r.notes.iter().any(|n| n.about == About::UnitAssumed));
+    // A unit of the other kind is no unit for it: the row waits.
+    for (heading, said) in [("Size (sq ft)", "10 x 12"), ("Size (ft)", "120")] {
+        let r = of(heading, said);
+        assert_eq!(r.rows[0].asks, [Asks::Size], "{heading}");
+        assert!(says(&r, 0, About::NotRead), "{heading}");
+    }
+    // A range is no fraction.
+    let r = lines("Room;Type;Count;Area\nStore;store;1;150/200\n");
+    assert_eq!(r.rows[0].asks, [Asks::Size]);
+    assert!(says(&r, 0, About::NotRead));
+}
+
+#[test]
+fn r6_a_numbered_room_without_a_size_waits_and_heads_nothing() {
+    let r = lines("S.No.,Room,Count,Area\n1,Store,1,9\n2,Puja room,,\n3,Pantry,1,6\n");
+    assert_eq!(r.rows[1].read_as, ReadAs::Room);
+    assert_eq!(r.rows[1].asks, [Asks::Count, Asks::Size]);
+    assert_eq!(r.rows[2].row.as_ref().unwrap().unit, None);
+}
+
+#[test]
+fn r4_a_column_of_units_gives_the_unit_of_each_row() {
+    let r = lines("Room,Type,Nos,Area,Unit\nStore,store,1,100,sqft\nHall,waiting,1,20,sqm\n");
+    let areas: Vec<f64> = r.programme.rows.iter().map(|r| area(&r.size)).collect();
+    assert!(
+        (areas[0] - 9.290_304).abs() < 1e-9 && (areas[1] - 20.0).abs() < 1e-9,
+        "{areas:?}"
+    );
+    assert!(r.programme.rows.iter().all(|r| r.unit.is_none()));
+    assert!(!r.notes.iter().any(|n| n.about == About::UnitAssumed));
+    // Where it names departments it is one.
+    let r = lines("Room,Type,Nos,Area,Unit\nStore,store,1,100,OPD\n");
+    assert_eq!(r.programme.rows[0].unit.as_deref(), Some("OPD"));
+}
+
+#[test]
+fn r9_nothing_is_lost_without_a_word() {
+    let r = lines("Room,Type,Nos,Area,Height\nStore,store,1,9,2700\n");
+    assert_eq!(r.programme.rows[0].height, None);
+    assert!(says(&r, 0, About::NotRead));
+    let r = lines("Room,Type,Nos,Area,Phase,Phase\nStore,store,1,9,1,2\n");
+    assert_eq!(r.programme.rows[0].tags.len(), 1);
+    assert!(r.notes.iter().any(|n| n.about == About::ColumnLeftOut));
+    let r = lines("Room,Type,Nos,Area,Width\nStore,store,1,9,3\n");
+    assert!(says(&r, 0, About::NotRead));
+    let r = lines(
+        "Room;Type;Nos;Width;Depth;Size\nStore;store;1;3;4;5 x 6\nPantry;pantry;1;3;4;3 x 4\n",
+    );
+    assert!(says(&r, 0, About::SizeDiffers) && !says(&r, 1, About::SizeDiffers));
+}
+
+#[test]
+fn r8_a_storeys_total_is_held_against_its_own_rows() {
+    let r = lines(
+        "Room,Type,Nos,Area\nGround floor,,,\nStore,store,1,9\nFirst floor,,,\nDay,,,\nPantry,pantry,1,6\nNight,,,\nHall,waiting,1,5\nTotal first floor,,,11\nGrand total,,,20\n",
+    );
+    let sums: Vec<_> = r.totals.iter().map(|t| (t.sum, t.differs)).collect();
+    assert_eq!(sums, [(11.0, false), (20.0, false)]);
+}
+
+#[test]
+fn a_row_read_can_be_applied() {
+    let r = lines("Room,Type,Nos,Width,Depth\nStore,store,1,12000,4\n");
+    assert_eq!(r.rows[0].asks, [Asks::Size]);
+    assert!(says(&r, 0, About::NotRead));
+    let settings = |rows: &[[&str; 2]]| {
+        let cell = |s: &&str| Cell::Text((*s).to_string());
+        let mut a = of(read_text("Room,Type,Nos,Area\nStore,store,1,9\n").unwrap());
+        a.settings = Some(Table {
+            rows: rows.iter().map(|r| r.iter().map(cell).collect()).collect(),
+            ..Table::default()
+        });
+        read(&empty(), &a)
+    };
+    let share = |s: &str| {
+        let r = settings(&[["Circulation", s]]);
+        (
+            r.programme.circulation,
+            r.notes.iter().any(|n| n.about == About::NotRead),
+        )
+    };
+    assert_eq!(share("30%"), (0.3, false));
+    assert_eq!(share("0.25"), (0.25, false));
+    assert_eq!(share("30"), (0.0, true));
+    // Words of a file never stand in the permanent history as a template.
+    let r = settings(&[["Template", "PLANTED TEXT"]]);
+    assert_eq!(r.programme.template, None);
+    assert!(r.notes.iter().any(|n| n.about == About::NotRead));
+    let r = settings(&[["Template", "house-3bed"]]);
+    assert_eq!(r.programme.template.as_deref(), Some("house-3bed"));
+}
+
+/// 5,000 rows over 5,000 took three minutes.
+#[test]
+fn r10_a_long_list_over_a_long_list_is_compared_at_once() {
+    let list = |from: usize| -> Programme {
+        let row = |i: usize| json!({"name": format!("R{i}"), "type": "store", "count": 1, "size": {"area": 9.0}});
+        let rows: Vec<Value> = (from..from + 5000).map(row).collect();
+        serde_json::from_value(json!({"circulation": 0.0, "rows": rows})).unwrap()
+    };
+    let mut s = empty();
+    apply(
+        &mut s,
+        &json!({"name": "programme.set", "version": 2, "args": {"programme": list(0)}}),
+        1,
+    );
+    let d = difference(s.model(), &list(2500));
+    assert_eq!((d.same, d.added.len(), d.removed.len()), (2500, 2500, 2500));
+}

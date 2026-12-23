@@ -66,6 +66,9 @@ pub fn unpack(file: &[u8]) -> Read<Parts> {
     let start = |at| four(file, at).map(|n| n as usize);
     let mut at = start(end + 16).ok_or_else(unreadable)?;
     let mut left = MAX_UNPACKED;
+    // Parts of an honest file lie one after another. Entries that name the same data again
+    // would cost its unpacking each time.
+    let mut packed = file.len();
     let mut parts = Parts::new();
     for _ in 0..two(file, end + 10).ok_or_else(unreadable)? {
         let one = || {
@@ -89,10 +92,11 @@ pub fn unpack(file: &[u8]) -> Read<Parts> {
         };
         let (next, how, name, sum, data, size) = one().ok_or_else(unreadable)?;
         at += next;
+        let data = data.get(..size).ok_or_else(unreadable)?;
+        packed = packed.checked_sub(size).ok_or_else(unreadable)?;
         let bytes =
             match how {
-                0 => data.get(..size).ok_or_else(unreadable)?.to_vec(),
-                // The stream knows its own end.
+                0 => data.to_vec(),
                 8 => miniz_oxide::inflate::decompress_to_vec_with_limit(data, left + 1).map_err(
                     |e| match e.status {
                         miniz_oxide::inflate::TINFLStatus::HasMoreOutput => too_large(),
@@ -249,13 +253,14 @@ impl Book {
             .find(|l| l.1 == "officeDocument")
             .map_or_else(|| "xl/workbook.xml".to_string(), |l| l.2);
         let links = links(&parts, &book)?;
+        let by_id: BTreeMap<&str, &(String, String, String)> =
+            links.iter().map(|l| (l.0.as_str(), l)).collect();
         let mut sheets = Vec::new();
         walk(&parts, &book, |p| {
             if let Piece::Open("sheet", e) = p {
                 let id = attribute(e, "id")?;
-                let link = links
-                    .iter()
-                    .find(|l| Some(&l.0) == id.as_ref() && l.1 == "worksheet");
+                let link = id.and_then(|id| by_id.get(id.as_str()).copied());
+                let link = link.filter(|l| l.1 == "worksheet");
                 let name = attribute(e, "name")?;
                 // A chart has a sheet of its own, which holds no cells.
                 if let (Some(l), Some(name)) = (link, name) {
@@ -455,6 +460,10 @@ impl Sheet {
                 let (from, to) = area.split_once(':').unwrap_or((&area, &area));
                 let (from, to) = (place(from), place(to));
                 let (from, to) = (from.ok_or_else(unreadable)?, to.ok_or_else(unreadable)?);
+                // An area is of two cells at least, so a sheet holds no more than this.
+                if self.t.merged.len() >= MAX_ROWS * MAX_COLUMNS / 2 {
+                    return Err(too_large());
+                }
                 if from.0 < MAX_ROWS && from.1 < MAX_COLUMNS {
                     self.t.merged.push(Merged {
                         top: from.0,

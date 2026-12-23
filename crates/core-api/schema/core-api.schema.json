@@ -1344,6 +1344,35 @@
       ],
       "type": "object"
     },
+    "ComparisonAnswer": {
+      "description": "The answer to `programme.comparison`: the programme beside the design, and the design's\nfloor area ratio beside what the rules allow (IMP-018).",
+      "properties": {
+        "comparison": {
+          "$ref": "#/$defs/Comparison",
+          "description": "The programme beside the design."
+        },
+        "ratio_allowed": {
+          "description": "The base floor area ratio the rules allow; none without a plot or a rule sheet, or\nwhere the sheet gives none.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ratio_used": {
+          "description": "The floor area ratio of what is drawn; none without a plot.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "comparison"
+      ],
+      "type": "object"
+    },
     "ComparisonArgs": {
       "additionalProperties": false,
       "description": "Which rows are looked at; every field given must hold.",
@@ -11651,8 +11680,8 @@
     "CloseRequest": {
       "$ref": "#/$defs/CloseRequest"
     },
-    "Comparison": {
-      "$ref": "#/$defs/Comparison"
+    "ComparisonAnswer": {
+      "$ref": "#/$defs/ComparisonAnswer"
     },
     "ComparisonArgs": {
       "$ref": "#/$defs/ComparisonArgs"

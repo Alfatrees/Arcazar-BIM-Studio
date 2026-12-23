@@ -153,6 +153,25 @@ def test_a_wanted_height_is_a_persons_and_an_agent_keeps_it(agents):
     assert late["result"]["error"]["code"] == "core.authority.stale_base"
 
 
+def test_each_row_keeps_its_own_height():
+    """The review of 2026-12-23: three unnamed bedrooms with 3.0 m, 4.0 m and none all became
+    4.0 m, and a department written "X / Y" for "X/Y" lost its height."""
+    from api.agents.tools import keep_heights
+
+    bed = {"type": "bedroom", "count": 1, "size": "M"}
+    ward = {"name": "Ward", "type": "ward", "count": 1, "size": "L", "unit": "X/Y"}
+    now = [{**bed, "height": 3.0}, {**bed, "size": "L", "height": 4.0}, {**bed, "size": "S"}]
+    now.append({**ward, "height": 3.6})
+    asked = [{**bed, "size": "S"}, {**ward, "count": 2, "unit": "X / Y"}, bed]
+    asked += [{**bed, "size": "L"}, bed]
+
+    def of(rows):
+        return {"programme": {"circulation": 0.0, "rows": rows}}
+
+    kept = keep_heights(of(asked), of(now))["programme"]["rows"]
+    assert [r.get("height") for r in kept] == [None, 3.6, 3.0, 4.0, None]
+
+
 # What a brief may ask for, passed on by an agent: the floor height and the gap of a new proposal
 # (D-166 item 11), and the size of a room in the programme. The core makes every shape from them.
 ASKED = {

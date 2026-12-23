@@ -171,7 +171,8 @@ pub(crate) mod files {
     }
 
     /// The rows of `text` by one separator: a field in quotation marks may hold it, and lines.
-    fn split(text: &str, separator: char, most: usize) -> Vec<Vec<String>> {
+    /// Stops after `most` rows, or a row ten times as wide as any table; says whether it did.
+    fn split(text: &str, separator: char, most: usize) -> (Vec<Vec<String>>, bool) {
         let mut rows = vec![Vec::new()];
         let mut field = String::new();
         let mut quoted = false;
@@ -191,13 +192,16 @@ pub(crate) mod files {
             } else if c == separator || c == '\n' || c == '\r' {
                 if let Some(r) = rows.last_mut() {
                     r.push(std::mem::take(&mut field));
+                    if r.len() > 10 * MAX_COLUMNS {
+                        return (rows, true);
+                    }
                 }
                 if c != separator {
                     if c == '\r' && chars.peek() == Some(&'\n') {
                         chars.next();
                     }
                     if rows.len() >= most {
-                        return rows;
+                        return (rows, chars.peek().is_some());
                     }
                     rows.push(Vec::new());
                 }
@@ -208,13 +212,13 @@ pub(crate) mod files {
         if let Some(r) = rows.last_mut() {
             r.push(field);
         }
-        rows
+        (rows, false)
     }
 
     /// The separator that parts the first rows into the most columns, as most of them agree.
     fn separator(text: &str) -> char {
         let columns = |s: char| {
-            let rows = split(text, s, 40);
+            let (rows, _) = split(text, s, 40);
             let mut widths: Vec<usize> = rows.iter().map(Vec::len).filter(|n| *n > 1).collect();
             widths.sort_unstable();
             (
@@ -227,7 +231,10 @@ pub(crate) mod files {
             .rev()
             .max_by_key(|s| {
                 let (rows, width) = columns(*s);
-                rows * width
+                // Of two that part alike, the one that stands beside quotation marks.
+                let beside = [format!("{s}\""), format!("\"{s}")];
+                let quoted = beside.iter().any(|b| text.contains(b.as_str()));
+                (rows * width, quoted)
             })
             .unwrap_or(',')
     }
@@ -243,18 +250,19 @@ pub(crate) mod files {
             return Err(too_large());
         }
         let cell = |f: String| {
-            // The mark `csv` sets before a text a spreadsheet would run.
-            let text = match f.strip_prefix('\'') {
-                Some(rest) if rest.starts_with(RUNS) => rest.to_string(),
-                _ => f,
-            };
+            let text = unmarked(&f);
             if text.trim().is_empty() {
                 Cell::Empty
             } else {
                 Cell::Text(text)
             }
         };
-        let rows = split(text, separator(text), usize::MAX)
+        // Empty lines at the end are no rows, within reason.
+        let (rows, cut) = split(text, separator(text), 4 * MAX_ROWS);
+        if cut {
+            return Err(too_large());
+        }
+        let rows = rows
             .into_iter()
             .map(|r| r.into_iter().map(cell).collect())
             .collect();
@@ -286,7 +294,44 @@ pub(crate) mod files {
     }
 
     /// What starts a formula in a spreadsheet.
-    const RUNS: [char; 4] = ['=', '+', '-', '@'];
+    const RUNS: [char; 8] = ['=', '+', '-', '@', '＝', '＋', '－', '＠'];
+
+    /// Whether a spreadsheet might run the text, behind blanks and marks too. A text that has
+    /// the mark already gets one more, so that it comes back as it was.
+    fn runs(s: &str) -> bool {
+        let skip = |c: char| c == '\'' || c.is_whitespace() || c.is_control();
+        s.trim_start_matches(skip).starts_with(RUNS)
+    }
+
+    /// Where a spreadsheet of another language, or a broken quotation, starts a new cell.
+    const PARTS: [char; 4] = [';', '\t', '\n', '\r'];
+
+    /// The text with a `'` before what a spreadsheet would run: at its start and after each of
+    /// `PARTS`.
+    fn marked(s: &str) -> String {
+        let mark = |p: &str| if runs(p) { "'" } else { "" };
+        let mut out = String::from(mark(s));
+        for (i, p) in s.split_inclusive(PARTS).enumerate() {
+            if i > 0 {
+                out.push_str(mark(p));
+            }
+            out.push_str(p);
+        }
+        out
+    }
+
+    /// The text without the marks of `marked`.
+    fn unmarked(s: &str) -> String {
+        let bare = |p: &str| match p.strip_prefix('\'') {
+            Some(rest) if runs(rest) => rest.to_string(),
+            _ => p.to_string(),
+        };
+        let whole = bare(s);
+        let parts = whole.split_inclusive(PARTS).enumerate();
+        parts
+            .map(|(i, p)| if i > 0 { bare(p) } else { p.to_string() })
+            .collect()
+    }
 
     /// A CSV file of the table: commas, UTF-8 with its mark, so that a spreadsheet shows every
     /// script. A text a spreadsheet would run as a formula gets a `'` before it.
@@ -296,8 +341,7 @@ pub(crate) mod files {
             let text = match c {
                 Cell::Empty => String::new(),
                 Cell::Number(n) => n.to_string(),
-                Cell::Text(s) if s.starts_with(RUNS) => format!("'{s}"),
-                Cell::Text(s) => s.clone(),
+                Cell::Text(s) => marked(s),
             };
             if text.contains(['"', ',', ';', '\t', '\n', '\r']) {
                 format!("\"{}\"", text.replace('"', "\"\""))

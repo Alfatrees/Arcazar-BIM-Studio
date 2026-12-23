@@ -161,11 +161,15 @@ pub fn difference(m: &Model, p: &Programme) -> Difference {
         &|a, b| named(a, b) && a.departments() == b.departments() && a.level == b.level,
         &|a, b| named(a, b),
     ];
+    // Which proposed row continues each present one.
+    let mut taken: Vec<Option<usize>> = vec![None; old.len()];
     for same in passes {
         for (i, row) in p.rows.iter().enumerate() {
-            if continues[i].is_none() {
-                continues[i] =
-                    (0..old.len()).find(|o| !continues.contains(&Some(*o)) && same(row, &old[*o]));
+            if continues[i].is_none()
+                && let Some(o) = (0..old.len()).find(|o| taken[*o].is_none() && same(row, &old[*o]))
+            {
+                continues[i] = Some(o);
+                taken[o] = Some(i);
             }
         }
     }
@@ -178,7 +182,7 @@ pub fn difference(m: &Model, p: &Programme) -> Difference {
             ..
         } = &o.body
         {
-            let to = continues.iter().position(|c| *c == Some(l.row as usize));
+            let to = taken.get(l.row as usize).copied().flatten();
             if to.is_some_and(|i| p.rows[i].space_type == l.space_type) {
                 rooms_kept += 1;
             } else {
@@ -204,7 +208,7 @@ pub fn difference(m: &Model, p: &Programme) -> Difference {
             })
             .collect(),
         removed: (0..old.len())
-            .filter(|o| !continues.contains(&Some(*o)))
+            .filter(|o| taken[*o].is_none())
             .map(|o| old[o].clone())
             .collect(),
         same: of(&|i, c| c.is_some_and(|c| old[c] == p.rows[i])).len(),

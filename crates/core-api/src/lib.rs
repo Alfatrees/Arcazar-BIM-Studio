@@ -769,11 +769,19 @@ impl Project {
                 "programme.comparison" => {
                     let a: model::planning::ComparisonArgs = read_args(&r.name, &args)?;
                     let p = self.programme(None)?;
-                    to(serde_json::to_value(model::planning::comparison(
-                        &p,
-                        self.session.model(),
-                        &a,
-                    )?))
+                    let comparison = model::planning::comparison(&p, self.session.model(), &a)?;
+                    let site = self.session.values(model::SITE);
+                    let value = |key: &str| site.iter().find(|v| v.0 == key).map(|v| v.1);
+                    let allowed = model::rules::results(self.session.model())
+                        .ok()
+                        .and_then(|r| r.check.far.base);
+                    to(serde_json::to_value(shapes::ComparisonAnswer {
+                        comparison,
+                        ratio_used: value("far_achieved"),
+                        ratio_allowed: value("plot_area")
+                            .filter(|a| *a > geom2d::tolerance::AREA)
+                            .and_then(|a| Some(allowed? / a)),
+                    }))
                 }
                 "programme.read_table" => {
                     let a: model::planning::ReadTableArgs = read_args(&r.name, &args)?;

@@ -218,6 +218,13 @@ export type Comparison = {
   tolerance: number;
 };
 
+/** The answer to `programme.comparison`: the programme beside the design, and the design's floor area ratio beside what the rules allow (IMP-018). */
+export type ComparisonAnswer = {
+  comparison: Comparison;
+  ratio_allowed?: number | null;
+  ratio_used?: number | null;
+};
+
 /** Which rows are looked at; every field given must hold. */
 export type ComparisonArgs = {
   area_type?: AreaType | null;

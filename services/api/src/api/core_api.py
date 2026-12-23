@@ -2,7 +2,6 @@
 
 from typing import Literal, NotRequired, TypedDict
 
-
 # What a note is about.
 type About = (
     Literal["divided"]
@@ -339,6 +338,14 @@ class Comparison(TypedDict):
     rows: list[ComparedRow]
     storeys: list[ComparedGroup]
     tolerance: float
+
+
+class ComparisonAnswer(TypedDict):
+    """The answer to `programme.comparison`: the programme beside the design, and the design's floor area ratio beside what the rules allow (IMP-018)."""
+
+    comparison: Comparison
+    ratio_allowed: NotRequired[float | None]
+    ratio_used: NotRequired[float | None]
 
 
 class ComparisonArgs(TypedDict):

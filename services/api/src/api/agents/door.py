@@ -15,6 +15,7 @@ import weakref
 from typing import TYPE_CHECKING, Any
 
 from api.agents import (
+    OUTSIDE,
     ROUNDS,
     TASKS,
     AgentError,
@@ -185,7 +186,7 @@ class Call:
         place = (self.who.task, self.step, self.number, part)
         if name in tools.CREATES:
             args = {**args, "id": _made_from(*place, "id")}
-        if name == "programme.set" and self.agent.id != profiles.OUTSIDE:
+        if name == "programme.set" and self.agent.id != OUTSIDE:
             now = await self.read(lambda m: m.ask("project"), seen=False)
             args = tools.keep_heights(args, now)
         command = {"name": name, "version": 2 if name in SECOND else 1, "args": args}
@@ -471,7 +472,7 @@ async def _carry_out(call: Call, name: str, arguments: dict[str, Any]) -> dict[s
     if wrong is not None:
         raise AgentError(422, "agents.runtime.tool_refused", f"{name}: {wrong}.")
     who = call.who
-    if call.agent.id != profiles.OUTSIDE and tools.gives_height(name, arguments):
+    if call.agent.id != OUTSIDE and tools.gives_height(name, arguments):
         said = "give rows with their field names, and no height: a person gives it, and it is kept"
         raise AgentError(422, "agents.runtime.tool_refused", f"{name}: {said}.")
     if tool.kind == tools.COMMAND:

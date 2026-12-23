@@ -126,6 +126,14 @@ fn unit_at_end(w: &[String]) -> Option<(Unit, usize)> {
         .map(|u| (u, 1))
 }
 
+/// The unit a whole text is, and nothing else: `sqft`, `sq. m.`.
+pub(super) fn unit(text: &str) -> Option<Unit> {
+    let w = words(text);
+    unit_at_end(&w)
+        .filter(|(_, n)| *n == w.len())
+        .map(|(u, _)| u)
+}
+
 /// The column a heading names and the unit it gives. None for a heading that names nothing
 /// known: it is a tag's category.
 pub(super) fn heading(text: &str) -> (Option<Column>, Option<Unit>) {
@@ -193,10 +201,18 @@ pub(super) fn measure(
     project: UnitChoice,
 ) -> Result<f64, String> {
     let mut u = project;
-    match unit {
-        Some(Unit::Area(a)) => u.area = a,
-        Some(Unit::Length(l)) => u.length = l,
-        None => {}
+    match (unit, q) {
+        (Some(Unit::Area(a)), Quantity::Area) => u.area = a,
+        (Some(Unit::Length(l)), Quantity::Length) => u.length = l,
+        (Some(_), _) if bare(text) => {
+            let text = text.trim();
+            return Err(format!("{text}: the unit of its heading does not fit it"));
+        }
+        _ => {}
+    }
+    // 150/200 is a choice of two areas; 6 1/2" is half an inch.
+    if text.contains('/') && (q == Quantity::Area || bare(text)) {
+        return Err(format!("{} is not one figure", text.trim()));
     }
     let value = units::parse(text, q, &u).or_else(|e| {
         // Words a sheet uses that a field of the screen does not: "150 sft", "120 sq. yd.".
@@ -229,6 +245,27 @@ pub(super) fn measure(
     }
 }
 
+/// Whether a figure is written without a unit.
+pub(super) fn bare(s: &str) -> bool {
+    !s.contains(|c: char| c.is_alphabetic() || FEET.contains(c) || INCHES.contains(c) || c == '²')
+}
+
+const FEET: &str = "'′’";
+const INCHES: &str = "\"″”";
+
+/// The first unit written in a figure: feet of `10'6"`, `ft` of `12 ft`.
+fn first_unit(s: &str) -> String {
+    let start = s.find(|c: char| !bare(&c.to_string())).unwrap_or(s.len());
+    let mut rest = s[start..].chars();
+    match rest.next() {
+        Some(c) if !c.is_alphabetic() => c.to_string(),
+        Some(c) => std::iter::once(c)
+            .chain(rest.take_while(|c| c.is_alphabetic()))
+            .collect(),
+        None => String::new(),
+    }
+}
+
 /// A width by a depth: `10'6" x 12'`, `3.5 × 4.2 m`.
 pub(super) fn by(
     text: &str,
@@ -240,20 +277,61 @@ pub(super) fn by(
         .replace(['×', '*'], "x")
         .replace(" by ", "x");
     let (w, d) = lower.split_once('x')?;
-    // A unit after the second alone holds for both.
-    let bare = |s: &str| !s.contains(|c: char| c.is_alphabetic() || "'\"′″’”".contains(c));
-    let tail = d.find(char::is_alphabetic).map_or("", |i| &d[i..]);
-    let w = if bare(w) {
-        format!("{w} {tail}")
-    } else {
-        w.to_string()
+    // A unit on one side alone holds for both.
+    let with = |own: &str, other: &str| {
+        if bare(own) && !bare(other) {
+            let gap = if other.contains(char::is_alphabetic) {
+                " "
+            } else {
+                ""
+            };
+            format!("{}{gap}{}", own.trim(), first_unit(other))
+        } else {
+            own.to_string()
+        }
     };
     let one = |s: &str| measure(s, Quantity::Length, unit, project);
-    Some(one(&w).and_then(|w| Ok([w, one(d)?])))
+    Some(one(&with(w, d)).and_then(|a| Ok([a, one(&with(d, w))?])))
+}
+
+/// A count of whole rooms: `4`, `2.0`, `1,200`, `3 nos.`.
+pub(super) fn count(text: &str) -> Option<u32> {
+    let text = text.trim().to_lowercase();
+    let end = text.find(char::is_alphabetic).unwrap_or(text.len());
+    let (digits, word) = text.split_at(end);
+    let word = word.trim_end_matches('.');
+    if !["", "no", "nos", "room", "rooms", "unit", "units"].contains(&word) {
+        return None;
+    }
+    let (whole, part) = digits.trim().split_once('.').unwrap_or((digits.trim(), ""));
+    let mut groups = whole.split(',').rev();
+    let last = groups.next()?;
+    let grouped = !whole.contains(',') || last.len() == 3;
+    let number = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit());
+    if !(number(last) && grouped && groups.all(|g| number(g) && g.len() <= 3))
+        || part.chars().any(|c| c != '0')
+    {
+        return None;
+    }
+    whole.replace(',', "").parse().ok().filter(|n| *n > 0)
 }
 
 /// The storey a word is, 0 at the ground: `GF`, `1`, `First floor`, `Level 2`, `basement`.
 pub(super) fn storey(text: &str) -> Option<i32> {
+    // `words` takes signs and points away: a figure with one is read as it stands, or not.
+    let chars: Vec<char> = text.trim().chars().collect();
+    if chars
+        .windows(2)
+        .any(|p| ".-−–/".contains(p[0]) && p[1].is_ascii_digit())
+    {
+        let n = text.trim().replace(['−', '–'], "-");
+        let (whole, part) = n.split_once('.').unwrap_or((&n, ""));
+        let n = whole
+            .parse()
+            .ok()
+            .filter(|_| part.chars().all(|c| c == '0'));
+        return n.filter(|n| (-1..=10).contains(n));
+    }
     let mut w = words(text);
     w.retain(|x| !["floor", "level", "storey", "story", "the", "fl"].contains(&x.as_str()));
     let [one] = w.as_slice() else {
@@ -271,9 +349,6 @@ pub(super) fn storey(text: &str) -> Option<i32> {
         "tf" => return Some(3),
         "b" | "b1" => return Some(-1),
         _ => {}
-    }
-    if text.trim() == "-1" {
-        return Some(-1);
     }
     super::totals::position(one).or_else(|| {
         let digits = one

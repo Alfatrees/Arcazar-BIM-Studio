@@ -5,7 +5,8 @@ use std::io::{Cursor, Write};
 
 use geom2d::testkit::{Rng, seed};
 use interop::table::{
-    Cell, Merged, Table, Unread, Why, csv, read_text, read_xlsx, sheets, text_of, xlsx,
+    Cell, MAX_COLUMNS, MAX_ROWS, Merged, Table, Unread, Why, csv, read_text, read_xlsx, sheets,
+    text_of, xlsx,
 };
 use interop::{InteropError, InteropErrorCode as Code};
 
@@ -149,6 +150,12 @@ fn v2_files_that_harm_are_refused() {
         r#"<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1048576"><c r="XFD1048576"><v>1</v></c></row></sheetData></worksheet>"#,
     );
     assert_eq!(code(read_xlsx(&far, "Rooms & halls")), Code::TableTooLarge);
+    // More areas of cells made into one than a sheet of the largest size can hold.
+    let many = r#"<mergeCell ref="A1:B2"/>"#.repeat(MAX_ROWS * MAX_COLUMNS / 2 + 1);
+    let many = file(&format!(
+        "<worksheet><mergeCells>{many}</mergeCells></worksheet>"
+    ));
+    assert_eq!(code(read_xlsx(&many, "Rooms & halls")), Code::TableTooLarge);
     let whole = xlsx(&[("A", &table(vec![vec![t("x")]]))]).unwrap();
     for bad in [
         &b"%PDF-1.7\n\x00\x01"[..],
@@ -361,4 +368,99 @@ fn with_texts(texts: &[&str], rows: &str, styles: &str) -> Vec<u8> {
         w.write_all(text.as_bytes()).unwrap();
     }
     w.finish().unwrap().into_inner()
+}
+
+/// B0.15, security review of 2026-12-23: a text a spreadsheet would run is marked, also behind
+/// blanks and in wide letters, and every text comes back as it was.
+#[test]
+fn v8_no_text_runs_as_a_formula_and_none_is_changed() {
+    for s in [
+        "=1+1", " =1+1", "\t@x", "\n-1", "＝1", "＋1", "\u{a0}+1", "'=1", "''=1", "' @a",
+    ] {
+        let out = String::from_utf8(csv(&table(vec![vec![t(s)]]))).unwrap();
+        let field = out.trim_start_matches(['\u{feff}', '"']);
+        assert!(field.starts_with('\''), "{s:?} gives {out:?}");
+        assert_eq!(
+            read_text(&text_of(out.as_bytes()).unwrap()).unwrap().rows,
+            [[t(s)]],
+            "{s:?}"
+        );
+    }
+    for s in ["'quoted'", "a=b", "10-12"] {
+        let out = String::from_utf8(csv(&table(vec![vec![t(s)]]))).unwrap();
+        assert_eq!(out, format!("\u{feff}{s}\r\n"));
+        assert_eq!(
+            read_text(&text_of(out.as_bytes()).unwrap()).unwrap().rows,
+            [[t(s)]]
+        );
+    }
+}
+
+/// The review of 2026-12-23: small files that would hold the reader up for minutes.
+#[test]
+fn v2_parts_that_share_their_data_and_very_many_sheets() {
+    // 1,000 entries of the directory name one part of 4 MB of nothing: a real file's parts
+    // are never longer together than the file.
+    let part = vec![0_u8; 4 * 1024 * 1024];
+    let mut w = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let o =
+        zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    w.start_file("a", o).unwrap();
+    w.write_all(&part).unwrap();
+    let whole = w.finish().unwrap().into_inner();
+    let end = whole.len() - 22;
+    let at = u32::from_le_bytes(whole[end + 16..end + 20].try_into().unwrap()) as usize;
+    let entry = whole[at..end].to_vec();
+    let mut bad = whole[..at].to_vec();
+    for _ in 0..1000 {
+        bad.extend(&entry);
+    }
+    let mut last = whole[end..].to_vec();
+    last[8..10].copy_from_slice(&1000_u16.to_le_bytes());
+    last[10..12].copy_from_slice(&1000_u16.to_le_bytes());
+    bad.extend(last);
+    assert_eq!(code(sheets(&bad)), Code::TableUnreadable);
+    // 20,000 sheets and as many links: looked up, not searched.
+    let rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    let n = 20_000;
+    let names: String = (0..n)
+        .map(|i| format!(r#"<sheet name="S{i}" r:id="r{i}"/>"#))
+        .collect();
+    let links: String = (0..n)
+        .map(|i| format!(r#"<Relationship Id="r{i}" Type="{rel}/worksheet" Target="x"/>"#))
+        .collect();
+    let many = parts(&[
+        (
+            "xl/workbook.xml",
+            &format!(r#"<workbook xmlns:r="{rel}"><sheets>{names}</sheets></workbook>"#),
+        ),
+        (
+            "xl/_rels/workbook.xml.rels",
+            &format!("<Relationships>{links}</Relationships>"),
+        ),
+    ]);
+    assert_eq!(sheets(&many).unwrap().len(), n);
+}
+
+/// The review of 2026-12-23: 5 MB of line ends took 700 MB; and a text of several parts runs
+/// where a spreadsheet parts its cells by semicolons.
+#[test]
+fn v2_line_ends_alone_and_v8_a_formula_after_a_semicolon() {
+    assert_eq!(
+        code(read_text(&"\n".repeat(5 * 1024 * 1024))),
+        Code::TableTooLarge
+    );
+    assert_eq!(
+        code(read_text(&",".repeat(5 * 1024 * 1024))),
+        Code::TableTooLarge
+    );
+    for s in ["x;=HYPERLINK(1)", "a;'=1", "a\n=1", "=1;=2", "a; b"] {
+        let out = String::from_utf8(csv(&table(vec![vec![t("n"), t(s)]]))).unwrap();
+        assert!(
+            !out.contains(";=") && !out.contains("\n=") && !out.contains("\"="),
+            "{out:?}"
+        );
+        let back = read_text(&text_of(out.as_bytes()).unwrap()).unwrap();
+        assert_eq!(back.rows, [[t("n"), t(s)]], "{s:?}");
+    }
 }
