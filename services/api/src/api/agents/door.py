@@ -460,7 +460,9 @@ async def _carry_out(call: Call, name: str, arguments: dict[str, Any]) -> dict[s
     tool = {t.name: t for t in call.agent.offered()}.get(name)
     if tool is None:
         raise AgentError(403, "agents.runtime.tool_not_allowed", "You do not have that tool.")
-    wrong = tools.fault(tool.parameters, arguments, deep=tool.kind == tools.TEAM_OWN)
+    wrong = tools.fault(
+        tool.parameters, arguments, deep=tool.kind == tools.TEAM_OWN or name in tools.NARROW
+    )
     if wrong is not None:
         raise AgentError(422, "agents.runtime.tool_refused", f"{name}: {wrong}.")
     who = call.who

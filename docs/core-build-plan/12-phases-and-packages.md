@@ -385,8 +385,8 @@ B0.10 to B0.12 were added at the owner's direction (D-074, D-075). The web appli
 
 | Part | Package |
 | --- | --- |
-| The database itself refuses a change to the history (INV-02, INV-03, FF-14): today the server's role may change and delete it, though no code does | A repair before B0.23 step 4 |
-| An agent of ours sets no height, level or area through `object.set_parameter` (INV-09b, FF-18b): today it can | The same repair |
+| The database itself refuses a change to the history (INV-02, INV-03, FF-14): until then the server's role could change and delete it, though no code did | **Repaired 2026-12-23** (migration 0014) |
+| An agent of ours changes no height or level through `object.set_parameter` (INV-09b, FF-18b): until then it could. The questions about a layout and a grid no longer take positions or an outline from it either. What a brief asks for it still passes on: a target area, a room's size in the programme, and the floor height and gap of a new massing (D-166 item 11) | **Repaired 2026-12-23** |
 | A list of official sources for the research of bye-laws (IMP-239): today any public page is accepted, marked "unverified" | B0.6 itself, before its first run with a real model |
 | Run records with fingerprints of state and results; replay of a run from its journal (IMP-130, IMP-131); every job of the queue carries ids only (FF-36): the research and export jobs still carry a few names; the size of a snapshot (FF-12); lints for the tolerance module and the core's mathematics outside `core.model` (INV-04, INV-20) | B0.9 |
 | A daily check of the repository's settings (FF-08); a scan for known faults in libraries (FF-06); the owner's three sittings on three days (rule 14) | B0.17 |

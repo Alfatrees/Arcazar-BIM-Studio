@@ -56,9 +56,13 @@ class Agent:
     def offered(self) -> list[toolbox.Tool]:
         """The tools it may use now: its own and its role's, in the order of its file."""
         found = toolbox.registry()
-        return [
-            found[n] for n in (*self.tools, *OF_ROLE[self.role]) if n in found and n != self.without
-        ]
+        names = (*self.tools, *OF_ROLE[self.role])
+        mine = [found[n] for n in names if n in found and n != self.without]
+        if self.id == OUTSIDE:
+            return mine
+        # Read again at each use: a tool may have got another label since the agent was stored.
+        ours = (toolbox.PARAMETER, toolbox.WORK, toolbox.TEAM)
+        return [toolbox.narrowed(t) for t in mine if t.label in ours]
 
 
 def restored(profile: dict[str, Any]) -> Agent:

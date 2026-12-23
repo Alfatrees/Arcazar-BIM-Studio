@@ -7,6 +7,7 @@ no row of A1 is returned from any table; with no settings, no row at all (log se
 
 import asyncio
 
+import asyncpg
 import pytest
 from server_kit import create_project, run_sql, set_info
 
@@ -488,3 +489,31 @@ def test_v38_stored_rule_results_stay_in_their_project(three, server_env):
     ):
         with pytest.raises(Exception, match="permission denied"):
             server_env.as_app(sql, context=(a, a1))
+
+
+def test_ff14_the_history_is_only_ever_added_to(three, server_env, person):
+    """INV-03: neither the server's role nor a role above it changes or removes a row of the
+    history. A whole project is still deleted with its history."""
+    place = (three["a"], three["a1"])
+    before = server_env.admin("SELECT * FROM app.commands ORDER BY project_id, option_id, sequence")
+    assert before
+    for change in (
+        "UPDATE app.commands SET entry = '{}' WHERE project_id = $1::uuid RETURNING 1",
+        "DELETE FROM app.commands WHERE project_id = $1::uuid RETURNING 1",
+        "UPDATE app.snapshots SET sequence = 0 WHERE project_id = $1::uuid RETURNING 1",
+        "DELETE FROM app.snapshots WHERE project_id = $1::uuid RETURNING 1",
+        "DELETE FROM app.options WHERE project_id = $1::uuid RETURNING 1",
+    ):
+        with pytest.raises(asyncpg.InsufficientPrivilegeError):
+            server_env.as_app(change, three["a1"], context=place)
+        with pytest.raises(asyncpg.RaiseError, match="history is only added to"):
+            server_env.admin(change, three["a1"])
+    for table in ("commands", "snapshots"):
+        with pytest.raises(asyncpg.RaiseError, match="history is only added to"):
+            server_env.admin(f"TRUNCATE app.{table}")
+    after = server_env.admin("SELECT * FROM app.commands ORDER BY project_id, option_id, sequence")
+    assert after == before
+    person("subject-a").ok("DELETE", f"/projects/{three['a1']}", json={"confirm_name": "A1"})
+    for table in ("options", "commands", "snapshots"):
+        left = f"SELECT count(*) AS n FROM app.{table} WHERE project_id = $1::uuid"
+        assert server_env.admin(left, three["a1"])[0]["n"] == 0, table

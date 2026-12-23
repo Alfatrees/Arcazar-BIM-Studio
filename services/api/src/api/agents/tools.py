@@ -7,7 +7,7 @@ that makes something has no parameter for the new identity either: the server gi
 """
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from importlib.resources import files
 from typing import Any
@@ -320,6 +320,34 @@ def registry() -> dict[str, Tool]:
     return found
 
 
+# What an agent of ours may not give, though the tool is its own (INV-09b): each argument below is
+# read by the words here, and one with none is not offered. An outside assistant has the whole tool.
+NARROW: dict[str, dict[str, dict[str, Any] | None]] = {
+    "object.set_parameter": {
+        "name": {
+            "type": "string",
+            "enum": ["name", "use", "label", "floors", "target_area"],
+            "description": "Parameter name.",
+        }
+    },
+    "adjacency.score": {"layout": {"type": "string", "description": "The level's identity."}},
+    "layout.check": {"layout": {"type": "string", "description": "The level's identity."}},
+    "grid.propose": {"footprint": None, "wall": None},
+}
+
+
+def narrowed(tool: Tool) -> Tool:
+    """The tool as an agent of ours has it: no height, level, size or position."""
+    if tool.name not in NARROW:
+        return tool
+    properties = {**tool.parameters["properties"], **NARROW[tool.name]}
+    shape = {k: v for k, v in tool.parameters.items() if k != "$defs"}
+    shape["properties"] = {k: v for k, v in properties.items() if v is not None}
+    found: dict[str, Any] = {}
+    _used(shape["properties"], tool.parameters.get("$defs", {}), found)
+    return replace(tool, parameters={**shape, **({"$defs": found} if found else {})})
+
+
 def choices() -> list[Tool]:
     """The tools a person may tick for an agent."""
     return [t for t in registry().values() if t.label == PARAMETER]
@@ -356,6 +384,8 @@ def fault(
         )
         if not right:
             return f"{at} must be {' or '.join(names)}"
+    if "enum" in schema and value not in schema["enum"]:
+        return f"{at} must be one of {', '.join(schema['enum'])}"
     if isinstance(value, dict):
         properties = schema.get("properties", {})
         for name in schema.get("required", []):
