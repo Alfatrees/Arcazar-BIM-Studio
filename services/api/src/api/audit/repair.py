@@ -9,6 +9,8 @@ import asyncio
 import hashlib
 import json
 import uuid
+from contextlib import nullcontext
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from api import core, register
@@ -18,7 +20,7 @@ from api.audit.registry import Act, Cannot, Finding, NotRun
 from api.audit.run import option_checks, project_checks
 from api.config import Settings
 from api.core import CoreError, Model
-from api.db import Conn, Row
+from api.db import Conn, LockTimeout, Row
 from api.errors import ApiError
 from api.history.store import append, now_ms
 from api.jobs.queue import enqueue
@@ -138,7 +140,16 @@ async def _look(
             )
             or 0
         )
-    return Look(c, storage, settings, account, project, issue["option_id"], last=last)
+    return Look(
+        c,
+        storage,
+        settings,
+        account,
+        project,
+        issue["option_id"],
+        last=last,
+        subject=issue["subject"],
+    )
 
 
 async def _found(look: Look, issue: Row) -> Finding | None:
@@ -223,41 +234,65 @@ class _Log:
 
 async def repair_job(ctx: JobContext) -> None:
     c = ctx.conn
-    row = await repair_row(c, ctx.project, str(ctx.arguments["repair"]), lock=True)
+    repair = str(ctx.arguments["repair"])
+    row = await repair_row(c, ctx.project, repair)
     if row["state"] != "running":
         return
-    issue = await issue_row(c, ctx.project, row["issue_id"], lock=True)
+    issue = await issue_row(c, ctx.project, row["issue_id"])
     steps = _Log()
+    done: _Proposal | None = None
+    why = ""
     if await runs.is_off(c, ctx.settings, ctx.account):
-        await _not_fixed(c, row, issue, steps, errors.switched_off().message)
-        return
+        why = errors.switched_off().message
+    else:
+        done, why = await _worked_out(ctx, row, issue, steps)
+    # Only now are its rows taken: nobody waits for the working out.
+    row = await repair_row(c, ctx.project, repair, lock=True)
+    if row["state"] != "running":
+        return  # an audit found the fault gone meanwhile
+    issue = await issue_row(c, ctx.project, row["issue_id"], lock=True)
+    if why:
+        await _not_fixed(c, row, issue, steps, why)
+    elif done is None:
+        await _end(c, row, "not fixed", steps, reason=GONE)
+        await issues.move(c, issue, "fixed", GONE, fixed_first_time=False)
+    else:
+        await _propose(c, row, issue, steps, done)
+
+
+@dataclass(frozen=True)
+class _Proposal:
+    act: dict[str, Any]
+    before: dict[str, Any]
+    after: dict[str, Any]
+
+
+async def _worked_out(
+    ctx: JobContext, row: Row, issue: Row, steps: _Log
+) -> tuple[_Proposal | None, str]:
+    """What is proposed, or why nothing can be; neither when the fault is gone."""
     try:
         # Its own savepoint: a repair stopped at its limit leaves nothing half written.
-        async with c.savepoint():
-            await asyncio.wait_for(
+        async with ctx.conn.savepoint():
+            return await asyncio.wait_for(
                 _work(ctx, row, issue, steps), timeout=ctx.settings.repair_seconds
-            )
+            ), ""
     except TimeoutError:
         limit = f"{ctx.settings.repair_seconds:g} seconds"
-        why = f"server.audit.budget_reached: The repair stopped at its limit of {limit}."
-        await _not_fixed(c, row, issue, steps, why)
-    except Cannot as error:
-        await _not_fixed(c, row, issue, steps, _said(error))
+        return None, f"server.audit.budget_reached: The repair stopped at its limit of {limit}."
     except NotRun as error:
-        await _not_fixed(c, row, issue, steps, f"A check it needs did not run: {error}.")
-    except FAULTS as error:
-        await _not_fixed(c, row, issue, steps, _said(error))
+        return None, f"A check it needs did not run: {error}."
+    except (Cannot, *FAULTS) as error:
+        return None, _said(error)
 
 
-async def _work(ctx: JobContext, row: Row, issue: Row, steps: _Log) -> None:
+async def _work(ctx: JobContext, row: Row, issue: Row, steps: _Log) -> _Proposal | None:
     c = ctx.conn
     look = await _look(c, ctx.storage, ctx.settings, issue, ctx.account, ctx.project)
     finding = await _found(look, issue)
     if finding is None:
         steps.add("confirm", GONE, True)
-        await _end(c, row, "not fixed", steps, reason=GONE)
-        await issues.move(c, issue, "fixed", GONE, fixed_first_time=False)
-        return
+        return None
     steps.add("confirm", f"The fault is there: {finding.found}", False)
     act, how = await _plan(look, issue, finding)
     steps.add("plan", act["words"])
@@ -268,17 +303,25 @@ async def _work(ctx: JobContext, row: Row, issue: Row, steps: _Log) -> None:
     steps.add("check", after, True)
     if finding.partly and finding.needs:
         after = f"{after} It still needs: {finding.needs}"
+    return _Proposal(
+        act,
+        {"found": finding.found, "sequence": look.last},
+        {"expected": finding.expected, "words": after, "partly": finding.partly},
+    )
+
+
+async def _propose(c: Conn, row: Row, issue: Row, steps: _Log, p: _Proposal) -> None:
     await c.execute(
         "UPDATE app.repairs SET state = 'proposed', act = $2::jsonb, act_hash = $3,"
         " before = $4::jsonb, after = $5::jsonb, steps = $6::jsonb WHERE repair_id = $1::uuid",
         row["repair_id"],
-        json.dumps(act),
-        _hash(act),
-        json.dumps({"found": finding.found, "sequence": look.last}),
-        json.dumps({"expected": finding.expected, "words": after, "partly": finding.partly}),
+        json.dumps(p.act),
+        _hash(p.act),
+        json.dumps(p.before),
+        json.dumps(p.after),
         json.dumps(steps.steps),
     )
-    await issues.move(c, issue, "proposed", f"{act['words']}. Nothing changes until it is kept")
+    await issues.move(c, issue, "proposed", f"{p.act['words']}. Nothing changes until it is kept")
 
 
 async def _end(c: Conn, row: Row, state: str, steps: _Log, reason: str | None = None) -> None:
@@ -295,7 +338,7 @@ async def _end(c: Conn, row: Row, state: str, steps: _Log, reason: str | None = 
 async def _not_fixed(c: Conn, row: Row, issue: Row, steps: _Log, why: str) -> None:
     steps.add("report", why, False)
     await _end(c, row, "not fixed", steps, reason=why[:2000])
-    await issues.move(c, issue, "not fixed", f"Not fixed. It would take: {why}")
+    await issues.back(c, issue, "not fixed", f"Not fixed. It would take: {why}")
 
 
 async def repair_ended(c: Conn, job: Ended) -> None:
@@ -325,6 +368,8 @@ async def keep(svc: Services, account: str, person: str, project: str, repair: s
     """Carries out a proposed repair, once, for the person who asks (R7, R30)."""
     try:
         return await _keep(svc, account, person, project, repair)
+    except LockTimeout:
+        raise errors.busy() from None
     except _Stale as error:
         why = str(error)
     except (NotRun, *FAULTS) as error:
@@ -339,14 +384,37 @@ async def keep(svc: Services, account: str, person: str, project: str, repair: s
             steps.steps = json.loads(row["steps"])
             steps.add("keep", why, False)
             await _end(c, row, "not fixed", steps, reason=why[:2000])
-            await issues.move(c, issue, "open", f"The repair no longer applies: {why}")
+            await issues.back(c, issue, "open", f"The repair no longer applies: {why}")
     raise errors.repair_stale(why)
+
+
+def _of_design(issue: Row, row: Row) -> bool:
+    """Whether the design has to stand still for what was proposed: not for a report made again
+    at its own change, nor for a job or a run."""
+    from api.audit.checks import CORE_ACTS
+
+    if row["act"] is None or json.loads(row["act"])["act"] == "command":
+        return True
+    check = registry.one(issue["check_id"])
+    act = CORE_ACTS.get(issue["check_id"]) or (None if check is None else check.act)
+    return act is None or act.of_design
 
 
 async def _keep(svc: Services, account: str, person: str, project: str, repair: str) -> Row:
     changed: tuple[Model, str, int] | None = None
-    async with svc.models.lock(account, project):
+    async with svc.db.tx(account, project) as c:
+        # Read before anything is held: a repair still being worked out holds nobody up.
+        row = await repair_row(c, project, repair)
+        issue = await issue_row(c, project, row["issue_id"])
+    if row["state"] == "running":
+        raise errors.not_waiting("This repair does not wait to be kept.")
+    of_design = _of_design(issue, row)
+    held = svc.models.lock(account, project) if of_design else nullcontext()
+    async with held:
         async with svc.db.tx(account, project) as c:
+            # An audit writes its issues in a moment. Saves wait behind this one, so it does not
+            # wait long for anything.
+            await c.execute("SET LOCAL lock_timeout = '2s'")
             row = await repair_row(c, project, repair, lock=True)
             if row["state"] == "kept":
                 return row  # pressed twice: it was carried out once
@@ -355,7 +423,8 @@ async def _keep(svc: Services, account: str, person: str, project: str, repair: 
             if await runs.is_off(c, svc.settings, account):
                 raise errors.switched_off()
             issue = await issue_row(c, project, row["issue_id"], lock=True)
-            if issue["option_id"] is not None:
+            await c.execute("SET LOCAL lock_timeout = 0")
+            if issue["option_id"] is not None and of_design:
                 # The design stands still until the repair is stored.
                 await c.execute(
                     "SELECT 1 FROM app.options WHERE option_id = $1::uuid FOR UPDATE",
@@ -448,5 +517,5 @@ async def refuse(c: Conn, person: str, project: str, repair: str) -> Row:
         person,
         json.dumps(steps.steps),
     )
-    await issues.move(c, issue, "open", "The repair was refused. Nothing was changed")
+    await issues.back(c, issue, "open", "The repair was refused. Nothing was changed")
     return await repair_row(c, project, repair)

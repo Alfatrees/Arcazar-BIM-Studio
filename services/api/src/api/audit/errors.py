@@ -29,6 +29,10 @@ def not_waiting(why: str) -> AuditError:
     return AuditError(409, "not_waiting", why)
 
 
+def busy() -> AuditError:
+    return AuditError(409, "busy", "The self-audit is writing this issue. Press it again.")
+
+
 def switched_off() -> AuditError:
     return AuditError(409, "switched_off", "The self-audit is switched off.")
 

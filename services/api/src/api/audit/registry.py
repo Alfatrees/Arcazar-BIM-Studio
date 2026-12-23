@@ -64,6 +64,8 @@ class Act:
     plan: Callable[[Look, Finding], Awaitable[dict[str, Any]]]
     prepare: Callable[[Look, Finding, dict[str, Any], str], Awaitable[str]]
     carry: Callable[[Look, dict[str, Any], str], Awaitable[Any]]
+    # Whether it writes what is worked out from the design, which then has to stand still.
+    of_design: bool = True
 
 
 Run = Callable[["Look"], Awaitable[list[Finding]]]
@@ -80,8 +82,9 @@ class Check:
     act: Act | None = None
     # Of one option, or of the project.
     of_option: bool = True
-    # Looks only at what is new, except when everything is looked at: it closes nothing then.
-    recent: bool = False
+    # Of the newest report, or of runs: an issue is about the one it names, and closes only when
+    # that one was looked at.
+    by_subject: bool = False
     # Looks at an outside site: on request and at night only.
     outside: bool = False
     needs: str = ""

@@ -121,7 +121,7 @@ def test_b09_only_a_site_that_says_the_page_is_not_there_counts_as_gone(monkeypa
 
     from api.research import sources
 
-    def opened(*_):
+    def opened(*_, body: bool = True):
         if isinstance(answer, Exception):
             raise answer
         return answer

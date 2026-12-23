@@ -10,6 +10,7 @@ from api.audit.run import Result
 from api.db import Conn, Row
 
 FORMAT = 1
+NUMBERING = "SELECT pg_advisory_xact_lock(hashtextextended($1, 20))"
 OPEN = ("open", "fixing", "proposed", "not fixed", "partly fixed", "reopened")
 
 
@@ -65,6 +66,16 @@ async def move(c: Conn, issue: Row, state: str, words: str, **more: Any) -> None
         *more.values(),
     )
     await say(c, issue, state, words)
+
+
+async def back(c: Conn, issue: Row, state: str, words: str) -> None:
+    """The state after a repair that was not made: one that was partly fixed before stays so."""
+    before = await c.fetchval(
+        "SELECT state FROM app.issue_messages WHERE issue_id = $1::uuid"
+        " AND state NOT IN ('fixing', 'proposed') ORDER BY message_row DESC LIMIT 1",
+        issue["issue_id"],
+    )
+    await move(c, issue, before if before == "partly fixed" else state, words)
 
 
 async def _end_repair(c: Conn, issue: str, why: str) -> None:
@@ -135,7 +146,7 @@ async def add(
     """A new issue; its identity."""
     issue = uuid.uuid4().hex
     # One numbering at a time in a project.
-    await c.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 20))", project)
+    await c.execute(NUMBERING, project)
     await c.execute(
         "INSERT INTO app.issues (account_id, project_id, issue_id, number, matched_by, check_id,"
         " module, kind, severity, option_id, subject, place, evidence, repairable, state)"
@@ -166,6 +177,8 @@ async def reported(
     """What a person's screen reports: one issue for each module, open again when it returns."""
     f = replace(f, place=module)
     matched = key(check.id, None, f)
+    # Two screens may report the same at once.
+    await c.execute(NUMBERING, project)
     row = await c.fetchrow("SELECT * FROM app.issues WHERE matched_by = $1", matched)
     if row is None:
         await add(c, account, project, check, None, f, None, module=module)
@@ -179,10 +192,15 @@ async def reported(
 
 
 async def close_gone(
-    c: Conn, option: str | None, result: Result, seen: set[str], places: list[str] | None
+    c: Conn,
+    option: str | None,
+    result: Result,
+    seen: set[str],
+    places: list[str] | None,
+    subjects: set[str] | None = None,
 ) -> None:
     """Closes the issues of a check that ran and no longer finds them. `places`: the elements it
-    looked at, when it did not look at all of them."""
+    looked at, when it did not look at all of them; `subjects`: the reports or runs."""
     if result.state != "done":
         return
     rows = await c.fetch(
@@ -193,6 +211,8 @@ async def close_gone(
     )
     for row in rows:
         if row["matched_by"] in seen or (places is not None and row["place"] not in places):
+            continue
+        if subjects is not None and row["subject"] not in subjects:
             continue
         await _end_repair(c, row["issue_id"], "The fault is gone")
         await move(

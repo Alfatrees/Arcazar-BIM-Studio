@@ -53,9 +53,22 @@ async def _guarded(look: Look, check: Check) -> Result:
         return _failed(check, f"it stopped with {type(error).__name__}")
 
 
+async def core_answer(look: Look) -> dict[str, Any]:
+    """The core's audit, in its time, and in a savepoint: a statement cut off ends nothing else."""
+    async with look.c.savepoint():
+        return await asyncio.wait_for(look.core(), look.settings.audit_check_seconds)
+
+
+# Why a check of the core did not run, when it is not another check it waits for.
+_WHY = {
+    "whole": "only an audit of everything holds it against the history",
+    "another_version": "it was saved by another version of the application",
+}
+
+
 async def _core(look: Look) -> list[Result]:
     try:
-        answer = await asyncio.wait_for(look.core(), look.settings.audit_check_seconds)
+        answer = await core_answer(look)
     except TimeoutError:
         return [_failed(c, "it did not finish in its time") for c in CORE[:1]]
     except Exception as error:
@@ -69,7 +82,11 @@ async def _core(look: Look) -> list[Result]:
         if r["state"] == "failed":
             out.append(_failed(check, r["error"]["message"]))
         elif r["state"] == "not_run":
-            out.append(Result(check, "not run", why=f"waits for {r['waits_for']}"))
+            out.append(
+                Result(
+                    check, "not run", why=_WHY.get(r["waits_for"], f"waits for {r['waits_for']}")
+                )
+            )
         else:
             out.append(Result(check, "done", [_finding(f, answer, check) for f in r["findings"]]))
     return out
@@ -94,7 +111,8 @@ def _finding(f: dict[str, Any], answer: dict[str, Any], check: Check) -> Finding
 
 async def option_checks(look: Look, only: set[str] | None = None) -> list[Result]:
     """The checks of one option, in their order; `only` those named."""
-    results = await _core(look)
+    ours = only is not None and not only & {c.id for c in CORE}
+    results = [] if ours else await _core(look)
     for check in every():
         if check.run is None or not check.of_option or (only is not None and check.id not in only):
             continue

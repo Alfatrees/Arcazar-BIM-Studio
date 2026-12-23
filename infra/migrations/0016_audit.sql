@@ -47,9 +47,13 @@ CREATE TABLE app.audit_marks (
     last_change timestamptz,
     whole_at timestamptz NOT NULL DEFAULT now(),
     -- What ended and asks for an audit at the worker's next look: a run, a report, an export.
-    asked text CHECK (asked IN ('agent_run', 'report', 'export')),
+    -- Also an audit that was asked for while another one ran.
+    asked text CHECK (asked IN
+        ('save', 'agent_run', 'report', 'export', 'request', 'night', 'repair')),
     -- Set while an audit that the worker queued by itself waits to begin.
     waiting_since timestamptz,
+    -- Set while an audit runs: none is queued beside it.
+    running_since timestamptz,
     PRIMARY KEY (account_id, project_id),
     FOREIGN KEY (account_id, project_id)
         REFERENCES app.projects (account_id, project_id) ON DELETE CASCADE
@@ -107,12 +111,17 @@ CREATE TABLE app.audit_runs (
     -- {option or project: {check: its state}}, and how many objects each check looked at.
     checks jsonb NOT NULL DEFAULT '{}',
     counts jsonb NOT NULL DEFAULT '{}',
+    -- The reports and runs that count as looked at from this audit on.
+    seen jsonb NOT NULL DEFAULT '[]',
     began_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     finished_at timestamptz,
     PRIMARY KEY (account_id, project_id, audit_id),
     FOREIGN KEY (account_id, project_id)
         REFERENCES app.projects (account_id, project_id) ON DELETE CASCADE
 );
+-- What an agent's task did, for the checks of its words.
+CREATE INDEX commands_by_agent_run ON app.commands (account_id, project_id, author_agent_run)
+    WHERE author_agent_run IS NOT NULL;
 CREATE INDEX audit_runs_newest ON app.audit_runs (account_id, project_id, began_at DESC);
 
 -- 7. The issues. `matched_by` names the check, the option and the place, so the same finding is
@@ -262,7 +271,7 @@ CREATE TRIGGER remake_person_guard BEFORE INSERT ON app.report_remakes
 GRANT SELECT, INSERT ON app.job_texts, app.issue_messages, app.report_remakes TO arcazar_app;
 GRANT SELECT, INSERT, UPDATE ON app.audit_switch, app.audit_marks TO arcazar_app;
 GRANT SELECT, INSERT ON app.audit_runs, app.issues, app.repairs TO arcazar_app;
-GRANT UPDATE (state, sequences, checks, counts, finished_at) ON app.audit_runs TO arcazar_app;
+GRANT UPDATE (state, sequences, checks, counts, seen, finished_at) ON app.audit_runs TO arcazar_app;
 GRANT UPDATE (evidence, repairable, state, dismissed_because, times_reopened, fixed_first_time,
               changed_at, fixed_at) ON app.issues TO arcazar_app;
 GRANT UPDATE (state, act, act_hash, before, after, replaced, steps, reason, decided_by,
@@ -323,6 +332,7 @@ CREATE FUNCTION app.audits_due(nightly boolean)
         SELECT m.account_id, m.project_id FROM app.audit_marks AS m
         WHERE NOT EXISTS (SELECT 1 FROM app.audit_marks AS w
                           WHERE w.waiting_since > at - interval '10 minutes')
+          AND coalesce(m.running_since < at - interval '10 minutes', true)
           AND CASE WHEN nightly
               THEN m.changes > m.audited_whole AND m.whole_at < at - interval '1 day'
               ELSE m.asked IS NOT NULL

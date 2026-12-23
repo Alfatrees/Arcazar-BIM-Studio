@@ -16,6 +16,7 @@ Row = dict[str, Any]
 
 UniqueViolation = asyncpg.UniqueViolationError
 DatabaseError = asyncpg.PostgresError
+LockTimeout = asyncpg.LockNotAvailableError
 
 
 def _plain(value: Any) -> Any:

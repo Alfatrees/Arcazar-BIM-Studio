@@ -31,23 +31,28 @@ class Look:
         last: int = 0,
         # The last change audited before, when only what followed is looked at.
         since: int | None = None,
-        # When the audit before this one began: only reports and runs made after it.
-        after: Any = None,
+        # Everything is looked at: on request, at night and for a repair. Else only what is new.
+        whole: bool = True,
+        # The reports and runs that the audits before have looked at.
+        seen: frozenset[str] = frozenset(),
+        # The one report or run to look at, when an issue is about it.
+        subject: str | None = None,
     ) -> None:
         self.c, self.storage, self.settings = c, storage, settings
         self.account, self.project, self.option = account, project, option
-        self.last, self.since, self.after = last, since, after
+        self.last, self.since = last, since
+        self.whole, self.seen, self.subject = whole, seen, subject
+        # The reports and runs looked at now, and all that count as looked at from now on.
+        self.examined: set[str] = set()
+        self.newest: set[str] = set()
         # A report's files to look at in place of those in use, while a repair is prepared.
         self.files: dict[str, dict[str, str]] = {}
         self._core: dict[str, Any] | None = None
+        self._core_failed = False
         self._damage: Finding | None = None
         self._damaged_at: int | None = None
         self._model: Model | None = None
         self._again: dict[str, reports.Again] = {}
-
-    @property
-    def whole(self) -> bool:
-        return self.since is None
 
     async def touched(self) -> list[str] | None:
         """The elements changed since the audit before; none when everything is looked at."""
@@ -99,8 +104,14 @@ class Look:
 
     async def core(self) -> dict[str, Any]:
         """The core's own audit of the option as it is stored."""
+        if self._core_failed:
+            raise Waits(GAPLESS)  # it is said once, there
         if self._core is None:
-            self._core = await self._audit()
+            try:
+                self._core = await self._audit()
+            except BaseException:
+                self._core_failed = True
+                raise
         return self._core
 
     async def _audit(self) -> dict[str, Any]:
@@ -163,6 +174,9 @@ class Look:
             self._damaged_at = at
             found["findings"] = [_as_answer(damage)]
             found["state"] = "done"
+        elif len(states) == 2 and "earlier" not in request:
+            # Read, and not held against the history: that is no word of its soundness.
+            found["state"], found["waits_for"] = "not_run", "whole"
         return answer
 
     async def library_copy(self, state: Any) -> dict[str, Any] | None:

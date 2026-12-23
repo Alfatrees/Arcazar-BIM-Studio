@@ -430,6 +430,11 @@ fn snapshot(input: &AuditInput) -> Snapshot {
         out.not_run = Some(GAPLESS.to_string());
         return out;
     };
+    // Another version may write the same design in another way, and that is no damage.
+    if stored.is_object() && stored["format"] != replayed["format"] {
+        out.not_run = Some("another_version".to_string());
+        return out;
+    }
     if replayed != *stored {
         let n = sequence(Some(&replayed)).unwrap_or(0);
         let mut places = Vec::new();

@@ -296,19 +296,28 @@ FILE_NAMES = {"pdf": "PDF", "xlsx": "spreadsheet", "json": "record of its figure
 
 
 async def _newest_report(look: Look) -> str | None:
-    """The option's newest report, or none; after a save, only one made since the audit before."""
-    found = await look.c.fetchval(
-        "SELECT replace(report_id::text, '-', '') FROM app.reports WHERE option_id = $1::uuid"
-        " AND ($2::timestamptz IS NULL OR created_at > $2) ORDER BY created_at DESC LIMIT 1",
-        look.option,
-        look.after,
-    )
-    return None if found is None else str(found)
-
-
-def _none_new(look: Look) -> None:
-    if look.after is not None:
+    """The option's newest report, or none; for an issue, the report it is about. After a save it
+    is looked at once: what an audit has seen, and not when, says whether it is new."""
+    if look.subject is None:
+        found = await look.c.fetchval(
+            "SELECT report_id FROM app.reports WHERE option_id = $1::uuid"
+            " ORDER BY created_at DESC LIMIT 1",
+            look.option,
+        )
+    else:
+        found = await look.c.fetchval(
+            "SELECT report_id FROM app.reports WHERE option_id = $1::uuid AND report_id = $2::uuid",
+            look.option,
+            look.subject,
+        )
+    if found is None:
+        return None
+    report = str(found)
+    look.newest.add(report)
+    if not look.whole and report in look.seen:
         raise NotRun("no report was made since the audit before")
+    look.examined.add(report)
+    return report
 
 
 async def _unreadable(files: dict[str, bytes | None]) -> list[str]:
@@ -325,12 +334,18 @@ async def _unreadable(files: dict[str, bytes | None]) -> list[str]:
 async def _report(look: Look) -> tuple[str, dict[str, bytes], reports.Again] | None:
     report = await _newest_report(look)
     if report is None:
-        _none_new(look)
         return None
     files = await look.report_files(report)
     if await _unreadable(files):
         raise _waits_for_files()
     made = await look.report_again(report)
+    # What another version of the core gives is not held against this one's.
+    versions = [
+        {f.get("core_version") for f in record.get("figures", [])}
+        for record in (made.report.manifest, json.loads(files["json"] or b"{}"))
+    ]
+    if versions[0] != versions[1]:
+        raise NotRun("made with another version of the core")
     return report, {k: v for k, v in files.items() if v is not None}, made
 
 
@@ -348,10 +363,6 @@ async def figures_match(look: Look) -> list[Finding]:
     want, record = made.report.manifest, json.loads(files["json"])
     figures = {f["id"]: f for f in want["figures"]}
     stored = {f["id"]: f for f in record.get("figures", [])}
-    if {f["core_version"] for f in figures.values()} != {
-        f.get("core_version") for f in stored.values()
-    }:
-        raise NotRun("made with another version of the core")
 
     def compare() -> list[tuple[str, str]]:
         # Each file by itself, beside a sound copy of the other.
@@ -419,7 +430,6 @@ async def unverified_marked(look: Look) -> list[Finding]:
 async def reads_back(look: Look) -> list[Finding]:
     report = await _newest_report(look)
     if report is None:
-        _none_new(look)
         return []
     bad = await _unreadable(await look.report_files(report))
     if not bad:
@@ -474,6 +484,7 @@ REMAKE = Act(
     _report_plan,
     _report_prepare,
     _report_carry,
+    of_design=False,
 )
 
 
@@ -483,7 +494,7 @@ REMAKE = Act(
 async def jobs_not_stuck(look: Look) -> list[Finding]:
     after = stuck_after(look.settings)
     rows = await look.c.fetch(
-        "SELECT job_id, kind, extract(epoch FROM clock_timestamp() - started_at)::bigint AS ran"
+        "SELECT job_id, kind, to_char(started_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') AS at"
         " FROM app.jobs WHERE state = 'running'"
         " AND started_at < clock_timestamp() - make_interval(secs => $1::integer)"
         " ORDER BY job_id",
@@ -493,7 +504,7 @@ async def jobs_not_stuck(look: Look) -> list[Finding]:
         Finding(
             f"job {r['job_id']}",
             f"Ended within {look.settings.job_seconds // 60} minutes",
-            f"Still running after {r['ran'] // 60} minutes",
+            f"Still running. It began at {r['at']} UTC",
             name=JOB_NAMES.get(r["kind"], r["kind"]),
             subject=r["job_id"],
         )
@@ -529,7 +540,9 @@ async def _job_carry(look: Look, plan: dict[str, Any], repair: str) -> Any:
     return row
 
 
-END_JOB = Act("fail_stuck_job", "Ends the job as failed", _job_plan, _job_prepare, _job_carry)
+END_JOB = Act(
+    "fail_stuck_job", "Ends the job as failed", _job_plan, _job_prepare, _job_carry, of_design=False
+)
 
 
 async def tables_forced(look: Look) -> list[Finding]:
@@ -562,9 +575,27 @@ OWN = (
     Check(
         "rule.results_current", "server.projects", "project", "high", results_current, STORE_RESULTS
     ),
-    Check("doc.reads_back", "server.reports", "project", "medium", reads_back, REMAKE),
-    Check("doc.figures_match_model", "server.reports", "project", "high", figures_match, REMAKE),
-    Check("doc.unverified_marked", "server.reports", "project", "high", unverified_marked, REMAKE),
+    Check(
+        "doc.reads_back", "server.reports", "project", "medium", reads_back, REMAKE, by_subject=True
+    ),
+    Check(
+        "doc.figures_match_model",
+        "server.reports",
+        "project",
+        "high",
+        figures_match,
+        REMAKE,
+        by_subject=True,
+    ),
+    Check(
+        "doc.unverified_marked",
+        "server.reports",
+        "project",
+        "high",
+        unverified_marked,
+        REMAKE,
+        by_subject=True,
+    ),
     Check(
         "app.jobs_not_stuck",
         "server.jobs",

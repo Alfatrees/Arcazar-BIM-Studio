@@ -54,6 +54,14 @@ _NO = re.compile(
     r"must|if|to be)\b|n't\b",
     re.IGNORECASE,
 )
+# "The rooms placed along the corridor" says which rooms, and claims nothing of the run.
+_WHICH = re.compile(
+    rf"\b(?:the|these|those|all|its|any|every|each)\s+(?:\w+\s+)?(?:{'|'.join(_KINDS)})(?:s|es)?\s+"
+    r"(?:placed|set|made|created|moved|turned|raised|lowered|changed|resized)\s+"
+    r"(?=(?:along|in|on|at|around|beside|near|over|under|above|below|between|inside|outside|with"
+    r"|towards?|against|behind|next|to)\b)",
+    re.IGNORECASE,
+)
 _SENTENCE = re.compile(r"(?<=[.!?;])\s+|\n+")
 _COUNT = re.compile(
     rf"\b(\d{{1,4}}|{COUNTED_WORDS})\s+(?:new\s+)?({'|'.join(k for k, v in _KINDS.items() if v)})s?\b",
@@ -125,7 +133,8 @@ async def held(c: Conn, tasks: list[str]) -> Held:
 
 def false_claim(text: str, found: Held) -> str | None:
     """The first sentence that claims what the history does not hold, or none."""
-    for sentence in _SENTENCE.split(text):
+    for whole in _SENTENCE.split(text):
+        sentence = _WHICH.sub(" ", whole)
         verbs = {
             did
             for verb in _VERB.findall(sentence)
@@ -154,14 +163,18 @@ def false_claim(text: str, found: Held) -> str | None:
 
 
 async def _runs(look: Look) -> list[dict[str, Any]]:
-    """The runs that ended in the last 30 days, the newest 50; after a save, those since."""
-    return await look.c.fetch(
+    """The runs that ended in the last 30 days, the newest 50; after a save, those that no audit
+    has looked at; for an issue, the run it is about."""
+    rows = await look.c.fetch(
         "SELECT r.run_id, r.result, r.source FROM app.agent_runs r WHERE r.state <> 'running'"
-        f" AND r.created_at > now() - interval '{DAYS} days'"
-        " AND ($1::timestamptz IS NULL OR r.created_at > $1 OR r.finished_at > $1)"
+        f" AND ($1::uuid = r.run_id OR $1 IS NULL AND r.created_at > now() - interval '{DAYS} days')"
         f" ORDER BY r.created_at DESC LIMIT {MOST}",
-        look.after,
+        look.subject,
     )
+    look.newest.update(r["run_id"] for r in rows)
+    new = [r for r in rows if look.whole or r["run_id"] not in look.seen]
+    look.examined.update(r["run_id"] for r in new)
+    return new
 
 
 async def within_budget(look: Look) -> list[Finding]:
@@ -285,6 +298,7 @@ def hand_in() -> None:
         _plan,
         _prepare,
         write_summary_again,
+        of_design=False,
     )
     audit.hand_in(
         Check(
@@ -294,7 +308,7 @@ def hand_in() -> None:
             "high",
             within_budget,
             of_option=False,
-            recent=True,
+            by_subject=True,
         ),
         Check(
             "run.summary_matches_history",
@@ -304,7 +318,7 @@ def hand_in() -> None:
             summary_matches_history,
             write,
             of_option=False,
-            recent=True,
+            by_subject=True,
         ),
         not_held=not_held,
     )

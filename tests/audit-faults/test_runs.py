@@ -203,9 +203,9 @@ def test_v22_a_check_that_fails_or_never_ends_stops_no_other(quiet: Bench) -> No
     waits = {k for k, v in ended.items() if v.startswith("not run")}
     assert waits == {"doc.figures_match_model", "doc.unverified_marked"}
     _rename(site, "Edited after")
-    # The checks are well again: their issues close by themselves.
-    after = {i["place"]: i["state"] for i in site.audit()}
-    assert "test.raises" in after
+    # They are checks no more: nothing can look again, and their issues close by themselves.
+    after = {i["place"]: i["state"] for i in site.audit() if i["check"] == "app.check_failed"}
+    assert after == {"test.raises": "fixed", "test.never": "fixed"}
 
 
 @pytest.mark.parametrize("whose", ["account", "operator for one", "operator for all"])

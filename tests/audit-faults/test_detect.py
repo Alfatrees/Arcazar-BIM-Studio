@@ -29,7 +29,7 @@ EVIDENCE = {
     17: ("open", "spreadsheet will not open"),
     18: ("150,000 tokens", "tokens"),
     19: ("1 element added", "Three elements were added"),
-    20: ("10 minutes", "Still running after 1440 minutes"),
+    20: ("10 minutes", "Still running. It began at 20"),
     21: ("never stored", "adjacent_to"),
     22: ("this project", "0193d0000000700080000000000000ff"),
     23: ("changed nothing", "A level was added"),
