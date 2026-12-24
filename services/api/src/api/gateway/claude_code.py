@@ -51,7 +51,12 @@ _running: set[subprocess.Popen[str]] = set()
 
 
 class Unfinished(Exception):
-    """The program ended after it began and before it answered: nobody knows what it used."""
+    """The program ended after it began and before it answered: nobody knows what it used.
+    `by_plan`: it had said plainly that the plan pays."""
+
+    def __init__(self, by_plan: bool) -> None:
+        super().__init__("Claude Code ended before it answered")
+        self.by_plan = by_plan
 
 
 def _stop_paying() -> gateway.GatewayError:
@@ -242,12 +247,14 @@ class ClaudeCode:
                     process.stdin.write(said)
                     process.stdin.close()
                 except OSError:
+                    if _paid.is_set():
+                        raise paid_usage() from None
                     raise gateway.ProviderDown("Claude Code ended before it was asked") from None
                 return _read(_events(process.stdout))
-            except Unfinished:
+            except Unfinished as ended:
                 if _paid.is_set():  # ended because of the call beside it
                     raise paid_usage() from None
-                if late.is_set() or given_up.is_set():
+                if ended.by_plan or late.is_set() or given_up.is_set():
                     raise
                 # It broke off by itself without a word of who pays.
                 raise _stop_paying() from None
@@ -315,5 +322,5 @@ def _read(events: Iterator[dict[str, Any]]) -> dict[str, Any]:
     if limit is not None:
         raise limit
     if begun:
-        raise Unfinished()
+        raise Unfinished(by_plan)
     raise gateway.ProviderDown("Claude Code ended without an answer")

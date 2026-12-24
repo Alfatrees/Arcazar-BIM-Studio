@@ -252,6 +252,27 @@ def test_a_call_that_may_be_charged_ends_the_call_beside_it(plan):
     assert time.monotonic() - began < 20
 
 
+def test_a_program_that_breaks_off_after_it_named_the_plan_is_a_fault_and_no_payment(plan):
+    with pytest.raises(claude_code.Unfinished):
+        plan.ask(INIT, limits())
+    assert plan.ask(INIT, limits(), RESULT)["text"] == ""
+
+
+def test_a_call_that_starts_as_another_finds_a_payment_is_ended(plan, monkeypatch):
+    """The other call is told of the payment just after this one's process was made."""
+    real = claude_code.subprocess.Popen
+
+    def made(*args, **more):
+        process = real(*args, **more)
+        claude_code._paid.set()
+        return process
+
+    monkeypatch.setattr(claude_code.subprocess, "Popen", made)
+    began = time.monotonic()
+    assert refusal(plan, INIT, "hang").code == "server.gateway.paid_usage"
+    assert time.monotonic() - began < 20
+
+
 @pytest.mark.parametrize("times", [(500_000, 600), (600, 500_000)])
 def test_the_longer_of_two_limits_holds(plan, times):
     """Two calls side by side report the week's limit and the five hours'."""
