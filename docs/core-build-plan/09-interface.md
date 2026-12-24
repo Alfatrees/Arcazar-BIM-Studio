@@ -5,7 +5,7 @@ type: plan
 section: 9
 status: approved
 owner: Prakash
-updated: 2026-12-23
+updated: 2026-12-24
 summary: "Screen layout, windows, levels and layers on screen, canvas actions, input methods and the visual language; the layout proposal for the field study, what is built whatever the layout, and the agent panel"
 read_when: "Building any screen, the design system (B0.5), the agent panel and approval cards (B0.7, B1.11) or touch layouts (B6)"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 09; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
@@ -150,7 +150,7 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 
 | Group | Tools |
 | --- | --- |
-| Top bar | Project switcher, save state, undo, redo, theme, help, account: now. Issues: B0.9. Arcazar AI: B0.7. Command search: B2. Share: B5.11. |
+| Top bar | Project switcher, save state, undo, redo, theme, help, account: now. Issues: B0.9 (built). Arcazar AI: B0.7. Command search: B2. Share: B5.11. |
 | File: project | New project, Open project, Recent projects, Project settings, Close project: now. Templates: B2. |
 | File: versions | Version history and named versions: B1. |
 | File: import | DXF plot: now. KML, GeoJSON and CSV: B1. Underlays from DXF, PDF and images: B2. IFC as a reference: B3. |

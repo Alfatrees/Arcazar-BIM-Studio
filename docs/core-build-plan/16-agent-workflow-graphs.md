@@ -400,7 +400,7 @@ The same graphs serve every tier. Only one edge changes: `route_apply → auto_a
 | Design options | Separate option branches, never merged; the person picks one (WG-04). In B0.7 workers run side by side, each on its own option, at most four at a time (D-151, D-166) | B0 (up to four side by side), B1 in full |
 | Read-only work: notes, explanations, summaries | Tasks or jobs on the queue | B1 |
 | Per-level, per-sheet or per-member computation | One core batch command with internal threads. No agent children, no model call | B2 |
-| Wide search (hundreds of layouts) | The solver, on the server | B1 |
+| Wide search (hundreds of layouts) | Our own packer in the core, run as a job (D-189) | B1 |
 
 **Entry conditions for merged parallel tasks (all four).**
 
@@ -5048,7 +5048,7 @@ Apart from the first system (section 4.3), nothing in this document has been bui
 | U-12 | DBOS custom serialisation: the configuration page and the serialiser interface were read; the reference page for typed workflows was not opened. Whether every value DBOS stores goes through the custom serialiser is not confirmed | Section 3.5; the pickle-refused test | Of no effect while our own queue is the engine (D-166). The trial found that a JSON format works with DBOS alone, and that Pydantic AI's wrapper stored all its results in Python's own object format |
 | U-14 | Model prices and the exchange rate are not yet read again at source | Section 26 | Read at source on the day; ₹93 checked against the RBI reference rate |
 | U-16 | Usage per architect is assumed | Section 26.1 | The first three trial users |
-| U-19 | DBOS licence wording for production use: the vendor page says production use requires connecting to DBOS Conductor. What that covers is not established | Only if DBOS is ever taken up again (D-166) | Read at source before that |
+| U-19 | DBOS licence wording for production use: the vendor page says production use requires connecting to DBOS Conductor. **Answered 2026-12-24:** the library is MIT; Conductor needs a paid key | Only if DBOS is ever taken up again (D-166) | Closed |
 | U-20 | DBOS on the owner's Windows machine is not confirmed by the documents read | Nowhere now (D-166) | Closed by the B0.7 trial: DBOS 3.9.0 ran on the Windows development computer and recovered from 30 of 30 kills |
 | U-37 | Performance figures: every timeout marked "(to be measured)", the 4 and 8 parallel tasks, the time to verify a branch | Node tables; section 3.8 | Not measured in the B0.7 trial; measured at each stage's first build |
 

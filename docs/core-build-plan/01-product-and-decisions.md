@@ -5,7 +5,7 @@ type: plan
 section: 1
 status: approved
 owner: Prakash
-updated: 2026-12-23
+updated: 2026-12-24
 summary: "What is being built, what is sold first, the decisions that shape it, the design rules and principles, and the decisions changed on 2026-12-12"
 read_when: "Start of every phase, or when a choice seems to conflict with the product intent"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 01; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
@@ -36,7 +36,7 @@ What is being built, the decisions that shape it, and how to use this document. 
 | **The model gets the screen** | The approved workspace (D-040): one top bar, a ribbon of tools by discipline, docked panels that collapse and a project browser. Up to four linked windows on the same model, and a layer tree three deep. The page is always whole and still, and no panel covers another: browser, layers, properties and figures on the left; rules, reports and Arcazar AI on the right (D-171, D-172, D-176). A project opens on the plan alone. Tools not built yet are hidden unless asked for. A change of layout beyond this comes only after a study with practising architects and your decision. | Screen layout |
 | **Site on a map, rules researched** | The site is found on a map and its surroundings come in as a context model. The plot is traced, entered by dimensions or imported. The state is found from the pin, the nearest authority is proposed and you confirm it. The governing bye-laws come from one database chosen by the site; nobody attaches a sheet (D-156, D-162 to D-164). B0 holds 55 sheets of the Uttar Pradesh 2025 bye-laws, unverified until a person confirms their values (D-173). For a place the database does not hold, the AI researches the bye-laws into a rule sheet with sources, and you confirm it. Verified sheets ship for ten Uttar Pradesh cities and Delhi, built in B1 (D-008, D-108); verified rule packs sit on top for reviewed authorities. | The AI rule sheet |
 | **Customisable throughout** | Types, components, layers, levels, sections, details, rule sheets and report templates can all be added, changed and removed, by hand or by asking. | Compositions |
-| **Floor plans by assembly and by solver** | The agent assembles floors from unit, core and corridor templates. A layout solver may propose room layouts; the core judges every room (subject to the solver trial, FO-13 in `docs/core-build-plan/12-phases-and-packages.md` § 12.7). The full plan editor changes anything afterwards. | What each part starts with |
+| **Floor plans by assembly and by solver** | The agent assembles floors from unit, core and corridor templates. A layout solver, our own packer in the core, proposes room layouts, and the core judges every room (D-189). The full plan editor changes anything afterwards. | What each part starts with |
 | **Services by hand first** | Ducts, pipes and trays get manual routing tools with automatic fittings, built last in B5 (D-041), and consultants' own files can come in as reference layers. Fully automatic routing comes after the web application. | What each part starts with |
 | **Everything is measurable** | Every component carries a quantity formula, a unit, a measurement rule and a rate link. | Quantities and estimation |
 | **One agent, many profiles** | A single agent runtime. Each specialist is a profile of skills, tools and rule packs. In B0.7 it runs a supervised team: a supervisor, workers side by side each on its own option, and checkers that are code; a person keeps one option (D-166). More profiles and forms arrive by phase with entry conditions. | Agent profiles |
@@ -104,7 +104,7 @@ Proof is how Arcazar is built. What is sold first is one job an architect alread
 
 **Changed.**
 
-1. A solver may propose room layouts; the core judges every room (subject to the solver trial, FO-13).
+1. A solver, our own packer in the core, proposes room layouts; the core judges every room (D-189).
 2. Agents arrive in steps: a supervised team on separate options first, of which a person keeps one (B0, D-166); a pipeline of stages with decision points (B1); stage workflows and a short allow-list of automatic changes (B2); full automation on request inside a signed grant (B4, on entry conditions).
 3. The screen: the approved workspace (D-040) stays, with its panels in the fixed places of D-176. One proposal for a change goes to the field study, and you decide after it.
 4. Office accounts, share links and comments by others come last, as packages B5.10 to B5.12, after the whole pipeline has run with one account (D-110).

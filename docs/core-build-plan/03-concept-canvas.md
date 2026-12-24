@@ -5,7 +5,7 @@ type: plan
 section: 3
 status: approved
 owner: Prakash
-updated: 2026-12-23
+updated: 2026-12-24
 summary: "The concept canvas: bubbles, boxes and free shapes, and how they are promoted to building elements"
 read_when: "Building the sketch canvas (B0.5) or the full concept studio (B1)"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 03; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
@@ -41,7 +41,7 @@ This is a working miniature, not the product. Drag a space to move it. Pull a ha
 | **Push and pull a mass** | In 3D, pull an element's top to add floors or a face to widen it | Built-up area, height and shadow update |
 | **Lock a height** | Lock an element's height or number of floors | Push and pull, arrangements and agent proposals keep it |
 | **Detach a floor** | Take one floor out of a typical stack | It can be edited freely; the rest of the stack stays typical |
-| **Ask** | "Give me three other arrangements", "tighten this", "swap these two", by chat or voice | Proposals appear as ghosts beside your arrangement. Yours is never overwritten. A solver may propose the arrangements; the core scores and checks every one before you see it (subject to the solver trial, FO-13 in `docs/core-build-plan/12-phases-and-packages.md` § 12.7). |
+| **Ask** | "Give me three other arrangements", "tighten this", "swap these two", by chat or voice | Proposals appear as ghosts beside your arrangement. Yours is never overwritten. A solver may propose the arrangements; the core scores and checks every one before you see it (D-189). |
 | **Keep alternatives** | Duplicate the board as an option at any moment | Options sit side by side as option cards, compared on the same measures computed by the core. Options are never merged in the first agent forms: you choose one |
 | **Leave work unfinished** | Choose another tool, or press Escape once, with an outline still open | The outline is kept and the tool asked for waits. Escape pressed twice, or Discard, drops it (D-152, B0.19) |
 | **Show annotations** | One switch beside Snap | Names and figures show on the plan, never one over another. Off by default (D-165, B0.21) |

@@ -84,6 +84,13 @@ paths = ["tests/rules/", "packs/rule-sheets/", "tools/rule-sources/"]
 depends_on = ["core.rules"]
 cargo = ["-p core-rules"]
 
+# Drafts of B0.16 (D-188), outside the workspace and the pipeline; run by hand, see trials/README.md.
+[modules."core.layout"]
+paths = ["trials/layout/"]
+
+[modules."core.topology"]
+paths = ["trials/walls/"]
+
 [modules."core.units"]
 paths = ["crates/units/"]
 # Showing and reading every value in the project's units; depends on nothing (B0.11, D-090).

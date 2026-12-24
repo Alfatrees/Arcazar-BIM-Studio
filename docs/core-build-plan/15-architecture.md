@@ -5,7 +5,7 @@ type: plan
 section: 15
 status: approved
 owner: Prakash
-updated: 2026-12-23
+updated: 2026-12-24
 summary: "The whole system's architecture: requirements, invariants, containers and components, data, the design pipeline, agents, rules, drawings, quantities, site, exchange, rendering, collaboration, fabrication, accounts, interface, security, runtime, deployment, fitness functions, the ADR list (ADR-001 to ADR-066) and how today's code gets there"
 read_when: "When a work package touches the system's structure, data, agents, rules, security or deployment; read only the sections its plan_refs name"
 source: "Folded in from the Fable 5.2 architecture blueprint on 2026-12-12 (D-103); amended 2026-12-23 (D-179)"
@@ -434,7 +434,7 @@ EDGES
 | `core.planning` | Programme, adjacency score, grid, layout checks, area statements | `arc-planning` | Built (B0.12) |
 | `core.rules` | The rule sheet layer and the format-2 pack evaluator, with traces and result fingerprints (section 9) | `arc-rules` | Built (B0.6, extended in B0.20 and B0.22); the verified packs in B1.3 |
 | `core.site` | Plot, edges and their roles, road widths, sun and shadow | `arc-site` | B1 |
-| `core.layout` | Layout generators and the judge of solver candidates. The solver adapter itself runs on the server (FO-13) | `arc-solver-port` | B1 |
+| `core.layout` | Layout generators and the judge of solver candidates. The solver is our own packer, in the core (D-189) | `arc-solver-port` | B1 |
 | `core.cost` | Cost from quantities and rates: area-rate estimates first, then the cost plan | part of `arc-quantities` | B1, grows in B5 |
 | `core.drawings` | Views, projection, hidden lines, annotation bound to ids, sheets, schedules, text shaping; vector output only | `arc-views`, `arc-drawings`, `arc-text` | Built in part (B0.8), grows in B2 |
 | `core.topology`, `core.compositions` | Walls joined into a graph; the composition schema that sizes and measures components | (plan 14 ids, kept) | B2 |
@@ -466,7 +466,7 @@ EDGES
 | web-ifc | IFC files, in the browser | Geometry and properties for import | B3 | MPL-2.0, unmodified and isolated | Role named: browser import only |
 | IfcOpenShell | IFC files, on the server | A validation report only | B3 | LGPL, unmodified, server only | **Changed: validation only**, not reading or writing models |
 | Own Rust IFC writer | The design graph | IFC 4 files | B3 | Own code | **New: a change to plan 11's register** |
-| OR-Tools CP-SAT | A layout problem | Candidate layouts for the core to judge | Pending the owner (FO-13); server-side | Apache-2.0 | An exception to D-003, raised |
+| OR-Tools CP-SAT | A layout problem | Candidate layouts for the core to judge | Not taken (D-189) | Apache-2.0; its ready-built package holds EPL-2.0 parts | No exception to D-003 is needed |
 | PyO3 0.30.1 | — | The Python binding | In use now | MIT or Apache-2.0 | None. The name of the call that releases the GIL in this version is to be confirmed (U-13) |
 | Three.js, behind our renderer interface | Buffers | WebGL2 drawing | In use now | MIT | None |
 | pdf-writer, ttf-parser, subsetter | The template's fonts | PDF output with only the letters used | In use, in `core.interop` only (D-159) | MIT or Apache-2.0 | New: in place of a PDF library on the server |
@@ -558,7 +558,7 @@ The server is Python (D-003 stands). Packages are layered so that a lint can enf
 | `server.accounts` | Sign-in, accounts, project isolation, tokens for agents and share links (never approvals). Holds the **text side table and the erasure work** | `api.auth`, `api.pii` | Built (B0.4); text and erasure with B0.14 |
 | `server.projects` | Projects, the command store: writes command, change set, projections and approval reference in one transaction with the predecessor asserted | `authority.persist` | Built (B0.4); rebuilt with B0.14 |
 | `server.files` | Uploads (file first, then the reference), exports, snapshots. Starts the **sandboxed parser** for every uploaded file | `api.files`, `server.intake` | Built (B0.4); sandbox from the first server-side import |
-| `server.jobs` | The leased job queue and workers | `jobs/` | Built (B0.4). **Kept: it is the engine of the agents** (D-166); it would also host the solver adapter if the owner approves FO-13 |
+| `server.jobs` | The leased job queue and workers | `jobs/` | Built (B0.4). **Kept: it is the engine of the agents** (D-166); a long search for layouts may run in it (D-189) |
 | `server.register`, `server.library` | The elements table; the office and project layers of the catalogue, the rule sheet library and the choice of the governing bye-law from place and use (B0.20, D-156) | — | Built (B0.11, B0.6, B0.20) |
 | `server.research` | Research that fills a rule sheet; official sources only for values that can reach a submission (section 9) | — | Built (B0.6) |
 | `server.gateway` | The AI model gateway: one interface with an adapter for each provider (Anthropic, OpenAI, Google, OpenRouter, the test model; D-148), budget set aside before each call, usage records | `agents.model_adapter`, `agents.budget` (usage part) | Built (B0.6, B0.7) with the test model; the real adapters come with the owner's key |
@@ -1466,7 +1466,7 @@ The agent system is not built at full scale (eighteen graphs, sixteen profiles, 
 | Part | Form 1 |
 | --- | --- |
 | Runtime | Our own queue behind a small interface (D-166). One step of a task is one job, and a job carries IDs only. A model's reply is saved before it is acted on. A call has one effect and one stored answer, also when it is sent twice. If a worker program dies, the next one takes the step up where it stands |
-| Stages offered | (1) Explain why this check fails and try one fix. (2) Massing options for this plot: the model picks parameters; the core generates and scores the options (the server-side solver arrives only after the solver trial and the owner's decision, FO-13); the person chooses. (3) Make the feasibility report. (4) With B0.15, the programme from a pasted table or spreadsheet: code parses the file; the model only maps columns (D-166) |
+| Stages offered | (1) Explain why this check fails and try one fix. (2) Massing options for this plot: the model picks parameters; the core generates and scores the options (room layouts come from our own packer in the core, B1.6, D-189); the person chooses. (3) Make the feasibility report. (4) With B0.15, the programme from a pasted table or spreadsheet: code parses the file; the model only maps columns (D-166) |
 | Writes | On the task's own option only, through the few tools of the agent's own list; one writing tool at a time (D-151, D-166) |
 | Gate | One gate: the finished options side by side with the core's numbers; the person keeps one, and it becomes the current option. A second confirmation is asked when it breaks a rule, was not fully checked, has a figure no tool gave, or when the current option changed since the run began (D-166, D-175). A Keep can be taken back while the kept option is still current |
 | Multi-step work | One task's steps run in order on its own option, with one Gate B at the end. No merge |
@@ -1720,7 +1720,7 @@ The orchestrator is the `orchestrator` part of `agents.runtime`. It is not a fra
 | Tenancy | DBOS tables have no account or project columns. Every `get_event` is authorised by workflow, then run, then project | Vendor claim |
 | Database | The same PostgreSQL 18 instance, in its own database | D-067 |
 | Other job mechanisms | The leased job queue (`server.jobs`) stays and is the engine (D-166) | In force |
-| Licence for production use | The vendor page says production use requires connecting to DBOS Conductor. What this covers is unverified (U-19). It is read at source before go-live. It does not alone change the choice | Unverified |
+| Licence for production use | The vendor page says production use requires connecting to DBOS Conductor. Read on 2026-12-24 (U-19): the library is MIT and free for production; Conductor needs a paid key there. It does not alone change the choice | Read |
 | The owner's Windows machine | It runs there: in the trial it recovered from all 30 kills (U-20 answered, D-166) | Measured |
 
 **3. Stage workflows.** Each stage is one workflow written in code. Its steps are fixed. The model is called at marked steps only. Acceptance checks come from a fixed table per stage and task kind. Task order uses a deterministic key (stage order, level index, scope hash), never an id written by a model. The free-running loop, where the model decides its own next step, is kept only for an "ad hoc request" profile with the turn cap below.
@@ -1749,7 +1749,7 @@ The orchestrator is the `orchestrator` part of `agents.runtime`. It is not a fra
 | Design options | Separate option branches, never merged; the person picks one. Built side by side, one task for each, from B0 (D-166) | B0 |
 | Read-only work (queries, explanations, summaries) | In parallel | B1 |
 | Per-level, per-sheet or per-member computation | One core batch command with internal threads. No agent children, no model call | B2 |
-| Wide search (hundreds of layouts) | The solver, on the server. Its output is recorded as placement commands | B1, subject to FO-13 |
+| Wide search (hundreds of layouts) | Our own packer in the core, run as a job (D-189). Its output is recorded as placement commands | B1 |
 | Merged parallel agent tasks | Merge by re-execution, for tasks proven disjoint by server-derived read sets, with a measured gain | B2 at the earliest |
 
 **7. Merge by re-execution, when it exists (form 3, B2 at the earliest).** The design is kept for its phase, with the faults fixed:
@@ -2041,7 +2041,7 @@ The **Claude Agent SDK** is used as guidance and for developer tooling, not as t
 | Restate | BSL | Forbidden by the licence rule |
 | Inngest | SSPL (server) | Forbidden by the licence rule |
 | Hatchet | To be read | Not needed |
-| The leased job queue (`server.jobs`) | Own code | **Chosen: the engine** (D-166). It also runs the other jobs, and would host the solver adapter if the owner approves FO-13 |
+| The leased job queue (`server.jobs`) | Own code | **Chosen: the engine** (D-166). It also runs the other jobs, and may run a long search for layouts (D-189) |
 
 ### 8.11 STPA: unsafe control actions and their controls
 
@@ -5323,7 +5323,7 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 | 024 | LOD ladder | Change |
 | 025 | Renderer port; WebGL2 first | Keep |
 | 026 | Core worker is the browser's single source of truth | Keep |
-| 027 | Layout solver as server-side proposer | Raise to owner with default |
+| 027 | Layout solver as proposer | Settled: our own packer in the core (D-189) |
 | 028 | The `model` crate | Change |
 | 029 | Risk-tiered workflow and decision-rights matrix | Keep |
 | 030 | One ADR per file | Drop |
@@ -5538,9 +5538,9 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 - Addition: the edit budget is split per hop (pointer to worker, worker to core, core to renderer), with a pointer-to-pixel measure.
 - Confirmation: a lint bans model state in stores; Playwright timing per hop.
 
-**ADR-027 The layout solver proposes on the server; the core judges.** Verdict: Raise to owner with default (FO-13).
-- Decision: OR-Tools CP-SAT (Apache-2.0) behind `core.layout`'s solver interface, run through `server.jobs`. A bounded exception to D-003, correctly raised as one.
-- Default: approve after the solver trial.
+**ADR-027 The layout solver proposes; the core judges.** Verdict: Settled by the trial of B0.16 (D-189).
+- Decision: our own packer behind `core.layout`'s interface, in the core. No exception to D-003. OR-Tools CP-SAT solved one case more of seven, less than the rule asked for.
+- The way back: CP-SAT on the server, in a build of our own without its EPL-2.0 parts, if B1.6 finds the packer outgrown.
 - Confirmation: a test that no solver output reaches the model without the core's check.
 
 **ADR-028 Rebuild the model core once and first.** Verdict: Change.
@@ -5773,7 +5773,7 @@ No decision of the original plan is overturned silently. This table lists only w
 | 019 | Plan 08 memory scopes | Stand until a named change |
 | 022 | Plan 04:39, 04:45, 04:50–58; plan 11.4 rule 7; D-008 | Rule sheet and D-008 stand, restored; a second layer and a rule language are named changes (owner, FO-2) |
 | 023, 052 | Plan 02 §2.5; D-100 | Gate modes restored; approval in three weights; the statutory acknowledgement at Issue recorded as a change |
-| 027 | D-003 | One exception raised (owner, FO-13) |
+| 027 | D-003 | None: the exception raised was not needed (D-189) |
 | 040 | Plan 02 stage S6 and the three gates | Concept drawing set restored; three gates stand |
 | 041 | D-040; plan 07 layer model; plan 09 | Stand, as amended by D-171, D-172 and D-176; any further layout change waits for the field study and the owner (FO-8) |
 | 043, 047 | Plan 12 phases and deferred list | Stand; named additions: B2a / B2b, the completion set, the BBS draft group in B5, office accounts and working together last in B5 (B5.10 to B5.12, D-110) |
@@ -5868,7 +5868,7 @@ Module names are plan 14's dotted ids (section 5; ADR-061). One branch and one p
 
 The order of work is the one in `docs/core-build-plan/12-phases-and-packages.md` (D-104); this table shows only the part that moves the code from here to there.
 
-**Order in force (D-150, D-166, D-172):** rows 1 to 5 are done, then B0.19 to B0.22 and B0.7 came before B0.15. Next: B0.23 (screens), B0.15, B0.9, B0.16 with a short wall trial, B0.17. After B0 the first stage is "plan to model" (D-150). The table keeps its first numbers.
+**Order in force (D-150, D-166, D-172):** rows 1 to 5 are done, then B0.19 to B0.22 and B0.7 came before B0.15. B0.23, B0.15 and B0.9 are built. B0.16 is built. Next: B0.17. After B0 the first stage is "plan to model" (D-150). The table keeps its first numbers.
 
 **Why this order.** Building the log format, a Rust authority, the approvals service, agents and the rules engine on the existing `model` crate, and only then splitting and re-typing that crate, would write every one of those parts against string ids, two property stores and the old command schema, and then change them again. This order repairs what is built first, rebuilds the model core once before anything new is built on it, and reaches a usable product sooner.
 

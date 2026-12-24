@@ -5,7 +5,7 @@ type: plan
 section: 18
 status: approved
 owner: Prakash
-updated: 2026-12-23
+updated: 2026-12-24
 summary: "Snaptrude and the wider field of design tools in India and abroad, compared with Arcazar area by area; the positioning, the first paid product and what not to copy"
 read_when: "When a choice depends on what competitors do or what buyers want"
 source: "Folded in from the Fable 5.2 Snaptrude analysis on 2026-12-12 (D-103); amended 2026-12-23 (D-179)"
@@ -288,7 +288,7 @@ Each area gives: what Snaptrude has (with its label); what Arcazar plans; the ga
 
 **Where the plan differs.** The model picks solver parameters; the solver and the core do the rest; the core's numbers appear on every option card; the person chooses.
 
-**Roadmap.** B0.7, built: the agent team makes massing options for a plot, side by side, each on its own option, and never merges them (D-166). B0.23: those options compared side by side. B1: options compared in full. Option scoring is a core batch job, not a set of agent copies. The solver on the server waits for the owner (FO-13).
+**Roadmap.** B0.7, built: the agent team makes massing options for a plot, side by side, each on its own option, and never merges them (D-166). B0.23: those options compared side by side. B1: options compared in full. Option scoring is a core batch job, not a set of agent copies. The solver is our own packer in the core (D-189).
 
 ### SF-06 Space planning, stacking and blocking
 
@@ -300,7 +300,7 @@ Each area gives: what Snaptrude has (with its label); what Arcazar plans; the ga
 
 **Where the plan differs.** Published research supports caution with learned layout models and points to exact constraint solvers that can show their result is free of overlaps and inside the envelope ([GFLAN, arXiv 2512.16275](https://arxiv.org/html/2512.16275v1); [arXiv 2512.18034](https://arxiv.org/html/2512.18034v3); not re-read). The rule proposed is: the solver proposes, the core judges, and no room enters the model before the core re-checks it.
 
-**Roadmap.** A solver trial feeds the owner's decision FO-13 (an exception to D-003, "Python runs the server and calls the core"). Space layout as an agent stage arrives at B1, sequential on one branch.
+**Roadmap.** The solver trial is done: our own packer, in the core (D-189). Space layout as an agent stage arrives at B1, sequential on one branch.
 
 ### SF-07 Design options and variants
 
@@ -700,11 +700,13 @@ Anthropic's own guidance is to use the simplest pattern that works. Its multi-ag
 
 **Against Snaptrude.** Form 1 as first planned matches what Snaptrude *documents*: plan, show, wait, run; as built it also works on options side by side (D-166). Form 2 matches Snaptrude's 14-agent chain, which is also sequential with approval at every step. Parallel copies are matched only where they are cheap and safe: options and read-only work.
 
-### 18.9.4 The layout solver: proposer outside, judge inside
+### 18.9.4 The layout solver: the proposer apart from the judge
+
+**Settled on 2026-12-24 (D-189).** The trial of B0.16 chose our own packer, in the core. What follows was written before it.
 
 The solver turns the programme into room rectangles on the planning grid, with constraints for overlap, envelope, area band and adjacency. A fixed seed and a single search worker make it reproducible. The candidate is Google OR-Tools CP-SAT (Apache-2.0 per the technology list; the licence is re-read on the day it enters `docs/libraries.md`), running on the server. Its output is only a proposal. The Rust core re-checks every room before a command reaches the model, and every official number comes from the core.
 
-This is an exception to D-003 and to D-102's "No solver". It is **pending the owner (FO-13)**, after a solver trial. Learned layout models may at most seed hints.
+This is an exception to D-003 and to D-102's "No solver". It was not needed (D-189). Learned layout models may at most seed hints.
 
 ### 18.9.5 Parallel work and merging: later, and conditional
 
@@ -731,15 +733,15 @@ The technology list is held in `docs/core-build-plan/15-architecture.md` (sectio
 | Item | Status |
 | --- | --- |
 | salsa | At trigger (QA-01 fails at 50,000 elements); memo tables from B0.14 |
-| OR-Tools CP-SAT | Apache-2.0 (unverified for the bundled native binaries); pending the owner (FO-13) |
+| OR-Tools CP-SAT | Not taken (D-189): the ready-built package holds parts under EPL-2.0 |
 | LangGraph | Dropped everywhere |
 | Kùzu | Dropped; no graph database |
 | Neo4j Community | Never |
 | topologicpy | Never as a dependency |
 | web-ifc; IfcOpenShell | B3; MPL-2.0 unmodified and isolated; LGPL server-side only, unmodified |
-| DBOS Transact; Pydantic AI | Not taken (D-166); both MIT. DBOS is the way back if our own queue fails its restart check; its licence terms for production use are then read at source first (U-19) |
+| DBOS Transact; Pydantic AI | Not taken (D-166); both MIT. DBOS is the way back if our own queue fails its restart check; its library is MIT, its Conductor needs a paid key (read 2026-12-24, U-19) |
 | petgraph, NetworkX, Speckle objects, bimifc-parser | Not on the technology list and not proposed. Any use passes through `docs/libraries.md` first |
-| Classification tables (Uniclass, OmniClass) | Flagged: the terms are checked before any table is bundled (package B0.16) |
+| Classification tables (Uniclass, OmniClass) | Read in B0.16: Uniclass (CC BY-ND 4.0) is not settled; OmniClass only with a licence from CSI |
 
 ---
 
@@ -792,7 +794,7 @@ By theme only. Row by row, each item is a row of `docs/core-build-plan/17-improv
 | First slice of the design graph | B0.14 |
 | Re-scope of B0.7 to plan, approve, run, show the difference | B0.7, built as a supervised team (D-166) |
 | Interface prototype and stopwatch trial | The field study; D-040 stays current (FO-8) |
-| Layout solver | Solver trial, then the owner's decision (FO-13) |
+| Layout solver | Our own packer in the core, after the trial (D-189) |
 | Option fan-out and scoreboard | B0.7: option branches in parallel, never merged (D-166). B1: scoring as a core batch job |
 | Value engine with provenance; salsa spike | Memo tables in B0.14; salsa at trigger |
 | Orchestrator with parallel workers and merge | Form 2 at B1 is a sequential pipeline. Merge is form 3 at B2, on a measured gain |

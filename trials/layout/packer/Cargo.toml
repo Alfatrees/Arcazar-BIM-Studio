@@ -1,0 +1,12 @@
+# A trial of B0.16, outside the workspace and the pipeline (its own workspace, below).
+[package]
+name = "packer"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[workspace]

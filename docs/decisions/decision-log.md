@@ -3757,3 +3757,27 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Alternatives considered.** The titles in TypeScript (an outside assistant would still read "0.5"). A page of its own for the issues (the drawing would be out of sight).
 **Consequences.** `docs/core-build-plan/09-interface.md` says where Issues stands.
 **Added after the try-out of 2026-12-24.** (a) The program that runs the application on this computer now asks for the audits that are due, as a deployment's worker does: before, the self-audit never looked by itself here. (b) The repair of an open boundary keeps what is known of how the plot was entered and claims nothing where nothing is known: before, it said "traced on the map". `crates/core-model/tests/audit.rs` now holds both cases; the misclosure is still required where the entry is known. (c) A refused repair is no "new issue", and an issue that returns "is open again". (d) From the close review: Fix and report is offered only where something can be repaired; elsewhere the card says at once what it takes (R4). The checks V11, V22, V24 and V36 now prove all that they say; none is weaker.
+
+## D-188: The trials of B0.16, and the rule by which the layout solver is chosen
+
+**Date.** 2026-12-24. **Package.** B0.16, `core.layout` and `core.topology` as drafts. **Decided** by Claude under the full authority the owner gave on 2026-12-24 for B0.9, B0.16 and B0.17.
+**Context.** Plan § 12.7 leaves the layout solver on the server (FO-13), an exception to D-003, to be decided after a trial. A trial whose rule is written after its result proves nothing.
+**Decision.**
+1. **The cases, the judge and the rule are committed before the first counted run** (section 8 of the specification). After that run no proposer and no case is changed; if one must be, every run is made again and both are reported.
+2. **A layout is "solved" only when the brief and the core agree:** no hard fault, all five checks of the core ran, and none found something required. The core remains the judge; a proposer returns rooms and no figure.
+3. **The trials stand in a folder of their own, `trials/`,** outside the Cargo workspace, the pipeline and every lock file. It is removed when B1.6 and B2.2 have read the report.
+4. **OR-Tools' ready-built package holds parts under EPL-2.0,** a licence the policy does not list, and loads them even for CP-SAT alone. The trial runs it on this computer, and once on a machine of GitHub for the comparison with Linux, and gives it to nobody. It is no permission for the product.
+**Alternatives considered.** Judging the proposers by the core's checks alone: a proposer could then ignore every neighbour the brief requires, since the core only advises there.
+**Consequences.** The result and the answer to FO-13 are recorded in a decision of their own when the runs are made.
+
+## D-189: The layout solver is our own packer, in the core
+
+**Date.** 2026-12-24. **Package.** B0.16; settles FO-13. **Decided** by Claude under the full authority the owner gave on 2026-12-24 for B0.9, B0.16 and B0.17. The owner may change it until B1.6 is specified.
+**Context.** The trial of D-188 ran both proposers ten times on seven counted cases. Google's CP-SAT solved seven, our packer six; it failed on the hotel floor of 27 rooms. Each gave the same rooms every time. On Linux our packer gave the same rooms again; CP-SAT gave other rooms on three cases. The rule written beforehand asks CP-SAT to solve at least two cases more.
+**Decision.**
+1. **Our own packer proposes room layouts, in the Rust core.** D-003 needs no exception, and no solver enters the server. The judge stays the core's and shares no code with the packer.
+2. **What B1.6 must add.** (a) The floor is filled and walls line up: both proposers left gaps and ragged edges, since nothing asked them not to. (b) Floors that repeat, such as a hotel's, come from templates of units and corridors; the packer is not asked for them. (c) A brief that cannot fit is told so before a search, by its areas and by the rooms that need an outside wall: the packer only gives up. (d) Several seeds are tried: of thirty more runs with other seeds one failed (`trials/layout/results-seeds.json`).
+3. **The way back is CP-SAT** on the server, in a build of our own without its EPL-2.0 parts, if the packer is outgrown. That build has not been tried.
+4. **Walls.** What B2.2 needs from `core.topology` is listed in `docs/records/B0/B0.16-report.md` § 3.
+**Alternatives considered.** CP-SAT all the same, for it was quicker on the three briefs with the most rooms or corners and proves that a brief is impossible. One case more does not outweigh a second language for geometry, a licence outside the policy and rooms that differ between computers.
+**Consequences.** The rows of the plan on FO-13, the solver and the licences are amended in the same change.
