@@ -1,6 +1,6 @@
 //! V8 and V12 of B0.16. Every expected value is worked by hand beside its test.
 
-use walls::{Door, Point, Side, Wall, area, chain, close, follow, plan, split};
+use walls::{Door, Point, Side, Wall, area, chain, close, delete, follow, plan, split};
 
 const AREA: f64 = 1e-6;
 
@@ -145,8 +145,11 @@ fn v12_a_wall_moved_keeps_rooms_and_door() {
     near(area(&after[0]), 16.38);
     near(area(&after[1]), 11.34);
     assert_eq!(follow(&before, &after).unwrap(), [Some(0), Some(1)]);
-    // The door names its wall and a distance along it, so nothing of it changes.
-    assert_eq!(door.wall, two_rooms(3.9575)[4].id);
+    // The door names its wall and a distance along it, so nothing of it changes, and it still
+    // stands within its wall.
+    let host = &two_rooms(3.9575)[4];
+    assert_eq!(door.wall, host.id);
+    assert!(door.from + door.width <= host.b[1] - host.a[1]);
 }
 
 #[test]
@@ -178,9 +181,19 @@ fn v12_a_wall_split_keeps_rooms_and_the_door_goes_with_its_part() {
 
 #[test]
 fn v12_a_wall_deleted_joins_two_rooms_and_the_larger_stays() {
-    let mut w = two_rooms(3.6575);
+    let w = two_rooms(3.6575);
+    let doors = [("between", 1.0), ("out1", 2.0)].map(|(wall, from)| Door {
+        wall: wall.into(),
+        from,
+        width: 0.9,
+    });
     let before = rooms(&w);
-    w.pop();
+    let (w, kept, gone) = delete(&w, &doors, "between");
+    // The door goes with its wall; the one in the outside wall stays.
+    assert_eq!(
+        (kept, gone),
+        (vec![doors[1].clone()], vec![doors[0].clone()])
+    );
     let after = rooms(&w);
     assert_eq!(after.len(), 1);
     // (3.60 + 0.115 + 3.00) × 4.20.

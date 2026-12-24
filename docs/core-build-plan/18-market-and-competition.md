@@ -739,9 +739,9 @@ The technology list is held in `docs/core-build-plan/15-architecture.md` (sectio
 | Neo4j Community | Never |
 | topologicpy | Never as a dependency |
 | web-ifc; IfcOpenShell | B3; MPL-2.0 unmodified and isolated; LGPL server-side only, unmodified |
-| DBOS Transact; Pydantic AI | Not taken (D-166); both MIT. DBOS is the way back if our own queue fails its restart check; its licence terms for production use are then read at source first (U-19) |
+| DBOS Transact; Pydantic AI | Not taken (D-166); both MIT. DBOS is the way back if our own queue fails its restart check; its library is MIT, its Conductor needs a paid key (read 2026-12-24, U-19) |
 | petgraph, NetworkX, Speckle objects, bimifc-parser | Not on the technology list and not proposed. Any use passes through `docs/libraries.md` first |
-| Classification tables (Uniclass, OmniClass) | Flagged: the terms are checked before any table is bundled (package B0.16) |
+| Classification tables (Uniclass, OmniClass) | Read in B0.16: Uniclass (CC BY-ND 4.0) is not settled; OmniClass only with a licence from CSI |
 
 ---
 

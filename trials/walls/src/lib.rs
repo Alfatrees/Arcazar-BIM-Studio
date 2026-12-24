@@ -414,6 +414,14 @@ pub fn split(wall: &Wall, at: f64, doors: &[Door]) -> Result<([Wall; 2], Vec<Doo
     Ok((parts, moved))
 }
 
+/// Takes a wall away, with the doors in it: what stays, and the doors that went.
+#[must_use]
+pub fn delete(walls: &[Wall], doors: &[Door], id: &str) -> (Vec<Wall>, Vec<Door>, Vec<Door>) {
+    let stays = walls.iter().filter(|w| w.id != id).cloned().collect();
+    let (gone, kept) = doors.iter().cloned().partition(|d| d.wall == id);
+    (stays, kept, gone)
+}
+
 /// A row of square rooms that share their walls: about `count` walls, for the bench. The first
 /// wall is one between two rooms, moved by `by`.
 #[must_use]

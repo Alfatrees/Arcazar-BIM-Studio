@@ -393,7 +393,7 @@ Status words: **in use now** · **at phase or trigger** · **candidate (trial fi
 | `mcp` (the Model Context Protocol's Python library) | In use now (B0.7) | MIT | Behind the tool server alone (D-170) |
 | Temporal | At trigger (upgrade path only) | MIT | If DBOS comes back and is outgrown |
 | pdf-writer, ttf-parser, subsetter | In use now (B0.8) | MIT or Apache-2.0 | The core writes the PDF (D-159). ReportLab and Pillow were removed |
-| Base UI | Candidate | MIT (read 2026-12-24, with what it brings) | Inside `web.design` only, for dialogs, pop-ups, search lists and messages (D-172, D-178) |
+| Base UI | Candidate | MIT (read 2026-12-24; what it brings, from the package record, MIT) | Inside `web.design` only, for dialogs, pop-ups, search lists and messages (D-172, D-178) |
 | LangGraph | Dropped | — | Not the engine and not a fallback |
 | OR-Tools CP-SAT, server-side | Not taken (D-189); the way back if our packer is outgrown | Apache-2.0, but its ready-built package holds parts under EPL-2.0, which our policy does not list | Tried in B0.16: seven of seven cases, our packer six |
 | petgraph | Not on the technology list | MIT or Apache-2.0 (read 2026-12-24) | Any use passes through `docs/libraries.md` first |
@@ -414,7 +414,7 @@ Status words: **in use now** · **at phase or trigger** · **candidate (trial fi
 | Passkeys (WebAuthn) with an authenticator-app fallback | At go-live | — | Heavy approvals only |
 | krilla, harfrust | Candidates | MIT or Apache-2.0; MIT (read 2026-12-24) | Text shaping, and other PDF needs of the drawing sheets; the core already writes PDF with pdf-writer (D-159) |
 | three-gpu-pathtracer, Blender Cycles | Backlog (D-047) | MIT; Apache-2.0 (Blender GPL, server only) | Kept in case customers need physically exact light |
-| Uniclass and OmniClass tables; carbon factor data | Read (B0.16) | Uniclass CC BY-ND 4.0: allowed unaltered and credited. OmniClass: not without a licence from CSI. ICE carbon data: no commercial use | No open Indian carbon source was found; `docs/libraries.md` has the details |
+| Uniclass and OmniClass tables; carbon factor data | Read (B0.16) | Uniclass CC BY-ND 4.0: not settled, it needs a decision record and an answer from its owner. OmniClass: not without a licence from CSI. ICE carbon data: no commercial use | No open Indian carbon source was found; `docs/libraries.md` has the details |
 
 The record of why each architectural choice was made is in the decision records of `docs/core-build-plan/15-architecture.md` section 23, notably ADR-013 to ADR-015 (the agent engine; D-166 now holds), ADR-008 (the authority in Rust, inside the server), ADR-025 (the renderer port, WebGL2 first) and ADR-060 (our own solid kernel).
 

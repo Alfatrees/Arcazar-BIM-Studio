@@ -1720,7 +1720,7 @@ The orchestrator is the `orchestrator` part of `agents.runtime`. It is not a fra
 | Tenancy | DBOS tables have no account or project columns. Every `get_event` is authorised by workflow, then run, then project | Vendor claim |
 | Database | The same PostgreSQL 18 instance, in its own database | D-067 |
 | Other job mechanisms | The leased job queue (`server.jobs`) stays and is the engine (D-166) | In force |
-| Licence for production use | The vendor page says production use requires connecting to DBOS Conductor. What this covers is unverified (U-19). It is read at source before go-live. It does not alone change the choice | Unverified |
+| Licence for production use | The vendor page says production use requires connecting to DBOS Conductor. Read on 2026-12-24 (U-19): the library is MIT and free for production; Conductor needs a paid key there. It does not alone change the choice | Read |
 | The owner's Windows machine | It runs there: in the trial it recovered from all 30 kills (U-20 answered, D-166) | Measured |
 
 **3. Stage workflows.** Each stage is one workflow written in code. Its steps are fixed. The model is called at marked steps only. Acceptance checks come from a fixed table per stage and task kind. Task order uses a deterministic key (stage order, level index, scope hash), never an id written by a model. The free-running loop, where the model decides its own next step, is kept only for an "ad hoc request" profile with the turn cap below.
@@ -5323,7 +5323,7 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 | 024 | LOD ladder | Change |
 | 025 | Renderer port; WebGL2 first | Keep |
 | 026 | Core worker is the browser's single source of truth | Keep |
-| 027 | Layout solver as server-side proposer | Raise to owner with default |
+| 027 | Layout solver as proposer | Settled: our own packer in the core (D-189) |
 | 028 | The `model` crate | Change |
 | 029 | Risk-tiered workflow and decision-rights matrix | Keep |
 | 030 | One ADR per file | Drop |
