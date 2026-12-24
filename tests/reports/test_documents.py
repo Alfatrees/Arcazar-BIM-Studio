@@ -192,7 +192,7 @@ def test_b017_the_report_of_a_small_plot_with_rooms_is_two_or_three_pages(use):
     assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
 
 
-@pytest.mark.parametrize("count", [5, 9])
+@pytest.mark.parametrize("count", [5, 9, 16])
 def test_b017_a_long_key_never_runs_into_the_title_block(count):
     # Review of B0.17, point 1: long names take two lines of the key each.
     outline = [[0.0, 0.0, 0.0], [12.0, 0.0, 0.0], [12.0, 20.0, 0.0], [0.0, 20.0, 0.0]]
@@ -204,7 +204,7 @@ def test_b017_a_long_key_never_runs_into_the_title_block(count):
     ]
     long = "a store and workshop with a name of some seventy letters beside the garden"
     elements = [
-        block(0xA1 + n, (2.0 + n % 3 * 4, 5.0 + n // 3 * 5), (3.0, 4.0), 2, f"Keyed {n} {long}")
+        block(0xA1 + n, (2.0 + n % 3 * 4, 4.0 + n // 3 * 3), (3.0, 2.0), 2, f"Keyed {n} {long}")
         for n in range(count)
     ]
     project = build(outline, edges, up_sheet("commercial-office"), elements, "Lucknow")
@@ -216,6 +216,8 @@ def test_b017_a_long_key_never_runs_into_the_title_block(count):
     page = json.loads(TEMPLATE.read_text(encoding="utf-8"))["page"]
     foot = (page["margin_mm"] + page["footer_mm"]) * 72 / 25.4
     heights = []
+    # Second round of the review: a key longer than a page left an empty sheet before it.
+    assert all(len(words) > 400 for words in _pages(report.pdf))
     for sheet in PdfReader(io.BytesIO(report.pdf)).pages:
         lines: list[tuple[str, float]] = []
         sheet.extract_text(visitor_text=lambda t, cm, tm, *_, to=lines: to.append((t, tm[5])))

@@ -209,6 +209,7 @@ WEB = json.dumps(
                 "module_name": "minimist",
                 "findings": [{"version": "1.2.0"}],
                 "github_advisory_id": "GHSA-vh95-rmgr-6w4m",
+                "severity": "moderate",
                 "title": "Prototype Pollution in minimist",
             }
         },
@@ -242,6 +243,27 @@ def test_an_acceptance_lasts_no_longer_than_its_severity_allows(severity, last):
         until = (date(2026, 12, 24) + timedelta(days=days)).isoformat()
         entry = _accept("GHSA-vh95-rmgr-6w4m", until, severity)
         assert len(guards.advisory_findings(*clean, entry, date(2026, 12, 24))) == count
+
+
+@pytest.mark.parametrize("severity", ["Critical", "crit", "unknown"])
+def test_a_severity_that_is_not_in_the_list_fails(severity):
+    entry = _accept("GHSA-vh95-rmgr-6w4m", "2026-12-25", severity)
+    found = guards.advisory_findings(RUST_CLEAN, PYTHON_CLEAN, WEB, entry, date(2026, 12, 24))
+    assert len(found) == 1
+    assert severity in found[0]
+
+
+def test_a_fault_accepted_as_milder_than_its_source_says_fails():
+    answer = json.loads(WEB)
+    for advisory in answer["advisories"].values():
+        advisory["severity"] = "critical"
+    clean = (RUST_CLEAN, PYTHON_CLEAN, json.dumps(answer))
+    today = date(2026, 12, 24)
+    mild = guards.advisory_findings(*clean, _accept("GHSA-vh95-rmgr-6w4m", "2026-12-25"), today)
+    assert len(mild) == 1
+    assert "critical" in mild[0]
+    same = _accept("GHSA-vh95-rmgr-6w4m", "2026-12-25", "critical")
+    assert guards.advisory_findings(*clean, same, today) == []
 
 
 @pytest.mark.parametrize("field", ["severity", "accepted", "look_again"])

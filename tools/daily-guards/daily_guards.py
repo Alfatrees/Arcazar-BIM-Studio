@@ -28,8 +28,9 @@ REPOSITORY = "repos/Alfatrees/Arcazar-BIM-Studio"
 ACCEPTED = Path(__file__).parent / "accepted.json"
 UNREADABLE = object()
 RENEW_BEFORE = timedelta(days=30)
-# How long a known fault may stay accepted, in days, by its severity (INV-13); any other, 90.
-LONGEST = {"critical": 2, "high": 7}
+# How long a known fault may stay accepted, in days, by its severity (INV-13). No other word is
+# taken, so a slip of the pen never gives a critical fault 90 days.
+LONGEST = {"critical": 2, "high": 7, "moderate": 90, "low": 90, "info": 90, "unmaintained": 90}
 RULES = ("deletion", "non_fast_forward", "pull_request", "required_status_checks")
 MAIN = {"~DEFAULT_BRANCH", "~ALL", "refs/heads/main"}
 FORKS = {"first_time_contributors", "all_external_contributors"}
@@ -218,6 +219,13 @@ def advisory_findings(
             faults += read(text)
         except ValueError, KeyError, TypeError:
             findings.append(f"{name}: no answer from the list of known faults")
+    said: dict[str, str] = {}
+    try:
+        # Of the three sources, only the web's names a severity.
+        advisories = json.loads(web)["advisories"].values()
+        said = {f["github_advisory_id"]: f["severity"] for f in advisories}
+    except ValueError, KeyError, TypeError:
+        findings = findings or ["web: no severity in the list of known faults"]
     if findings:
         return findings
     by_id = {a["id"]: a for a in accepted}
@@ -236,7 +244,12 @@ def advisory_findings(
         ]
         findings += [f"{a['id']}: accepted without a {f}" for f in missing]
         if not missing:
-            days = LONGEST.get(a["severity"], 90)
+            days = LONGEST.get(a["severity"])
+            if days is None:
+                findings.append(f"{a['id']}: {a['severity']} is not one of {', '.join(LONGEST)}")
+                continue
+            if days > LONGEST.get(said.get(a["id"], ""), 90):
+                findings.append(f"{a['id']}: its source calls it {said[a['id']]}")
             allowed = date.fromisoformat(a["accepted"]) + timedelta(days=days)
             if date.fromisoformat(a["look_again"]) > allowed:
                 findings.append(f"{a['id']}: accepted for more than {days} days")

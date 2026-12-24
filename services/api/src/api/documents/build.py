@@ -113,16 +113,23 @@ class Layout:
     def size(self, kind: str) -> float:
         return float(self.template["text_pt"][kind])
 
+    @property
+    def top(self) -> float:
+        page = self.template["page"]
+        return float(page["size_mm"][1]) - self.margin - float(page["header_mm"])
+
+    @property
+    def bottom(self) -> float:
+        return self.margin + float(self.template["page"]["footer_mm"]) + 2.0
+
     def new_page(self) -> None:
         self.pages.append([])
         self.scales.append(None)
         self.titles.append(self.sheet)
-        page = self.template["page"]
-        self.y = float(page["size_mm"][1]) - self.margin - float(page["header_mm"])
+        self.y = self.top
 
     def has_room(self, needed: float) -> bool:
-        bottom = self.margin + float(self.template["page"]["footer_mm"]) + 2.0
-        return self.y - needed >= bottom
+        return self.y - needed >= self.bottom
 
     def room(self, needed: float) -> None:
         if not self.has_room(needed):
@@ -537,10 +544,12 @@ def _key_lines(
 def _drawing_height(
     lay: Layout, drawing: dict[str, Any], names: dict[str, str], figure_labels: dict[str, str]
 ) -> float:
-    """The room a drawing takes: its band, its frame and the lines of its key."""
+    """The room a drawing takes: its band, its frame and the lines of its key. A key too long
+    for any page goes on over the next, so only its first lines are asked for."""
     frame_h = float(lay.template["drawing_frame_mm"][1])
     key = sum(len(_key_lines(lay, e, names, figure_labels)) for e in drawing.get("key", []))
-    return DRAWING_BAND + frame_h + lay.line * (key + 1.5)
+    whole = DRAWING_BAND + frame_h + lay.line * (key + 1.5)
+    return whole if whole <= lay.top - lay.bottom else DRAWING_BAND + frame_h + lay.line * 3.5
 
 
 def _drawing(
