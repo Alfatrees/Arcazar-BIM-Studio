@@ -49,7 +49,8 @@ test("B0.25 V4: with the person's own Claude plan, the panel and Settings say so
   // The harness has the scripted model: only the name of the model in the answer is changed.
   await page.route("**/api/v1/ai-model", async (route) => {
     const answer = await route.fetch();
-    await route.fulfill({ response: answer, json: { ...(await answer.json()), kind: "own-plan" } });
+    const model = (await answer.json()) as object;
+    await route.fulfill({ response: answer, json: { ...model, kind: "own-plan" } });
   });
   await openPrepared(page, "plot");
   await expect(panel(page)).toContainText("Arcazar AI thinks with your own Claude plan.");
@@ -58,8 +59,8 @@ test("B0.25 V4: with the person's own Claude plan, the panel and Settings say so
   await page.route(/agent-runs\/[0-9a-f-]+$/, async (route) => {
     const answer = await route.fetch();
     const { run } = (await answer.json()) as { run: object };
-    const json = { run: { ...run, test_model: false, own_plan: true } };
-    await route.fulfill({ response: answer, json });
+    const json = { ...run, test_model: false, own_plan: true };
+    await route.fulfill({ response: answer, json: { run: json } });
   });
   await attachSheet(page);
   await panel(page).getByRole("button", { name: "Massing options" }).click();
