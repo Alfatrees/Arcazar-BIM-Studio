@@ -373,6 +373,14 @@ ALLOW: tuple[Exempt, ...] = (
     ),
     Exempt(
         "issues.spec.ts",
+        "V34: an agent's entry in the command line opens the issues of its run",
+        "The state before an audit has looked at the run (D-191): the server audits by itself as "
+        "soon as a run ends, so no screen can hold it. Only the list of issues, until Look now.",
+        only=("route.own-path", "request"),
+        count=2,
+    ),
+    Exempt(
+        "issues.spec.ts",
         "R13: an answer about the project left behind does not reach the next one",
         f"{_PLANTED} The list of issues is answered late, as a slow server answers it.",
         only=("request POST /dev/planted", "route.own-path"),

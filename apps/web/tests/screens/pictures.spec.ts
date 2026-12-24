@@ -33,6 +33,14 @@ async function pictures(page: Page, set: string): Promise<void> {
       }, theme);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await page.mouse.move(720, 2);
+    // The cover is as wide as the words under it, and "10:46 PM" is wider than "9:46 PM": every
+    // time is written as the one the pictures were approved with.
+    await page.locator("[data-varies]").evaluateAll((all) => {
+      const time = /[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}(\s[AP]M)/;
+      for (const e of all)
+        for (const n of e.childNodes)
+          if (n instanceof Text) n.data = n.data.replace(time, "Dec 24, 2026, 9:46$1");
+    });
     await expect.soft(page).toHaveScreenshot(`${set}-${theme}.png`, {
       mask: [page.locator("[data-varies]")],
     });
