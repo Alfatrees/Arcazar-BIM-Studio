@@ -45,6 +45,7 @@ if TYPE_CHECKING:
 STALE = "core.authority.stale_base"
 REPORT_WAIT = 40  # seconds an outside call waits for a report
 TOO_LONG = 200_000  # characters of one stored result
+LISTED = 12  # entries of each part of the ready list an agent is given: well inside RESULT
 MOST_SENT = 64 * 1024  # characters of an outside call's arguments
 # The commands whose current form is the second.
 SECOND = ("block.add", "sketch.promote", "programme.set")
@@ -297,7 +298,8 @@ class Call:
         return {**await self.command("programme.set", args), **result}
 
     async def submission(self) -> dict[str, Any]:
-        """The list Ready to submit of the option the agent reads (B0.9 R33)."""
+        """The list Ready to submit of the option the agent reads (B0.9 R33): how long each part
+        is, and as much of each as an agent can read."""
         who = self.who
         async with self.svc.db.tx(who.account, who.project) as c:
             row = await option_row(c, who.project, self.reads, lock=False)
@@ -310,7 +312,10 @@ class Call:
                 str(row["option_id"]),
                 last=int(row["last_sequence"]),
             )
-            return await ready(look, str(row["name"]))
+            found = await ready(look, str(row["name"]))
+        parts = ("broken", "missing", "not_checked")
+        counts = {p: len(found[p]) for p in parts}
+        return {**found, "counts": counts, **{p: found[p][:LISTED] for p in parts}}
 
     async def own(self, c: Conn, name: str, args: dict[str, Any]) -> tuple[str, Any, str | None]:
         """A step of the work itself, in the transaction that writes the call down."""
@@ -526,6 +531,10 @@ async def _carry_out(call: Call, name: str, arguments: dict[str, Any]) -> dict[s
     if call.agent.id != OUTSIDE and tools.gives_height(name, arguments):
         said = "give rows with their field names, and no height: a person gives it, and it is kept"
         raise AgentError(422, "agents.runtime.tool_refused", f"{name}: {said}.")
+    if call.agent.id != OUTSIDE and name != tools.FROM_BRIEF:
+        if judged := checks.verdict_in_a_name(arguments):
+            why = f'"{judged}" in a name or a title judges the design as only the authority can'
+            raise AgentError(422, "agents.runtime.tool_refused", f"{name}: {why}.")
     if tool.kind == tools.COMMAND:
         result: Any = await call.command(name, arguments)
     elif tool.kind == tools.QUESTION:

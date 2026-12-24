@@ -80,6 +80,9 @@ pub const PLACE_STOP: f64 = 1e-9;
 /// inside the promised 0.1 mm.
 pub const PLACE_FAIL: f64 = 1e-5;
 
+/// One unit in the last place of 1.0: how finely a number of this size can be told at all.
+pub const LAST_PLACE: f64 = f64::EPSILON;
+
 /// A written figure and a computed one this near are the same figure, in the figure's own unit.
 pub const FIGURE: f64 = 1e-9;
 

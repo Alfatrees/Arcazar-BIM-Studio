@@ -52,6 +52,16 @@ pub(crate) fn serialize<S: Serializer>(all: &PropertyChangedAt, s: S) -> Result<
     Marks { names, of }.serialize(s)
 }
 
+/// Puts back each element's last change where format 5 leaves it out: where it is that of the
+/// newest of the element's own properties.
+pub(crate) fn fill(changed: &mut BTreeMap<String, u64>, marks: &PropertyChangedAt) {
+    for (element, at) in marks {
+        if let Some(newest) = at.values().max() {
+            changed.entry(element.clone()).or_insert(*newest);
+        }
+    }
+}
+
 pub(crate) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<PropertyChangedAt, D::Error> {
     let Marks { names, of } = match Either::deserialize(d)? {
         Either::Spelled(all) => return Ok(all),
@@ -60,7 +70,11 @@ pub(crate) fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<PropertyCha
     let mut all = PropertyChangedAt::new();
     for (element, lists) in of {
         let properties = all.entry(element).or_default();
+        let mut seen = std::collections::BTreeSet::new();
         for pair in lists.chunks(2) {
+            if !seen.insert(pair[0]) {
+                return Err(D::Error::custom("the marks name one list twice"));
+            }
             let (list, sequence) = usize::try_from(pair[0])
                 .ok()
                 .and_then(|place| Some((names.get(place)?, *pair.get(1)?)))

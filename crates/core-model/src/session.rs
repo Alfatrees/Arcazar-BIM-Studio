@@ -457,11 +457,7 @@ impl Session {
         self.changed = st.changed;
         self.property_changed = st.property_changed;
         // Left out where it is the newest of the element's own properties (format 5).
-        for (e, at) in &self.property_changed {
-            if let Some(newest) = at.values().max() {
-                self.changed.entry(e.clone()).or_insert(*newest);
-            }
-        }
+        marks::fill(&mut self.changed, &self.property_changed);
         self.pin = st.pin;
         // A format that is read always writes its fingerprint: one missing is a mismatch.
         if self.stored_fingerprint() != st.fingerprint {
@@ -558,6 +554,11 @@ impl Session {
         }
         for c in &change.objects {
             let (old, new) = orient(forward, &c.before, &c.after);
+            if old.is_none() || new.is_none() {
+                // One that goes or comes back starts anew: a saved state holds no marks of what
+                // is not there, and must open as the session that wrote it goes on.
+                self.property_changed.remove(c.id.as_str());
+            }
             touched.push((
                 c.id.as_str().to_string(),
                 property::differ(

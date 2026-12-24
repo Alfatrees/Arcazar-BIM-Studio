@@ -141,6 +141,30 @@ fn v37_the_form_before_still_opens() {
     assert_eq!(stored(&again), now);
 }
 
+/// A state the core itself wrote in format 4 opens as the design its changes give.
+#[test]
+fn v37_a_state_written_in_format_4_opens_as_its_history_does() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/fixtures/saved-state-format-4.json"
+    );
+    let file: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    assert_eq!(file["saved_state"]["format"], 4);
+    let with = |more: Value| {
+        let mut request = json!({"project": file["project"], "option": file["option"],
+            "texts": file["texts"]});
+        for (k, v) in more.as_object().unwrap() {
+            request[k] = v.clone();
+        }
+        Project::open(&request.to_string()).unwrap_or_else(|e| panic!("{e}"))
+    };
+    let old = with(json!({"saved_state": file["saved_state"]}));
+    let replayed = with(json!({"entries": file["entries"]}));
+    assert_eq!(old.state_hash(), replayed.state_hash());
+    assert_eq!(stored(&old), stored(&replayed));
+    assert_eq!(stored(&old)["format"], 5);
+}
+
 #[test]
 fn v37_marks_that_point_nowhere_are_refused_and_do_not_panic() {
     let mut p = open(json!({}));
@@ -148,5 +172,13 @@ fn v37_marks_that_point_nowhere_are_refused_and_do_not_panic() {
     let mut bad = stored(&p);
     bad["property_changed"]["names"] = json!([]);
     let request = json!({"project": P, "option": O, "saved_state": bad});
+    assert!(Project::open(&request.to_string()).is_err());
+    // One list named twice for one element: refused before it can cost any work.
+    let mut twice = stored(&p);
+    let of = twice["property_changed"]["of"].as_object_mut().unwrap();
+    let pairs = of.values_mut().next().unwrap().as_array_mut().unwrap();
+    let first = [pairs[0].clone(), pairs[1].clone()];
+    pairs.extend(first);
+    let request = json!({"project": P, "option": O, "saved_state": twice});
     assert!(Project::open(&request.to_string()).is_err());
 }

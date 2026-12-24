@@ -361,6 +361,47 @@ fn v18_a_saved_state_is_held_against_the_replay() {
     assert!(a.restored.is_none());
 }
 
+/// The session that wrote an element's saved state goes on after it was deleted, saved and
+/// brought back; the state it writes then is what the replay from the earlier one gives.
+#[test]
+fn v18_an_element_deleted_saved_and_brought_back_is_no_damage() {
+    let mut b = Base::new();
+    let line = |value: Value, seen: u64| {
+        json!({"lines": [{"element": A1, "property": "arc.fire_rating", "value": value,
+            "seen_at": seen}]})
+    };
+    b.go("object.set_properties", 1, line(json!(120), 3));
+    b.go("object.set_properties", 1, line(json!(null), 4));
+    b.go("object.delete", 1, json!({"id": A1}));
+    let early = json!(b.s.save_state());
+    let back = b.s.undo(&Context::new(author(), 2)).unwrap();
+    b.entries.push(back.entry);
+    let mut i = b.input();
+    i.saved = Some(json!(b.s.save_state()));
+    i.earlier = Some(Earlier {
+        saved: Some(early),
+        entries: i.entries.split_off(6),
+    });
+    i.entries = Vec::new();
+    assert_eq!(found(&audit(i).unwrap()), []);
+}
+
+/// The change since which a fault stands is known from a saved state as from the history.
+#[test]
+fn v18_a_saved_state_tells_since_when_too() {
+    let mut b = Base::new();
+    let mut r = b.object(A1);
+    r["parent"] = json!(GONE);
+    b.plant_object(A1, r);
+    let whole = only(&audit(b.input()).unwrap(), "int.parent_exists", A1);
+    assert_eq!(whole.since, Some(4));
+    let mut i = b.input();
+    i.saved = Some(json!(opened(&b).save_state()));
+    i.entries = Vec::new();
+    let again = only(&audit(i).unwrap(), "int.parent_exists", A1);
+    assert_eq!(again.since, Some(4));
+}
+
 #[test]
 fn v18_rule_values_without_a_source_or_changed_from_the_library() {
     let mut b = Base::new();

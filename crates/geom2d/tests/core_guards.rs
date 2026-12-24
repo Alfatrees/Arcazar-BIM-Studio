@@ -44,7 +44,7 @@ fn numbers(code: &str) -> Vec<(String, f64)> {
             j += 1;
         }
         let text = &code[i..j];
-        let plain = text.replace('_', "").replace("f64", "");
+        let plain = text.replace('_', "").replace("f64", "").replace("f32", "");
         if let Ok(value) = plain.parse::<f64>() {
             found.push((text.to_string(), value));
         }
@@ -56,18 +56,25 @@ fn numbers(code: &str) -> Vec<(String, f64)> {
 /// What is wrong in a source: each small number and each method, with its line.
 fn faults(name: &str, text: &str) -> Vec<String> {
     let mut found = Vec::new();
-    for (n, line) in text.lines().enumerate() {
+    let mut lines = text.lines().enumerate().peekable();
+    while let Some((n, line)) = lines.next() {
         // The tests of a file stand at its end.
-        if line.trim() == "#[cfg(test)]" {
+        let next = lines.peek().map_or("", |(_, l)| l.trim());
+        if line.trim() == "#[cfg(test)]" && next.starts_with("mod ") {
             break;
         }
         let code = line.split("//").next().unwrap_or("");
         for (written, value) in numbers(code) {
-            let unit = UNITS.contains(&value) && (code.contains("mm") || code.contains("Mm"));
-            let unit = unit || (UNITS.contains(&value) && code.contains("Millimetres"));
+            let named = ["\"mm", "Millimetres", "::Mm"]
+                .iter()
+                .any(|u| code.contains(u));
+            let unit = UNITS.contains(&value) && named;
             if value > 0.0 && value <= SMALL && !unit {
                 found.push(format!("{name}:{}: {written}", n + 1));
             }
+        }
+        if code.contains("EPSILON") {
+            found.push(format!("{name}:{}: EPSILON", n + 1));
         }
         for method in METHODS {
             if code.contains(&format!(".{method}(")) || code.contains(&format!("f64::{method}(")) {
@@ -118,6 +125,12 @@ fn v37_each_planted_breach_is_named() {
     assert_eq!(of("let l = dx.hypot(dy);"), ["a.rs:1: hypot"]);
     assert_eq!(of("let s = f64::sin(a);"), ["a.rs:1: sin"]);
     assert_eq!(of("let t = 0.001; // a millimetre"), ["a.rs:1: 0.001"]);
+    assert_eq!(of("if common < 1e-6 {"), ["a.rs:1: 1e-6"]);
+    assert_eq!(of("let command_gap = 0.001;"), ["a.rs:1: 0.001"]);
+    assert_eq!(of("if a < 5e-7f32 {"), ["a.rs:1: 5e-7f32"]);
+    assert_eq!(of("if a < f64::EPSILON {"), ["a.rs:1: EPSILON"]);
+    let one = "#[cfg(test)]\nuse x::y;\nconst T: f64 = 1e-9;";
+    assert_eq!(of(one), ["a.rs:3: 1e-9"]);
 }
 
 #[test]

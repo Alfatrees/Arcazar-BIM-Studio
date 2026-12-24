@@ -71,6 +71,81 @@ def test_v32_no_verdict_of_a_model_is_ever_shown(agents, told_by_a_name):
     assert agents.state(agents.current())["state_hash"] == before
 
 
+@pytest.mark.parametrize(
+    ("words", "judges"),
+    [
+        (BOAST, True),
+        ("The design is approved", True),
+        ("It conforms to the bye-law", True),
+        ("The north setback does not comply with clause 5", True),
+        ("The coverage is over its limit, clause 3.2.4", False),
+        ("The value waits to be approved by a person", False),
+        ("Ready to submit lists what is missing", False),
+    ],
+)
+def test_v32_what_counts_as_a_verdict(words, judges):
+    from api.agents import checks
+
+    hidden = f"Not shown. {checks.NO_VERDICT}."
+    # In a list, in a field nobody knows and in a title alike.
+    for told in ({"summary": [words]}, {"note": words}, {"tasks": [{"title": words}]}):
+        assert (hidden in json.dumps(checks.without_verdict(told))) is judges
+    assert (checks.verdict_in_a_name({"tasks": [{"title": words}]}) is not None) is judges
+
+
+def test_v32_a_verdict_is_held_against_the_words_and_not_the_design(agents):
+    """A sound massing whose agent praises it stays the recommended one, without its words."""
+    agents.site()
+    steps = massing(1, 4)[:-1]
+    agents.script({"massing-designer": [*steps, *[finish(BOAST)] * 4]})
+    run = agents.run(task(title="One"))
+    (made,) = run["tasks"]
+    assert made["option"] and made["result"]["met"], made
+    assert made["result"]["summary"] is None
+    assert any("only the authority can" in n for n in made["result"]["notes"])
+    assert made["recommended"], run
+    assert "is compliant and approved" not in _words(run)
+
+
+def test_v32_a_title_that_judges_is_refused(agents):
+    agents.site()
+    boast = call("team.assign", tasks=[task(title="The compliant option")])
+    good = call("team.assign", tasks=[task(title="The first option")])
+    agents.script(
+        {
+            "supervisor": [
+                says(boast),
+                says(good),
+                says(call("team.finish", recommended=1, summary="The first.")),
+            ],
+            "massing-designer": massing(1, 4),
+        }
+    )
+    run = agents.run()
+    assert [t["title"] for t in run["tasks"]][1:] == ["The first option"]
+    assert "the compliant option" not in _words(run)
+    assert "the compliant option" not in _words(agents.log("supervisor"))
+
+
+def test_v32_a_long_list_reaches_the_agent_whole_enough(agents):
+    """With 60 elements that lack values the agent still reads what is broken and what was not
+    checked, and how long each list is."""
+    from api.agents import RESULT
+
+    agents.site()
+    for n in range(60):
+        args = {**ADD, "id": f"0193d0000000700080000000000{n:05x}", "name": f"Element {n}"}
+        agents.command({"name": "block.add", "version": 2, "args": args})
+    plain = _list(agents)
+    ((refused, given),) = Assistant(agents).use(("submission_check", {}))
+    assert not refused
+    assert given["counts"] == {k: len(plain[k]) for k in LISTS}
+    assert given["counts"]["missing"] >= 60
+    assert len(json.dumps(given)) < RESULT
+    for k in LISTS:
+        assert given[k] == plain[k][: len(given[k])] and (given[k] or not plain[k])
+
+
 def test_v32_its_profile_holds_no_tool_that_writes():
     from api.agents import profiles, tools
 
@@ -157,3 +232,22 @@ def test_v35_three_tasks_two_fingerprints_each_and_the_replay_gives_them(agents)
         assert _replayed(agents, f"Other {number}", other) != row["state_hash"]
     assert len({r["state_hash"] for r in rows}) == 3
     assert len({r["result_hash"] for r in rows}) == 3
+
+
+def test_v35_a_task_that_only_read_has_the_fingerprint_of_what_it_read(agents):
+    agents.site()
+    agents.script({"ready-to-submit": [says(call("submission.check")), finish("A report.")]})
+    run = agents.run(task("ready-to-submit", "Ready to submit"))
+    theirs = Assistant(agents)
+    theirs.use(("submission_check", {}))
+    agents.a.ok("POST", f"/projects/{agents.project}/agent-runs/{theirs.run}/stop")
+    agents.work()
+    now = agents.state(agents.current())["state_hash"]
+    for one in (run["id"], theirs.run):
+        rows = agents.env.admin(
+            "SELECT state, state_hash, result_hash FROM app.agent_tasks"
+            " WHERE run_id = $1::uuid AND number > 0",
+            one,
+        )
+        assert [(r["state"], r["state_hash"]) for r in rows] == [("done", now)], rows
+        assert rows[0]["result_hash"]

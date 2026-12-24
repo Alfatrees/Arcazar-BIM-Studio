@@ -23,6 +23,7 @@ use crate::error::{ErrorCode, ModelError};
 use crate::geom;
 use crate::id::{BranchId, ObjectId, ProjectId};
 use crate::links;
+use crate::marks;
 use crate::object::{Body, EdgeData, EntryMethod, Model, Object, Parent, PlotClosing, PlotEntry};
 use crate::session::{Opening, Session, holds_text};
 use crate::texts::{Book, Texts};
@@ -566,6 +567,10 @@ impl Raw {
             .transpose()
             .map_err(|e| fail(&e))?
             .unwrap_or_default();
+        if let Some(stored) = saved.get("property_changed") {
+            let marks = marks::deserialize(stored.clone()).map_err(|e| fail(&e))?;
+            marks::fill(&mut raw.changed, &marks);
+        }
         Ok(raw)
     }
 
