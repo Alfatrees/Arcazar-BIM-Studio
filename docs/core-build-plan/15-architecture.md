@@ -4537,7 +4537,7 @@ The repository **stays public on purpose** (the owner's decision of 12 December 
 | `gitleaks` before each commit and in the pipeline | In use | Keep. Betterleaks is the named successor; switch when `gitleaks` stops receiving fixes (U-33) |
 | Our own guards: the pre-push hook, `just merge`, the main guard (D-017) | In use | Kept as a second layer; `just merge` stays the only way to merge (D-113) |
 
-Two scanning options need a paid plan and stay off (D-113). A daily check reads the settings and fails if one is off (FF-08).
+Two scanning options need a paid plan and stay off (D-113). A check reads the settings and fails if one is off (FF-08): `just settings`. Before every merge it reads them all, with the owner's sign-in on this computer. At night GitHub's own key may read only the ruleset and private reporting, and the run names what it could not read; a stronger key is not kept in the repository (D-190).
 
 **D-017 is superseded in its premise: the ruleset on `main` is on (D-113).** D-017 built our own guards because the free plan did not lock a private repository. The repository is now public, where the host's lock is available. Our guards stay as a second layer.
 
@@ -5234,9 +5234,9 @@ A fitness function is an automated check that a property of the architecture sti
 | FF-03 | Python layering (INV-21) | Routes → services → ports → adapters | Every pull request | Yes | Go-live |
 | FF-04 | Library wrapping (INV-12) | Third-party imports only in adapter modules (kept) | Every pull request | Yes | Go-live |
 | FF-05 | Licences (INV-13) | No GPL or AGPL; MPL isolated and unmodified; LGPL server-side only (`just licences`, kept) | Every pull request | Yes | Go-live |
-| FF-06 | Advisories | No known critical advisory unaccepted beyond 48 hours, no high beyond 7 days | Daily, and every pull request | Yes, after the window | Go-live |
+| FF-06 | Advisories | No known critical advisory unaccepted beyond 48 hours, no high beyond 7 days. Every known fault, and every version its makers withdrew, is a finding unless it is accepted in `tools/daily-guards/accepted.json` with a reason and a last day: 2 days for a critical one, 7 for a high one, 90 for the rest | Nightly (`just advisories`, D-190); every pull request from go-live | Yes, after the window | Built in B0.17; stops a pull request from go-live |
 | FF-07 | Secrets (INV-14) | No secret in a change or in history (`gitleaks`, kept; push protection once on) | Every commit; full history weekly | Yes | **Now** |
-| FF-08 | **The repository's settings** (section 19.6) | **Reads the settings daily and fails if one is off:** the ruleset on `main`, secret scanning, push protection, Dependabot, code scanning, private vulnerability reporting, enforced pinning of actions, interaction limits, fork-run approval. Also: `SECURITY.md` and `LICENSE` present; no real project files outside the synthetic fixtures | **Daily**, and every pull request | Yes | **Now** |
+| FF-08 | **The repository's settings** (section 19.6) | **Reads the settings daily and fails if one is off:** the ruleset on `main`, secret scanning, push protection, Dependabot, code scanning, private vulnerability reporting, enforced pinning of actions, interaction limits, fork-run approval. Also: `SECURITY.md` and `LICENSE` present; no real project files outside the synthetic fixtures (this last part is B1.20) | Before **every merge** all of it, with the owner's own sign-in; nightly what GitHub's own key may read (D-190) | Yes | **Now** |
 | FF-09 | Determinism (INV-04) | State fingerprints equal, native and WebAssembly, on the replay corpus. **Nightly also on ARM native and in Firefox.** When merged parallel tasks exist: result independent of finishing order, and valid | Every core pull request; nightly | Yes | **Now** |
 | FF-10 | Replay stability (INV-05) | The corpus of old projects opens to its stored state fingerprints, including with a tightened catalogue | Every core or catalogue pull request | Yes | **Now** |
 | FF-11 | Result drift declared | Results recomputed with the new engine: the changed result fingerprints equal the declared list | Release | Yes | **Now** |

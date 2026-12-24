@@ -362,7 +362,7 @@ fn review_2_a_level_made_with_its_block_follows_the_floors_only() {
     let mut s = empty();
     apply(&mut s, &block_add(2), 1);
     let level1 = level_id(BLOCK, 1);
-    let says = "Level 1 of House comes from the block's floors; change the floors instead";
+    let says = "Level 1 of House comes from the element's floors; change the floors instead";
     // It cannot be deleted on its own.
     let m = refused(
         &mut s,
@@ -461,4 +461,29 @@ fn review_4_planning_orders_levels_by_their_height_above_the_datum() {
     )
     .unwrap();
     assert!(!ground.upper, "Ground is the lowest level");
+}
+
+/// B0.17, the rehearsal of E5: a refusal names the thing as the screen does, never "block".
+#[test]
+fn a_refused_promotion_says_element() {
+    let mut s = empty();
+    apply(&mut s, &block_add(2), 1);
+    let m = refused(
+        &mut s,
+        &json!({"name": "sketch.promote", "version": 2, "args": {"id": BLOCK, "kind": "block"}}),
+    );
+    assert!(m.contains("this is an element"), "{m}");
+    apply(
+        &mut s,
+        &json!({"name": "sketch.add", "version": 1, "args": {
+            "id": SKETCH, "parent": "site", "label": "Studio", "target_area": null,
+            "shape": {"box": {"centre": [30.0, 30.0], "width": 8.0, "depth": 6.0, "rotation": 0.0,
+                              "floors": null, "floor_height": 3.0}}}}),
+        2,
+    );
+    let m = refused(
+        &mut s,
+        &json!({"name": "sketch.promote", "version": 2, "args": {"id": SKETCH, "kind": "block"}}),
+    );
+    assert!(m.contains("before promoting it to an element"), "{m}");
 }

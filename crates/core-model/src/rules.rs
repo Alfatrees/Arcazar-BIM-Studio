@@ -1081,7 +1081,7 @@ pub fn blocks_moved(
         return Err(coded(
             ErrorCode::InvalidArgument,
             "core.model.rules_not_counted",
-            format!("moving: {object} is not a block or a sketch with floors"),
+            format!("moving: {object} is not an element or a sketch with floors"),
         ));
     }
     Ok(blocks)

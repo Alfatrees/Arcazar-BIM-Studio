@@ -11,6 +11,8 @@ import {
   conditions,
   keyLabel,
   limitRows,
+  inNames,
+  noLimit,
   outsideBlocks,
   reference,
   valueRows,
@@ -194,6 +196,32 @@ test("a rule's reference names its clause, its order and the order that amended 
   const rule = { key: "far.base", text: "2.00", clause: "3.2.2.3", order: "GO 1" };
   expect(reference(rule)).toBe("Clause 3.2.2.3, GO 1");
   expect(reference({ ...rule, amended_by: "I/2" })).toBe("Clause 3.2.2.3, GO 1, amended by I/2");
+});
+
+test("a sentence of the core names a value, never its key (B0.17, E8)", () => {
+  expect(inNames("Height: No rule on this sheet applies to height.max for this site.")).toBe(
+    "Height: No rule on this sheet applies to height for this site.",
+  );
+  expect(inNames("0.45 of 6,551.46 m²")).toBe("0.45 of 6,551.46 m²");
+});
+
+test("no limit in the bye-law reads apart from a limit that is not known (B0.17, E16)", () => {
+  expect(noLimit({ outcome: "pass" })).toBe("No limit");
+  expect(noLimit({ outcome: "not_computable" })).toBe("Not known");
+});
+
+test("coverage over its limit only by its place says so (B0.17, E5)", () => {
+  const row = (used: number, limit: number | null, outcome: string) => ({
+    ...{ used, limit, outcome },
+    trace: trace(false),
+  });
+  const reasonOf = (coverage: ReturnType<typeof row>) => {
+    const check = { coverage, far: row(0, 1, "pass"), height: row(0, 1, "pass"), blocks: [] };
+    return limitRows({ check, blocks: [] } as unknown as RuleResults)[0]?.reason;
+  };
+  expect(reasonOf(row(168, 204, "fail"))).toBe("A part stands outside the setbacks");
+  expect(reasonOf(row(210, 204, "fail"))).toBeUndefined();
+  expect(reasonOf(row(168, 204, "pass"))).toBeUndefined();
 });
 
 test("a broken limit stands first, and the others keep their order", () => {

@@ -159,7 +159,7 @@ fn space_link_refuses_the_grid_of_another_block() {
         "the link was refused with another code"
     );
     assert!(
-        e.message.contains("another block"),
-        "the refusal does not say the grid is another block's"
+        e.message.contains("another element"),
+        "the refusal does not say the grid is another element's"
     );
 }

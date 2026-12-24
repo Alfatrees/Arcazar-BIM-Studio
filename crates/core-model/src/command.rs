@@ -1413,20 +1413,20 @@ impl Command {
                 let o = object(m, &a.id.any())?;
                 if a.kind != "block" {
                     return Err(invalid(format!(
-                        "promotion to {:?} is not available; a sketch object can become a block or a room",
+                        "promotion to {:?} is not available; a sketch object can become an element or a room",
                         a.kind
                     )));
                 }
                 let Body::Sketch { label, shape, .. } = &o.body else {
                     return Err(invalid(format!(
-                        "only a sketch object can be promoted; this is a {}",
-                        o.body.kind()
+                        "only a sketch object can be promoted; this is {}",
+                        o.body.in_words()
                     )));
                 };
                 let (footprint, floors, floor_height) = match shape {
                     SketchShape::Bubble { .. } => {
                         return Err(invalid(
-                            "a bubble cannot become a block; turn it into a box first (D-030)",
+                            "a bubble cannot become an element; turn it into a box first",
                         ));
                     }
                     SketchShape::Box {
@@ -1448,7 +1448,7 @@ impl Command {
                 };
                 let (Some(floors), Some(floor_height)) = (floors, floor_height) else {
                     return Err(invalid(
-                        "set the sketch's floors and floor height before promoting it to a block",
+                        "set the sketch's floors and floor height before promoting it to an element",
                     ));
                 };
                 parent_ok(m, "block", &o.parent)?;

@@ -63,7 +63,13 @@ export function PlanningOptions({ tool }: { tool: PlanningTool }) {
       </>
     );
 
-  if (levels.length === 0) return <p className="panel-note">Add a level to an element first.</p>;
+  if (levels.length === 0)
+    return (
+      <p className="panel-note">
+        Rooms stand on the floors of an element. Select a sketch with floors and use Promote to,
+        Element.
+      </p>
+    );
   return (
     <>
       {tool === "room" && (

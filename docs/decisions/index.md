@@ -187,3 +187,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-187 | 2026-12-24 | The issues on the screen, and a project that does not open |  |
 | D-188 | 2026-12-24 | The trials of B0.16, and the rule by which the layout solver is chosen |  |
 | D-189 | 2026-12-24 | The layout solver is our own packer, in the core |  |
+| D-190 | 2026-12-24 | The end of B0: the two guards, the rehearsal and what it changed |  |

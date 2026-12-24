@@ -465,7 +465,7 @@ fn write_field(r: &mut Rec, def: &PropertyDef, field: &str, v: &Value) -> Result
                 ) => b.depth = num()?,
                 (Body::Block { .. }, "footprint.box.width" | "footprint.box.depth") => {
                     return Err(not_here(
-                        "a block with a free outline; change its outline instead",
+                        "an element with a free outline; change its outline instead",
                     ));
                 }
                 (

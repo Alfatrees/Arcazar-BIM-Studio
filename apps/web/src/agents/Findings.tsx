@@ -4,6 +4,7 @@
  * are the server's and the core's.
  */
 import type { AgentTask } from "../state/server.js";
+import { inNames } from "../rules/view.js";
 import { BriefRows } from "./BriefRows.js";
 import { Said } from "./Said.js";
 
@@ -20,13 +21,14 @@ export function Findings({ result }: { result: NonNullable<AgentTask["result"]> 
         const why = result.reasons?.[i] ?? null;
         return (
           <p key={`${String(i)}:${f}`} className="ai-warn" data-finding>
-            <Said>{why === null ? f : `${f}: ${why}`}</Said>
+            <Said>{inNames(why === null ? f : `${f}: ${why}`)}</Said>
           </p>
         );
       })}
       {unchecked.length > 0 && (
         <p className="ai-quiet">
-          Not checked. <Said>{unchecked.map((u) => u.replace(/\.$/, "")).join(". ")}</Said>.
+          Not checked. <Said>{inNames(unchecked.map((u) => u.replace(/\.$/, "")).join(". "))}</Said>
+          .
         </p>
       )}
       {(result.odd ?? []).map((o) => (

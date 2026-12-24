@@ -169,7 +169,7 @@ fn b018_grid_start_and_own_row_totals_through_the_entry_point() {
     ));
     assert!((g["at"][0].as_f64().unwrap() - 1.0).abs() < 0.001, "{g}");
     assert!((g["at"][1].as_f64().unwrap() - 1.0).abs() < 0.001, "{g}");
-    assert_eq!(g["to"], "the corner of the block");
+    assert_eq!(g["to"], "the corner of the element");
     // B0.18 T22, fault F11: started at the north-west corner (1, 26) with bays 4, 4, 4 across
     // and 5, 5, 5 along, the grid grows south over the block: its origin is (1, 26 − 15).
     let g = ok(&p.query(

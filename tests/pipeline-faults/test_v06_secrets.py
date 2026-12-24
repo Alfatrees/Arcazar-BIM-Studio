@@ -1,6 +1,8 @@
 """V6: a secret is blocked. The made-up keys are put together here, so none is stored in the repository."""
 
+import importlib.util
 import shutil
+import subprocess
 
 import pytest
 
@@ -43,3 +45,30 @@ def test_the_secrets_recipe_itself_blocks_a_committed_key(root, run, tmp_path):
     result = run("just", "--justfile", justfile, "--working-directory", tmp_path, "secrets")
     assert result.returncode != 0, result.stdout + result.stderr
     assert "leaks found: 1" in result.stdout + result.stderr
+
+
+def test_b017_no_scan_prints_the_key_it_finds(root, run, tmp_path):
+    """Code scanning notes 2 and 3 (B0.17): the hook prints a failed scan's words, and the runs on
+    GitHub are open to all. Both scans, as they are called, name the fault and never the key."""
+    spec = importlib.util.spec_from_file_location("hook", root / "tools/hooks/before_commit.py")
+    assert spec is not None and spec.loader is not None
+    hook = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(hook)
+    recipe = (root / "justfile").read_text("utf-8").split("\nsecrets:\n")[1].splitlines()[0].split()
+    shutil.copy(root / ".gitleaks.toml", tmp_path / ".gitleaks.toml")
+    (tmp_path / "settings.py").write_text(f'TOKEN = "{KEYS["github"]}"\n')
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org"]
+
+    def words(command):
+        done = subprocess.run(
+            command, cwd=tmp_path, capture_output=True, text=True, encoding="utf-8", check=False
+        )
+        return done.returncode, done.stdout + done.stderr
+
+    assert words([*git, "init", "-q"])[0] == 0
+    assert words([*git, "add", "."])[0] == 0
+    staged = words(hook.SECRETS[1])
+    assert words([*git, "commit", "-q", "-m", "planted"])[0] == 0
+    for code, said in (staged, words(recipe)):
+        assert code == 1 and "leaks found: 1" in said, said
+        assert KEYS["github"] not in said and KEYS["github"][:12] not in said

@@ -590,7 +590,7 @@ pub struct GridStart {
     /// Where the grid starts, site metres: the point clicked, or the corner or edge of the
     /// block it moved onto.
     pub at: [f64; 2],
-    /// What it moved onto, "the corner of the block" or "the edge of the block", or `None`
+    /// What it moved onto, "the corner of the element" or "the edge of the element", or `None`
     /// when it stays at the point clicked.
     pub to: Option<String>,
     /// The grid's origin, the crossing of its first lines, site metres: `at`, moved back by
@@ -636,9 +636,9 @@ pub fn grid_start(
     };
     let corner = nearest(shape.edges().map(|e| e.start).collect());
     let (q, to) = match corner {
-        Some(q) => (q, Some("the corner of the block")),
+        Some(q) => (q, Some("the corner of the element")),
         None => match nearest(shape.edges().map(|e| e.closest_point(p)).collect()) {
-            Some(q) => (q, Some("the edge of the block")),
+            Some(q) => (q, Some("the edge of the element")),
             None => (p, None),
         },
     };

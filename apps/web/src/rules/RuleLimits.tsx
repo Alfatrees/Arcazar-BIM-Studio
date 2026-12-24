@@ -7,7 +7,7 @@ import { useUnits } from "../state/units.js";
 import { planted } from "../panels/PanelBoundary.js";
 import { showFigure } from "./shown.js";
 import { useShownResults } from "./store.js";
-import { limitRows, OUTCOME } from "./view.js";
+import { limitRows, noLimit, OUTCOME } from "./view.js";
 
 export function RuleLimits() {
   if (planted("web.rules.limits")) throw new Error("A fault planted by a test.");
@@ -20,7 +20,7 @@ export function RuleLimits() {
         <div key={l.name} data-limit={l.name} data-outcome={l.outcome}>
           <dt>{l.label} limit</dt>
           <dd>
-            {l.limit === null ? "None" : showFigure(l.limit, l.quantity, units)}
+            {l.limit === null ? noLimit(l) : showFigure(l.limit, l.quantity, units)}
             <span className={`rules-outcome is-${l.outcome}`}>{OUTCOME[l.outcome]}</span>
             {l.marked && <span className="rules-mark">unverified</span>}
           </dd>

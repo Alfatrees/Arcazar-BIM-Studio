@@ -76,6 +76,20 @@ Seven phases. B0 to B5 build the web application. B6 takes it to mobile once the
 | 3b. Right after go-live | B1.2, B1.12, the rest of B1.14 (voice included), B1.17, B1.18, the rest of B1.19 | Sun and shadow, document intake, voice, boards, offline work, onboarding |
 | 4 to 9 | The rest of B2a, then B2b, B3, B4, B5, B6 | As planned |
 
+**Order inside stage 2** (B0.17, D-190). Each stands after what it needs:
+
+| Place | Package | Comes after | What it waits for |
+| --- | --- | --- | --- |
+| 1 | B1.4 Figure stamps | B0.14 (done) | Only the phase gate of B0 (rule 14), as every package here |
+| 2 | B1.5 Stale marking | B1.4 | — |
+| 3 | B1.8, the levels | B0 exit | May run beside B1.4 |
+| 4 | B1.14, the chat panel and typed commands | B0.7 (built) | Nothing: only its layout part waits for the field study |
+| 5 | B2.2 Plan editor | B1.5, B1.8 levels | Reads `docs/records/B0/B0.16-report.md` § 3 first |
+| 6 | B2.3 Walls, slabs, openings, and the 3D raise | B2.2 | — |
+| 7 | B2.9, wall types and columns at grid crossings | B2.3 | — |
+| 8 | B2.6, the prototype: one plan sheet, one section sheet | B2.3 | A library for projecting edges is tried first; its licence is read then |
+| 9 | B2.13 Assisted tracing | B2.3 | The underlays of B1.8: that part is built with this package, since stage 2 lists only the levels of B1.8 |
+
 Stage 2 has precision gates, each with values from hand calculations: plan against 3D; section against plan; one area read three ways (plan, 3D, schedule); a sheet's printed dimensions against the model; browser against server; storeys stacked on hand-calculated G+3 and G+7 buildings (D-150).
 
 **To settle when the specifications of stage 3 are written (D-179):** gate 8 of § 12.13 asks for the offline eight-hour test, and gate 5 for the sandboxed parsers and hidden-text detection. Their packages, B1.18 and B1.12, stand in stage 3b, after go-live. No gate is lowered: either those parts come forward, or the owner decides otherwise. Three dependencies have the same conflict. B1.13 depends on B1.12, and B1.20 and B1.21 on "all above", while B1.2, B1.12, B1.17, B1.18 and the rest of B1.14 and B1.19 stand in stage 3b. Proposal, to be decided then: B1.13 starts on typed briefs and spreadsheets (B0.15), without document intake; B1.20 depends on the packages of stages 2 and 3 and on whatever gates 5 and 8 need; the B1 exit test is run in full, after stage 3b.
@@ -341,7 +355,7 @@ This is where the build stands and where it goes next. Each package is one speci
 
 ### Built
 
-States on 23 December 2026. "In review" means everything that can be built and checked now is complete, and what is pending is named in the last column. The live state is in `docs/status/B0.md`.
+States on 24 December 2026. "In review" means everything that can be built and checked now is complete, and what is pending is named in the last column. The live state is in `docs/status/B0.md`.
 
 | No. | Work package | Delivers | Built on | Validation check | State |
 | --- | --- | --- | --- | --- | --- |
@@ -363,6 +377,11 @@ States on 23 December 2026. "In review" means everything that can be built and c
 | B0.21 | **Annotations on the plan** | Labels off until switched on with one click, in capitals below each item, never overlapping, with each person's own settings (D-165) | Our own code | No label overlaps another at any scale tested; one with no room goes to a key. | Done |
 | B0.22 | **Bye-law accuracy** | The front edge is marked first; permitted, not permitted or not known; small shops and offices get their setbacks; tall buildings take the larger of two; a report prints its gaps; premium floor area is priced rightly (D-172, D-173) | Our own code | Eight small plots agree with the hand calculation. | Done |
 | B0.7 | **The agent team** | A supervisor, workers side by side, each on an option of its own, checkers in code, a trace of every change, limits, restart, the agents panel, and the connection for outside assistants (D-166 to D-170, D-175, D-177) | Our own queue; the `mcp` library | Killed at any step, a run goes on and repeats nothing. No agent reaches another project, the plot, the bye-law or the settings. | In review: key checks V9, V11 (how well a real model designs is not known yet); owner check V13 |
+| B0.23 | **Screen foundation** | One layout with no panel over another, standard parts of our own, the agents' options side by side (D-178) | Our own code | Every screen is compared with its approved picture on every change. | Done |
+| B0.15 | **Programme import and the typed brief** | A programme from a spreadsheet, a pasted list or a brief in plain words | Our own code | No row is invented; each names its words in the brief. | Done |
+| B0.9 | **Self-audit with "Fix and report"** | Issues with their evidence, repairs a person keeps or refuses, the list "Ready to submit" (D-184 to D-187) | Our own code | Every planted fault is found and, where it can be, repaired. | In review: owner check V17 |
+| B0.16 | **Solver trial, licence batch and a short wall trial** | Our own packer chosen over CP-SAT (D-189); licences read at source for B1; a trial of drawing walls | Trials outside the product | Seven hard cases, both solvers; 1,000 walls redrawn in time. | Done |
+| B0.17 | **B0 exit** | The exit test rehearsed, two daily guards, the backlog sorted, B1 planned again (D-190) | Our own code | Every step has a row with its evidence. | Built; waits for the owner's exit test (V9) |
 
 B0.10 to B0.12 were added at the owner's direction (D-074, D-075). The web application already has a core worker with its own protocol; B0.14 changes `web.state` rather than rebuilding it (D-112).
 
@@ -396,19 +415,19 @@ B0.10 to B0.12 were added at the owner's direction (D-074, D-075). The web appli
 | Results that a new engine would change (FF-11) | B1.18 |
 | The epoch raised at a restore (FF-29) | B1.20 |
 
-### To build, in this order (D-172)
+### The last packages, in this order (D-172), all built since
 
 Fixes to anything already built always come before new parts. That is why B0.22, the repairs of B0.7 and B0.23 came before B0.15.
 
 | Package | What | Modules | Depends on | Agent days (estimate) | Owner try-out and outside inputs |
 | --- | --- | --- | --- | --- | --- |
-| **B0.23** Screen foundation (in progress) | Quick repairs (merged); eleven drawings in `docs/design/screens/` (merged); standard parts of our own (D-178); then the one layout, with no panel over another, and "Show planned tools"; then the agents' options side by side, and a picture check of every drawn screen (D-172, D-176) | `web.design`, `web.shell`, `web.state`, `web.map`, `web.canvas`, `web.properties`, `web.plot`, `web.rules`, `web.programme`, `web.reports`, `web.chat` | B0.5, B0.7, B0.22 | Five pull requests | None required: the try-out is Claude's. The owner may look at the drawings at any time |
+| **B0.23** Screen foundation | Quick repairs (merged); eleven drawings in `docs/design/screens/` (merged); standard parts of our own (D-178); then the one layout, with no panel over another, and "Show planned tools"; then the agents' options side by side, and a picture check of every drawn screen (D-172, D-176) | `web.design`, `web.shell`, `web.state`, `web.map`, `web.canvas`, `web.properties`, `web.plot`, `web.rules`, `web.programme`, `web.reports`, `web.chat` | B0.5, B0.7, B0.22 | Five pull requests | None required: the try-out is Claude's. The owner may look at the drawings at any time |
 | **B0.15** Programme import and the typed brief | Programme import and export from spreadsheets; a typed or pasted brief turned into a programme (code parses, the model maps columns, no row is invented); the agents' task for it, moved from B0.7 (D-166 item 3); the brief-versus-design panel; area types; tags; IFC class required on every kind and family. Each item is first checked against what B0.12 built; only what remains is built | `core.interop` (the file is read in the browser, D-183), `core.model`, `core.planning`, `core.api`, `web.programme`, `data.catalogue`, `server.reports`, `agents.profiles`, `agents.runtime` | B0.6, B0.7, B0.14, B0.23. Input: three briefs as sheets; synthetic briefs until then | 2 to 4 | 1 to 2 hours |
 | **B0.9** Self-audit with "Fix and report" | As specified, with the added checks of IMP-268 and IMP-269, revised at its start; and a "ready to submit" agent, which lists what is missing, broken or not checked before a design is submitted (D-179). It is advice: it never says "compliant" and approves nothing | `server.audit`, `web.issues`, `agents.profiles` | B0.7, B0.8, B0.23 | 1 to 3 | About 1 hour: planted faults found, one repair approved |
 | **B0.16** Solver trial, licence batch and a short wall trial | CP-SAT behind a draft interface against a small Rust packer; licences read at source for every library named for B1; a short trial of drawing walls, to learn what the plan editor of B2.2 needs (D-172) | `core.layout` (spike), `docs/libraries.md`; the wall trial's module is named in its specification | B0.14. May run beside the others | 2 to 3, and the wall trial | About half an hour: read the report; decide FO-13 |
 | **B0.17** B0 exit | The exit test on the five reference sites, with small shops and offices added (D-179); the re-plan of B1 from measured speed; module register green; the specifications of stage 2 ordered (D-150) | `docs/status`; all | All above | 1 | 2 to 3 hours: the exit try-out |
 
-The specification of B0.9 was revised at its start (D-184). B0.16 is specified (D-188); B0.17 is specified when its turn comes. The Delhi rule sheet is not in B0 (D-108). The connection for the person's own assistant is in B0.7 (D-148, D-170).
+The specification of B0.9 was revised at its start (D-184). B0.16 was specified in D-188 and B0.17 in D-190. The Delhi rule sheet is not in B0 (D-108). The connection for the person's own assistant is in B0.7 (D-148, D-170).
 
 Beside the packages, the small-plot check of B0.22 is shown to five architects.
 
@@ -886,6 +905,21 @@ Old identifiers are used here and in one column of the improvement register (`do
 The phase schemes "Stage 0", BP0 to BP6, R0 to R5, M0 to M10 and NEW-01 to NEW-32 are no longer used as work items anywhere. They remain only in these tables and in the improvement register's column of earlier identifiers.
 
 ## 12.11 Honest timing
+
+### Planned again at the end of B0 (B0.17, 24 December 2026; D-039, D-190)
+
+| Fact (measured, from the history of main) | Value |
+| --- | --- |
+| First to last day of B0 | 6 to 24 December 2026: 19 days, 17 of them with work merged |
+| Packages built | 22, and B0.17 in work |
+| The nine packages from B0.13 to B0.16 that were estimated (B0.13, B0.18, B0.14, B0.6, B0.8, B0.7, B0.15, B0.9, B0.16) | Estimated 20 to 41 agent days: the 21 to 42 below, less one for B0.17. Built in 10 working days, 13 to 24 December |
+| Packages nobody had foreseen | 5 (B0.19 to B0.23), built inside the same 10 days |
+
+**B1, an estimate and not a measurement.** 10 days ÷ 41 = 0.24 and 10 ÷ 20 = 0.50 of the old estimate. The 19 packages of B1 were put at 63 to 120 agent days. 63 × 0.24 = 15 and 120 × 0.50 = 60: **about 15 to 60 working days of building**, unforeseen packages included at the rate of B0. The middle of both ranges, 91.5 × (10 ÷ 30.5), is 30 days.
+
+What this does not say: the rules of eleven places need official sources and a person's reading; go-live needs a lawyer, a penetration tester and an operator; and the owner's 28 to 41 hours are unchanged. In B0 the owner has tried no package to its end, so the speed of building is known and the speed of accepting is not. **The calendar is set by those, not by the building**, and no date is promised.
+
+### Made on 12 December 2026
 
 The figures and estimates of this section were made on 12 December 2026 and are kept as they were. By 23 December 2026, 18 of the 23 packages of B0 were built, and pull requests had reached number 225. B0 is re-planned at its exit (D-039).
 

@@ -127,7 +127,7 @@ pub(crate) fn plan_link(m: &Model, a: &SpaceLink) -> Result<Change, ModelError> 
             .map_err(|_| bad(format!("{} is not a grid", l.grid.as_str())))?;
         if block != m.objects.get(&l.grid.any()).map(|g| &g.parent) {
             return Err(bad(format!(
-                "{} is the grid of another block; a room aligns to its own block's grid",
+                "{} is the grid of another element; a room aligns to its own element's grid",
                 l.grid.as_str()
             )));
         }

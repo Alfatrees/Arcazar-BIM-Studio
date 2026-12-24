@@ -3781,3 +3781,19 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 4. **Walls.** What B2.2 needs from `core.topology` is listed in `docs/records/B0/B0.16-report.md` § 3.
 **Alternatives considered.** CP-SAT all the same, for it was quicker on the three briefs with the most rooms or corners and proves that a brief is impossible. One case more does not outweigh a second language for geometry, a licence outside the policy and rooms that differ between computers.
 **Consequences.** The rows of the plan on FO-13, the solver and the licences are amended in the same change.
+
+## D-190: The end of B0: the two guards, the rehearsal and what it changed
+
+**Date.** 2026-12-24. **Package.** B0.17. **Decided** by Claude under the full authority the owner gave on 2026-12-24 for B0.9, B0.16 and B0.17.
+**Context.** The exit test of B0 is the owner's. Claude walked all of it first, repaired what it found, and built the two guards that the plan places here (FF-06, FF-08).
+**Decision.**
+1. **A rehearsal is not the exit test.** The best a session may write is "rehearsed: agrees". No tag is set and B1 does not begin before the owner's test and three sittings (D-118).
+2. **GitHub's settings are read before every merge, all of them,** with the owner's sign-in on this computer. At night GitHub's own key can read two of them; the run says which it could not read. A key that reads more would be a new danger in a public repository.
+3. **Known faults in libraries are looked for every night.** One is accepted only in a file, with a reason and a last day: 2 days for a critical fault, 7 for a high one, 90 for the rest. A version withdrawn by its makers is never accepted. No pull request is stopped by it before go-live.
+4. **`ttf-parser` is accepted until 23 March 2027.** Its maker has stopped (RUSTSEC-2026-0192). No fault is known, and it reads only the report's own fonts from the repository. Its successor is a go-live item. `serde` is renewed to 1.0.230, since 1.0.229 was withdrawn.
+5. **The core says "element", never "block",** in every sentence a person can read.
+6. **A sheet of the report that ran over is shared** by the next sheet when its drawing has room there, and is then named after the drawing. A report of a small plot had four pages, one of them nearly empty; the exit test asks for two to three.
+7. **B1 is planned again** from the pace measured, and stage 2 has its order (plan 12 § 12.11 and § 12.2). Every open line of the backlog has a package or is closed with its reason.
+**Changed expected values.** For item 5 alone, the word in six expected sentences: `crates/core-model/tests/levels.rs`, `planning.rs` (three), `space_link.rs`, and `crates/core-api/tests/planning.rs`. No figure is changed.
+**Alternatives considered.** A stronger key for the nightly run (item 2). A smaller drawing in the report, to save a page: the plan would be harder to read. Turning a grid's rotation from radians to degrees now: stored projects hold radians, so it needs a way over for them, and it is the first work of B1.4.
+**Consequences.** `docs/core-build-plan/15-architecture.md` § 19.6, FF-06 and FF-08; plan 12 § 12.2 and § 12.11; `docs/phases/B1.md`; the backlog.

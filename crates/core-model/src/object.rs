@@ -561,6 +561,20 @@ impl Body {
         }
     }
 
+    /// The kind as a message says it, with its article: a person reads "an element", never the
+    /// model's own word for it.
+    #[must_use]
+    pub fn in_words(&self) -> &'static str {
+        match self {
+            Self::Zone { .. } => "a zone",
+            Self::Block { .. } => "an element",
+            Self::Level { .. } => "a level",
+            Self::Space { .. } => "a room",
+            Self::Sketch { .. } => "a sketch",
+            Self::Grid { .. } => "a grid",
+        }
+    }
+
     /// `box`, `bubble` or `free` for blocks and sketches.
     #[must_use]
     pub fn shape_kind(&self) -> Option<&'static str> {

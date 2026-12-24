@@ -15,10 +15,14 @@ from api.documents.build import Layout
 from openpyxl import load_workbook
 from pypdf import PdfReader
 from reports.report_kit import (
+    AUTHOR as KIT_AUTHOR,
+)
+from reports.report_kit import (
     F2,
     F2_EDGES,
     ROOT,
     TEMPLATE,
+    ask,
     block,
     build,
     figures,
@@ -113,6 +117,79 @@ def test_v3_each_report_is_two_or_three_pages(case):
     project = dict(_cases())[case]
     _, report = _make(project)
     assert 2 <= len(_pages(report.pdf)) <= 3
+
+
+SMALL = {
+    # use: width and depth of the plot, its road, the element's middle, size and floors (B0.17
+    # section 8.3). The office is the one whose report had four pages in the rehearsal of E7.
+    "residential-plotted-single-unit": ((6.0, 15.0), 6.0, (3.0, 8.0), (6.0, 14.0), 2),
+    "commercial-retail-shop": ((5.0, 10.0), 12.0, (2.5, 5.75), (5.0, 8.5), 2),
+    "commercial-office": ((12.0, 20.0), 12.0, (6.0, 10.0), (12.0, 14.0), 4),
+}
+
+
+@pytest.mark.parametrize("use", list(SMALL))
+def test_b017_the_report_of_a_small_plot_with_rooms_is_two_or_three_pages(use):
+    (w, d), road, middle, size, floors = SMALL[use]
+    outline = [[0.0, 0.0, 0.0], [w, 0.0, 0.0], [w, d, 0.0], [0.0, d, 0.0]]
+    edges = [
+        {"role": "front", "road_width": road},
+        {"role": "side"},
+        {"role": "rear"},
+        {"role": "side"},
+    ]
+    element = block(0xA1, middle, size, floors, "Box")
+    element["args"]["floor_height"] = 2.9
+    project = build(outline, edges, up_sheet(use), [element], "Lucknow")
+    levels = ask(project, "children", {"id": element["args"]["id"]})
+    ground = next(
+        c["id"]
+        for c in levels
+        if c["kind"] == "level"
+        and '"Ground"' in json.dumps(ask(project, "object", {"id": c["id"]}))
+    )
+    y = middle[1] - size[1] / 2
+    commands = [
+        ("rules.set_facts", 1, {"facts": {"area_class": "built_up", "circle_rate": 30000}}),
+        *(
+            (
+                "space.place",
+                1,
+                {
+                    "id": f"0193d000000070008000000000000c0{n}",
+                    "level": ground,
+                    "type": "bedroom",
+                    "name": f"Room {n}",
+                    "outline": [[0, y + n * 4, 0], [4, y + n * 4, 0], [4, y + n * 4 + 4, 0]],
+                },
+            )
+            for n in range(2)
+        ),
+        (
+            "programme.set",
+            2,
+            {
+                "programme": {
+                    "circulation": 0.2,
+                    "rows": [
+                        {"name": "Office", "type": "bedroom", "count": 1, "size": {"area": 120}},
+                        {"name": "Meeting", "type": "bedroom", "count": 2, "size": {"area": 20}},
+                    ],
+                }
+            },
+        ),
+    ]
+    for n, (name, version, args) in enumerate(commands, start=100):
+        command = {"name": name, "version": version, "args": args}
+        answer = project.apply(json.dumps({"command": command, "author": KIT_AUTHOR, "time": n}))
+        assert "ok" in json.loads(answer), answer
+    _, report = _make(project)
+    pages = _pages(report.pdf)
+    assert 2 <= len(pages) <= 3
+    # The sheet that carries the massing is named after it, whatever stands above.
+    drawn = next(t for t in pages if "Massing from the south-west" in t)
+    assert "Massing and elements" in drawn
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
 
 
 def test_v4_unverified_marks_on_every_page_and_beside_coverage_only():
