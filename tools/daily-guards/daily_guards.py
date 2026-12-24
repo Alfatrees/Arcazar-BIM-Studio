@@ -28,6 +28,8 @@ REPOSITORY = "repos/Alfatrees/Arcazar-BIM-Studio"
 ACCEPTED = Path(__file__).parent / "accepted.json"
 UNREADABLE = object()
 RENEW_BEFORE = timedelta(days=30)
+# How long a known fault may stay accepted, in days, by its severity (INV-13); any other, 90.
+LONGEST = {"critical": 2, "high": 7}
 RULES = ("deletion", "non_fast_forward", "pull_request", "required_status_checks")
 MAIN = {"~DEFAULT_BRANCH", "~ALL", "refs/heads/main"}
 FORKS = {"first_time_contributors", "all_external_contributors"}
@@ -106,7 +108,7 @@ def _limit(answer: Any, today: date) -> Any:
     if not answer or answer.get("limit") != "collaborators_only":
         return False
     until = datetime.fromisoformat(answer["expires_at"]).date()
-    return until - today >= RENEW_BEFORE
+    return until - today > RENEW_BEFORE
 
 
 def settings_findings(read: Read, here: bool, today: date, root: Path) -> list[str]:
@@ -225,12 +227,21 @@ def advisory_findings(
             findings.append(f"{library}: withdrawn by its makers ({title}); take another version")
         elif entry is None:
             findings.append(f"{library}: {ident}, {title}")
-        elif today > date.fromisoformat(entry["look_again"]):
+        elif entry.get("look_again") and today > date.fromisoformat(entry["look_again"]):
             findings.append(f"{library}: {ident} was accepted until {entry['look_again']}")
     known = {ident for ident, _, _ in faults}
     for a in accepted:
-        if not a.get("reason", "").strip():
-            findings.append(f"{a['id']}: accepted without a reason")
+        missing = [
+            f for f in ("reason", "severity", "accepted", "look_again") if not a.get(f, "").strip()
+        ]
+        findings += [f"{a['id']}: accepted without a {f}" for f in missing]
+        if not missing:
+            days = LONGEST.get(a["severity"], 90)
+            allowed = date.fromisoformat(a["accepted"]) + timedelta(days=days)
+            if date.fromisoformat(a["look_again"]) > allowed:
+                findings.append(f"{a['id']}: accepted for more than {days} days")
+            if date.fromisoformat(a["accepted"]) > today:
+                findings.append(f"{a['id']}: accepted on a day that has not come")
         if a["id"] not in known:
             findings.append(f"{a['id']}: accepted, but no locked library has it any more")
     return findings

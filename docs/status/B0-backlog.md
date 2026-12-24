@@ -19,21 +19,21 @@ Every number of the lists below stands here once: done, closed with its reason, 
 
 | Place | Lines | Why there |
 | --- | --- | --- |
-| Done | 13, 16, 18, 29, 36, 48, 61, 62, 75, 84, 95, 106, 114, 116, 121, 124, 126a, 131e | Built or answered since; 18: the browser's own sign-in screen; 29: the re-plan in plan 12 § 12.11; 116: the sheets come from the bye-law database (B0.20); 131e, the refusals that say "block": B0.17 |
+| Done | 13, 16, 18, 29, 36, 48, 61, 62, 75, 84, 95, 105, 106, 114, 115, 116, 121, 124, 126a, 131e | Built or answered since; 18: the browser's own sign-in screen; 29: the re-plan in plan 12 § 12.11; 105: labels never overlap (B0.21). 115: long words are broken since B0.15. 116: the sheets come from the bye-law database (B0.20); 131e, the refusals that say "block": B0.17 |
 | Closed: no work | 9, 22, 32, 80, 89, 94 | 9: seen once, harmless. 22, 32: only if customers ask. 80: as the specification has it. 89, 94: small, left as they are |
 | B1.1 Site and plot | 23, 85, 117, 118, 119, 123, 131a, 131c, 137b | Plot entry and setbacks at odd corners. 119 comes first: it can show a few m² too much. 118 was measured in B0.17: one square millimetre, rounding |
 | B1.3 Rule sheets | 109, 111, 125, 128b, 132b | The rule language and its sheets |
 | B1.4 Figure stamps | 88, 93, 101, 108, 133a, 133b, 133d, 138b | Every figure with its right unit. 88 comes first: a turned grid reads in the wrong unit |
 | B1.5 Stale marking | 42, 43, 44, 98, 99, 100, 102, 107, 130a, 138c | What the model and the server remember of a change |
 | B1.6 Layout solver | 51, 64, 90, 91 | Rooms over one another, walls and grids |
-| B1.8 Concept canvas | 30, 65, 66, 67, 70, 71, 72, 73, 77, 78, 92, 96, 105, 112, 113, 128e, 139c, 139d | Drawing by hand on the plan |
-| B1.10 Drawing set | 115, 122, 135a, 137c | The words and labels of what is printed |
+| B1.8 Concept canvas | 65, 66, 67, 70, 71, 72, 73, 77, 78, 92, 96, 112, 113, 128e, 139c, 139d | Drawing by hand on the plan |
+| B1.10 Drawing set | 122, 135a, 137c | The words and labels of what is printed |
 | B1.11 Approvals | 54, 55 | Who approved what, and for how long |
-| B1.13 Agent pipeline | 3, 27, 47, 110, 136 | The agents' own work |
+| B1.13 Agent pipeline | 27, 47, 110, 136 | The agents' own work |
 | B1.14 Interface | 34, 39, 40, 46, 49, 50, 68, 79, 81, 82, 87, 126b, 126c, 128c, 129, 131b, 131d, 132a, 133c, 135b, 137a | Screens and their words |
 | B1.18 Work without a connection | 21 | The same subject |
-| B1.20 Go-live | 1, 2, 4, 5, 6, 7, 8, 14, 15, 17, 19, 20, 31, 33, 35, 37, 38, 41, 45, 53, 56, 57, 58, 59, 60, 69, 74, 76, 86, 97, 104, 120, 127, 128a, 130b, 138a, 139a, 139b | The pipeline, the server and what a public product needs. 139a before 23 March 2027 |
-| B2 and later | 10, 11, 12, 24, 25, 26, 28, 52, 63, 83, 103, 128d, 134 | B2.3: 10, 11, 12, 28. B2.6: 63. B2.9: 52, 83, 103, 134. B3.2: 26. B3.3: 24, 25. B6.1: 128d |
+| B1.20 Go-live | 1, 2, 3, 4, 5, 6, 7, 8, 14, 15, 17, 19, 20, 31, 33, 35, 37, 38, 41, 45, 53, 56, 57, 58, 59, 60, 69, 74, 76, 86, 97, 104, 120, 127, 128a, 130b, 138a, 139a, 139b | The pipeline, the server and what a public product needs. 139a before 23 March 2027 |
+| B2 and later | 10, 11, 12, 24, 25, 26, 28, 30, 52, 63, 83, 103, 128d, 134 | B2.2: 30. B2.3: 10, 11, 12, 28. B2.6: 63. B2.9: 52, 83, 103, 134. B3.2: 26. B3.3: 24, 25. B6.1: 128d |
 
 | No. | Item | Raised in | Suggested phase |
 | --- | --- | --- | --- |

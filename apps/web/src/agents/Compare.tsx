@@ -31,7 +31,7 @@ function lines(words: string[], none: string): ReactNode {
 }
 
 /** What the rules say of an option: what it breaks, with why, and what nobody could check. */
-function rules(r: Result): ReactNode {
+export function rules(r: Result): ReactNode {
   if (r.programme?.alone === true) return "Not checked: it changes the programme alone";
   const broken = (r.findings ?? []).slice(0, (r.findings ?? []).length - (r.unmet ?? []).length);
   const unchecked = r.unchecked ?? [];

@@ -525,10 +525,22 @@ DRAWN = ("plan", "axonometric")
 DRAWING_BAND = 13.0
 
 
-def _drawing_height(lay: Layout, drawing: dict[str, Any]) -> float:
-    """The room a drawing takes: its band, its frame and its key."""
+def _key_lines(
+    lay: Layout, entry: dict[str, Any], names: dict[str, str], figure_labels: dict[str, str]
+) -> list[str]:
+    """What an entry of a drawing's key says, wrapped short of its figure's place (review of
+    module I, finding 2)."""
+    name = names.get(entry["name"]) if entry.get("name") else None
+    return lay.fit(name or figure_labels.get(entry["figure"], ""), "small", 62.0)
+
+
+def _drawing_height(
+    lay: Layout, drawing: dict[str, Any], names: dict[str, str], figure_labels: dict[str, str]
+) -> float:
+    """The room a drawing takes: its band, its frame and the lines of its key."""
     frame_h = float(lay.template["drawing_frame_mm"][1])
-    return DRAWING_BAND + frame_h + lay.line * (len(drawing.get("key", [])) + 1.5)
+    key = sum(len(_key_lines(lay, e, names, figure_labels)) for e in drawing.get("key", []))
+    return DRAWING_BAND + frame_h + lay.line * (key + 1.5)
 
 
 def _drawing(
@@ -546,7 +558,7 @@ def _drawing(
     frame_w, frame_h = (float(v) for v in t["drawing_frame_mm"])
     band = DRAWING_BAND
     key = drawing.get("key", [])
-    lay.room(_drawing_height(lay, drawing))
+    lay.room(_drawing_height(lay, drawing, names, figure_labels))
     lay.scales[-1] = int(drawing["scale"])
     top = lay.y + lay.line * 0.8
     lay.text(lay.margin, t["drawing_titles"][view], "heading", bold=True)
@@ -628,11 +640,10 @@ def _drawing(
         lay.text(lay.margin, t["drawing_words"]["key"], "small", bold=True)
         lay.y -= lay.line * 0.9
         for entry in key:
-            name = names.get(entry["name"]) if entry.get("name") else None
-            what = name or figure_labels.get(entry["figure"], "")
+            whats = _key_lines(lay, entry, names, figure_labels)
+            # A key longer than its page goes on over the next.
+            lay.room(lay.line * len(whats))
             lay.text(lay.margin, str(entry["marker"]), "small", bold=True)
-            # The name wraps short of the figure's place (review of module I, finding 2).
-            whats = lay.fit(what, "small", 62.0)
             for k, part in enumerate(whats):
                 lay.text(lay.margin + 6.0, part, "small", y=lay.y - k * lay.line * 0.9)
             figure = texts.get(entry["figure"])
@@ -787,7 +798,7 @@ def _pdf(
         if (
             ran_over
             and parts[0] in DRAWN
-            and lay.has_room(_drawing_height(lay, drawings[parts[0]]))
+            and lay.has_room(_drawing_height(lay, drawings[parts[0]], drawn_names, figure_labels))
         ):
             lay.titles[-1] = sheet
         else:

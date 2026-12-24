@@ -148,7 +148,7 @@ def test_the_public_answer_without_the_security_part_cannot_be_read(capsys):
     assert capsys.readouterr().out.count("cannot be read") == 3
 
 
-@pytest.mark.parametrize(("days", "count"), [(29, 1), (31, 0), (-1, 1)])
+@pytest.mark.parametrize(("days", "count"), [(29, 1), (30, 1), (31, 0), (-1, 1)])
 def test_the_interaction_limit_is_renewed_in_time(days, count):
     until = datetime(2026, 12, 24, 12, tzinfo=UTC) + timedelta(days=days)
     answers = _with("/interaction-limits", "expires_at", value=until.isoformat())
@@ -218,8 +218,39 @@ WEB = json.dumps(
 WEB_CLEAN = json.dumps({"advisories": {}, "metadata": {"totalDependencies": 1}})
 
 
-def _accept(ident: str, until: str) -> list[dict[str, str]]:
-    return [{"id": ident, "reason": "A reason", "look_again": until}]
+def _accept(
+    ident: str, until: str, severity: str = "moderate", accepted: str = "2026-12-24"
+) -> list[dict[str, str]]:
+    return [
+        {
+            "id": ident,
+            "severity": severity,
+            "reason": "A reason",
+            "accepted": accepted,
+            "look_again": until,
+        }
+    ]
+
+
+@pytest.mark.parametrize(
+    ("severity", "last"), [("critical", 2), ("high", 7), ("moderate", 90), ("unmaintained", 90)]
+)
+def test_an_acceptance_lasts_no_longer_than_its_severity_allows(severity, last):
+    # R9, INV-13: 2 days for a critical fault, 7 for a high one, 90 for the rest.
+    clean = (RUST_CLEAN, PYTHON_CLEAN, WEB)
+    for days, count in ((last, 0), (last + 1, 1)):
+        until = (date(2026, 12, 24) + timedelta(days=days)).isoformat()
+        entry = _accept("GHSA-vh95-rmgr-6w4m", until, severity)
+        assert len(guards.advisory_findings(*clean, entry, date(2026, 12, 24))) == count
+
+
+@pytest.mark.parametrize("field", ["severity", "accepted", "look_again"])
+def test_an_acceptance_that_leaves_a_field_out_fails(field):
+    entry = _accept("GHSA-vh95-rmgr-6w4m", "2026-12-30")
+    del entry[0][field]
+    clean = (RUST_CLEAN, PYTHON_CLEAN, WEB)
+    found = guards.advisory_findings(*clean, entry, date(2026, 12, 24))
+    assert any(field in f for f in found)
 
 
 def test_no_fault_no_finding():
@@ -259,7 +290,8 @@ def test_a_withdrawn_version_cannot_be_accepted():
 
 
 def test_an_acceptance_without_a_reason_or_that_is_not_needed_fails():
-    entry = [{"id": "GHSA-vh95-rmgr-6w4m", "reason": " ", "look_again": "2027-01-01"}]
+    entry = _accept("GHSA-vh95-rmgr-6w4m", "2027-01-01")
+    entry[0]["reason"] = " "
     assert any(
         "reason" in f for f in guards.advisory_findings(RUST_CLEAN, PYTHON_CLEAN, WEB, entry, TODAY)
     )

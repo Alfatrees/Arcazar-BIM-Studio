@@ -144,7 +144,7 @@ export interface LimitRow {
 
 /** A sentence of the core with each value's key written as its name. */
 export const inNames = (text: string) =>
-  text.replace(/\b[a-z_]+(?:\.[a-z_0-9]+)+\b/g, (key) => {
+  text.replace(/(?<![-\w.])[a-z_]+(?:\.[a-z_0-9]+)+\b/g, (key) => {
     const label = keyLabel(key);
     return `${label.charAt(0).toLowerCase()}${label.slice(1)}`;
   });

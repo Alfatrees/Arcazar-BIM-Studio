@@ -1,6 +1,8 @@
 [
   {
     "id": "RUSTSEC-2026-0192",
+    "severity": "unmaintained",
+    "accepted": "2026-12-24",
     "reason": "ttf-parser reads the letters of the report's own fonts, which are in the repository, never a file from outside; its maker has stopped, no fault is known and there is no repaired version. Its successor is chosen in B1 (backlog).",
     "look_again": "2027-03-23"
   }
