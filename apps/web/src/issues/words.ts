@@ -56,16 +56,22 @@ export function elementOf(issue: Issue): string | null {
 /** The newest message of a list; 0 when there is none. */
 export const newest = (list: IssueList) => Math.max(0, ...list.messages.map((m) => m.row));
 
-/** What to say of the issues that arrived after `seen`, or null when none did (R13). */
-export function news(list: IssueList, seen: number): string | null {
+/** What to say of the issues that arrived since the list `before`, or null when none did (R13).
+ * One that is open again because its repair was refused is no news. */
+export function news(list: IssueList, before: IssueList): string | null {
+  const known = new Set(before.issues.map((i) => i.id));
+  const seen = newest(before);
   const fresh = list.messages.filter(
-    (m: IssueMessage) => m.row > seen && (m.state === "open" || m.state === "reopened"),
+    (m: IssueMessage) =>
+      m.row > seen && (m.state === "reopened" || (m.state === "open" && !known.has(m.issue))),
   );
   const issues = [...new Set(fresh.map((m) => m.issue))];
   const first = list.issues.find((i) => i.id === issues[0]);
   if (first === undefined) return null;
-  if (issues.length > 1) return `${String(issues.length)} new issues. Open Issues to see them.`;
-  return `New issue ${String(first.number)}. ${title(first)}`;
+  if (issues.length > 1)
+    return `${String(issues.length)} ${issues.some((i) => known.has(i)) ? "open" : "new"} issues. Open Issues to see them.`;
+  const back = known.has(first.id);
+  return `${back ? "Issue" : "New issue"} ${String(first.number)}${back ? " is open again" : ""}. ${title(first)}`;
 }
 
 export const when = (iso: string) =>

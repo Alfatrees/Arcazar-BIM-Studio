@@ -282,3 +282,30 @@ def test_faults_are_planted_in_a_throw_away_database_only(harness: Any) -> None:
     answer = harness.post("/dev/planted", headers=sign_in(harness, "ada"), json={"faults": [1]})
     assert answer.status_code == 404
     assert answer.json()["error"]["code"] == "no_faults"
+
+
+def test_the_local_program_asks_for_the_audits_that_are_due(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """B0.9, found in the try-out: only a deployment's worker asked, so on this computer the
+    self-audit never looked by itself after a pause."""
+    from api.jobs import worker
+    from web.server import harness as program
+
+    done: list[str] = []
+
+    class Enough(BaseException):
+        pass
+
+    async def due(_: Any) -> None:
+        done.append("due")
+
+    async def jobs(_: Any) -> int:
+        done.append("jobs")
+        raise Enough
+
+    monkeypatch.setattr(worker, "ask_what_is_due", due)
+    monkeypatch.setattr(worker, "run_pending", jobs)
+    with pytest.raises(Enough):
+        program.run_jobs(None)
+    assert done == ["due", "jobs"]

@@ -482,17 +482,18 @@ def _remove_stale_folders() -> None:
 
 
 def run_jobs(settings: Any, pause_s: float = 1.0) -> None:
-    """Runs waiting jobs, then looks again after `pause_s`, until the program ends. A failure
+    """Asks for the self-audits that are due and runs waiting jobs, then looks again after `pause_s`, until the program ends. A failure
     of one round is logged by type and the next round goes on: a job's own fault is already
     recorded on the job by the worker."""
     import asyncio
     import logging
 
-    from api.jobs.worker import run_pending
+    from api.jobs.worker import ask_what_is_due, run_pending
 
     log = logging.getLogger("harness.jobs")
     while True:
         try:
+            asyncio.run(ask_what_is_due(settings))
             asyncio.run(run_pending(settings))
         except Exception as error:
             log.warning("jobs round failed type=%s", type(error).__name__)

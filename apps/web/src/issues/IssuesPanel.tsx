@@ -82,9 +82,9 @@ function Row({ issue }: { issue: Issue }) {
 
 function List({ drawn }: { drawn: boolean }) {
   const server = useIssuesServer();
-  const { list, fault, run, chosen } = useIssues();
-  /** What was said to "Look now", until an audit after it has ended. */
-  const [note, setNote] = useState<{ words: string; before: string | null } | null>(null);
+  const { list, fault, run, chosen, awaited } = useIssues();
+  /** Why "Look now" was not taken. */
+  const [note, setNote] = useState<string | null>(null);
   if (server === null) return null;
   if (fault !== null)
     return (
@@ -106,18 +106,11 @@ function List({ drawn }: { drawn: boolean }) {
   const one = list.issues.find((i) => i.id === chosen);
   const open = mine.filter((i) => isOpen(i) && i !== one);
   const past = mine.filter((i) => !isOpen(i) && i !== one);
-  const before = last?.began_at ?? null;
   const look = () => {
     setNote(null);
-    server.audit().then(
-      () => {
-        setNote({ words: "The self-audit is asked for. What it finds appears here.", before });
-        useIssues.getState().readAgain();
-      },
-      (e: unknown) => {
-        setNote({ words: e instanceof Error ? e.message : String(e), before });
-      },
-    );
+    server.audit().then(useIssues.getState().lookNow, (e: unknown) => {
+      setNote(e instanceof Error ? e.message : String(e));
+    });
   };
   return (
     <>
@@ -131,7 +124,10 @@ function List({ drawn }: { drawn: boolean }) {
         </span>
         <Button onClick={look}>Look now</Button>
       </div>
-      {note !== null && note.before === before && <Notice>{note.words}</Notice>}
+      {note !== null && <Notice>{note}</Notice>}
+      {awaited !== null && (
+        <Notice>The self-audit is asked for. What it finds appears here.</Notice>
+      )}
       {run !== null && (
         <div className="issues-head">
           <span>Issues of one agent run</span>
@@ -156,7 +152,7 @@ function List({ drawn }: { drawn: boolean }) {
           </ul>
         </section>
       )}
-      {open.length === 0 && one === undefined && (
+      {open.length === 0 && one === undefined && awaited === null && (
         <Empty>
           {run === null
             ? last === null

@@ -240,8 +240,8 @@ No row is dropped.
 | IMP-127 | Parallel work only for wide tasks (about 15 times the tokens) | N06 § 4; R§7.3 | Medium | Changed | B0 | B0.7 | Built in B0.7: up to four tasks side by side, each on its own option, never merged (D-166). Read-only work side by side stays with B1.13. |
 | IMP-128 | Merge determinism test over 100 shuffled finishing orders | R§7.5 | High | Deferred to a trigger | B2 | B2.8 | Arrives with merge. The test names the state fingerprint and also requires a valid result. |
 | IMP-129 | Run progress per task in the agent panel and lanes | R§7.3 | Medium | Keep | B1 | B1.13 | — |
-| IMP-130 | Run record with the state hash | R§7.6 | Critical | Changed | B0 | B0.7 | The run record is our own journal tables; it holds the state fingerprint and the result fingerprint. |
-| IMP-131 | Replay test of every run record | R§7.6 | High | Changed | B0 | B0.7 | Replay is our own mode from the journal, not a workflow fork. |
+| IMP-130 | Run record with the state hash | R§7.6 | Critical | Changed | B0 | B0.7 | The run record is our own journal tables; it holds the state fingerprint and the result fingerprint. Built in B0.9 (D-186). |
+| IMP-131 | Replay test of every run record | R§7.6 | High | Changed | B0 | B0.7 | Replay is our own mode from the journal, not a workflow fork. Built in B0.9 (D-186). |
 | IMP-132 | Evaluation suite scored after every change | R§7.6 | High | Changed | B0 | B0.7 | A minimal suite first: 10 to 15 tasks graded by the core and a 10-case safety set; thresholds written before the first run. |
 | IMP-133 | "Zero invented rows" as an evaluation metric for brief intake | N07 SF-03 | High | Keep | B1 | B1.12 | — |
 | IMP-134 | Solver and merge determinism cases in the evaluation set | R§7.6 | Medium | Changed | B1 | B1.6 | Solver cases join the set in B1.6. Merge cases wait for merge. |
@@ -438,8 +438,8 @@ No row is dropped.
 | IMP-265 | Timed interface trial with five tasks and four architects | R Q7 | Critical | Changed | B0 | Field study | Replaced by the field study: six tasks, five practising architects, a paper or clickable prototype. A stopwatch trial cannot choose a layout. |
 | IMP-266 | Interface re-tested every two weeks from Stage 0, not B2 | `09` § 9.6 | Low | Changed | B1 | B1.14 | Re-tested at each phase end in the field study, and by the owner's try-out script on every screen package. |
 | IMP-267 | Presence of collaborators (live cursors) | N04 § 3 | Low | Keep, re-phased | B5 | B5.10 | Every feature for several people comes in the last group of B5 (D-110). |
-| IMP-268 | New audit checks: no stored derived edge, no cross-project edge, merged result passes its checks | R§7.6 | High | Keep | B0 | B0.9 | Stays a self-audit check in `server.audit`; it is not a fitness function. "Merged result" reads "applied proposal" until merge exists. |
-| IMP-269 | Says-versus-did audit of agent runs | `08` § 8.6; R§7.6 | Medium | Keep | B0 | B0.9 | Stays a self-audit check in `server.audit`. |
+| IMP-268 | New audit checks: no stored derived edge, no cross-project edge, merged result passes its checks | R§7.6 | High | Keep | B0 | B0.9 | Stays a self-audit check in `server.audit`; it is not a fitness function. "Merged result" reads "applied proposal" until merge exists. Built (D-184). |
+| IMP-269 | Says-versus-did audit of agent runs | `08` § 8.6; R§7.6 | Medium | Keep | B0 | B0.9 | Stays a self-audit check in `server.audit`. Built (D-184). |
 | IMP-270 | `DerivedFrom` stamps in B0.8 reports | R§7.6 | Medium | Keep | B0 | B0.8 | — |
 | IMP-271 | Solver trial measured before the server solver exception to D-003 is final | R§8.1 | High | Keep | B0 | B0.16 | — |
 | IMP-272 | Reference set from Prakash's five sites and three briefs | Status waiting items 3, 6 | High | Keep | B0 | B0.7 | The five reference sites were worked out in B0.6 and wait for the owner's confirmation; the three briefs are an input of B0.15. |

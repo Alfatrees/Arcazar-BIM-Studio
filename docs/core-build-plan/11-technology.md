@@ -225,7 +225,7 @@ For search, reports and dashboards, each revision also writes a plain copy of it
 | **Work** | jobs, renders, exports, uploads, context_layers | Long tasks and their results, and imported map layers with their source and licence |
 | **Reporting** | element_index, quantity_lines | A searchable copy of every element and every measured quantity, per revision |
 | **Business** | plans, subscriptions, usage_events, invoices | Subscription plans and metered use of AI and rendering |
-| **Safety** | audit_log, audit_runs, repairs | Sign-ins, permission changes, exports and agent actions outside the model. Every self-audit with its findings, and every repair with what was wrong, what changed and the result. |
+| **Safety** | audit_log, audit_runs, issues, issue_messages, repairs, audit_marks, audit_switch | Sign-ins, permission changes, exports and agent actions outside the model. Every self-audit with its findings, and every repair with what was wrong, what changed and the result. |
 
 ### One row in the command history
 

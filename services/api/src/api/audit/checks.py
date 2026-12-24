@@ -402,8 +402,10 @@ async def figures_match(look: Look) -> list[Finding]:
 
 
 def _figure(key: str) -> str:
-    """A figure's place in the report in words: `rules.far.used` is "rules, far, used"."""
-    return key.replace(".", ", ").replace("_", " ")
+    """A figure's place in the report in words: `rules.far.used` is "rules, floor area ratio,
+    used"."""
+    parts = ("floor area ratio" if part == "far" else part for part in key.split("."))
+    return ", ".join(parts).replace("_", " ")
 
 
 async def unverified_marked(look: Look) -> list[Finding]:

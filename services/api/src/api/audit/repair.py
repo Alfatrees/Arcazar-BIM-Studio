@@ -217,8 +217,7 @@ async def _on_a_copy(look: Look, issue: Row, command: dict[str, Any], person: st
     if worse or failed:
         names = ", ".join(sorted({*(w[0] for w in worse), *failed}))
         raise Cannot(f"The repair would make something else wrong: {names}.")
-    changed = [str(x) for x in answer["changed"]]
-    return f"Every check of the design ran on a copy with the repair. Changed: {len(changed)}."
+    return "Every check of the design ran on a copy with the repair, and nothing else goes wrong."
 
 
 # ---- the job ----
@@ -442,7 +441,9 @@ async def _keep(svc: Services, account: str, person: str, project: str, repair: 
                 act, how = await _plan(look, issue, finding)
                 if _hash(act) != row["act_hash"]:
                     raise _Stale("the repair would now be another one")
-                steps.add("confirm again", f"The fault is still there: {finding.found}", False)
+                steps.add(
+                    "confirm again", f"Looked at again before the change: {finding.found}", False
+                )
                 replaced = None
                 if how is None:
                     answer, model = await append(

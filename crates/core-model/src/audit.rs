@@ -24,7 +24,7 @@ use crate::geom;
 use crate::id::{BranchId, ObjectId, ProjectId};
 use crate::links;
 use crate::marks;
-use crate::object::{Body, EdgeData, EntryMethod, Model, Object, Parent, PlotClosing, PlotEntry};
+use crate::object::{Body, EdgeData, Model, Object, Parent, PlotClosing, PlotEntry};
 use crate::session::{Opening, Session, holds_text};
 use crate::texts::{Book, Texts};
 
@@ -705,17 +705,12 @@ fn plot_closed(v: &View<'_>) -> Result<Vec<Finding>, ModelError> {
     let mut edges = p.edges.clone();
     let like = edges.last().copied();
     edges.extend(like);
-    let entry = PlotEntry {
+    // How the plot was entered stays as it is told; where nothing is told, nothing is claimed.
+    let entry = p.entry.map(|e| PlotEntry {
         misclosure: gap,
         closing: PlotClosing::StraightEdge,
-        ..p.entry.unwrap_or(PlotEntry {
-            method: EntryMethod::Trace,
-            misclosure: 0.0,
-            closing: PlotClosing::None,
-            source_units: None,
-            rotation: None,
-        })
-    };
+        ..e
+    });
     let mut outline = p.outline.clone();
     outline[corners - 1][2] = 0.0;
     let edges: Vec<EdgeData> = edges;

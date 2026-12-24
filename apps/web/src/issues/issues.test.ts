@@ -63,10 +63,17 @@ test("a message is given once, for what is new and open", () => {
   const two = issue({ id: "i2", number: 2, title: "The plot boundary is not closed" });
   const held = list([issue({}), two], [message(3, "i2"), message(1, "i1")]);
   expect(newest(held)).toBe(3);
-  expect(news(held, 0)).toBe("2 new issues. Open Issues to see them.");
-  expect(news(held, 1)).toBe("New issue 2. The plot boundary is not closed");
-  expect(news(held, 3)).toBeNull();
-  expect(news(list([two], [message(4, "i2", "fixed")]), 3)).toBeNull();
+  expect(news(held, list([], []))).toBe("2 new issues. Open Issues to see them.");
+  expect(news(held, list([issue({})], [message(1, "i1")]))).toBe(
+    "New issue 2. The plot boundary is not closed",
+  );
+  expect(news(held, held)).toBeNull();
+  expect(news(list([two], [message(4, "i2", "fixed")]), held)).toBeNull();
+  // A repair refused leaves the issue open, which is no news; one that came back is.
+  expect(news(list([two], [message(5, "i2", "open")]), held)).toBeNull();
+  expect(news(list([two], [message(5, "i2", "reopened")]), held)).toMatch(
+    /^Issue 2 is open again\./,
+  );
 });
 
 beforeEach(() => {
