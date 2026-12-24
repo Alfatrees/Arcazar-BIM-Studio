@@ -1,0 +1,319 @@
+"""The owner's own Claude plan (B0.25, D-191 item 3): each turn of an agent is one call of the
+Claude Code installed and signed in on this computer. The sign-in is never read or moved: the
+program is started as the person would start it.
+
+The program gets no tool, no tool server and no personal setting; all it can do is answer in the
+shape `{text, calls}`. What it asks for is carried out, or refused, by the agent door as ever. A
+call that would be paid for beyond the plan stops all further calls until the server starts again.
+"""
+
+import asyncio
+import json
+import os
+import subprocess
+import tempfile
+import threading
+import time
+from collections.abc import Iterator
+from datetime import datetime
+from typing import Any
+
+from api import gateway
+from api.config import Settings
+
+NAME = "claude-code"
+# What the program needs to run and to find its own sign-in. Nothing else is handed on: no key,
+# no other billing route, no setting of ours.
+KEPT = (
+    *("PATH", "PATHEXT", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "TEMP", "TMP", "TMPDIR"),
+    *("USERPROFILE", "HOMEDRIVE", "HOMEPATH", "HOME", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA"),
+    *("USERNAME", "USER", "LANG", "LC_ALL", "CLAUDE_CONFIG_DIR"),
+)
+OVERHEAD = 3_000  # tokens the program adds to a turn, on the high side
+MOST_OUT = 16_000  # tokens of one answer with the thinking before it
+# Our own limits for the program.
+SET = {
+    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(MOST_OUT),
+    "CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1",
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+}
+SHAPE = """
+Answer with `text` and `calls`. `text` is what you say, often nothing. `calls` is the list of tools
+to use now, in order: each has `tool`, a name from the list below, and `arguments`, which follow
+that tool's `parameters` exactly. The results come with the next message. Use only these tools:
+""".strip()
+
+# These hold for the whole server, whichever call finds out. `_paid`: a call was not plainly
+# paid by the plan; only a new start clears it. `_limited`: when the plan's limit ends.
+_paid = threading.Event()
+_limited = 0.0
+_running: set[subprocess.Popen[str]] = set()
+
+
+class Unfinished(Exception):
+    """The program ended after it began and before it answered: nobody knows what it used."""
+
+
+def _stop_paying() -> gateway.GatewayError:
+    """No call starts after this one, and those at work are ended."""
+    _paid.set()
+    for p in list(_running):
+        p.kill()
+    return paid_usage()
+
+
+def paid_usage() -> gateway.GatewayError:
+    return gateway.GatewayError(
+        "server.gateway.paid_usage",
+        "The run was stopped: Claude did not say plainly that your plan pays, so more could be"
+        " charged. Nothing more is asked until the application is started again.",
+    )
+
+
+def plan_limit(resets: float | None) -> gateway.GatewayError:
+    at = ""
+    if resets is not None:
+        at = f" It resets on {datetime.fromtimestamp(resets).strftime('%d %B at %H:%M')}."
+    return gateway.GatewayError(
+        "server.gateway.plan_limit",
+        f"Your Claude plan has reached its limit.{at} What was done is kept: start the run again"
+        " then.",
+    )
+
+
+def _hold(resets: Any) -> gateway.GatewayError:
+    """No call starts before the plan's limit ends: the later one, when two are reported; a
+    quarter of an hour, when no time is."""
+    global _limited
+    known = isinstance(resets, int | float)
+    _limited = max(_limited, float(resets) if known else time.time() + 900)
+    return plan_limit(_limited if known else None)
+
+
+def _found(name: str) -> str | None:
+    """The program in the folders of PATH alone. The usual search looks in the current folder
+    first on Windows, where a stray file of this name could stand."""
+    if os.path.isabs(name):
+        return name if os.path.isfile(name) else None
+    # A script would pass its arguments through the command shell: only a program will do.
+    file = f"{name}.exe" if os.name == "nt" else name
+    for folder in os.environ.get("PATH", "").split(os.pathsep):
+        at = os.path.join(folder, file)
+        if os.path.isabs(folder) and os.path.isfile(at):
+            return at
+    return None
+
+
+def _environment() -> dict[str, str]:
+    return {k: v for k, v in os.environ.items() if k.upper() in KEPT} | SET
+
+
+def _schema(tools: list[str]) -> dict[str, Any]:
+    call = {
+        "type": "object",
+        "properties": {"tool": {"enum": tools}, "arguments": {"type": "object"}},
+        "required": ["tool", "arguments"],
+        "additionalProperties": False,
+    }
+    return {
+        "type": "object",
+        "properties": {"text": {"type": "string"}, "calls": {"type": "array", "items": call}},
+        "required": ["text", "calls"],
+        "additionalProperties": False,
+    }
+
+
+def _written(messages: list[dict[str, Any]]) -> str:
+    """The conversation as one text: each part a line of JSON, so that nothing inside a part can
+    pass for the next one."""
+    return "The conversation so far, oldest first, one JSON object a line:\n" + "\n".join(
+        json.dumps(m, ensure_ascii=False) for m in messages
+    )
+
+
+class ClaudeCode:
+    name = NAME
+
+    def __init__(self, settings: Settings) -> None:
+        self._program = settings.claude_program
+        self._model = settings.claude_model
+        self._seconds = settings.ai_seconds
+
+    async def complete(self, messages: list[str], call: int) -> gateway.Reply:
+        shape = {
+            "type": "object",
+            "properties": {"text": {"type": "string"}},
+            "required": ["text"],
+        }
+        found = await self._ask(
+            "Do what the message asks. Put your whole answer in `text`.",
+            "\n\n".join(messages),
+            shape,
+        )
+        return gateway.Reply(
+            str(found["text"]), found["model"], found["input_tokens"], found["output_tokens"]
+        )
+
+    def most(self, turn: gateway.Turn) -> tuple[int, int]:
+        said = json.dumps([turn.system, turn.messages, turn.tools], ensure_ascii=False)
+        return len(said.encode()) // 3 + OVERHEAD, MOST_OUT
+
+    async def converse(self, turn: gateway.Turn) -> Any:
+        tools = json.dumps(turn.tools, ensure_ascii=False)
+        return await self._ask(
+            f"{turn.system}\n\n{SHAPE}\n{tools}",
+            _written(turn.messages),
+            _schema([t["name"] for t in turn.tools]),
+        )
+
+    async def _ask(self, system: str, said: str, shape: dict[str, Any]) -> dict[str, Any]:
+        if _paid.is_set():
+            raise paid_usage()
+        if time.time() < _limited:
+            raise plan_limit(_limited)
+        started: list[subprocess.Popen[str]] = []
+        given_up = threading.Event()
+        try:
+            return await asyncio.to_thread(self._run, system, said, shape, started, given_up)
+        except asyncio.CancelledError:
+            # The time ran out, or the run was stopped: no process is left behind.
+            given_up.set()
+            for p in started:
+                p.kill()
+            raise
+
+    def _run(
+        self,
+        system: str,
+        said: str,
+        shape: dict[str, Any],
+        started: list[subprocess.Popen[str]],
+        given_up: threading.Event,
+    ) -> dict[str, Any]:
+        program = _found(self._program[0])
+        if program is None:
+            raise gateway.ProviderDown("Claude Code is not installed here")
+        # An empty folder: the program reads the instructions of the folder it stands in.
+        with tempfile.TemporaryDirectory(prefix="arcazar-ai-", ignore_cleanup_errors=True) as at:
+            method = os.path.join(at, "method.md")
+            with open(method, "w", encoding="utf-8") as f:
+                f.write(system)
+            process = subprocess.Popen(
+                [
+                    program,
+                    *self._program[1:],
+                    "--print",
+                    *("--tools", ""),
+                    "--strict-mcp-config",
+                    *("--setting-sources", ""),
+                    "--safe-mode",
+                    "--disable-slash-commands",
+                    "--no-session-persistence",
+                    *("--permission-mode", "dontAsk"),
+                    *("--model", self._model),
+                    *("--system-prompt-file", method),
+                    *("--json-schema", json.dumps(shape)),
+                    *("--output-format", "stream-json", "--verbose"),
+                ],
+                cwd=at,
+                env=_environment(),
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                text=True,
+                encoding="utf-8",
+            )
+            started.append(process)
+            _running.add(process)
+            if _paid.is_set():
+                process.kill()
+            # Also stops one that was started just after the wait for it was given up.
+            late = threading.Event()
+
+            def too_late() -> None:
+                late.set()
+                process.kill()
+
+            clock = threading.Timer(self._seconds, too_late)
+            clock.start()
+            try:
+                assert process.stdin is not None and process.stdout is not None
+                try:
+                    process.stdin.write(said)
+                    process.stdin.close()
+                except OSError:
+                    raise gateway.ProviderDown("Claude Code ended before it was asked") from None
+                return _read(_events(process.stdout))
+            except Unfinished:
+                if _paid.is_set():  # ended because of the call beside it
+                    raise paid_usage() from None
+                if late.is_set() or given_up.is_set():
+                    raise
+                # It broke off by itself without a word of who pays.
+                raise _stop_paying() from None
+            finally:
+                clock.cancel()
+                _running.discard(process)
+                process.kill()
+                process.wait()
+                assert process.stdout is not None
+                process.stdout.close()
+
+
+def _events(lines: Any) -> Iterator[dict[str, Any]]:
+    for line in lines:
+        try:
+            found = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(found, dict):
+            yield found
+
+
+def _read(events: Iterator[dict[str, Any]]) -> dict[str, Any]:
+    """The answer in what the program reports, line by line. Its first line says what it was
+    given; no answer is taken from a call that did not say plainly that the plan pays (R4)."""
+    begun, by_plan, limit, model = False, False, None, ""
+    for e in events:
+        kind = e.get("type")
+        if kind == "system" and e.get("subtype") == "init":
+            if e.get("apiKeySource") != "none":
+                raise _stop_paying()
+            if set(e.get("tools") or ()) - {"StructuredOutput"} or e.get("mcp_servers"):
+                raise gateway.ProviderDown("Claude Code was given tools of its own")
+            begun, model = True, str(e.get("model", ""))
+        elif kind == "rate_limit_event":
+            info = e.get("rate_limit_info") or {}
+            # Only a plain no will do: a new version may name things in another way.
+            if info.get("isUsingOverage") is not False or info.get("rateLimitType") == "overage":
+                raise _stop_paying()
+            by_plan = True
+            if info.get("status") == "rejected":
+                limit = _hold(info.get("resetsAt"))
+        elif kind == "result":
+            used = e.get("usage") or {}
+            if limit is not None and e.get("is_error"):
+                raise limit
+            if begun and e.get("is_error") and not used.get("output_tokens"):
+                # Nothing was answered, as when the network is down: there is nothing to pay.
+                raise gateway.ProviderDown("Claude Code did not reach the model")
+            if not begun or not by_plan:
+                raise _stop_paying()
+            if e.get("stop_reason") == "refusal":
+                raise gateway.Declined()
+            answer = e.get("structured_output")
+            if e.get("is_error") or not isinstance(answer, dict):
+                raise RuntimeError("Claude Code gave no answer in the shape asked for")
+            return {
+                **answer,
+                "model": model,
+                "input_tokens": used["input_tokens"]
+                + used.get("cache_creation_input_tokens", 0)
+                + used.get("cache_read_input_tokens", 0),
+                "output_tokens": used["output_tokens"],
+            }
+    if limit is not None:
+        raise limit
+    if begun:
+        raise Unfinished()
+    raise gateway.ProviderDown("Claude Code ended without an answer")

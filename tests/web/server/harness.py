@@ -579,6 +579,11 @@ def main() -> int:
         action="store_true",
         help="the permanent local database (B0.10, `just run`) instead of a throw-away one",
     )
+    parser.add_argument(
+        "--own-plan",
+        action="store_true",
+        help="the agents think with your own Claude plan, through Claude Code (B0.25)",
+    )
     options = parser.parse_args()
     if options.web is not None and not (options.web / "index.html").is_file():
         print(
@@ -606,6 +611,12 @@ def main() -> int:
             fake_model=str(MODEL),
             server_url=f"http://127.0.0.1:{options.port}",
         )
+        if options.own_plan:
+            # Only when asked for by name. The plan has no price per token; the cap in tokens
+            # is higher, since a real model reads its whole conversation at every step.
+            settings = dataclasses.replace(
+                settings, ai_provider="claude-code", run_tokens=1_500_000, ai_seconds=300.0
+            )
         app = build(settings, LocalIssuer(ISSUER, AUDIENCE), options.web, admin)
         threading.Thread(
             target=run_jobs,

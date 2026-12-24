@@ -168,7 +168,9 @@ async def whole(c: Conn, request: Request, project: str, run: str) -> dict[str, 
             "tokens": used["tokens"],
             "most_tokens": settings.run_tokens,
         },
-        "test_model": settings.ai_provider == "fake",
+        # The model that did the work, whichever is set up now.
+        "test_model": "fake" in used["providers"],
+        "own_plan": "claude-code" in used["providers"],
     }
 
 

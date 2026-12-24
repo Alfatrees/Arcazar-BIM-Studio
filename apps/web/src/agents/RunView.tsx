@@ -257,6 +257,7 @@ export function RunView({ run, onRun, onFault }: Props) {
       ) : (
         <p className="ai-quiet">
           {run.test_model === true && "Test model. "}
+          {run.own_plan === true && "Your own Claude plan. "}
           {formatNumber(run.usage?.tokens ?? 0, 0)} of{" "}
           {formatNumber(run.usage?.most_tokens ?? 0, 0)} tokens used.
         </p>

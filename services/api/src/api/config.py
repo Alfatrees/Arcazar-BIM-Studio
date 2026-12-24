@@ -5,12 +5,16 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from api.auth.tokens import SIGN_IN_SERVICES
 from api.jobs.waker import valid as waker_valid
 
-# The AI providers the gateway can use: none, or the fake model of the tests (B0.6).
+# The AI providers the environment may name: none, or the fake model of the tests (B0.6). The
+# owner's own Claude plan, "claude-code", is not among them: only the start command on this
+# computer switches it on (B0.25).
 AI_PROVIDERS = ("", "fake")
+HERE = ("127.0.0.1", "localhost", "::1")
 
 
 class ConfigError(Exception):
@@ -70,6 +74,9 @@ class Settings:
     ai_provider: str = ""
     ai_key: str = field(default="", repr=False)
     fake_model: str = ""
+    # With "claude-code": the program and its first arguments, and the model it is asked for.
+    claude_program: tuple[str, ...] = ("claude",)
+    claude_model: str = "opus"
     # The research job's source pages for tests, a JSON file `{url: text | {"fail": true} |
     # {"status": 404}}`;
     # empty: pages are fetched from the web.
@@ -99,6 +106,16 @@ class Settings:
     hosts: tuple[str, ...] = ("127.0.0.1:*", "localhost:*")
     # The folder of the built-in agents; empty, the shipped `packs/skills`.
     skills: str = ""
+
+    def __post_init__(self) -> None:
+        """A person's own plan serves that person, on their own computer (B0.25 R6). A real
+        server always has a sign-in service's address, which `from_env` asks for."""
+        if self.ai_provider == "claude-code" and (
+            self.jwks_url
+            or not self.storage.startswith("local:")
+            or urlsplit(self.database_url).hostname not in HERE
+        ):
+            raise ConfigError("a person's own Claude plan works on their own computer only")
 
     def __repr__(self) -> str:
         return f"Settings(issuer={self.issuer!r}, storage={self.storage!r})"
