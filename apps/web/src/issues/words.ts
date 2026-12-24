@@ -1,6 +1,6 @@
 /** B0.9 `web.issues`: the self-audit's codes in the words a person reads. */
 import { keyLabel } from "../rules/view.js";
-import type { Issue, IssueList, IssueMessage } from "../state/server.js";
+import type { Issue, IssueCounts, IssueList, IssueMessage } from "../state/server.js";
 
 export const SEVERITY: Record<Issue["severity"], string> = {
   high: "High",
@@ -51,6 +51,26 @@ export const title = (issue: Issue) => plain(issue.title);
 /** The identity of the element an issue stands at, when it is one. */
 export function elementOf(issue: Issue): string | null {
   return /^[0-9a-f]{32}$/.test(issue.place) ? issue.place : null;
+}
+
+/** How long a repair took, as a person says it. */
+export function lasted(seconds: number): string {
+  const [n, unit] =
+    seconds < 90
+      ? [seconds, "second"]
+      : seconds < 5400
+        ? [seconds / 60, "minute"]
+        : seconds < 129_600
+          ? [seconds / 3600, "hour"]
+          : [seconds / 86_400, "day"];
+  return `${String(Math.round(n))} ${unit}${Math.round(n) === 1 ? "" : "s"}`;
+}
+
+/** The counts of R16 in one line. */
+export function countWords(c: IssueCounts): string {
+  const time =
+    c.seconds_to_fix === null ? "" : ` Time to fix, on average: ${lasted(c.seconds_to_fix)}.`;
+  return `Found ${String(c.found)}, fixed ${String(c.fixed)}, ${String(c.fixed_first_time)} at the first try. Opened again: ${String(c.reopened)}.${time}`;
 }
 
 /** The newest message of a list; 0 when there is none. */

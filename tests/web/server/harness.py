@@ -115,6 +115,8 @@ def build(settings: Any, issuer: Any, web: Path | None, admin: str | None = None
     class PlantBody(BaseModel):
         model_config = ConfigDict(extra="forbid")
         faults: list[int]
+        # Two checks of the self-audit that fail, on this project alone (V22).
+        checks: bool = False
 
     class FixtureBody(BaseModel):
         model_config = ConfigDict(extra="forbid")
@@ -291,6 +293,8 @@ def build(settings: Any, issuer: Any, web: Path | None, admin: str | None = None
             return refusal(404, "no_faults", "Faults are planted in a throw-away database only.")
         token = request.headers.get("authorization", "").partition(" ")[2]
         project = await asyncio.to_thread(plant_faults, settings, admin, token, body.faults)
+        if body.checks:
+            plant_checks(project)
         return JSONResponse({"project": project})
 
     if web is not None:
@@ -312,6 +316,27 @@ def build(settings: Any, issuer: Any, web: Path | None, admin: str | None = None
             await dev(scope, receive, send)
 
     return app
+
+
+def plant_checks(project: str) -> None:
+    """A check of the self-audit that raises and one that never ends, for `project` alone."""
+    import asyncio
+
+    from api.audit import registry
+
+    async def raises(look: Any) -> Any:
+        if look.project == project:
+            await look.c.execute("SELECT 1 / 0")
+        return []
+
+    async def never(look: Any) -> Any:
+        if look.project == project:
+            await asyncio.sleep(3600)
+        return []
+
+    for name, run in (("raises", raises), ("never", never)):
+        one = f"test.{name}_{project}"
+        registry.hand_in(registry.Check(one, "server.audit", "project", "low", run))
 
 
 def plant_faults(settings: Any, admin: str, token: str, faults: list[int]) -> str:
@@ -584,7 +609,10 @@ def main() -> int:
         app = build(settings, LocalIssuer(ISSUER, AUDIENCE), options.web, admin)
         threading.Thread(
             target=run_jobs,
-            args=(dataclasses.replace(settings, database_url=worker_url),),
+            # A check that never ends is given up soon, so that V22 does not wait a minute.
+            args=(
+                dataclasses.replace(settings, database_url=worker_url, audit_check_seconds=12.0),
+            ),
             daemon=True,
         ).start()
         print(f"harness: http://127.0.0.1:{options.port}", flush=True)

@@ -65,6 +65,14 @@ _WHICH = re.compile(
     r"|meets?|needs?|opens?|looks?|fits?|gets?|gives?|covers?)\b)",
     re.IGNORECASE,
 )
+# "A set of rooms" is a thing, and no act.
+_SET_OF = re.compile(r"\bsets? of\b", re.IGNORECASE)
+# What follows from an act tells how the design stands after it: "so the site now holds 5
+# elements"; and "to the 5 elements there" says where to. Neither is a number of things made.
+_AFTER = re.compile(r"\b(?:so|which|now|therefore|giving|making|leaving)\b", re.IGNORECASE)
+_THERE = re.compile(
+    r"\b(?:to|beside|with|among|near|holds?|has|have)\s+(?:(?:the|its)\s+)?$", re.IGNORECASE
+)
 _SENTENCE = re.compile(r"(?<=[.!?;])\s+|\n+")
 _COUNT = re.compile(
     rf"\b(\d{{1,4}}|{COUNTED_WORDS})\s+(?:new\s+)?({'|'.join(k for k, v in _KINDS.items() if v)})s?\b",
@@ -134,10 +142,21 @@ async def held(c: Conn, tasks: list[str]) -> Held:
     return Held(len(rows), added, removed, len(changed), settings)
 
 
+def _made(sentence: str) -> list[tuple[str, str]]:
+    """The numbers a sentence gives of what was added, each with its thing."""
+    return [
+        (m[1], m[2])
+        for part in _AFTER.split(sentence)
+        if any(v.lower() in _DID["added"] for v in _VERB.findall(part))
+        for m in _COUNT.finditer(part)
+        if not _THERE.search(part[: m.start()])
+    ]
+
+
 def false_claim(text: str, found: Held) -> str | None:
     """The first sentence that claims what the history does not hold, or none."""
     for whole in _SENTENCE.split(text):
-        sentence = _WHICH.sub(r"\1", whole)
+        sentence = _SET_OF.sub("of", _WHICH.sub(r"\1", whole))
         verbs = {
             did
             for verb in _VERB.findall(sentence)
@@ -155,7 +174,7 @@ def false_claim(text: str, found: Held) -> str | None:
         ):
             return sentence.strip()
         if "added" in verbs:
-            for written, thing in _COUNT.findall(sentence):
+            for written, thing in _made(sentence):
                 kind = _KINDS[thing.lower()]
                 n = number_in(written)
                 gone, new = found.removed.get(kind, 0), found.added.get(kind, 0)
@@ -265,7 +284,8 @@ async def _prepare(look: Look, f: Finding, plan: dict[str, Any], repair: str) ->
 
 
 async def write_summary_again(look: Look, plan: dict[str, Any], repair: str) -> Any:
-    """Puts the words of the history in place of a run's or a task's summary; the old words."""
+    """Puts the words of the history in place of a run's or a task's summary; the old words. The
+    task's `result_hash` stays: it is the fingerprint of what the task itself gave."""
     old = []
     for w in plan["writes"]:
         what, _, identity = str(w["of"]).partition(" ")

@@ -3,12 +3,13 @@ its scope, its switch, and who may keep a repair."""
 
 import asyncio
 import json
+import threading
 import time
 from dataclasses import replace
 from typing import Any
 
 import pytest
-from agent_kit import call, says
+from agent_kit import call, finish, says
 from audit_bench import A1, ADD_A1, Bench, Site
 
 pytestmark = pytest.mark.database
@@ -150,8 +151,7 @@ def test_v11_a_thousand_objects_in_two_seconds_and_then_the_changed_one_alone(
     quiet.work()
     whole, one = _runs(site)
     assert json.loads(whole["counts"])["int.parent_exists"] == 1000
-    # The one element, and what stands in it.
-    assert json.loads(one["counts"])["int.parent_exists"] <= 2
+    assert json.loads(one["counts"])["int.parent_exists"] == 1
     spent = quiet.admin(
         "SELECT extract(epoch FROM finished_at - began_at)::float AS s FROM app.audit_runs"
         " WHERE project_id = $1::uuid ORDER BY began_at LIMIT 1",
@@ -167,22 +167,37 @@ def test_v22_a_check_that_fails_or_never_ends_stops_no_other(quiet: Bench) -> No
     file = site.report_files()["xlsx"]
     file.write_bytes(file.read_bytes()[:1000])
 
+    began = threading.Event()
+
     async def raises(look: Any) -> Any:
         await look.c.execute("SELECT 1 / 0")
 
     async def never(look: Any) -> Any:
+        began.set()
         await asyncio.sleep(3600)
 
     planted = (
         registry.Check("test.raises", "server.audit", "project", "low", raises),
         registry.Check("test.never", "server.audit", "project", "low", never),
     )
+    worker = threading.Thread(target=quiet.work, kwargs={"audit_check_seconds": 6.0})
+    before = site.last
     registry.hand_in(*planted)
     try:
         site.post("audits")
-        quiet.work(audit_check_seconds=3.0)
+        worker.start()
+        assert began.wait(30)
+        for name in ("Edited", "Edited twice"):
+            at = time.perf_counter()
+            _rename(site, name)
+            assert time.perf_counter() - at < 3
+        assert worker.is_alive(), "the edits were not made while the audit looked"
+        assert site.last == before + 2
+        worker.join()
         found = {(i["check"], i["place"]): i for i in site.get("issues")["issues"]}
     finally:
+        if worker.ident is not None:
+            worker.join()
         for check in planted:
             del registry._handed[check.id]
     assert set(found) == {
@@ -235,6 +250,9 @@ def test_v24_switched_off_no_audit_runs_and_everything_else_goes_on(
         site.make_report()
         assert site.post("export").status_code == 202
         quiet.work()
+        # An agent's run, to its end.
+        read = [says(call("rules.permissible")), finish("The rules were read.")]
+        quiet.run(site, **{"rule-adviser": read})
         _mark(site, "last_change = now() - interval '61 seconds'")
         quiet.look()
         quiet.work()
@@ -322,15 +340,26 @@ def test_v36_no_job_carries_what_a_person_typed(quiet: Bench) -> None:
     site.post("reports")
     site.post("audits")
     site.post("faults", module="web.rules", code="web.rules.panel_failed")
+    broken = quiet.planted(9)
+    _rename(broken, words["name"])
+    (issue,) = broken.audit()
+    broken.post(f"issues/{issue['id']}/fix")
     rows = quiet.admin(
-        "SELECT DISTINCT kind, arguments::text AS a FROM app.jobs WHERE project_id = $1::uuid",
-        site.project,
+        "SELECT DISTINCT kind, arguments::text AS a FROM app.jobs WHERE project_id = ANY($1::uuid[])",
+        [site.project, broken.project],
     )
     from api.jobs.worker import default_handlers
 
     kinds = {r["kind"] for r in rows}
     # Every kind that a route makes; the others follow from these, by identity alone.
-    assert kinds >= {"export", "rules.research", "agent.step", "report", "audit.run"}
+    assert kinds >= {
+        "export",
+        "rules.research",
+        "agent.step",
+        "report",
+        "audit.run",
+        "audit.repair",
+    }
     assert kinds <= set(default_handlers())
     for row in rows:
         for word in words.values():

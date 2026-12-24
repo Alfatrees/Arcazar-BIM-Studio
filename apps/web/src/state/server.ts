@@ -213,6 +213,16 @@ export interface IssueDetail {
   repairs: Repair[];
 }
 
+/** The issues of a project in figures (R16). */
+export interface IssueCounts {
+  found: number;
+  fixed: number;
+  fixed_first_time: number;
+  reopened: number;
+  /** From found to fixed, on average; null while nothing is fixed. */
+  seconds_to_fix: number | null;
+}
+
 export interface ReadyEntry {
   words: string;
   source: { module: string; where: string };
@@ -772,6 +782,14 @@ export class ServerClient implements ProjectServer {
 
   async repairs(project: string): Promise<Repair[]> {
     return (await this.call<{ repairs: Repair[] }>("GET", `/projects/${project}/repairs`)).repairs;
+  }
+
+  async issueCounts(project: string): Promise<IssueCounts> {
+    const answer = await this.call<{ counts: IssueCounts }>(
+      "GET",
+      `/projects/${project}/issues/counts`,
+    );
+    return answer.counts;
   }
 
   async onRepair(project: string, repair: string, act: "keep" | "refuse"): Promise<void> {

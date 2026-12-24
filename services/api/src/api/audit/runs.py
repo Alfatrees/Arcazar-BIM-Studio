@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from api.audit import issues, registry
 from api.audit.look import Look
+from api.audit.registry import CORE
 from api.audit.run import Result, core_answer, failures, option_checks, project_checks
 from api.config import Settings
 from api.db import Conn, Database
@@ -243,7 +244,13 @@ async def run_job(ctx: JobContext) -> None:
                 looked[check] = looked.get(check, 0) + n
         found.append((option, last, results, await look.touched(), look))
         keep_seen(look, results)
-        sequences[option] = last
+        if any(r.state == "failed" for r in results if r.check in CORE):
+            # Looked at again from the same place: what changed since has not been checked.
+            sequences.pop(option, None)
+            if option in known:
+                sequences[option] = known[option]
+        else:
+            sequences[option] = last
         states[option] = _states(results)
     look = Look(c, ctx.storage, ctx.settings, ctx.account, project, whole=whole, seen=seen)
     results = await project_checks(look)

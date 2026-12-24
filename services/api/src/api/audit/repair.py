@@ -158,9 +158,11 @@ async def _found(look: Look, issue: Row) -> Finding | None:
     check = issue["check_id"]
     results = await (option_checks if look.option else project_checks)(look, {check})
     result = next((r for r in results), None)
-    if result is None or result.state != "done":
-        why = "its check is not known any more" if result is None else result.why
-        raise Cannot(f"The check has to run again first: {why}.")
+    if result is None:
+        # A stopped panel, a check that failed: what it takes was said when it was found.
+        raise Cannot(json.loads(issue["evidence"]).get("needs") or registry.OUR_REPAIR)
+    if result.state != "done":
+        raise Cannot(f"The check has to run again first: {result.why}.")
     if issue["place"] in look.unsure:
         raise Cannot("An answer of the site: it gave none just now. Try again later.")
     return next(

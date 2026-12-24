@@ -5,7 +5,7 @@ import type { Repair } from "../state/server.js";
 import type { IssuesServer } from "./issuesContext.js";
 import { markOf, useIssues } from "./store.js";
 import { useAnswer } from "./useAnswer.js";
-import { when } from "./words.js";
+import { countWords, when } from "./words.js";
 
 const STATE: Record<Repair["state"], string> = {
   running: "Being worked out",
@@ -18,9 +18,24 @@ const STATE: Record<Repair["state"], string> = {
 export function Repairs({ server }: { server: IssuesServer }) {
   const list = useIssues((s) => s.list);
   const { answer: repairs, fault: note } = useAnswer(server.repairs, markOf(list));
+  const { answer: counts } = useAnswer(server.counts, markOf(list));
   if (note !== null) return <Notice role="alert">{note}</Notice>;
   if (repairs === null) return null;
-  if (repairs.length === 0) return <Empty>No repairs yet.</Empty>;
+  const figures = counts !== null && counts.found > 0 && (
+    <p className="issues-quiet" data-issue-counts data-varies>
+      {countWords(counts)}
+    </p>
+  );
+  return (
+    <>
+      {figures}
+      {repairs.length === 0 ? <Empty>No repairs yet.</Empty> : <List repairs={repairs} />}
+    </>
+  );
+}
+
+function List({ repairs }: { repairs: Repair[] }) {
+  const list = useIssues((s) => s.list);
   return (
     <ul className="issues-entries" aria-label="Repairs">
       {repairs.map((r) => {

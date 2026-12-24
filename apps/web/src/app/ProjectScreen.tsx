@@ -181,6 +181,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
       list: () => server.issues(project),
       one: (issue) => server.issue(project, issue),
       repairs: () => server.repairs(project),
+      counts: () => server.issueCounts(project),
       ready: () => server.ready(project),
       audit: () => server.audit(project),
       fix: (issue) => server.onIssue(project, issue, "fix"),

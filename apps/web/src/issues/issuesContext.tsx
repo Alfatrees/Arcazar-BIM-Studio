@@ -3,12 +3,13 @@
  * them. Given by the project screen, also when the project itself cannot be opened (R34).
  */
 import { createContext, useContext, type ReactNode } from "react";
-import type { IssueDetail, IssueList, ReadyList, Repair } from "../state/server.js";
+import type { IssueCounts, IssueDetail, IssueList, ReadyList, Repair } from "../state/server.js";
 
 export interface IssuesServer {
   list(): Promise<IssueList>;
   one(issue: string): Promise<IssueDetail>;
   repairs: () => Promise<Repair[]>;
+  counts: () => Promise<IssueCounts>;
   ready: () => Promise<ReadyList>;
   audit(): Promise<void>;
   fix(issue: string): Promise<void>;

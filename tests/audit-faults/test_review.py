@@ -368,9 +368,70 @@ def test_16_a_further_try_leaves_a_partly_fixed_issue_so(bench: Bench) -> None:
         ("The rooms moved to the north side of the plot.", True),
         ("Three rooms placed along the corridor.", True),
         ("A level was added.", True),
+        ("The programme has a set of rooms.", False),
     ],
 )
 def test_17_a_sentence_that_says_which_is_no_claim(words: str, false: bool) -> None:
     from api.agents.run_checks import Held, false_claim
 
     assert (false_claim(words, Held(0, {}, {}, 0, 0)) is not None) is false
+
+
+# The close review: a number that tells how the design stands is not the number of things added.
+
+
+@pytest.mark.parametrize(
+    ("words", "false"),
+    [
+        ("Two elements were added, so the site now holds 5 elements.", False),
+        ("Two new elements were added to the 5 elements there.", False),
+        ("Added 2 elements beside the 3 elements of the first option.", False),
+        ("Five elements were added, so the site now holds 5 elements.", True),
+        ("Added 2 elements and 3 levels.", True),
+    ],
+)
+def test_close_1_only_the_number_added_is_compared(words: str, false: bool) -> None:
+    from api.agents.run_checks import Held, false_claim
+
+    assert (false_claim(words, Held(2, {"block": 2}, {}, 0, 0)) is not None) is false
+
+
+def test_close_2_a_design_the_core_could_not_check_is_looked_at_again(
+    bench: Bench, monkeypatch: Any
+) -> None:
+    from api.audit import run
+
+    site = bench.base(report=False)
+    site.audit()
+    _nothing_due(bench)
+    read = "SELECT sequences FROM app.audit_runs WHERE project_id = $1::uuid ORDER BY began_at DESC"
+
+    def looked_to() -> int:
+        kept = json.loads(bench.admin(read, site.project)[0]["sequences"])
+        return int(kept[site.option])
+
+    before = looked_to()
+    _rename(site, "Changed")
+    real = run.core_answer
+
+    async def fails(look: Any) -> Any:
+        raise RuntimeError
+
+    monkeypatch.setattr(run, "core_answer", fails)
+    site.post("audits")
+    bench.work()
+    assert looked_to() == before
+    monkeypatch.setattr(run, "core_answer", real)
+    site.audit()
+    assert looked_to() == site.last
+
+
+def test_close_3_fix_on_a_stopped_panel_says_what_it_takes(bench: Bench) -> None:
+    from api.audit.registry import OUR_REPAIR
+
+    site = bench.empty()
+    site.post("faults", module="web.rules", code="web.rules.panel_failed")
+    (issue,) = site.get("issues")["issues"]
+    repair = site.fix(issue["id"])
+    assert repair["state"] == "not fixed"
+    assert OUR_REPAIR in json.dumps(site.get(f"issues/{issue['id']}"), ensure_ascii=False)
