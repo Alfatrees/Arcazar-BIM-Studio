@@ -223,7 +223,8 @@ OWN: dict[str, tuple[str, str, dict[str, Any]]] = {
     "submission.check": (
         PARAMETER,
         "What is missing, broken or not checked before the design is handed in, each with its"
-        " source. Advice: it never says that a design may be handed in.",
+        " source. `counts` says how long each list is; the first twelve entries of each are given,"
+        " and the panel Issues shows them all. Advice: it never says that a design may be handed in.",
         _object([]),
     ),
     "task.finish": (

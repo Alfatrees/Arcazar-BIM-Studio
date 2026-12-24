@@ -181,14 +181,14 @@ def without_verdict(arguments: Any) -> Any:
 
 
 def verdict_in_a_name(arguments: Any) -> str | None:
-    """The word of a verdict in a title, a name or a purpose an agent gives: people read those
-    everywhere."""
+    """The word of a verdict in a title, a name, a purpose or a value an agent gives: people read
+    those everywhere."""
     if isinstance(arguments, list):
         return next((w for v in arguments if (w := verdict_in_a_name(v))), None)
     if not isinstance(arguments, dict):
         return None
     for key, value in arguments.items():
-        if key in ("title", "name", "purpose") and isinstance(value, str):
+        if key in ("title", "name", "purpose", "value") and isinstance(value, str):
             if found := _VERDICT.search(value):
                 return found.group()
         elif inner := verdict_in_a_name(value):

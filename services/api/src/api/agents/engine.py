@@ -470,6 +470,7 @@ async def _finish(ctx: JobContext, task: dict[str, Any], step: int, summary: str
     """The first check point: a worker says it is finished (R31)."""
     c = ctx.conn
     explained: str | None = None
+    changed_nothing = False
     sources, answers = await _sources(c, task), await _answers(c, task)
     made = task["option_id"] is not None and await _differs(ctx, task["option_id"])
     if not made:
@@ -490,7 +491,7 @@ async def _finish(ctx: JobContext, task: dict[str, Any], step: int, summary: str
         elif _writes(task):
             # It could have changed the design and did not. What it says is its explanation, and
             # never what came of the work (R32).
-            explained, said = said, None
+            explained, said, changed_nothing = said, None, True
         checked: dict[str, Any] = {"passed": not faults, "findings": faults, "figures": None}
         await _log_check(c, task, step, checks.CHECKER, "check.request", {"of": "task"}, checked)
         checked["state_hash"] = await model.state_hash()
@@ -522,7 +523,8 @@ async def _finish(ctx: JobContext, task: dict[str, Any], step: int, summary: str
         **await _rows(c, task),
         "changes": await _changes(c, task["task_id"]),
     }
-    if explained is not None:
+    if changed_nothing:
+        # Also when its words are not shown: the end of the run looks for this.
         result["explanation"] = explained
     await team.end_task(c, task, "done", result, state_hash=checked["state_hash"])
 
@@ -728,9 +730,14 @@ async def close_job(ctx: JobContext) -> None:
         # The person's own assistant changed nothing in the end.
         await _no_option(c, chosen)
     if run["source"] == "outside" and chosen is not None and chosen["option_id"] is None:
-        read, _ = await _model(ctx, run["base_option"])
-        found = json.loads(chosen["result"])
-        await _store_result(ctx, chosen, found, await read.state_hash())
+        try:
+            async with c.savepoint():
+                read, _ = await _model(ctx, run["base_option"])
+                found = json.loads(chosen["result"])
+                await _store_result(ctx, chosen, found, await read.state_hash())
+        except Exception as error:
+            # A design that does not open has no fingerprint; the run ends all the same.
+            log.warning("no fingerprint task=%s type=%s", chosen["task_id"], type(error).__name__)
     if chosen is not None and chosen["option_id"] is not None:
         logged = lead or chosen
         step = await _last_step(c, logged["task_id"])

@@ -531,7 +531,8 @@ async def _carry_out(call: Call, name: str, arguments: dict[str, Any]) -> dict[s
     if call.agent.id != OUTSIDE and tools.gives_height(name, arguments):
         said = "give rows with their field names, and no height: a person gives it, and it is kept"
         raise AgentError(422, "agents.runtime.tool_refused", f"{name}: {said}.")
-    if call.agent.id != OUTSIDE and name != tools.FROM_BRIEF:
+    # Rows of a programme are a person's, sent again whole or read from a brief.
+    if call.agent.id != OUTSIDE and name not in (tools.FROM_BRIEF, "programme.set"):
         if judged := checks.verdict_in_a_name(arguments):
             why = f'"{judged}" in a name or a title judges the design as only the authority can'
             raise AgentError(422, "agents.runtime.tool_refused", f"{name}: {why}.")

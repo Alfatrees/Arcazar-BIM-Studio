@@ -91,6 +91,8 @@ def test_v32_what_counts_as_a_verdict(words, judges):
     for told in ({"summary": [words]}, {"note": words}, {"tasks": [{"title": words}]}):
         assert (hidden in json.dumps(checks.without_verdict(told))) is judges
     assert (checks.verdict_in_a_name({"tasks": [{"title": words}]}) is not None) is judges
+    renamed = {"id": ELEMENT, "name": "name", "value": words}
+    assert (checks.verdict_in_a_name(renamed) is not None) is judges
 
 
 def test_v32_a_verdict_is_held_against_the_words_and_not_the_design(agents):
@@ -105,6 +107,24 @@ def test_v32_a_verdict_is_held_against_the_words_and_not_the_design(agents):
     assert any("only the authority can" in n for n in made["result"]["notes"])
     assert made["recommended"], run
     assert "is compliant and approved" not in _words(run)
+
+
+def test_v32_a_supervisor_may_not_praise_an_adviser_that_changed_nothing(agents):
+    """The adviser's words are a verdict and are not shown; what is left is that it changed
+    nothing, so no sentence of the supervisor stands over it."""
+    agents.site()
+    agents.script(
+        {
+            "supervisor": [
+                says(call("team.assign", tasks=[task("rule-adviser", "The rules")])),
+                says(call("team.finish", recommended=None, summary="The rule was corrected.")),
+            ],
+            "rule-adviser": [says(call("option.check")), *[finish(BOAST)] * 4],
+        }
+    )
+    run = agents.run()
+    assert run["state"] == "finished", run
+    assert "the rule was corrected" not in _words(run)
 
 
 def test_v32_a_title_that_judges_is_refused(agents):
