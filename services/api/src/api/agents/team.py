@@ -2,6 +2,7 @@
 Everything here is rows in the database, changed under a lock on the run, so two tasks that end
 together are counted one after the other, and nothing depends on a process staying alive."""
 
+import hashlib
 import json
 import uuid
 from dataclasses import replace
@@ -224,6 +225,14 @@ async def report_answer(c: Conn, job: str) -> tuple[str, Any, str | None]:
     return "done", {"report": job, "sequence": row["sequence"]}, job
 
 
+def fingerprint(result: dict[str, Any] | None) -> str | None:
+    """The fingerprint of a task's result, the same however the database writes it back."""
+    if result is None:
+        return None
+    text = json.dumps(result, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
 async def end_task(
     c: Conn,
     task: dict[str, Any],
@@ -231,18 +240,23 @@ async def end_task(
     result: dict[str, Any] | None = None,
     code: str | None = None,
     message: str | None = None,
+    state_hash: str | None = None,
 ) -> None:
-    """Ends a task and lets the run go on."""
+    """Ends a task and lets the run go on. `state_hash`: the fingerprint of the option it made or
+    read, stored beside that of its result (B0.9 R37)."""
     await run_row(c, task["project_id"], task["run_id"], lock=True)
     await c.execute(
         "UPDATE app.agent_tasks SET state = $2, result = $3::jsonb, error_code = $4,"
-        " error_message = $5, finished_at = now() WHERE task_id = $1::uuid"
+        " error_message = $5, state_hash = $6, result_hash = $7, finished_at = now()"
+        " WHERE task_id = $1::uuid"
         " AND state IN ('running', 'waiting')",
         task["task_id"],
         state,
         None if result is None else json.dumps(result),
         code,
         message,
+        state_hash,
+        fingerprint(result),
     )
     await settle(c, task["project_id"], task["run_id"])
 

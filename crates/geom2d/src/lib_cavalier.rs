@@ -135,7 +135,7 @@ impl num_traits::real::Real for Lf {
         Lf(f64::MIN_POSITIVE)
     }
     fn epsilon() -> Self {
-        Lf(f64::EPSILON)
+        Lf(crate::tolerance::LAST_PLACE)
     }
     fn max_value() -> Self {
         Lf(f64::MAX)
@@ -274,7 +274,7 @@ impl num_traits::real::Real for Lf {
 
 impl FuzzyEq for Lf {
     fn fuzzy_epsilon() -> Self {
-        Lf(1e-8)
+        Lf(tolerance::OFFSET_FUZZY_EPS)
     }
     fn fuzzy_eq_eps(&self, other: Self, eps: Self) -> bool {
         libm::fabs(self.0 - other.0) < eps.0
@@ -319,7 +319,7 @@ pub(crate) fn round_offset(shape: &Shape, d: f64) -> Vec<Loop> {
     let (cx, cy) = ((b.min.x + b.max.x) / 2.0, (b.min.y + b.max.y) / 2.0);
     let reach = (b.max.x - cx).max(b.max.y - cy) + d.abs();
     // 64 units in the last place of the largest local coordinate.
-    let floor = reach * 64.0 * f64::EPSILON;
+    let floor = reach * 64.0 * crate::tolerance::LAST_PLACE;
     let mut plines = Vec::new();
     for region in shape.regions() {
         for o in region.outlines() {

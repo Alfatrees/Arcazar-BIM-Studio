@@ -29,6 +29,8 @@ from api.agents import (
     tools,
 )
 from api.agents.tokens import AgentCaller
+from api.audit.look import Look
+from api.audit.ready import ready
 from api.core import CoreError, Model
 from api.db import Conn
 from api.errors import ApiError, Invalid
@@ -43,6 +45,7 @@ if TYPE_CHECKING:
 STALE = "core.authority.stale_base"
 REPORT_WAIT = 40  # seconds an outside call waits for a report
 TOO_LONG = 200_000  # characters of one stored result
+LISTED = 12  # entries of each part of the ready list an agent is given: well inside RESULT
 MOST_SENT = 64 * 1024  # characters of an outside call's arguments
 # The commands whose current form is the second.
 SECOND = ("block.add", "sketch.promote", "programme.set")
@@ -294,6 +297,26 @@ class Call:
             return {"done": True, **result}
         return {**await self.command("programme.set", args), **result}
 
+    async def submission(self) -> dict[str, Any]:
+        """The list Ready to submit of the option the agent reads (B0.9 R33): how long each part
+        is, and as much of each as an agent can read."""
+        who = self.who
+        async with self.svc.db.tx(who.account, who.project) as c:
+            row = await option_row(c, who.project, self.reads, lock=False)
+            look = Look(
+                c,
+                self.svc.storage,
+                self.svc.settings,
+                who.account,
+                who.project,
+                str(row["option_id"]),
+                last=int(row["last_sequence"]),
+            )
+            found = await ready(look, str(row["name"]))
+        parts = ("broken", "missing", "not_checked")
+        counts = {p: len(found[p]) for p in parts}
+        return {**found, "counts": counts, **{p: found[p][:LISTED] for p in parts}}
+
     async def own(self, c: Conn, name: str, args: dict[str, Any]) -> tuple[str, Any, str | None]:
         """A step of the work itself, in the transaction that writes the call down."""
         await self.going_on(c)
@@ -508,6 +531,16 @@ async def _carry_out(call: Call, name: str, arguments: dict[str, Any]) -> dict[s
     if call.agent.id != OUTSIDE and tools.gives_height(name, arguments):
         said = "give rows with their field names, and no height: a person gives it, and it is kept"
         raise AgentError(422, "agents.runtime.tool_refused", f"{name}: {said}.")
+    # The rows read from a brief are held against its own words.
+    if call.agent.id != OUTSIDE and name != tools.FROM_BRIEF:
+        judged = checks.verdict_in_a_name(arguments)
+        if judged and name == "programme.set":
+            # The whole programme is sent again: the names a person gave stay.
+            now = await call.read(lambda m: m.ask("project"), seen=False)
+            judged = checks.verdict_in_a_name(arguments, tools.row_names(now))
+        if judged:
+            why = f'"{judged}" in a name or a title judges the design as only the authority can'
+            raise AgentError(422, "agents.runtime.tool_refused", f"{name}: {why}.")
     if tool.kind == tools.COMMAND:
         result: Any = await call.command(name, arguments)
     elif tool.kind == tools.QUESTION:
@@ -518,6 +551,8 @@ async def _carry_out(call: Call, name: str, arguments: dict[str, Any]) -> dict[s
         result = await call.from_brief(arguments)
     elif name == "option.check":
         result = await call.read(checks.verify)
+    elif name == "submission.check":
+        result = await call.submission()
     else:
         async with call.svc.db.tx(who.account, who.project) as c:
             state, result, job = await call.own(c, name, arguments)

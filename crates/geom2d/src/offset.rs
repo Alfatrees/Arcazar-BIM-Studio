@@ -151,7 +151,7 @@ fn corner(p: Point2, t_in: Point2, t_out: Point2, d: f64) -> Vec<Point2> {
         t_in
     };
     let (ein, eout) = (dot(t_in, u), dot(t_out, u));
-    if ein.abs() < 1e-12 || eout.abs() < 1e-12 {
+    if ein.abs() < tolerance::ANGLE || eout.abs() < tolerance::ANGLE {
         return vec![add(p, n_in), add(p, n_out)];
     }
     let a = add(add(p, n_in), scale(t_in, (d.abs() - dot(n_in, u)) / ein));
@@ -177,11 +177,11 @@ fn raw_loop(o: &Outline, d: f64) -> Ring {
         // turn, as in Clipper2: a closing corner that gentle needs no loop back through the
         // vertex, and a flattened arc would otherwise make one at every chord.
         let almost_straight = dot(t_in, t_out) > 0.999;
-        let straight_on = turn.abs() <= 1e-12 && dot(t_in, t_out) > 0.0;
+        let straight_on = turn.abs() <= tolerance::ANGLE && dot(t_in, t_out) > 0.0;
         let mut push = |q: Point2| out.push([q.x, q.y]);
         if straight_on {
             push(add(p, scale(right(t_in), d)));
-        } else if almost_straight || turn * d > 0.0 || dot(t_in, t_out) < -1.0 + 1e-12 {
+        } else if almost_straight || turn * d > 0.0 || dot(t_in, t_out) < -1.0 + tolerance::ANGLE {
             for q in corner(p, t_in, t_out, d) {
                 push(q);
             }

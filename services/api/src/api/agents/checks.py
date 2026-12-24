@@ -3,6 +3,7 @@ and the quality checker compares the result with the request, the core and the h
 asks a model anything, and neither works a figure out: the core does."""
 
 import json
+import re
 from typing import Any
 
 from api.agents.figures import not_covered, written_out, wrong_figures
@@ -157,6 +158,54 @@ async def verify(model: Model) -> dict[str, Any]:
     }
 
 
+# What only an authority can say of a design (B0.9 R33): no agent's words say it. A list of words
+# is never complete; the agents' rules ask for the same in plain words.
+_VERDICT = re.compile(
+    r"\b(?:non-?)?compl(?:y|ies|ied|ying|iant|iance)\b"
+    r"|\b(?:non-?)?conform(?:s|ed|ing|ant|ance|ity)?\b"
+    r"|\b(?:is|are|was|were|been|now|stands)\s+approved\b|\bapproved\s+for\b",
+    re.IGNORECASE,
+)
+NO_VERDICT = "The summary judges the design as only the authority can"
+
+
+def without_verdict(arguments: Any) -> Any:
+    """A call's arguments as a person reads them in the log. The record itself stays whole."""
+    if isinstance(arguments, dict):
+        return {k: without_verdict(v) for k, v in arguments.items()}
+    if isinstance(arguments, list):
+        return [without_verdict(v) for v in arguments]
+    if isinstance(arguments, str) and _VERDICT.search(arguments):
+        return f"Not shown. {NO_VERDICT}."
+    return arguments
+
+
+def verdict_in_a_name(arguments: Any, known: frozenset[str] = frozenset()) -> str | None:
+    """The word of a verdict in a title, a name, a purpose or a value an agent gives: people read
+    those everywhere. `known`: names that are there already."""
+    if isinstance(arguments, list):
+        return next((w for v in arguments if (w := verdict_in_a_name(v, known))), None)
+    if not isinstance(arguments, dict):
+        return None
+    for key, value in arguments.items():
+        if key in ("title", "name", "purpose", "value") and isinstance(value, str):
+            found = _VERDICT.search(value)
+            if found and value not in known:
+                return found.group()
+        elif inner := verdict_in_a_name(value, known):
+            return inner
+    return None
+
+
+def only_silenced(checked: dict[str, Any]) -> bool:
+    """Whether the words were a verdict. That is held against the words, which are not shown,
+    and not against the design: `checked` loses the finding."""
+    kept = [f for f in checked["findings"] if not f.startswith(NO_VERDICT)]
+    silenced = len(kept) < len(checked["findings"])
+    checked["findings"], checked["passed"] = kept, not kept
+    return silenced
+
+
 async def words(
     model: Model, summary: str, sources: list[Any], answers: dict[str, Any]
 ) -> tuple[str | None, list[str]]:
@@ -168,6 +217,8 @@ async def words(
         f"The summary says {w}, which no answer of the core gives"
         for w in wrong_figures(summary, sources)
     ]
+    if found := _VERDICT.search(summary):
+        faults.append(f'{NO_VERDICT}. Leave out "{found.group()}"')
     return (None if faults else said), faults
 
 

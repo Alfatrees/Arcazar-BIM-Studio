@@ -6,7 +6,7 @@
 //! the host, outside saved states (R10), and an undo changes only what still holds the
 //! step's value, or nothing (R28).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -20,6 +20,7 @@ use crate::derived::{Counters, Derived, SITE};
 use crate::entry::{Entry, EntryKind, RawCommand};
 use crate::error::{ErrorCode, ModelError, invalid};
 use crate::id::{BranchId, ClientId, GroupId, ObjectId, ProjectId};
+use crate::marks::{self, PropertyChangedAt};
 use crate::object::{Body, Model, Parent, SketchShape};
 use crate::property::{self, MILESTONE, PropertyReading, RecRef};
 use crate::registry::Registry;
@@ -31,8 +32,11 @@ use crate::undo::{self, Conflict};
 pub const SAVE_EVERY: u64 = 200;
 
 /// The format of a saved state. Format 4 (B0.14) holds no undo data, carries the epoch,
-/// the pin and the stored-state fingerprint; formats 1 to 3 are refused (R16, D-115).
-const SAVED_FORMAT: u32 = 4;
+/// the pin and the stored-state fingerprint; formats 1 to 3 are refused (R16, D-115). Format 5
+/// (B0.9, D-186) differs from it only in how [`marks`] writes the marks of the properties.
+const SAVED_FORMAT: u32 = 5;
+/// The oldest format that is still read.
+const OLDEST_READ: u32 = 4;
 
 /// The engine version that makes entries: the interface's version (B0.14 Q12).
 pub const ENGINE: &str = "0.14.0";
@@ -42,8 +46,6 @@ pub const FIRST_EPOCH: u64 = 1;
 
 /// The history position of the last change, by element (`project`, `site` or an identity).
 type ChangedAt = BTreeMap<String, u64>;
-/// The history position of the last change, by element, then by property.
-type PropertyChangedAt = BTreeMap<String, BTreeMap<String, u64>>;
 
 /// The catalogue a project is pinned to (R11).
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -71,7 +73,8 @@ pub struct SavedState {
     model: Value,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     changed: ChangedAt,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", with = "marks")]
+    #[cfg_attr(feature = "schema", schemars(with = "marks::Marks"))]
     property_changed: PropertyChangedAt,
     #[serde(default)]
     fingerprint: String,
@@ -400,7 +403,7 @@ impl Session {
 
     /// Takes in a saved state, refusing an old format, another pin or a changed model.
     fn load(&mut self, st: SavedState) -> Result<(), ModelError> {
-        if st.format < SAVED_FORMAT {
+        if st.format < OLDEST_READ {
             return Err(coded(
                 ErrorCode::UnsupportedFormatVersion,
                 "core.model.old_format",
@@ -453,8 +456,10 @@ impl Session {
         self.before = st.sequence;
         self.changed = st.changed;
         self.property_changed = st.property_changed;
+        // Left out where it is the newest of the element's own properties (format 5).
+        marks::fill(&mut self.changed, &self.property_changed);
         self.pin = st.pin;
-        // Format 4 always writes its fingerprint: one missing is a mismatch.
+        // A format that is read always writes its fingerprint: one missing is a mismatch.
         if self.stored_fingerprint() != st.fingerprint {
             return Err(coded(
                 ErrorCode::InvalidArgument,
@@ -549,6 +554,11 @@ impl Session {
         }
         for c in &change.objects {
             let (old, new) = orient(forward, &c.before, &c.after);
+            if old.is_none() || new.is_none() {
+                // One that goes or comes back starts anew: a saved state holds no marks of what
+                // is not there, and must open as the session that wrote it goes on.
+                self.property_changed.remove(c.id.as_str());
+            }
             touched.push((
                 c.id.as_str().to_string(),
                 property::differ(
@@ -1126,6 +1136,11 @@ impl Session {
         changed: &ChangedAt,
         property_changed: &PropertyChangedAt,
     ) -> SavedState {
+        // Of an element that is no longer there nothing is asked, and one that comes back is
+        // marked anew.
+        let there: BTreeSet<&str> = self.model.objects.keys().map(ObjectId::as_str).collect();
+        let stands = |e: &str| e == SITE || e == "project" || there.contains(e);
+        let newest = |e: &str| property_changed.get(e).and_then(|at| at.values().max());
         SavedState {
             format: SAVED_FORMAT,
             project: self.project.clone(),
@@ -1139,8 +1154,16 @@ impl Session {
                     .hide_model(&mut v, &|p| holds_text(&self.model, p));
                 v
             },
-            changed: changed.clone(),
-            property_changed: property_changed.clone(),
+            changed: changed
+                .iter()
+                .filter(|(e, at)| stands(e) && newest(e) != Some(at))
+                .map(|(e, at)| (e.clone(), *at))
+                .collect(),
+            property_changed: property_changed
+                .iter()
+                .filter(|(e, at)| stands(e) && !at.is_empty())
+                .map(|(e, at)| (e.clone(), at.clone()))
+                .collect(),
             fingerprint: self.stored_fingerprint(),
         }
     }

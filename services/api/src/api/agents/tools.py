@@ -220,6 +220,13 @@ OWN: dict[str, tuple[str, str, dict[str, Any]]] = {
         "Makes the feasibility report of the model as it is now, and answers when it is ready.",
         _object([]),
     ),
+    "submission.check": (
+        PARAMETER,
+        "What is missing, broken or not checked before the design is handed in, each with its"
+        " source. `counts` says how long each list is; the first twelve entries of each are given,"
+        " and the panel Issues shows them all. Advice: it never says that a design may be handed in.",
+        _object([]),
+    ),
     "task.finish": (
         WORK,
         "Says your task is finished, in a few plain sentences. Name only figures a tool gave you.",
@@ -397,6 +404,11 @@ def gives_height(name: str, arguments: dict[str, Any]) -> bool:
     if not isinstance(rows, list):
         return True
     return any(not isinstance(r, dict) or "height" in r for r in rows)
+
+
+def row_names(now: dict[str, Any]) -> frozenset[str]:
+    """The names of the programme's rows in the project `now`."""
+    return frozenset(r["name"] for r in _rows(now) if isinstance(r.get("name"), str))
 
 
 def keep_heights(arguments: dict[str, Any], now: dict[str, Any]) -> dict[str, Any]:

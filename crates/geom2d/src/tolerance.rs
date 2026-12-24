@@ -59,6 +59,33 @@ pub const OFFSET_DISTANCE_EPS: f64 = 1e-8;
 /// See [`OFFSET_POSITION_EPS`].
 pub const OFFSET_JOIN_EPS: f64 = 1e-8;
 
+/// The same library's own comparison of two numbers where it is given no tolerance.
+pub const OFFSET_FUZZY_EPS: f64 = 1e-8;
+
+/// An arc within this of a full turn, in radians, is a whole circle and no edge.
+pub const FULL_TURN: f64 = 1e-9;
+
+/// The least angle, in radians, that the short chord beside the tip of an arc takes.
+pub const ARC_TIP: f64 = 1e-7;
+
+/// Two directions whose cosines to a third are this near point equally far its way.
+pub const DIRECTION: f64 = 1e-9;
+
+/// The moment at which moving edges meet is found to this share of the whole move.
+pub const EVENT: f64 = 1e-12;
+
+/// The way back from a place on the earth stops once it converts to within this, in metres.
+pub const PLACE_STOP: f64 = 1e-9;
+/// It fails when it converts further than this from the target, in metres: 0.01 mm, ten times
+/// inside the promised 0.1 mm.
+pub const PLACE_FAIL: f64 = 1e-5;
+
+/// One unit in the last place of 1.0: how finely a number of this size can be told at all.
+pub const LAST_PLACE: f64 = f64::EPSILON;
+
+/// A written figure and a computed one this near are the same figure, in the figure's own unit.
+pub const FIGURE: f64 = 1e-9;
+
 /// True when two lengths, in metres, are equal within [`LENGTH`].
 #[must_use]
 pub fn same_length(a: f64, b: f64) -> bool {

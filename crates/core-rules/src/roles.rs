@@ -36,7 +36,7 @@ pub fn propose_roles(site: &Site) -> Vec<Role> {
         .map(|i| {
             let ([x0, y0, _], [x1, y1, _]) = (site.outline[i], site.outline[(i + 1) % n]);
             let (dx, dy) = (x1 - x0, y1 - y0);
-            let l = dx.hypot(dy);
+            let l = geom2d::math::norm(geom2d::Point2::new(dx, dy));
             if l > 0.0 {
                 (dx / l, dy / l, l)
             } else {
@@ -58,7 +58,7 @@ pub fn propose_roles(site: &Site) -> Vec<Role> {
         // Of edges equally opposite, the longer; then the first.
         let best = of(Role::Side).into_iter().min_by(|&a, &b| {
             let gap = cos(a, front) - cos(b, front);
-            if gap.abs() > 1e-9 {
+            if gap.abs() > geom2d::tolerance::DIRECTION {
                 gap.total_cmp(&0.0)
             } else {
                 ways[b].2.total_cmp(&ways[a].2).then(a.cmp(&b))

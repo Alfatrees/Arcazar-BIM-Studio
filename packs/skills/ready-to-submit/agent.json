@@ -1,0 +1,12 @@
+{
+  "role": "worker",
+  "name": "Ready to submit",
+  "purpose": "Explains what is missing, broken or not checked before the design is handed in. It changes nothing.",
+  "tools": [
+    "submission.check",
+    "option.check",
+    "rules.results",
+    "programme.comparison",
+    "readiness"
+  ]
+}

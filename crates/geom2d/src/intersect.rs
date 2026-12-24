@@ -3,7 +3,7 @@
 
 use crate::arc::{Arc, Edge};
 use crate::math::{self, add, cross, dist, dot, norm, scale, sub};
-use crate::tolerance::LENGTH;
+use crate::tolerance::{ANGLE, LENGTH};
 use crate::types::Point2;
 
 /// The points two edges share.
@@ -36,7 +36,7 @@ fn segment_segment(e: &Edge, f: &Edge) -> Meeting {
     let denom = cross(r, s);
     let qp = sub(q, p);
     // Parallel when the sine of the angle between them is tiny.
-    if denom.abs() <= 1e-12 * lr * ls {
+    if denom.abs() <= ANGLE * lr * ls {
         // Collinear when f's start lies on e's line.
         if (cross(qp, r) / lr).abs() > LENGTH {
             return out;

@@ -4,7 +4,7 @@ use crate::arc::Arc;
 use crate::error::{ErrorCode, GeomError};
 use crate::math;
 use crate::normalise;
-use crate::tolerance::{LENGTH, MAX_CHORDS_PER_ARC};
+use crate::tolerance::{ARC_TIP, LENGTH, MAX_CHORDS_PER_ARC};
 use crate::types::{Outline, Region, Shape, Vertex};
 
 /// Checks a sagitta given by a caller.
@@ -76,7 +76,6 @@ pub(crate) fn outline_with_tips(
     o: &Outline,
     sagitta: &dyn Fn(usize, &Arc) -> f64,
 ) -> Result<(Outline, Vec<usize>), GeomError> {
-    const TIP: f64 = 1e-7;
     let (mut v, mut pieces) = (Vec::new(), Vec::new());
     for (i, e) in o.edges().enumerate() {
         v.push(Vertex::line(e.start.x, e.start.y));
@@ -85,7 +84,7 @@ pub(crate) fn outline_with_tips(
             continue;
         };
         let n = chords(&a, sagitta(i, &a))?;
-        let angle = TIP.max(10.0 * crate::tolerance::LENGTH / a.radius);
+        let angle = ARC_TIP.max(10.0 * crate::tolerance::LENGTH / a.radius);
         let tip = (angle / a.sweep.abs()).min(0.25 / n as f64);
         let mut ts = vec![tip];
         ts.extend((1..n).map(|k| k as f64 / n as f64));

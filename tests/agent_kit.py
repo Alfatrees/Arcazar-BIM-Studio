@@ -243,3 +243,72 @@ def serving(server_env: ServerEnv, tmp_path: Path, **changes: Any) -> Iterator[A
             made.http.close()
         server.should_exit = True
         thread.join(20)
+
+
+BOX = {"centre": [15, 20], "width": 10, "depth": 8, "rotation": 0}
+ADD = {
+    "parent": "site",
+    "name": "East",
+    "footprint": {"box": BOX},
+    "floors": 2,
+    "floor_height": 3.0,
+    "base_level": 0.0,
+}
+
+
+class Assistant:
+    """A person's own assistant: it holds a token and knows no project."""
+
+    def __init__(self, agents: Any, label: str = "My assistant", project: str = "") -> None:
+        path = f"/projects/{project or agents.project}/agent-connections"
+        made = agents.a.ok("POST", path, json={"label": label})
+        self.token, self.run = made["token"], made["run"]["id"]
+        self.url = agents.settings.server_url + made["path"]
+
+    def session(self, work: Any) -> Any:
+        import httpx2
+        from mcp.client.session import ClientSession
+        from mcp.client.streamable_http import streamable_http_client
+
+        async def go() -> Any:
+            head = {"Authorization": f"Bearer {self.token}"}
+            async with (
+                httpx2.AsyncClient(headers=head, timeout=90) as http,
+                streamable_http_client(self.url, http_client=http) as streams,
+                ClientSession(streams[0], streams[1]) as client,
+            ):
+                await client.initialize()
+                return await work(client)
+
+        return asyncio.run(go())
+
+    def tools(self) -> list[str]:
+        async def work(client: Any) -> Any:
+            return [t.name for t in (await client.list_tools()).tools]
+
+        return self.session(work)
+
+    def use(self, *calls: tuple[str, dict[str, Any]]) -> list[tuple[bool, Any]]:
+        """Each call's refusal, if any, and its answer."""
+
+        async def work(client: Any) -> Any:
+            found = []
+            for name, arguments in calls:
+                r = await client.call_tool(name, arguments)
+                found.append((bool(r.is_error), json.loads(r.content[0].text)))
+            return found
+
+        return self.session(work)
+
+    def plain(self, **head: str) -> httpx.Response:
+        """The same address asked without the library."""
+        return httpx.post(
+            self.url,
+            json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+            headers={
+                "Authorization": f"Bearer {self.token}",
+                "Accept": "application/json, text/event-stream",
+                **head,
+            },
+            timeout=60,
+        )

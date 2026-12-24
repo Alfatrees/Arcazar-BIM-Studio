@@ -79,7 +79,8 @@ fn bound(x: f64, q: Quantity) -> (String, String) {
 fn range(r: Range, q: Quantity) -> Option<String> {
     // "Up to 2,000 m²" is written 2000.01 in a sheet, whose ranges leave their upper bound out.
     let whole = |x: f64| (x - 0.01).round();
-    let inclusive = |x: f64| q == Quantity::Area && (x - whole(x) - 0.01).abs() < 1e-9;
+    let inclusive =
+        |x: f64| q == Quantity::Area && (x - whole(x) - 0.01).abs() < geom2d::tolerance::FIGURE;
     match (r.0, r.1) {
         (None, Some(b)) if inclusive(b) => {
             let (b, unit) = bound(whole(b), q);

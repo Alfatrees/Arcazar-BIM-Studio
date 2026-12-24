@@ -79,7 +79,7 @@ def test_v2_no_tool_names_a_project_an_account_or_an_option():
         names = set(tool.parameters.get("properties", {}))
         assert not names & set(BINDING), tool.name
     team, faults = profiles.built_in(Shipped)
-    assert faults == [] and len(team) == 7
+    assert faults == [] and len(team) == 8  # Ready to submit is the eighth (D-186)
     for agent in team.values():
         for tool in agent.offered():
             assert tool.label not in (tools.GEOMETRY, tools.PERSON, tools.SCREEN), tool.name
@@ -151,6 +151,27 @@ def test_a_wanted_height_is_a_persons_and_an_agent_keeps_it(agents):
     late = agents.door(one, 1, 15, "programme.set", **args(more)).json()
     assert late["state"] == "refused"
     assert late["result"]["error"]["code"] == "core.authority.stale_base"
+
+
+def test_an_agent_gives_no_row_a_name_that_judges_and_keeps_a_persons(agents):
+    """B0.9 R33: a room a person called "Compliance office" stays when an agent rewrites the
+    programme; a name with a verdict of the agent's own is refused."""
+    body = {"name": "Programmer", "purpose": "Keeps rooms.", "tools": ["project", "programme.set"]}
+    made = agents.a.ok("POST", f"/projects/{agents.project}/agents", json=body)
+    _, option, one, _ = _one_element(agents, made["agent"]["id"])
+    office = {"type": "store", "count": 1, "size": {"area": 40.0}, "name": "Compliance office"}
+
+    def args(*rows):
+        return {"programme": {"circulation": 0.2, "rows": list(rows)}}
+
+    agents.command({"name": "programme.set", "version": 2, "args": args(office)}, option)
+    agents.door(one, 1, 1, "project")
+    own = {**office, "name": "The compliant room"}
+    refused = agents.door(one, 1, 2, "programme.set", **args(office, own)).json()
+    assert refused["state"] == "refused", refused
+    linen = {**office, "name": "Linen"}
+    done = agents.door(one, 1, 3, "programme.set", **args(office, linen)).json()
+    assert done["state"] == "done", done
 
 
 def test_each_row_keeps_its_own_height():

@@ -26,7 +26,7 @@ use crate::arc::Edge;
 use crate::error::{ErrorCode, GeomError};
 use crate::intersect;
 use crate::math::{self, add, cross, dist, dot, norm, right, scale, sub};
-use crate::tolerance::{AREA, LENGTH, MAX_COORDINATE};
+use crate::tolerance::{ANGLE, AREA, EVENT, FULL_TURN, LENGTH, MAX_COORDINATE};
 use crate::types::{Outline, Point2, Region, Vertex};
 use crate::validate;
 use std::collections::BTreeMap;
@@ -329,7 +329,7 @@ fn crossings(x: Carrier, y: Carrier) -> Vec<Point2> {
     match (x, y) {
         (Carrier::Line { p: p1, u: u1 }, Carrier::Line { p: p2, u: u2 }) => {
             let denom = cross(u1, u2);
-            if denom.abs() <= 1e-12 {
+            if denom.abs() <= ANGLE {
                 return Vec::new();
             }
             vec![add(p1, scale(u1, cross(sub(p2, p1), u2) / denom))]
@@ -510,7 +510,7 @@ fn length_between(raw: &Seg, s: Point2, e: Point2) -> f64 {
 
 /// The edge a moved segment makes; `None` when it is shorter than the length tolerance.
 fn edge_of(s: &Seg) -> Result<Option<Edge>, GeomError> {
-    if s.sweep.abs() >= math::TAU - 1e-9 {
+    if s.sweep.abs() >= math::TAU - FULL_TURN {
         return Err(GeomError::new(
             ErrorCode::Unsupported,
             "an offset arc would close on itself",
@@ -723,7 +723,7 @@ impl Wave {
     }
 
     /// The first time after `t` at which the outlines stop being valid, found by sampling
-    /// and then halving the interval to 1e-12; `None` when they stay valid to time 1.
+    /// and then halving the interval to [`EVENT`]; `None` when they stay valid to time 1.
     fn next_event(&self, t: f64) -> Result<Option<f64>, GeomError> {
         let mut lo = t;
         let mut hi = None;
@@ -740,7 +740,7 @@ impl Wave {
             return Ok(None);
         };
         for _ in 0..64 {
-            if hi - lo <= 1e-12 {
+            if hi - lo <= EVENT {
                 break;
             }
             let mid = 0.5 * (lo + hi);
@@ -1072,7 +1072,7 @@ fn same_carrier(e: &Edge, f: &Edge) -> Option<bool> {
         (None, None) => {
             let (u, w) = (sub(e.end, e.start), sub(f.end, f.start));
             let (lu, lw) = (norm(u), norm(w));
-            ((cross(u, w) / (lu * lw)).abs() <= 1e-12
+            ((cross(u, w) / (lu * lw)).abs() <= ANGLE
                 && (cross(u, sub(f.start, e.start)) / lu).abs() <= LENGTH)
                 .then_some(dot(u, w) > 0.0)
         }
