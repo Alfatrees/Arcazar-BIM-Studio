@@ -19,6 +19,8 @@ const OPEN: readonly Issue["state"][] = [
 ];
 export const isOpen = (issue: Issue) => OPEN.includes(issue.state);
 
+const beganAt = (list: IssueList | null) => list?.audit.last?.began_at ?? null;
+
 const MESSAGES = "arcazar.issues.messages";
 
 /** On until the person switches it off. */
@@ -40,6 +42,9 @@ interface IssuesState {
   pressed: boolean;
   /** Whether a row was pressed just now; it is answered once. */
   takePressed: () => boolean;
+  /** An audit was asked for: when the last one began before that, until the next one begins. */
+  awaited: { before: string | null } | null;
+  lookNow: () => void;
   /** Only the issues of this agent run are shown. */
   run: string | null;
   messages: boolean;
@@ -62,6 +67,7 @@ const NONE = {
   view: "issues",
   chosen: null,
   pressed: false,
+  awaited: null,
   run: null,
 } as const;
 
@@ -70,7 +76,14 @@ export const useIssues = create<IssuesState>()((set, get) => ({
   messages: wanted(),
   asked: 0,
   took: (list) => {
-    set({ list, fault: null });
+    set(({ awaited }) => ({
+      list,
+      fault: null,
+      awaited: awaited !== null && awaited.before === beganAt(list) ? awaited : null,
+    }));
+  },
+  lookNow: () => {
+    set((s) => ({ awaited: { before: beganAt(s.list) }, asked: s.asked + 1 }));
   },
   failed: (fault) => {
     set({ fault });

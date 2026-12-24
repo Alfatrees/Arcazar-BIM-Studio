@@ -381,7 +381,13 @@ def test_repair_v12_one_issue_through_its_whole_life(bench: Bench) -> None:
     assert said == ["open", "fixing", "proposed", "fixed", "reopened"]
     # Fixed once more, it does not count as fixed the first time.
     site.keep(site.fix(first["id"])["id"])
+    bench.admin(
+        "UPDATE app.issues SET found_at = fixed_at - interval '90 seconds'"
+        " WHERE project_id = $1::uuid",
+        site.project,
+    )
     counts = site.get("issues/counts")["counts"]
+    assert counts["seconds_to_fix"] == 90
     assert (counts["fixed"], counts["fixed_first_time"], counts["reopened"]) == (1, 0, 1)
 
 

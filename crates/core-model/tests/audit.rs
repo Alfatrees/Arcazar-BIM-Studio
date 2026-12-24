@@ -197,29 +197,39 @@ fn v18_a_sound_project_has_no_finding_and_every_check_runs() {
 
 #[test]
 fn v18_a_gap_in_the_boundary_is_closed_with_a_straight_edge() {
-    let mut b = Base::new();
-    // The last corner stands 0.5 m from the first, and the edge between them is missing.
-    let before = json!(b.s.model().site);
-    let mut after = before.clone();
-    after["plot"]["outline"] = json!([
-        [0.0, 0.0, 0.0],
-        [30.0, 0.0, 0.0],
-        [30.0, 40.0, 0.0],
-        [0.0, 40.0, 0.0],
-        [0.0, 0.5, 0.0]
-    ]);
-    b.plant(json!({"site": [before, after]}));
-    let f = only(&audit(b.input()).unwrap(), "geo.plot_closed", "site");
-    assert!(f.found.contains("0.5 m"), "{}", f.found);
-    assert_eq!(f.since, Some(4));
-    let c = f.command.unwrap();
-    let s = repaired(&b, &c);
-    let p = s.model().site.plot.clone().unwrap();
-    assert_eq!(p.edges.len(), 5);
-    let e = p.entry.unwrap();
-    assert!((e.misclosure - 0.5).abs() < 1e-9);
-    assert_eq!(e.closing, core_model::PlotClosing::StraightEdge);
-    clean_after(&b, &c);
+    let bearings = json!({"method": "bearings", "misclosure": 0.0, "closing": "none"});
+    for entry in [bearings, Value::Null] {
+        let mut b = Base::new();
+        // The last corner stands 0.5 m from the first, and the edge between them is missing.
+        let before = json!(b.s.model().site);
+        let mut after = before.clone();
+        after["plot"]["outline"] = json!([
+            [0.0, 0.0, 0.0],
+            [30.0, 0.0, 0.0],
+            [30.0, 40.0, 0.0],
+            [0.0, 40.0, 0.0],
+            [0.0, 0.5, 0.0]
+        ]);
+        // Entered by bearings and distances, or nobody knows how: the repair claims nothing new.
+        after["plot"]["entry"] = entry.clone();
+        b.plant(json!({"site": [before, after]}));
+        let f = only(&audit(b.input()).unwrap(), "geo.plot_closed", "site");
+        assert!(f.found.contains("0.5 m"), "{}", f.found);
+        assert_eq!(f.since, Some(4));
+        let c = f.command.unwrap();
+        let s = repaired(&b, &c);
+        let p = s.model().site.plot.clone().unwrap();
+        assert_eq!(p.edges.len(), 5);
+        if entry.is_null() {
+            assert_eq!(p.entry, None);
+        } else {
+            let e = p.entry.unwrap();
+            assert_eq!(e.method, core_model::EntryMethod::Bearings);
+            assert!((e.misclosure - 0.5).abs() < 1e-9);
+            assert_eq!(e.closing, core_model::PlotClosing::StraightEdge);
+        }
+        clean_after(&b, &c);
+    }
 }
 
 #[test]

@@ -118,7 +118,7 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `server.approvals` | Gates: provisional and approved status, and who approved what. Same id, wider job and earlier: a server-side approval record (B0.13); keeping an option (B0.7); the only signer of approvals, with its own key file (moved from B0.7 to B1.11, D-179), the three weights Keep, Confirm and Issue and the gate modes (B1.11); its own process, origin and key service at go-live | B0.13, grows in B0.7 and B1 |
 | `server.share` | Read-only share links for clients, served as server-rendered pages | B5.11 (D-110) |
 | `server.reports` | Feasibility report, built from sections each filled by one module (D-154), then the full project report | B0.8, grows in B0.22 and B5 |
-| `server.audit` | Self-audit with "Fix and report", issues and repair (D-011). A person approves every release of application code (D-103) | B0.9 |
+| `server.audit` | Self-audit with "Fix and report", issues and repair, and the list Ready to submit (D-011, D-184). A person approves every release of application code (D-103) | B0.9 |
 | `server.gateway` | The AI model gateway, with budget and usage records | B0.6 (for rule research), grows in B0.7 and B4 |
 | `server.collab` | Office accounts and roles (B5.10), comments and review by others (B5.12), and live collaboration. Until then one person per account (D-006, D-110) | B5.10, grows in B5.12 |
 | `server.renders` | Render jobs | B3, grows in B5 |
@@ -155,7 +155,7 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `web.agent_studio` | Agent Studio and skill sharing | B4 |
 | `web.services` | Services layers: routing tools, fittings, risers and shafts | B5 |
 | `web.reports` | Report preview and export; presentation boards (B1) | B0.8, grows in B1 |
-| `web.issues` | The issues list | B0.9 |
+| `web.issues` | The Issues panel: the issues with Fix and report, Ready to submit, the repairs; the badge and the switch of the self-audit | B0.9 |
 | `web.plan_editor` | The full plan editor | B2 |
 | `web.drawings` | Drawing sets and sheets | B2 |
 | `web.quantities` | Quantities and the bill of quantities | B2 |

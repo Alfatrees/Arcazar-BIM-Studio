@@ -22,7 +22,7 @@ export function FailedProject({ failed }: { failed: Failure }) {
   useEffect(() => {
     // Nothing is saved here that would start an audit, so it is asked for once. If it cannot
     // be, the panel says why.
-    server?.audit().then(useIssues.getState().readAgain, () => undefined);
+    server?.audit().then(useIssues.getState().lookNow, () => undefined);
   }, [server]);
   return (
     <main className="entry" data-page="failed">

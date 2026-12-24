@@ -158,9 +158,11 @@ async def _found(look: Look, issue: Row) -> Finding | None:
     check = issue["check_id"]
     results = await (option_checks if look.option else project_checks)(look, {check})
     result = next((r for r in results), None)
-    if result is None or result.state != "done":
-        why = "its check is not known any more" if result is None else result.why
-        raise Cannot(f"The check has to run again first: {why}.")
+    if result is None:
+        # A stopped panel, a check that failed: what it takes was said when it was found.
+        raise Cannot(json.loads(issue["evidence"]).get("needs") or registry.OUR_REPAIR)
+    if result.state != "done":
+        raise Cannot(f"The check has to run again first: {result.why}.")
     if issue["place"] in look.unsure:
         raise Cannot("An answer of the site: it gave none just now. Try again later.")
     return next(
@@ -217,8 +219,7 @@ async def _on_a_copy(look: Look, issue: Row, command: dict[str, Any], person: st
     if worse or failed:
         names = ", ".join(sorted({*(w[0] for w in worse), *failed}))
         raise Cannot(f"The repair would make something else wrong: {names}.")
-    changed = [str(x) for x in answer["changed"]]
-    return f"Every check of the design ran on a copy with the repair. Changed: {len(changed)}."
+    return "Every check of the design ran on a copy with the repair, and nothing else goes wrong."
 
 
 # ---- the job ----
@@ -442,7 +443,9 @@ async def _keep(svc: Services, account: str, person: str, project: str, repair: 
                 act, how = await _plan(look, issue, finding)
                 if _hash(act) != row["act_hash"]:
                     raise _Stale("the repair would now be another one")
-                steps.add("confirm again", f"The fault is still there: {finding.found}", False)
+                steps.add(
+                    "confirm again", f"Looked at again before the change: {finding.found}", False
+                )
                 replaced = None
                 if how is None:
                     answer, model = await append(

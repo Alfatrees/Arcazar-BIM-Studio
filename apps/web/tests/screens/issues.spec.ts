@@ -5,9 +5,9 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { ask, openPrepared } from "../canvas.js";
+import { apply, ask, openPrepared } from "../canvas.js";
 import { attachSheet, keepAnOption } from "../rule-sheet.js";
-import { signIn, signInPage, type Person } from "../session.js";
+import { inStep, signIn, signInPage, type Person } from "../session.js";
 import { keepInside } from "../site.js";
 import { chooseTheme, SCREENS } from "../workspace.js";
 
@@ -21,14 +21,18 @@ const panel = (page: Page) => page.locator('[data-panel="issues"]');
 const badge = (page: Page) => page.locator('[data-control="top-bar.top-bar.issues"]');
 const button = (within: Locator, name: string) => within.getByRole("button", { name, exact: true });
 
-async function openPlanted(page: Page, faults: number[]): Promise<Person & { project: string }> {
+async function openPlanted(
+  page: Page,
+  faults: number[],
+  checks = false,
+): Promise<Person & { project: string }> {
   await keepInside(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   const who = await signIn(page.request);
   await signInPage(page, who);
   const answer = await page.request.post("/dev/planted", {
     headers: who.headers,
-    data: { faults },
+    data: { faults, checks },
     timeout: 90_000,
   });
   expect(answer.status(), await answer.text()).toBe(200);
@@ -101,6 +105,10 @@ test("V13: badge, message, list, detail, repair, log and ready list, in three th
   // The log says what was kept, and the ready list names what is still open, with its source.
   await panel(page).getByRole("tab", { name: "Repairs" }).click();
   await expect(panel(page).locator('[data-repair-state="kept"]')).toHaveCount(1);
+  // The counts are shown (R16): two found, one of them fixed.
+  await expect(panel(page).locator("[data-issue-counts]")).toHaveText(
+    /^Found 2, fixed 1, 1 at the first try\. Opened again: 0\. Time to fix, on average: \d+ (second|minute)s?\.$/,
+  );
   await page.screenshot({ path: `${SCREENS}/issues-repairs.png` });
   await panel(page).getByRole("tab", { name: "Ready to submit" }).click();
   await expect(panel(page).locator("[data-ready]")).toHaveCount(3);
@@ -188,6 +196,36 @@ test("V25: a broken panel, routes that answer errors, and the switch off", async
   if (!(await panel(page).isVisible())) await badge(page).click();
   await expect(panel(page).locator("[data-issues-off]")).toContainText("switched off");
   await expect(badge(page)).toHaveText(/^Issues\s*$/);
+});
+
+test("V22: edits are saved while two checks of the audit fail", async ({ page }) => {
+  test.setTimeout(150_000);
+  // Faults 9 and 17, a check that raises and one that never ends.
+  const who = await openPlanted(page, [9, 17], true);
+  await page.locator("[data-plan][data-ready]").waitFor();
+  await badge(page).click();
+  await button(panel(page), "Look now").click();
+  const running = async () => {
+    const answer = await page.request.get(`/api/v1/projects/${who.project}/issues`, {
+      headers: who.headers,
+    });
+    const list = (await answer.json()) as { audit: { last: { state: string } | null } };
+    return list.audit.last?.state ?? "none";
+  };
+  await expect.poll(running, { timeout: 30_000 }).toBe("running");
+  for (const name of ["Edited", "Edited twice"]) {
+    await apply(page, {
+      name: "object.set_parameter",
+      version: 1,
+      args: { id: A1, name: "name", value: name },
+    });
+    await inStep(page);
+  }
+  expect(await running(), "the edit was made while the audit looked").toBe("running");
+  await expect(badge(page)).toHaveText(/Issues\s+4/, { timeout: 60_000 });
+  const rows = panel(page).getByRole("list", { name: "Open issues" }).getByRole("listitem");
+  await expect(rows.filter({ hasText: "One check of the self-audit could not" })).toHaveCount(2);
+  await expect(rows.filter({ hasText: "The elements table does not show" })).toHaveCount(1);
 });
 
 test("V33: a project whose saved state is wrong opens again after Keep", async ({ page }) => {

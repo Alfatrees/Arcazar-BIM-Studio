@@ -332,6 +332,12 @@ ALLOW: tuple[Exempt, ...] = (
     ),
     Exempt(
         "issues.spec.ts",
+        "V22: edits are saved while two checks of the audit fail",
+        f"{_PLANTED} The edits go through the link, to fall inside the seconds of the audit, and "
+        "the list of issues is read to see that it still looks.",
+    ),
+    Exempt(
+        "issues.spec.ts",
         "V33: a project whose saved state is wrong opens again after Keep",
         _PLANTED,
         only=("request POST /dev/planted",),

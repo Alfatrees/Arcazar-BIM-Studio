@@ -10,6 +10,7 @@ from api.audit.look import Look
 from api.audit.registry import NotRun
 from api.audit.titles import title
 from api.core import CoreError
+from api.storage import StorageError
 
 ADVICE = (
     "This list is advice. It is made from what the application has checked, and it does not say"
@@ -33,7 +34,7 @@ async def ready(look: Look, name: str) -> dict[str, Any]:
     not_checked: list[dict[str, Any]] = []
     try:
         model = await look.values()
-    except NotRun:
+    except NotRun, CoreError, StorageError:
         model = None
         not_checked.append(
             _entry(

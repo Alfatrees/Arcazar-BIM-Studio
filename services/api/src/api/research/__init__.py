@@ -286,6 +286,9 @@ async def research_job(ctx: JobContext) -> str | None:
 
 
 async def _research(ctx: JobContext) -> str | None:
+    if "state" not in ctx.texts:
+        # Asked for before migration 0016, when the words stood in the job itself.
+        raise JobFault(FAILED, "This research was asked for before an update. Ask for it again.")
     ask = ResearchAsk(**ctx.texts, upload=ctx.arguments.get("upload"))
     document = await _document(ctx, ask.upload) if ask.upload else None
     checked = plain(document) if document is not None else None

@@ -9,7 +9,7 @@ import type { IssueList } from "../state/server.js";
 import { useInUnits } from "../state/units.js";
 import { useIssuesServer } from "./issuesContext.js";
 import { useIssues } from "./store.js";
-import { newest, news } from "./words.js";
+import { news } from "./words.js";
 
 const QUIET_MS = 15_000;
 const BUSY_MS = 2_000;
@@ -19,17 +19,14 @@ export function IssuesData() {
   const asked = useIssues((s) => s.asked);
   const busy = useIssues(
     (s) =>
-      s.list !== null &&
-      (s.list.audit.last?.state === "running" || s.list.issues.some((i) => i.state === "fixing")),
+      s.awaited !== null ||
+      (s.list !== null &&
+        (s.list.audit.last?.state === "running" ||
+          s.list.issues.some((i) => i.state === "fixing"))),
   );
-  const seen = useRef<number | null>(null);
   const inUnits = useInUnits();
   const words = useRef(inUnits);
   words.current = inUnits;
-
-  useEffect(() => {
-    seen.current = null;
-  }, [server]);
 
   useEffect(() => {
     if (server === null) return;
@@ -38,8 +35,7 @@ export function IssuesData() {
     let reading = false;
     const took = (list: IssueList) => {
       const s = useIssues.getState();
-      const said = seen.current === null ? null : news(list, seen.current);
-      seen.current = newest(list);
+      const said = s.list === null ? null : news(list, s.list);
       s.took(list);
       if (said !== null && s.messages) shellStore.getState().setStatus(words.current(said));
     };
