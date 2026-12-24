@@ -5,7 +5,7 @@ type: plan
 section: 12
 status: approved
 owner: Prakash
-updated: 2026-12-24
+updated: 2026-12-25
 summary: "The one roadmap: phases B0 to B6 by design stage and level of development, exit tests, every work package, starting scope, method, risks, decisions that are the owner's, deferred items, numbers, timing, owner inputs, go-live gates and the first work packages in detail"
 read_when: "Planning a phase, choosing the next package, or checking what a phase must deliver"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 12; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
@@ -60,7 +60,7 @@ Seven phases. B0 to B5 build the web application. B6 takes it to mobile once the
 7. **Fixes to anything already built come before new parts** (D-104).
 8. **Every package that changes a screen carries a short try-out script**: five to ten steps, about ten minutes, written with its specification (D-107). Built and checked work waiting only for that try-out is "in review", not "done". The try-out may be run by Claude in a browser session of five to ten minutes, as a person would: only on-screen controls, every feature the package touches, and the layout, with each step's result, the numbers checked by hand calculation and screenshots of any fault in the package log. A package leaves "in review" when that try-out has passed: every step can be done, and no critical or high fault is open in its own scope. The owner may try any package at any time; what he finds is logged as a fault (D-121 item 1). There is no cap on the number of packages waiting for a try-out (O-13 answered, D-121 item 2). A package may start when every package it depends on is done, or in review and waiting only for the try-out, a go-live check, a key check or an owner check (D-107, D-114, D-145, D-148, D-153). Owner checks still hold back the phase gate (rule 14); go-live and key checks do not.
 9. **Re-plan at the end of each phase from measured speed** (D-039). No other calendar promise is made.
-10. **Work-package numbers.** B0.1 to B0.12 exist. B0.13 to B0.17 are fixed by D-104, B0.18 by D-120, B0.19 by D-152, B0.20 by D-156, B0.21 by D-156 and D-165, and B0.22 and B0.23 by D-172. A number is a name, not a place in the order: § 12.3 gives the order. Packages in B1 to B6 are a provisional list, given so that every improvement and every old roadmap item has a destination. `/phase-plan` writes each phase's specifications when the phase before passes its phase gate (rule 14), and may renumber, merge or split them then; none is dropped without the owner's decision. Each package has its own specification, built module by module, one pull request per module (D-066).
+10. **Work-package numbers.** B0.1 to B0.12 exist. B0.13 to B0.17 are fixed by D-104, B0.18 by D-120, B0.19 by D-152, B0.20 by D-156, B0.21 by D-156 and D-165, B0.22 and B0.23 by D-172, and B0.24 to B0.26 by D-191. A number is a name, not a place in the order: § 12.3 gives the order. Packages in B1 to B6 are a provisional list, given so that every improvement and every old roadmap item has a destination. `/phase-plan` writes each phase's specifications when the phase before passes its phase gate (rule 14), and may renumber, merge or split them then; none is dropped without the owner's decision. Each package has its own specification, built module by module, one pull request per module (D-066).
 11. **Non-code tracks** run beside the packages and are not packages: the field study, the portal spike, the lawyer's work, and the dated owner-input list (§ 12.12).
 12. **One person per account until B5.10** (D-006, D-110). Everything for several people in one office (office accounts, share links, comments and review by others, live co-editing) is the last group of B5, after the complete pipeline has worked with one account, tested hands-on on this computer over an extended period. The data already carries the account and the project on every record, so adding offices later needs no rebuild.
 13. **Skip and return holds always, from B0.** Any stage can stay empty; its status reads "not done", never "error"; assumptions made in its absence are marked.
@@ -70,25 +70,27 @@ Seven phases. B0 to B5 build the web application. B6 takes it to mobile once the
 
 | Stage | Packages | What exists at its end |
 | --- | --- | --- |
-| 1. Finish B0 | B0.23, B0.15, B0.9 and B0.16 (built), B0.17 | The working slice of § 12.3, and its exit test |
+| 1. Finish B0 | B0.23, B0.15, B0.9, B0.16 and B0.17 (built), then B0.24, B0.25 and B0.26 (D-191) | The working slice of § 12.3 on a new screen, tried by real agents, and its exit test |
 | 2. Plan to model | B1.4, B1.5, B1.8 (levels), B2.2, B2.3, B2.9 (wall types, columns at grid crossings), B2.13, the B2.6 prototype, B1.14 (chat panel and typed commands) | Plans with walls, openings and slabs on several levels; the exact 3D raised from them; one plan sheet and one section sheet, to scale; every figure traced |
 | 3. First paid product | B1.1, B1.3, B1.6, B1.7, B1.9, B1.10, B1.11, B1.13, B1.19 (a short guided start), B1.20, B1.21 | The paid site and concept studio, on real plans and 3D; go-live |
 | 3b. Right after go-live | B1.2, B1.12, the rest of B1.14 (voice included), B1.17, B1.18, the rest of B1.19 | Sun and shadow, document intake, voice, boards, offline work, onboarding |
 | 4 to 9 | The rest of B2a, then B2b, B3, B4, B5, B6 | As planned |
 
-**Order inside stage 2** (B0.17, D-190). Each stands after what it needs:
+**Order inside stage 2** (B0.17, D-190; changed by the owner, D-191: levels first, the chat panel after the walls). Each stands after what it needs:
 
 | Place | Package | Comes after | What it waits for |
 | --- | --- | --- | --- |
-| 1 | B1.4 Figure stamps | B0.14 (done) | Only the phase gate of B0 (rule 14), as every package here |
-| 2 | B1.5 Stale marking | B1.4 | — |
-| 3 | B1.8, the levels | B0 exit | May run beside B1.4 |
-| 4 | B1.14, the chat panel and typed commands | B0.7 (built) | Nothing: only its layout part waits for the field study |
-| 5 | B2.2 Plan editor | B1.5, B1.8 levels | Reads `docs/records/B0/B0.16-report.md` § 3 first |
-| 6 | B2.3 Walls, slabs, openings, and the 3D raise | B2.2 | — |
+| 1 | B1.8, the levels | B0 exit | Only the phase gate of B0 (rule 14), as every package here |
+| 2 | B1.4 Figure stamps | B0.14 (done) | May run beside B1.8 |
+| 3 | B1.5 Stale marking | B1.4 | — |
+| 4 | B2.2 Plan editor | B1.5, B1.8 levels | Reads `docs/records/B0/B0.16-report.md` § 3 first |
+| 5 | B2.3 Walls, slabs, openings, and the 3D raise | B2.2 | — |
+| 6 | B2.6, the prototype: one plan sheet, one section sheet | B2.3 | A library for projecting edges is tried first; its licence is read then |
 | 7 | B2.9, wall types and columns at grid crossings | B2.3 | — |
-| 8 | B2.6, the prototype: one plan sheet, one section sheet | B2.3 | A library for projecting edges is tried first; its licence is read then |
-| 9 | B2.13 Assisted tracing | B2.3 | The underlays of B1.8: that part is built with this package, since stage 2 lists only the levels of B1.8 |
+| 8 | B2.13 Assisted tracing | B2.3 | The underlays of B1.8: that part is built with this package, since stage 2 lists only the levels of B1.8 |
+| 9 | B1.14, what remains of the chat panel, and typed commands | B0.7 (built), B0.24 | The chat's place and form come with B0.24 |
+
+**Nothing half built (D-191).** A capability is finished only when its command, its place on the screen with all its parameters, its agent tool and its skill are connected and tested together.
 
 Stage 2 has precision gates, each with values from hand calculations: plan against 3D; section against plan; one area read three ways (plan, 3D, schedule); a sheet's printed dimensions against the model; browser against server; storeys stacked on hand-calculated G+3 and G+7 buildings (D-150).
 
@@ -150,7 +152,8 @@ NODES
   B0.15: Programme import and the typed brief group: B0
   B0.9: Self-audit with Fix and report; the ready-to-submit agent group: B0
   B0.16: Solver trial, licence batch and a short wall trial group: B0
-  B0-exit: B0.17, the B0 exit test on this computer (five sites match; planted faults caught; no project reads another) group: B0
+  B0-solid: B0.24 to B0.26, the new screen, real agents, faults and rules (D-191) group: B0
+  B0-exit: the B0 exit test on this computer (five sites match; planted faults caught; no project reads another) group: B0
   P2M: Plan to model, stage 2 (B1.4, B1.5, B1.8 levels, B2.2, B2.3, B2.9 part, B2.13, B2.6 prototype, B1.14 chat) group: B1 and B2
   B1: Site and concept studio, first paid product (CoA 1-3; agent form 2; one person per account) group: B1
   B1-gates: Twelve go-live gates group: B1
@@ -191,7 +194,8 @@ EDGES
   B0.23 -> B0.15 : "new screens on the standard parts and the one layout" (critical)
   B0.7 -> B0.15 : "a typed brief becomes a programme"
   B0.15 -> B0.9 : "audit after agent runs, on the finished screens" (critical)
-  B0.9 -> B0-exit : "phase exit test" (critical)
+  B0.9 -> B0-solid : "made solid before B1 (D-191)" (critical)
+  B0-solid -> B0-exit : "phase exit test" (critical)
   B0.14 -> B0.16 : "trial on the new core"
   B0.16 -> B0-exit : "solver report read; FO-13 decided"
   B0-exit -> P2M : "re-plan from measured speed (D-039)" (critical)
@@ -223,7 +227,7 @@ Every package appears once. Sizes are *estimates, not measurements*, from six da
 
 #### B0 Foundations and first working slice
 
-Built (B0.1 to B0.8, B0.10 to B0.14, B0.15, B0.18 to B0.23, B0.9, B0.16) and to build (B0.17): see § 12.3. Deferred, with triggers (§ 12.8): a separate Rust authority service; leases; memory beyond full-text search; merged parallel work (B2 at the earliest); delegation grants (B4 at the earliest).
+Built (B0.1 to B0.8, B0.10 to B0.14, B0.15, B0.18 to B0.23, B0.9, B0.16, B0.17) and to build (B0.24 to B0.26): see § 12.3. Deferred, with triggers (§ 12.8): a separate Rust authority service; leases; memory beyond full-text search; merged parallel work (B2 at the earliest); delegation grants (B4 at the earliest).
 
 #### B1 Site and concept studio: first paid product
 
@@ -336,7 +340,7 @@ Deferred beyond B6: construction tracking, energy and carbon analysis, automatic
 | **B6.2** Voice and the hands-free run | Voice-first use; a run followed and directed from a phone; review on site | `web.voice`, `agents.runtime` | B6.1 |
 | **B6.3** B6 exit | The exit test | All | All above |
 
-**Count of work packages.** B0: 23 (22 built, 1 to build). B1: 19. B2: 14. B3: 8. B4: 8. B5: 13. B6: 3. In all 88, of which 66 are to build. "Built" includes packages in review that wait only for go-live, a key or the owner's own check. B0.17 is specified when its turn comes; the 65 packages of B1 to B6 are provisional (rule 10).
+**Count of work packages.** B0: 26 (23 built, 3 to build). B1: 19. B2: 14. B3: 8. B4: 8. B5: 13. B6: 3. In all 91, of which 68 are to build. "Built" includes packages in review that wait only for go-live, a key or the owner's own check. B0.24 to B0.26 are specified when their turn comes; the 65 packages of B1 to B6 are provisional (rule 10).
 
 ### Plan 12's own estimates
 
@@ -381,7 +385,10 @@ States on 24 December 2026. "In review" means everything that can be built and c
 | B0.15 | **Programme import and the typed brief** | A programme from a spreadsheet, a pasted list or a brief in plain words | Our own code | No row is invented; each names its words in the brief. | Done |
 | B0.9 | **Self-audit with "Fix and report"** | Issues with their evidence, repairs a person keeps or refuses, the list "Ready to submit" (D-184 to D-187) | Our own code | Every planted fault is found and, where it can be, repaired. | In review: owner check V17 |
 | B0.16 | **Solver trial, licence batch and a short wall trial** | Our own packer chosen over CP-SAT (D-189); licences read at source for B1; a trial of drawing walls | Trials outside the product | Seven hard cases, both solvers; 1,000 walls redrawn in time. | Done |
-| B0.17 | **B0 exit** | The exit test rehearsed, two daily guards, the backlog sorted, B1 planned again (D-190) | Our own code | Every step has a row with its evidence. | Built; waits for the owner's exit test (V9) |
+| B0.17 | **B0 exit** | The exit test rehearsed, two daily guards, the backlog sorted, B1 planned again (D-190) | Our own code | Every step has a row with its evidence. | Built; the exit test itself is run in B0.26 (D-191) |
+| B0.24 | **The new screen** | Three working prototypes, the owner's choice, then the build (D-191) | Our own code; open parts whose licence is read one by one | Every present feature has its place; nothing overlaps. | To build |
+| B0.25 | **Real agents** | The whole team on a real model, on the owner's own plan, with a real villa project (D-191) | Our own code | Each run is scored by a sheet written before it. | To build |
+| B0.26 | **Faults, rules and the exit test** | Known faults repaired by root cause; the Uttar Pradesh values reviewed again; the exit test of B0 (D-191) | Our own code | Two readings and the official text agree before a value is verified. | To build |
 
 B0.10 to B0.12 were added at the owner's direction (D-074, D-075). The web application already has a core worker with its own protocol; B0.14 changes `web.state` rather than rebuilding it (D-112).
 
@@ -417,6 +424,8 @@ B0.10 to B0.12 were added at the owner's direction (D-074, D-075). The web appli
 
 ### The last packages, in this order (D-172), all built since
 
+**Then, before B1 (D-191): B0.24 the new screen, B0.25 real agents, B0.26 faults, rules and the exit test.** Their contents and order are in `docs/records/B0/B0-solid-plan.md`.
+
 Fixes to anything already built always come before new parts. That is why B0.22, the repairs of B0.7 and B0.23 came before B0.15.
 
 | Package | What | Modules | Depends on | Agent days (estimate) | Owner try-out and outside inputs |
@@ -433,7 +442,8 @@ Beside the packages, the small-plot check of B0.22 is shown to five architects.
 
 ```text
 B0.13 ─▶ B0.18 ─▶ B0.14 ─▶ B0.6 ─▶ B0.8 ─▶ B0.19 ─▶ B0.20 ─▶ B0.21 ─▶ B0.7 (built) ─▶ B0.22 ─▶ B0.7 (repaired)
-      ─▶ B0.23 ─▶ B0.15 (built) ─▶ B0.9 (built) ─▶ B0.16 (built) ─▶ B0.17 exit
+      ─▶ B0.23 ─▶ B0.15 (built) ─▶ B0.9 (built) ─▶ B0.16 (built) ─▶ B0.17 (built)
+      ─▶ B0.24 prototypes ─▶ B0.25 ─▶ B0.26 faults and rules ─▶ B0.24 build, after the choice ─▶ exit test
 ```
 
 > **Phase exit.** On this computer (D-061): find a real site on the map, trace or enter its plot, confirm the authority that governs it, get the buildable envelope and permissible area, fit a programme and plan rooms, place and stretch elements with live FAR and coverage, see the massing in 3D and export the feasibility report, both by hand and through the agent team, with the self-audit catching planted faults and no project able to read another. The full steps are in `docs/phases/B0.md`.
@@ -622,7 +632,7 @@ Other questions from the original list, still the owner's: which element familie
 | FO-5 | Reinforcement schedules: is there a market, and who checks them? | Kept as the BBS group (B5.9), before the collaboration group, as a "BBS draft for checking", after two contractors and two structural engineers are consulted; checked by a named engineer of the party that uses it | The BBS group (B5.9) | Default adopted (D-112); waits for the consultations before B5.9 |
 | FO-6 | For information: parallel agent work | Parallel for options since B0.7 (D-166); merged parallel work later, only on a measured gain | Nothing; for information | For information |
 | FO-7 | Prices, caps and seats | Seat plus project pack, with a small included AI allowance shown in rupees; caps of ₹150 per run (raisable to ₹500 with a Confirm), ₹500 per project per day, ₹3,000 per account per month while free; the owner names the platform valve as a number; non-issuing drafter seats as a proposal. Plausible seat price ₹2,500 to ₹3,500 a month before GST (proposal, no market evidence). All cost figures are estimates, not measured | B1 go-live gate 7 (§ 12.13) | Default adopted (D-112). Open: the platform valve as a number, needed for go-live gate 7 |
-| FO-8 | Which workspace layout? | The approved D-040 workspace stays current; one proposal is tested with five practising architects; the owner decides after | Any further change to `web.shell` | Default adopted (D-112). Changed since by the owner: the one layout of B0.23 (D-172, D-176); the bars of D-040 stay. The field study tests that layout |
+| FO-8 | Which workspace layout? | The approved D-040 workspace stays current; one proposal is tested with five practising architects; the owner decides after | Any further change to `web.shell` | Default adopted (D-112). Changed since by the owner: the one layout of B0.23 (D-172, D-176); the bars of D-040 stay. The field study tests that layout. **Since D-191:** the owner chooses a new screen from three working prototypes (B0.24), without waiting for the study |
 | FO-9 | Where do real rule packs and prompts live? | The repository stays public. No verbatim BIS text in it, from now. Engine, format and synthetic packs public; real packs with quotes and sources, and production prompts, in a private store loaded by hash. A lawyer confirms | B0.6 (where the first real pack is stored) | Decided (D-111): real rule packs and production prompts outside the public repository, loaded by hash. The lawyer's confirmation is still to come |
 | FO-10 | Licence wording of the public repository | "Source visible, all rights reserved, no licence granted", worded by a lawyer; no outside contributions; D-001 superseded only in the word "private" | B0.13 (the `LICENSE` correction) | **Decided otherwise (D-111):** `LICENSE` stays "proprietary and confidential", all rights reserved; the repository stays public |
 | FO-11 | Who operates the service after go-live? | Business hours, best effort, no service-level promise at first; a named person or firm is a go-live gate with a cost line | B1 go-live gate 11 (§ 12.13) | Default adopted (D-112); the operator is not yet named |

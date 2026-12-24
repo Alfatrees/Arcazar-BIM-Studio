@@ -4,7 +4,7 @@ title: "Decision index"
 type: index
 status: living
 owner: Prakash
-updated: 2026-12-24
+updated: 2026-12-25
 summary: "One line per decision record, generated from the decision log by `just decision-index`. Read this first; open a record in the log only when it bears on the work."
 ---
 # Decision index
@@ -169,7 +169,7 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-169 | 2026-12-22 | B0.7: what the server's review changed |  |
 | D-170 | 2026-12-22 | B0.7: how a person's own assistant is connected |  |
 | D-171 | 2026-12-22 | The page is always whole and still, and a project opens on the plan alone |  |
-| D-172 | 2026-12-23 | Repairs before new parts: bye-law accuracy, the agents, then the screen foundation |  |
+| D-172 | 2026-12-23 | Repairs before new parts: bye-law accuracy, the agents, then the screen foundation | D-191 |
 | D-173 | 2026-12-23 | Uttar Pradesh sheets version 3, and whether a use is permitted |  |
 | D-174 | 2026-12-23 | Changed expectations of the core's rule list, left out of D-173 |  |
 | D-175 | 2026-12-23 | The agent repairs, and the tests they change |  |
@@ -187,4 +187,5 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-187 | 2026-12-24 | The issues on the screen, and a project that does not open |  |
 | D-188 | 2026-12-24 | The trials of B0.16, and the rule by which the layout solver is chosen |  |
 | D-189 | 2026-12-24 | The layout solver is our own packer, in the core |  |
-| D-190 | 2026-12-24 | The end of B0: the two guards, the rehearsal and what it changed |  |
+| D-190 | 2026-12-24 | The end of B0: the two guards, the rehearsal and what it changed | D-191 |
+| D-191 | 2026-12-25 | B0 is made solid before B1: a new screen, real agents, the rules reviewed again |  |

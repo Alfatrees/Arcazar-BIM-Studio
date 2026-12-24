@@ -248,6 +248,8 @@ Tools the adopted plan adds, each entered in this table (and in the ribbon regis
 
 The workspace approved in D-040 is the current layout: a 40 px top bar, ribbon tabs with icon-only tools, docked panels left and right (since D-176: Browser, Layers and Properties as tabs on the left above Figures; Rules and Reports as tabs on the right above Arcazar AI), one, two or four linked windows and a 28 px status bar. It was approved after three rounds of review, and it is built; B0.23 is moving the panels to the places of D-176. Nothing else has evidence from use.
 
+**Since D-191 (2026-12-25)** the owner chooses a new screen from three working prototypes (B0.24); the study still runs later, on the screen he chose.
+
 One alternative is shown to **five practising architects from small UP offices**, as a paper or clickable prototype beside the built D-040 workspace. The owner decides after the study, with D-040 as the baseline (FO-8, `docs/core-build-plan/12-phases-and-packages.md` § 12.7). Until then `web.shell` stays as D-040 approved it, with the view cube change of D-121 and the one layout of D-172 and D-176.
 
 | Part | The proposal |
