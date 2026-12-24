@@ -120,10 +120,19 @@ async def listed(request: Request, account: Signed, project: str) -> dict[str, A
         )
         off = await runs.is_off(c, svc.settings, account.account)
         figures = await issues.counts(c)
+        in_use = await c.fetchval(
+            "SELECT current_option FROM app.projects WHERE project_id = $1::uuid", project
+        )
+        # The agent runs that the last audit that ended has looked at, or found looked at.
+        seen = await c.fetchval(
+            "SELECT seen FROM app.audit_runs WHERE state = 'done' ORDER BY began_at DESC LIMIT 1"
+        )
     return {
         "format": issues.FORMAT,
         "audit": {
             "on": not off,
+            "by_operator": runs.off_for_all(svc.settings, account.account),
+            "seen": [] if seen is None else json.loads(seen),
             "last": None
             if audit is None
             else {
@@ -136,6 +145,7 @@ async def listed(request: Request, account: Signed, project: str) -> dict[str, A
             },
         },
         "open": figures["open"],
+        "option": in_use,
         "issues": [issues.shown(r) for r in rows],
         "messages": [
             {

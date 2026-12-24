@@ -625,6 +625,13 @@ export class ProjectLink {
       this.failedOpen(error.message);
       return;
     }
+    if (error.code === "does_not_open") {
+      // The design itself is damaged, also when it was open a moment ago (B0.9 R34): waiting
+      // cannot help, and its issues say what can. What was not sent yet is kept.
+      this.needsOpen = true;
+      this.failedOpen(error.message);
+      return;
+    }
     if (error.clientError && !this.current.opened) {
       // The server will not open the project for this person: waiting cannot help.
       this.failedOpen(error.message);

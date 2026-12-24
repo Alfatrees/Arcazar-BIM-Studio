@@ -15,15 +15,17 @@
  * queued and sent like any other, and what they show is asked of the worker.
  */
 import { Notice } from "../design/parts.js";
-import { Button } from "../design/controls.js";
-import { PanelBoundary } from "../panels/PanelBoundary.js";
+import { FaultsProvider, PanelBoundary } from "../panels/PanelBoundary.js";
 import { setServerOff } from "../shell/switches.js";
 import { ReportsProvider, type ReportsServer } from "../reports/reportsContext.js";
 import { RulesProvider, type RulesServer } from "../rules/rulesContext.js";
 import { useRules } from "../rules/store.js";
 import { AgentsProvider, type AgentsServer } from "../agents/agentsContext.js";
 import { useAi } from "../agents/store.js";
-import { useEffect, useMemo, useState } from "react";
+import { IssuesProvider, type IssuesServer } from "../issues/issuesContext.js";
+import { useIssues } from "../issues/store.js";
+import { FailedProject, type Failure } from "./FailedProject.js";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Session } from "../auth/signIn.js";
 import { setGrouping } from "../format.js";
 import { photonSearch } from "../map/address-search.js";
@@ -171,11 +173,37 @@ export function ProjectScreen(props: ProjectScreenProps) {
     }),
     [server, project, check],
   );
-  const [failed, setFailed] = useState<{
-    message: string;
-    reload: boolean;
-    retry: () => void;
-  } | null>(null);
+  const [failed, setFailed] = useState<Failure | null>(null);
+  // B0.9: the self-audit's routes of this project, also when its design does not open.
+  const opens = failed === null;
+  const issuesServer = useMemo<IssuesServer>(
+    () => ({
+      list: () => server.issues(project),
+      one: (issue) => server.issue(project, issue),
+      repairs: () => server.repairs(project),
+      ready: () => server.ready(project),
+      audit: () => server.audit(project),
+      fix: (issue) => server.onIssue(project, issue, "fix"),
+      dismiss: (issue, reason) => server.onIssue(project, issue, "dismiss", { reason }),
+      reopen: (issue) => server.onIssue(project, issue, "reopen"),
+      openEarlier: async (issue) => {
+        await server.onIssue(project, issue, "open-earlier");
+        reopen();
+      },
+      keep: async (repair) => {
+        await server.onRepair(project, repair, "keep");
+        if (opens) await check?.();
+        else reopen();
+      },
+      refuse: (repair) => server.onRepair(project, repair, "refuse"),
+      runOf: (sequence) => server.runOf(project, sequence),
+    }),
+    [server, project, check, reopen, opens],
+  );
+  const reportFault = useCallback(
+    (module: string, code: string) => server.reportFault(project, module, code),
+    [server, project],
+  );
 
   useEffect(() => {
     let live = true;
@@ -371,6 +399,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
       setServerOff([]);
       useRules.getState().clear();
       useAi.getState().clear();
+      useIssues.getState().clear();
     };
   }, [project, server, session]);
 
@@ -408,58 +437,48 @@ export function ProjectScreen(props: ProjectScreenProps) {
   if (screen.state === "opening") return null;
   if (failed !== null) {
     return (
-      <main className="entry" data-page="failed">
-        <section className="entry-card">
-          <Notice role="alert">{failed.message}</Notice>
-          {failed.reload ? (
-            <Button
-              tone="chip"
-              onClick={() => {
-                window.location.reload();
-              }}
-            >
-              Reload
-            </Button>
-          ) : (
-            <Button tone="chip" onClick={failed.retry}>
-              Try again
-            </Button>
-          )}
-        </section>
-      </main>
+      <FaultsProvider value={reportFault}>
+        <IssuesProvider value={issuesServer}>
+          <FailedProject failed={failed} />
+        </IssuesProvider>
+      </FaultsProvider>
     );
   }
   return (
-    <ModelProvider tools={screen.model}>
-      <RegisterProvider value={register}>
-        <RulesProvider value={rulesServer}>
-          <ReportsProvider value={reportsServer}>
-            <AgentsProvider value={agentsServer}>
-              <SiteProvider core={screen.plot} search={SEARCH}>
-                <Workspace
-                  slots={{
-                    // The plan in its own boundary: if it fails, the rest of the screen goes on and
-                    // the work it held leaves no record behind (B0.19 R11).
-                    plan: (
-                      <PanelBoundary
-                        code="web.canvas.failed"
-                        message="The plan stopped working."
-                        showError
-                      >
-                        <PlanView />
-                      </PanelBoundary>
-                    ),
-                    "3d": <View3D />,
-                  }}
-                  panels={<SitePanel />}
-                  actionLog={screen.log}
-                  onSettings={onSettings}
-                />
-              </SiteProvider>
-            </AgentsProvider>
-          </ReportsProvider>
-        </RulesProvider>
-      </RegisterProvider>
-    </ModelProvider>
+    <FaultsProvider value={reportFault}>
+      <IssuesProvider value={issuesServer}>
+        <ModelProvider tools={screen.model}>
+          <RegisterProvider value={register}>
+            <RulesProvider value={rulesServer}>
+              <ReportsProvider value={reportsServer}>
+                <AgentsProvider value={agentsServer}>
+                  <SiteProvider core={screen.plot} search={SEARCH}>
+                    <Workspace
+                      slots={{
+                        // The plan in its own boundary: if it fails, the rest of the screen goes on and
+                        // the work it held leaves no record behind (B0.19 R11).
+                        plan: (
+                          <PanelBoundary
+                            code="web.canvas.failed"
+                            message="The plan stopped working."
+                            showError
+                          >
+                            <PlanView />
+                          </PanelBoundary>
+                        ),
+                        "3d": <View3D />,
+                      }}
+                      panels={<SitePanel />}
+                      actionLog={screen.log}
+                      onSettings={onSettings}
+                    />
+                  </SiteProvider>
+                </AgentsProvider>
+              </ReportsProvider>
+            </RulesProvider>
+          </RegisterProvider>
+        </ModelProvider>
+      </IssuesProvider>
+    </FaultsProvider>
   );
 }

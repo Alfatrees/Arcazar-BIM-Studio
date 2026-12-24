@@ -471,6 +471,11 @@ def test_repair_r15_the_design_before_the_fault_opens_as_a_new_option(
     # Faults 2 and 3 are the last change; fault 7 took out change 2.
     assert earlier == (1 if number == 7 else site.last - 1)
     stood = stands(site)
+    if number != 7:
+        # The page is told what it is, and does not wait for a server that is not down (R34).
+        refused = site.a("GET", f"/projects/{site.project}/state")
+        assert refused.status_code == 409, refused.text
+        assert refused.json()["error"]["code"] == "does_not_open"
     answer = site.post(f"issues/{issue['id']}/open-earlier")
     assert answer.status_code == 201, answer.text
     made = answer.json()["option"]
@@ -482,3 +487,32 @@ def test_repair_r15_the_design_before_the_fault_opens_as_a_new_option(
     assert [r for r in stood["commands"] if r in now["commands"]] == stood["commands"]
     listed = {o["id"]: o for o in site.get("options")["options"]}
     assert listed[made["id"]]["parent"] == site.option
+    # The project opens on it now (R34).
+    assert site.get("state")["option"] == made["id"]
+    # Pressed again, or from an old tab: the work on the option now in use stays on the screen.
+    again = site.post(f"issues/{issue['id']}/open-earlier")
+    assert again.status_code == 409, again.text
+    assert again.json()["error"]["code"] == "option_not_in_use"
+    assert site.get("state")["option"] == made["id"] == site.get("issues")["option"]
+    assert len(site.get("options")["options"]) == len(listed)
+
+
+@pytest.mark.parametrize("left", [None, b'{"elements": {"a"', b"\xff\xfe\x00"])
+def test_repair_r34_a_saved_state_cut_off_or_gone_is_said_as_it_is(
+    bench: Bench, left: bytes | None
+) -> None:
+    """A power cut leaves a file that is gone, cut off or not text: the page is told so, and the
+    repair puts it back. A store that does not answer stays a fault that passes."""
+    site = bench.planted(8)
+    file = site.file(site.names["state"])
+    if left is None:
+        file.unlink()
+    else:
+        file.write_bytes(left)
+    refused = site.a("GET", f"/projects/{site.project}/state")
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["error"]["code"] == "does_not_open"
+    issue = next(i for i in site.audit() if i["check"] == "int.snapshot_matches_replay")
+    kept = site.keep(site.fix(issue["id"])["id"])
+    assert kept.status_code == 200, kept.text
+    assert site.get("state")["state_hash"]

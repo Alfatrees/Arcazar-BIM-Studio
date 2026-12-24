@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { AnnotationSettings } from "../annotations/AnnotationSettings.js";
 import { ANNOTATION_SETTINGS } from "../annotations/AnnotationSwitch.js";
 import { ModelSettings } from "../agents/ModelSettings.js";
+import { AuditSettings } from "../issues/AuditSettings.js";
 import type { ServerClient } from "../state/server.js";
 import type { Session } from "../auth/signIn.js";
 import { Button, Brand, SegmentedControl } from "../design/controls.js";
@@ -16,13 +17,14 @@ import { greyed, TooltipLayer } from "../design/Tooltip.js";
 import { controls, laterOf, type Control } from "./commands.js";
 import { shellStore, useShell } from "./useShell.js";
 
-type Section = "appearance" | "units" | "account" | "model" | "limits";
+type Section = "appearance" | "units" | "account" | "notifications" | "model" | "limits";
 
 const SECTION_OF: Record<string, Section> = {
   "settings.appearance": "appearance",
   [ANNOTATION_SETTINGS]: "appearance",
   "settings.units": "units",
   "settings.account": "account",
+  "settings.notifications": "notifications",
   "settings.model": "model",
   "settings.limits": "limits",
 };
@@ -106,6 +108,7 @@ export function Settings({
         {section === "appearance" && <Appearance />}
         {section === "units" && <Units />}
         {section === "account" && <Account account={account} />}
+        {section === "notifications" && <AuditSettings server={server} />}
         {(section === "model" || section === "limits") && (
           <ModelSettings part={section} server={server} />
         )}

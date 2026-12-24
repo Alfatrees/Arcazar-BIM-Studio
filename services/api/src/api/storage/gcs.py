@@ -9,12 +9,17 @@ import asyncio
 from collections.abc import Callable
 from typing import Any
 
-from google.api_core.exceptions import GoogleAPICallError, GoogleAPIError, PreconditionFailed
+from google.api_core.exceptions import (
+    GoogleAPICallError,
+    GoogleAPIError,
+    NotFound,
+    PreconditionFailed,
+)
 from google.auth.exceptions import GoogleAuthError
 from google.cloud import storage
 from google.resumable_media.common import DataCorruption
 
-from api.storage import AlreadyStored, StorageError, check_restorable
+from api.storage import AlreadyStored, Missing, StorageError, check_restorable
 
 
 class GcsStorage:
@@ -45,7 +50,14 @@ class GcsStorage:
         )
 
     async def get(self, path: str) -> bytes:
-        result: bytes = await self._run(lambda: self._bucket.blob(path).download_as_bytes())
+        def read() -> bytes:
+            try:
+                data: bytes = self._bucket.blob(path).download_as_bytes()
+            except NotFound:
+                raise Missing() from None
+            return data
+
+        result: bytes = await self._run(read)
         return result
 
     async def delete_prefix(self, prefix: str) -> None:

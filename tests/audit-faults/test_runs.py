@@ -239,7 +239,12 @@ def test_v24_switched_off_no_audit_runs_and_everything_else_goes_on(
         quiet.look()
         quiet.work()
         assert _runs(site) == []
-        assert site.get("issues")["audit"] == {"on": False, "last": None}
+        assert site.get("issues")["audit"] == {
+            "on": False,
+            "by_operator": whose != "account",
+            "seen": [],
+            "last": None,
+        }
         answer = site.post("audits")
         assert answer.status_code == 409
         assert answer.json()["error"]["code"] == "server.audit.switched_off"

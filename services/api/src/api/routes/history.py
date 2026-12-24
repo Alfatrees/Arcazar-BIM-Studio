@@ -7,10 +7,12 @@ from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from api import approvals, library, projects, register, rule_sheets
+from api.core import CoreError
 from api.errors import ApiError, NotFound, identity
 from api.history.changes import make_change, make_option
 from api.history.store import append, option_row, saved_and_after
 from api.routes import Signed
+from api.storage import Damaged, Missing
 from api.web import services
 
 router = APIRouter()
@@ -223,6 +225,12 @@ async def redo(request: Request, account: Signed, project: str, body: StepBody) 
     )
 
 
+DOES_NOT_OPEN = (
+    "The design of this project could not be opened, because something in it is damaged."
+    " Its issues say what is wrong and what can be done."
+)
+
+
 @router.get("/projects/{project}/state")
 async def state(
     request: Request, account: Signed, project: str, option: str | None = None
@@ -233,12 +241,17 @@ async def state(
     svc = services(request)
     async with svc.db.tx(account.account, project) as c:
         row = await option_row(c, project, _option(option), lock=False)
-        saved, saved_state, entries = await saved_and_after(
-            c, svc.storage, row["option_id"], row["last_sequence"]
-        )
-        model = await library.open_pinned(
-            c, svc.storage, project, row["option_id"], saved_state, entries
-        )
+        try:
+            saved, saved_state, entries = await saved_and_after(
+                c, svc.storage, row["option_id"], row["last_sequence"]
+            )
+            model = await library.open_pinned(
+                c, svc.storage, project, row["option_id"], saved_state, entries
+            )
+        except (CoreError, Damaged, Missing) as error:
+            # Said as what it is: the page would otherwise wait for a server that is not down,
+            # and never show the project's issues (B0.9 R34).
+            raise ApiError(409, "does_not_open", DOES_NOT_OPEN) from error
     return {
         "option": row["option_id"],
         "sequence": row["last_sequence"],

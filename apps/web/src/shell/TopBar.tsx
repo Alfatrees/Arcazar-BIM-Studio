@@ -7,6 +7,8 @@ import { Brand, Icon, IconButton } from "../design/controls.js";
 import { Menu } from "../design/Menu.js";
 import { useOnScreen } from "../design/planned.js";
 import { greyed } from "../design/Tooltip.js";
+import { IssuesBadge } from "../issues/IssuesBadge.js";
+import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { control } from "./commands.js";
 import type { LinkView } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
@@ -113,17 +115,13 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
       <IconButton icon="undo" label="Undo" control={c("undo").id} onClick={use("undo")} />
       <IconButton icon="redo" label="Redo" control={c("redo").id} onClick={use("redo")} />
       <span className="bar-divider" aria-hidden="true" />
-      {onScreen(later("issues")) && (
-        <PlainButton
-          className="bar-text"
-          aria-label="Issues"
-          data-control={c("issues").id}
-          {...greyed("Issues", later("issues"))}
-        >
-          <Icon name="issues" size="sm" />
-          Issues
-        </PlainButton>
-      )}
+      <PlainButton className="bar-text" data-control={c("issues").id} onClick={use("issues")}>
+        <Icon name="issues" size="sm" />
+        Issues{" "}
+        <PanelBoundary code="web.issues.badge_failed" quiet>
+          <IssuesBadge />
+        </PanelBoundary>
+      </PlainButton>
       <IconButton
         icon="ai"
         label="Arcazar AI"

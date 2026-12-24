@@ -12,6 +12,7 @@ import type { RawCommand } from "../../src/state/generated/core-api.js";
 import { ask, commandCount, drawn, openPlan, screenOf, useTool } from "../canvas.js";
 import {
   medianInterval,
+  percentile,
   shareWithin,
   startFrames,
   stopFrames,
@@ -89,10 +90,8 @@ async function dragFiveSeconds(page: Page): Promise<Frames> {
   return frames;
 }
 
-test("V10: dragging a box among 200 others stays smooth, unslowed and slowed four times", async ({
-  page,
-}) => {
-  test.setTimeout(240_000);
+/** The plot F2 with the 201 boxes, stored on the server, and the Move tool in hand. */
+async function openBoxes(page: Page): Promise<void> {
   await openPlan(page);
   // Both windows, as when the threshold was set; PLAN_ALONE measures the full plan, which needs
   // a graphics card (D-171).
@@ -110,6 +109,13 @@ test("V10: dragging a box among 200 others stays smooth, unslowed and slowed fou
   // The plot F2 and the 201 boxes.
   await expect.poll(() => commandCount(page)).toBe(202);
   await useTool(page, "Move");
+}
+
+test("V10: dragging a box among 200 others stays smooth, unslowed and slowed four times", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await openBoxes(page);
 
   const unslowed = await dragFiveSeconds(page);
   // One gesture is one command: the box moved 2 m east.
@@ -132,4 +138,71 @@ test("V10: dragging a box among 200 others stays smooth, unslowed and slowed fou
   expect(slowed.intervals.length).toBeGreaterThanOrEqual(150);
   expect(shareWithin(unslowed, 16.7)).toBeGreaterThanOrEqual(0.95);
   expect(shareWithin(slowed, 33)).toBeGreaterThanOrEqual(0.95);
+});
+
+/**
+ * B0.9 check V9 (R9): the same drag three times with one audit after another on the server and
+ * three times with the self-audit switched off, in turn. Judged locally and alone.
+ */
+test("B0.9 V9: a drag is as smooth with the self-audit at work as with it switched off", async ({
+  page,
+}) => {
+  test.setTimeout(400_000);
+  await openBoxes(page);
+  await page.locator('[data-control="top-bar.top-bar.issues"]').click();
+  const pressed = page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/audits"));
+  await page.locator('[data-panel="issues"]').getByRole("button", { name: "Look now" }).click();
+  // As the page itself asks: the same address and the same person.
+  const first = await pressed;
+  const { authorization = "" } = await first.allHeaders();
+  const asks = { headers: { Authorization: authorization } };
+  const lastEnd = async () => {
+    const answer = await page.request.get(first.url().replace(/audits$/, "issues"), asks);
+    const { audit } = (await answer.json()) as {
+      audit: { last: { finished_at: string | null } | null };
+    };
+    return audit.last?.finished_at ?? null;
+  };
+  const times: Record<"on" | "off", number[]> = { on: [], off: [] };
+  let audits = 0;
+  for (let round = 0; round < 3; round++) {
+    for (const state of ["on", "off"] as const) {
+      const put = await page.request.put("/api/v1/audit/switch", {
+        ...asks,
+        data: { on: state === "on" },
+      });
+      expect(put.status(), await put.text()).toBe(200);
+      let going = state === "on";
+      const ends = new Set<string>();
+      const auditing = (async () => {
+        while (going) {
+          await page.request.post(first.url(), asks);
+          const end = await lastEnd();
+          if (end !== null) ends.add(end);
+          await new Promise((r) => setTimeout(r, 100));
+        }
+      })();
+      const before = await commandCount(page);
+      const frames = await dragFiveSeconds(page);
+      going = false;
+      await auditing;
+      // The first end seen may be of an audit before this drag.
+      audits += Math.max(0, ends.size - 1);
+      times[state].push(percentile(frames.intervals, 0.95));
+      console.log(summary(`B0.9 V9 audit ${state}, round ${String(round + 1)}`, frames, 16.7));
+      await expect.poll(() => commandCount(page)).toBe(before + 1);
+      // Back where it was, so that every drag is the same one.
+      await page.evaluate(() => window.arcazar?.undo());
+      await inStep(page);
+    }
+  }
+  const mean = (of: number[]) => of.reduce((a, b) => a + b, 0) / of.length;
+  const difference = mean(times.on) - mean(times.off);
+  console.log(
+    `B0.9 V9: p95 with audits ${mean(times.on).toFixed(2)} ms, switched off ` +
+      `${mean(times.off).toFixed(2)} ms, difference ${difference.toFixed(2)} ms; ` +
+      `${String(audits)} audits ended during the drags`,
+  );
+  expect(audits).toBeGreaterThanOrEqual(3);
+  expect(Math.abs(difference)).toBeLessThan(1);
 });

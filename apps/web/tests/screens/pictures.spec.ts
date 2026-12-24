@@ -1,5 +1,5 @@
 /**
- * B0.23 check V16 (R16): each of the eleven sets against its approved picture, dark and light, and
+ * B0.23 check V16 (R16): each of the thirteen sets against its approved picture, dark and light, and
  * one planted change that must fail. The approved pictures are in `tests/pictures/linux`: letters
  * are drawn differently by each kind of machine, so they are judged on GitHub's (`just pictures`).
  * A wanted change of a screen: take the new picture from the run's "pictures" artifact, look at
@@ -137,4 +137,32 @@ test("V16: the programme and the reports", async ({ page }) => {
     Object.assign(e.style, { width: "130.5px", overflow: "hidden", whiteSpace: "nowrap" });
   });
   await pictures(page, "09-reports");
+});
+
+test("V16: the issues, and what is missing before the design is handed in", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  const who = await signIn(request, newPerson());
+  await signInPage(page, who);
+  // B0.9: a wrong total in the elements table and a changed value of the bye-law.
+  const answer = await request.post("/dev/planted", {
+    headers: who.headers,
+    data: { faults: [12, 9] },
+    timeout: 90_000,
+  });
+  const { project } = (await answer.json()) as { project: string };
+  await page.goto(`/projects/${project}`);
+  await page.locator("[data-plan][data-ready]").waitFor();
+  await page.locator('[data-control="top-bar.top-bar.issues"]').click();
+  const issues = page.locator('[data-panel="issues"]');
+  await issues.getByRole("button", { name: "Look now" }).click();
+  await issues.getByRole("button", { name: /^The elements table/ }).click({ timeout: 30_000 });
+  await issues.getByRole("button", { name: "Fix and report" }).click();
+  await expect(issues.getByRole("button", { name: "Keep" })).toBeVisible({ timeout: 30_000 });
+  await pictures(page, "12-issues");
+  await issues.getByRole("tab", { name: "Ready to submit" }).click();
+  await expect(issues.locator('[data-ready="broken"]')).toBeVisible();
+  await pictures(page, "13-ready-to-submit");
 });

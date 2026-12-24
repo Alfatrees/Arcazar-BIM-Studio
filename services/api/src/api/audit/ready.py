@@ -8,6 +8,7 @@ from typing import Any
 from api.audit import issues, runs
 from api.audit.look import Look
 from api.audit.registry import NotRun
+from api.audit.titles import title
 from api.core import CoreError
 
 ADVICE = (
@@ -155,11 +156,9 @@ async def _issues(look: Look, broken: Any, not_checked: Any) -> None:
         list(issues.OPEN),
     )
     for row in rows:
-        proof = json.loads(row["evidence"])
-        name = f"{proof['name']}: " if proof.get("name") else ""
         broken.append(
             _entry(
-                f"{name}{proof['found']}",
+                title(row["check_id"], row["place"], json.loads(row["evidence"])),
                 "server.audit",
                 f"Issue {row['number']}",
                 issue=row["issue_id"],

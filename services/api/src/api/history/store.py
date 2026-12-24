@@ -31,7 +31,7 @@ from api.db import Conn
 from api.errors import ApiError, Invalid, NotFound
 from api.history import rule_results
 from api.history.cache import ModelCache
-from api.storage import Storage, project_path
+from api.storage import Damaged, Storage, project_path
 
 
 def now_ms() -> int:
@@ -278,7 +278,10 @@ async def saved_and_after(
     )
     if snap is None:
         raise ApiError(500, "history_damaged", "This option has no saved state to open from.")
-    state = json.loads(await storage.get(snap["storage_path"]))
+    try:
+        state = json.loads(await storage.get(snap["storage_path"]))
+    except ValueError:
+        raise Damaged() from None  # cut off, or not text at all
     rows = await c.fetch(
         "SELECT entry FROM app.commands WHERE option_id = $1::uuid AND sequence > $2"
         " AND sequence <= $3 ORDER BY sequence",

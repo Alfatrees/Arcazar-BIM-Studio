@@ -10,7 +10,7 @@ import { openPrepared } from "../canvas.js";
 import { attachSheet } from "../rule-sheet.js";
 import { bothWindows, openWorkspace, SCREENS, showPlanned } from "../workspace.js";
 
-const RIGHT = ["none", "rules", "reports"] as const;
+const RIGHT = ["none", "rules", "reports", "issues"] as const;
 const SWITCHES = ["left", "figures", "ai", "commandLine", "site"] as const;
 type Switch = (typeof SWITCHES)[number];
 
@@ -38,6 +38,10 @@ async function pressRight(page: Page, was: string, next: string): Promise<void> 
       .locator(`[data-panel="${was}"]`)
       .getByRole("button", { name: /^Close / })
       .click();
+    return;
+  }
+  if (next === "issues") {
+    await page.locator('[data-control="top-bar.top-bar.issues"]').click();
     return;
   }
   const [tab, id] =
@@ -131,7 +135,7 @@ for (const [width, height] of [
   test(`V13: no combination of panels meets, slides the page or takes half the width, at ${String(width)} px`, async ({
     page,
   }) => {
-    // 96 combinations, each reached by its buttons.
+    // 128 combinations, each reached by its buttons.
     test.setTimeout(240_000);
     await keepInside(page);
     await openWorkspace(page);
@@ -178,7 +182,7 @@ for (const [width, height] of [
           await check();
         }
       }
-      expect(seen.size).toBe(3 * 2 ** SWITCHES.length);
+      expect(seen.size).toBe(RIGHT.length * 2 ** SWITCHES.length);
       await page.screenshot({ path: `${SCREENS}/one-layout-${String(width)}.png` });
       return;
     }
@@ -206,8 +210,8 @@ for (const [width, height] of [
       await walk(["ai", "commandLine"]);
     }
     await page.screenshot({ path: `${SCREENS}/one-layout-${String(width)}-right.png` });
-    // Left: 2^4. Right: 3 × 2^2, each beside what the left side holds.
-    expect(seen.size).toBeGreaterThanOrEqual(2 ** 4 + 3 * 2 ** 2 - 2);
+    // Left: 2^4. Right: 4 × 2^2, each beside what the left side holds.
+    expect(seen.size).toBeGreaterThanOrEqual(2 ** 4 + RIGHT.length * 2 ** 2 - 2);
     // The left side comes back with what it held.
     side = "left";
     open.left = true;

@@ -209,7 +209,7 @@ export const controls: readonly Control[] = [
     ["theme", "theme", "now", screen("theme.menu")],
     ["help", "help", "now", screen("help.open")],
     ["account", "team", "now", screen("account.menu"), { label: "Account and settings" }],
-    ["Issues", "issues", "B0.9"],
+    ["Issues", "issues", "B0.9", screen("panel.issues")],
     ["Arcazar AI", "ai", "B0.7", screen("panel.ai")],
     ["Command search", "search", "B2"],
     ["Share", "share", "B5.11"],
@@ -600,7 +600,7 @@ export const controls: readonly Control[] = [
     ["Figures", "figures", "now", screen("panel.figures")],
     ["Rule check", "ruleCheck", "B0.6", screen("panel.rules")],
     ["Report", "report", "B0.8", screen("panel.reports")],
-    ["Issues", "issues", "B0.9"],
+    ["Issues", "issues", "B0.9", screen("panel.issues")],
     ["Feasibility and rough cost", "cost", "B1"],
     ["Quantities and bill of quantities", "quantities", "B2"],
     ["Clash check and review", "clash", "B4"],
@@ -792,7 +792,13 @@ export const controls: readonly Control[] = [
       undefined,
       { label: "Type a command" },
     ],
-    ["Links to agent run audits", "agent", "B0.9"],
+    [
+      "Links to agent run audits",
+      "agent",
+      "B0.9",
+      screen("issues.ofRun"),
+      { label: "Issues of this run" },
+    ],
   ]),
 
   ...group("Settings", "Application", [
@@ -805,7 +811,7 @@ export const controls: readonly Control[] = [
     ],
     ["units and number formats", "level", "now", screen("settings.units")],
     ["Account", "team", "now", screen("settings.account")],
-    ["Notifications", "issues", "B0.9"],
+    ["Notifications", "issues", "B0.9", screen("settings.notifications")],
     ["Billing", "cost", "B1"],
     ["Help and what is new", "help", "B1"],
     ["Keyboard shortcuts", "settings", "B2"],
@@ -870,7 +876,7 @@ const PHASE_ORDER: Phase[] = [
  * plan 9.9 gives it, the phase it arrived in; once that phase is here it works like a "now"
  * control and needs a binding like one.
  */
-const ARRIVED: readonly Phase[] = ["now", "B0.6", "B0.7", "B0.8"];
+const ARRIVED: readonly Phase[] = ["now", "B0.6", "B0.7", "B0.8", "B0.9"];
 
 /** The phase a control is greyed until, or undefined when it works now. */
 export function laterOf(c: { phase: Phase }): Phase | undefined {

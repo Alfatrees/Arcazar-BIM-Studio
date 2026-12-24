@@ -98,7 +98,8 @@ def test_v31_broken_unverified_out_of_date_and_then_put_right(bench: Bench) -> N
     assert rule[1:] == ("core.rules", "T-height.max")
     assert "16" in rule[0] and "15" in rule[0]
     assert report == ("The newest report is older than the design", *REPORTS)
-    assert open_issue == (issue["evidence"]["found"], "server.audit", "Issue 1")
+    wrong = "The elements table does not show the figures of the design"
+    assert open_issue == (wrong, "server.audit", "Issue 1")
     unverified = (
         "The value coverage.max of the bye-law is unverified: no person has checked it",
         "core.rules",

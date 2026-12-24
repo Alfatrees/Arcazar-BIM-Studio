@@ -178,6 +178,8 @@ NOT_TRYOUT = tuple(
         "parts",
         "one-layout",
         "pictures",
+        # B0.9: faults planted in a throw-away database, and in the panel itself.
+        "issues",
     )
 )
 
@@ -195,6 +197,10 @@ class Exempt:
     count: int | None = None
 
 
+_PLANTED = (
+    "A project with the faults of B0.9 section 8, planted in a throw-away database as the "
+    "server's tests plant them (`POST /dev/planted`): no screen makes a fault."
+)
 _MEASURE = "A measurement test (a file that is not a try-out path, R32)"
 ALLOW: tuple[Exempt, ...] = (
     # Files that are not try-out paths (R32): measurements, planted faults, control coverage, the
@@ -311,9 +317,76 @@ ALLOW: tuple[Exempt, ...] = (
         count=2,
     ),
     Exempt(
+        "issues.spec.ts",
+        "V13: badge, message, list, detail, repair, log and ready list, in three themes",
+        _PLANTED,
+        only=("request POST /dev/planted",),
+        count=1,
+    ),
+    Exempt(
+        "issues.spec.ts",
+        "V13: by touch every control of the issues is 44 px or more",
+        _PLANTED,
+        only=("request POST /dev/planted",),
+        count=1,
+    ),
+    Exempt(
+        "issues.spec.ts",
+        "V33: a project whose saved state is wrong opens again after Keep",
+        _PLANTED,
+        only=("request POST /dev/planted",),
+        count=1,
+    ),
+    Exempt(
+        "issues.spec.ts",
+        "V33: a design that does not open is opened as it was one change earlier",
+        f"{_PLANTED} The options are read, to see that the old one is as it was.",
+        only=(
+            "request POST /dev/planted",
+            "request GET /api/v1/projects/{id}/options",
+        ),
+        count=2,
+    ),
+    Exempt(
+        "issues.spec.ts",
+        "V25: a broken panel, routes that answer errors, and the switch off",
+        "Planted faults (B0.9 R25): the panel throws, and the list of issues answers an error. "
+        "The switch is the account's, which Settings also offers.",
+        only=(
+            "storage.write arcazar.plant",
+            "route.own-path",
+            "request PUT /api/v1/audit/switch",
+        ),
+    ),
+    Exempt(
+        "issues.spec.ts",
+        "V34: a panel fault reported twice is one issue that names the module",
+        "A planted fault in a panel (B0.9 R35): the event under test, set in session storage.",
+        only=("storage.write arcazar.plant",),
+        count=1,
+    ),
+    Exempt(
+        "issues.spec.ts",
+        "R13: an answer about the project left behind does not reach the next one",
+        f"{_PLANTED} The list of issues is answered late, as a slow server answers it.",
+        only=("request POST /dev/planted", "route.own-path"),
+    ),
+    Exempt(
+        "pictures.spec.ts",
+        "V16: the issues, and what is missing before the design is handed in",
+        _PLANTED,
+        only=("request POST /dev/planted",),
+        count=1,
+    ),
+    Exempt(
         "smooth.spec.ts",
         "V10: dragging a box among 200 others stays smooth, unslowed and slowed four times",
         f"{_MEASURE}: its speed test applies 200 boxes through an alias of the link (R32).",
+    ),
+    Exempt(
+        "smooth.spec.ts",
+        "B0.9 V9: a drag is as smooth with the self-audit at work as with it switched off",
+        f"{_MEASURE}: the 200 boxes of V10, and audits asked for while the pointer drags.",
     ),
     Exempt(
         "rules-switch.spec.ts",

@@ -3,7 +3,7 @@
  * time, plain words, exact form (behind a closed "Exact form", B0.18 D-130) and result, filtered
  * by author. Clicking an entry selects the object it touched. The entries come from an `ActionLog`: the live feed from the core's history
  * and the server arrives in T20a; until then the workspace passes an empty log.
- * Typing commands arrives in B1 and links to agent run audits in B0.9.
+ * An agent's entry leads to the issues of its run (B0.9 R35). Typing commands arrives in B1.
  */
 import { ListItem } from "../design/parts.js";
 import { useState, useSyncExternalStore } from "react";
@@ -42,7 +42,14 @@ export function fixedActionLog(entries: readonly ActionEntry[] = []): ActionLog 
 
 type Filter = "all" | "person" | "agent";
 
-export function CommandLine({ log, onSelect }: { log: ActionLog; onSelect: (id: string) => void }) {
+interface CommandLineProps {
+  log: ActionLog;
+  onSelect: (id: string) => void;
+  /** Opens the issues of the agent run that made this change. */
+  onRunIssues: (sequence: number) => void;
+}
+
+export function CommandLine({ log, onSelect, onRunIssues }: CommandLineProps) {
   const entries = useSyncExternalStore(log.subscribe, log.entries);
   const [filter, setFilter] = useState<Filter>("all");
   const typed = control("panels.command-line.typed-commands-with-completion-revert-one-action");
@@ -62,9 +69,6 @@ export function CommandLine({ log, onSelect }: { log: ActionLog; onSelect: (id: 
             { value: "agent", label: "Agents" },
           ]}
         />
-        <Button tone="quiet" later={audits.phase} control={audits.id}>
-          {audits.label}
-        </Button>
       </div>
       {shown.length === 0 ? (
         <p className="panel-note">
@@ -87,6 +91,17 @@ export function CommandLine({ log, onSelect }: { log: ActionLog; onSelect: (id: 
               </ListItem>
               {/* The exact form, for audit (D-045), one click away and closed at first, so the
                   history a person reads names nothing by a code (B0.18 R29, D-130). */}
+              {e.authorKind === "agent" && (
+                <Button
+                  tone="quiet"
+                  control={audits.id}
+                  onClick={() => {
+                    onRunIssues(e.sequence);
+                  }}
+                >
+                  {audits.label}
+                </Button>
+              )}
               <details className="action-details">
                 <summary className="action-summary">Exact form</summary>
                 <code className="action-exact">{e.exact}</code>

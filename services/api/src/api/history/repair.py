@@ -121,13 +121,31 @@ async def store_results_again(
         raise ApiError(409, problem["code"], problem["message"])
 
 
+def not_in_use() -> ApiError:
+    return ApiError(
+        409,
+        "option_not_in_use",
+        "This issue is about an option that the project no longer uses. Nothing was changed.",
+    )
+
+
 async def option_from(
     svc: Services, account: str, project: str, option: str, sequence: int, name: str
 ) -> dict[str, Any]:
     """A new option from the design as it was at `sequence`, or, when it does not open there, at
-    the newest saved state before it that does. The option itself is left as it is."""
+    the newest saved state before it that does. A person asked to see it, so it becomes the
+    project's current one. The option itself is left as it is.
+
+    Only the option in use can be left so: an old issue of an option left before, or a second
+    press, would otherwise take the work of the person off the screen."""
     async with svc.models.lock(account, project), svc.db.tx(account, project) as c:
         row = await option_row(c, project, option, lock=True)
+        in_use = await c.fetchval(
+            "SELECT current_option FROM app.projects WHERE project_id = $1::uuid FOR NO KEY UPDATE",
+            project,
+        )
+        if str(in_use) != str(row["option_id"]):
+            raise not_in_use()
         states = await c.fetch(
             "SELECT sequence FROM app.snapshots WHERE option_id = $1::uuid AND sequence < $2"
             " ORDER BY sequence DESC",
@@ -138,9 +156,16 @@ async def option_from(
             try:
                 async with c.savepoint():
                     model = await model_at(c, svc.storage, project, option, at)
-                    return await add_option(
+                    made = await add_option(
                         c, svc, account, project, row, model, uuid.uuid4().hex, name
                     )
+                    await c.execute(
+                        "UPDATE app.projects SET current_option = $2::uuid"
+                        " WHERE project_id = $1::uuid",
+                        project,
+                        made["option_id"],
+                    )
+                    return made
             except CoreError, StorageError, ApiError, ValueError:
                 continue
     raise not_restored(sequence)

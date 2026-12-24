@@ -3740,3 +3740,19 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 6. **Small numbers of the core stand in one place:** the tolerances found outside `geom2d::tolerance` moved there with the same values, and a test refuses a new one elsewhere.
 **Alternatives considered.** Raising the bound to 1.6 (the figure is the plan's, and the waste was real). Compressing the file (the bound is on what is encoded, and the reason for the size would stay).
 **Consequences.** `docs/core-build-plan/15-architecture.md` INV-18 and FF-12, and R39 and V37 of B0.9, are amended in the same change.
+
+## D-187: The issues on the screen, and a project that does not open
+
+**Date.** 2026-12-24. **Package.** B0.9, pull request 3. **Decided** by Claude under the full authority the owner gave on 2026-12-24 for B0.9, B0.16 and B0.17.
+**Context.** The self-audit works on the server; this part puts it before the architect. Tried on the screen, three things were wrong that no server test had seen.
+**Decision.**
+1. **Issues is a third tab beside Rules and Reports,** opened from the top bar and from Analyze. Inside are Issues, Ready to submit and Repairs. The badge shows a count only when something is open.
+2. **Every check has a title in plain words,** kept on the server, so that the panel, the ready list and the agents say the same. Before, a changed value of the bye-law read only "0.5".
+3. **A design that cannot be opened is said to be so** (`does_not_open`, 409). Before, the answer was a general fault, and the page said "No connection to the server. Trying again." without end, so its issues could never be reached. A saved state that is gone or cut off is said the same way, and so is a design found damaged while it is open. A store that does not answer stays a fault that passes.
+4. **The earlier design a person asks for becomes the project's current one,** in the same act; the old option is left as it is. Before, the project would have opened on the damaged one again. The person is first told which changes are left behind. It is refused for an option that is no longer the current one, so that an old issue cannot take later work off the screen.
+5. **Report on a stopped panel is live** and makes one issue for each module. Outside a project there is no list to report to, so there the button is not shown.
+6. **A run is said to be without fault only when an audit has looked at it** (`audit.seen`); until then the panel says that it has not been looked at yet.
+7. **Faults for the browser tests are planted by the test server** (`POST /dev/planted`), with the same code as the server's tests, in a throw-away database only; `just run` refuses it.
+**Changed expected values.** (a) `tests/audit-faults/test_ready.py`: an open issue stands in the ready list with its title and not with what was found (item 2). (b) `apps/web/tests/screens/drawings.spec.ts`: seventeen drawings, with the two of this part. (c) `apps/web/tests/screens/one-layout.spec.ts` walks the Issues panel too: 128 combinations in place of 96. (d) The approved pictures with the top bar and the tabs at the right change, and two sets are added, `12-issues` and `13-ready-to-submit` (D-181 item 5). (e) R32 of B0.18 names `issues.spec.ts`. (f) `tests/audit-faults/test_runs.py`: the list of issues also says whose switch is off and what the last audit has seen. In the changed pictures only the Issues button in the top bar and the Issues tab at the right differ, and in `09-reports` the Issues tool of Analyze.
+**Alternatives considered.** The titles in TypeScript (an outside assistant would still read "0.5"). A page of its own for the issues (the drawing would be out of sight).
+**Consequences.** `docs/core-build-plan/09-interface.md` says where Issues stands.

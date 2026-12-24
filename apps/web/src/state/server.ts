@@ -120,6 +120,120 @@ export interface ServerChange {
   problem?: { code: string; message: string };
 }
 
+/** One finding of the self-audit (B0.9). */
+export interface Issue {
+  id: string;
+  number: number;
+  /** What is wrong, in one sentence. */
+  title: string;
+  check: string;
+  module: string;
+  kind: "project" | "content" | "application" | "outside";
+  severity: "high" | "medium" | "low";
+  option: string | null;
+  /** The report, agent run, task or job it is about. */
+  subject: string | null;
+  /** Where it stands: an element's identity, `site`, or a name of the application's own. */
+  place: string;
+  evidence: {
+    name: string | null;
+    found: string;
+    expected: string;
+    /** What it would take, where the application cannot put it right. */
+    needs: string | null;
+    since: number | null;
+    /** The last change before the fault at which the design opens. */
+    earlier: number | null;
+  };
+  repairable: "yes" | "partly" | "no";
+  state:
+    | "open"
+    | "fixing"
+    | "proposed"
+    | "partly fixed"
+    | "not fixed"
+    | "fixed"
+    | "dismissed"
+    | "reopened";
+  dismissed_because: string | null;
+  times_reopened: number;
+  found_at: string;
+  changed_at: string;
+  fixed_at: string | null;
+}
+
+export interface IssueMessage {
+  row: number;
+  issue: string;
+  number: number;
+  severity: Issue["severity"];
+  state: string;
+  words: string;
+  at: string;
+}
+
+export interface IssueList {
+  audit: {
+    on: boolean;
+    /** Switched off by the operator: Settings cannot switch it on. */
+    by_operator: boolean;
+    /** The agent runs and reports the last finished audit had looked at. */
+    seen: string[];
+    last: {
+      state: "running" | "done" | "failed" | "stopped";
+      reason: string;
+      began_at: string;
+      finished_at: string | null;
+    } | null;
+  };
+  open: number;
+  /** The option the project opens on. */
+  option: string | null;
+  issues: Issue[];
+  /** The newest twenty, newest first. */
+  messages: IssueMessage[];
+}
+
+/** A repair: worked out by Fix and report, carried out only when a person keeps it. */
+export interface Repair {
+  id: string;
+  issue: string;
+  state: "running" | "proposed" | "kept" | "refused" | "not fixed";
+  act: { name: string; words: string } | null;
+  after: { words: string; partly: boolean } | null;
+  steps: { words: string }[] | null;
+  reason: string | null;
+  created_at: string;
+  finished_at: string | null;
+}
+
+export interface IssueDetail {
+  issue: Issue;
+  messages: Pick<IssueMessage, "row" | "state" | "words" | "at">[];
+  repairs: Repair[];
+}
+
+export interface ReadyEntry {
+  words: string;
+  source: { module: string; where: string };
+  element?: string;
+  issue?: number;
+}
+
+/** What to look at before a design is handed in: advice, made without an AI model. */
+export interface ReadyList {
+  advice: string;
+  missing: ReadyEntry[];
+  broken: ReadyEntry[];
+  not_checked: ReadyEntry[];
+}
+
+/** The self-audit of the account; `by_operator` when only the operator can switch it on. */
+export interface AuditSwitch {
+  on: boolean;
+  by_operator: boolean;
+}
+
 /** One sheet of the account's rule sheet library, with its versions (B0.6 module F). */
 export interface LibrarySheet {
   id: string;
@@ -637,6 +751,71 @@ export class ServerClient implements ProjectServer {
   }
 
   /** The AI model the server has, and the limits of the agents (B0.7). */
+  issues(project: string): Promise<IssueList> {
+    return this.call("GET", `/projects/${project}/issues`);
+  }
+
+  issue(project: string, issue: string): Promise<IssueDetail> {
+    return this.call("GET", `/projects/${project}/issues/${issue}`);
+  }
+
+  /** What a person does with an issue: Fix and report, Dismiss with the reason, Open again, and
+   * the design as it was before the fault, as a new option that is then the open one. */
+  async onIssue(
+    project: string,
+    issue: string,
+    act: "fix" | "dismiss" | "reopen" | "open-earlier",
+    body?: { reason: string },
+  ): Promise<void> {
+    await this.call("POST", `/projects/${project}/issues/${issue}/${act}`, body);
+  }
+
+  async repairs(project: string): Promise<Repair[]> {
+    return (await this.call<{ repairs: Repair[] }>("GET", `/projects/${project}/repairs`)).repairs;
+  }
+
+  async onRepair(project: string, repair: string, act: "keep" | "refuse"): Promise<void> {
+    await this.call("POST", `/projects/${project}/repairs/${repair}/${act}`);
+  }
+
+  async audit(project: string): Promise<void> {
+    await this.call("POST", `/projects/${project}/audits`);
+  }
+
+  async ready(project: string): Promise<ReadyList> {
+    const { option } = this.on(project);
+    const query = option === undefined ? "" : `?option=${option}`;
+    return this.call("GET", `/projects/${project}/ready${query}`);
+  }
+
+  /** Reports a panel that stopped working: its module and its code, never what it held. */
+  async reportFault(project: string, module: string, code: string): Promise<number> {
+    const answer = await this.call<{ issue: Issue }>("POST", `/projects/${project}/faults`, {
+      module,
+      code,
+    });
+    return answer.issue.number;
+  }
+
+  /** The agent run that made a change, or null when nothing is kept of it. */
+  async runOf(project: string, sequence: number): Promise<string | null> {
+    const { option } = this.on(project);
+    const query = option === undefined ? "" : `?option=${option}`;
+    const made = await this.call<{ agent: { run: string } | null }>(
+      "GET",
+      `/projects/${project}/trace/${String(sequence)}${query}`,
+    );
+    return made.agent?.run ?? null;
+  }
+
+  auditSwitch(): Promise<AuditSwitch> {
+    return this.call("GET", "/audit/switch");
+  }
+
+  setAuditSwitch(on: boolean): Promise<AuditSwitch> {
+    return this.call("PUT", "/audit/switch", { on });
+  }
+
   aiModel(): Promise<ModelInfo> {
     return this.call("GET", "/ai-model");
   }
