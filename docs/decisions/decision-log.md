@@ -3797,3 +3797,19 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Changed expected values.** For item 5 alone, the word in six expected sentences: `crates/core-model/tests/levels.rs`, `planning.rs` (three), `space_link.rs`, and `crates/core-api/tests/planning.rs`. No figure is changed.
 **Alternatives considered.** A stronger key for the nightly run (item 2). A smaller drawing in the report, to save a page: the plan would be harder to read. Turning a grid's rotation from radians to degrees now: stored projects hold radians, so it needs a way over for them, and it is the first work of B1.4.
 **Consequences.** `docs/core-build-plan/15-architecture.md` § 19.6, FF-06 and FF-08; plan 12 § 12.2 and § 12.11; `docs/phases/B1.md`; the backlog.
+
+## D-191: B0 is made solid before B1: a new screen, real agents, the rules reviewed again
+
+**Date.** 2026-12-25. **Package.** B0.24, B0.25, B0.26 (new). **Decided** by Prakash, who approved the plan ("the plan is approved") and gave Claude full authority to decide inside it.
+**Context.** The owner finds the screen weak: boxes that cover one another, too much text, a left panel that is always open. The agents have only followed a script. He does not want B1 to rest on either.
+**Decision.**
+1. **Three new packages before B1:** B0.24 the new screen, B0.25 real agents, B0.26 faults, rules and the exit test. The plan is `docs/records/B0/B0-solid-plan.md`.
+2. **The owner chooses the new screen from three working prototypes.** This answers FO-8 without waiting for the field study, which still runs later. It will supersede the layout of D-040, D-172, D-176 and D-180 when he has chosen.
+3. **The owner's own subscription may run the agents** on this computer, through our MCP server and through the application's own team. It answers the open question on E3 and E8. No API key, no extra paid usage, and never for customers.
+4. **Claude reviews the Uttar Pradesh values a second time and marks as verified those that agree with the official text.** Supersedes D-172 item 4, which asked for a person. Each value says who checked it.
+5. **Claude runs the exit test of B0 and records the pass for the owner,** who waives his own try of each package, his hand calculations, survey and briefs. Supersedes D-190 item 1 and, for B0 alone, the owner's part of the phase gate (D-118, D-153). Three different days and "no serious fault open" stand.
+6. **B1 begins with levels, then figures, walls and sheets;** what remains of the chat panel follows the walls.
+7. **A capability is finished only with its command, its place on the screen, its agent tool and its skill** connected and tested (widens D-150).
+8. **Outputs with a real plot stay outside the public repository,** in the review folder the plan names.
+**Alternatives considered.** Starting B1 at once: more would rest on a screen about to change and on agents nobody has seen think.
+**Consequences.** Plan 12 § 12.2, § 12.3 and FO-8; `docs/phases/B0.md`; the status file. The tests of the present layout change only when the chosen screen is built, each named then.
