@@ -88,6 +88,9 @@ cargo = ["-p core-rules"]
 [modules."core.layout"]
 paths = ["trials/layout/"]
 
+[modules."core.topology"]
+paths = ["trials/walls/"]
+
 [modules."core.units"]
 paths = ["crates/units/"]
 # Showing and reading every value in the project's units; depends on nothing (B0.11, D-090).

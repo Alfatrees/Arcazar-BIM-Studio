@@ -1,0 +1,19 @@
+# A trial of B0.16, outside the workspace and the pipeline (its own workspace, below).
+[package]
+name = "walls"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+geom2d = { path = "../../crates/geom2d" }
+serde = { version = "1", features = ["derive"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+serde_json = "1"
+wasm-bindgen = "=0.2.130"
+
+[workspace]

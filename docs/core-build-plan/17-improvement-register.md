@@ -5,7 +5,7 @@ type: plan
 section: 17
 status: approved
 owner: Prakash
-updated: 2026-12-23
+updated: 2026-12-24
 summary: "Every improvement the plan carries, IMP-001 to IMP-368, with its priority, status, build phase and work package"
 read_when: "When planning a phase or package: which improvements it must carry"
 source: "Folded in from the Fable 5.2 plan improvement analysis, section 9, on 2026-12-12 (D-103); amended 2026-12-23 (D-179)"
@@ -137,7 +137,7 @@ No row is dropped.
 | IMP-054 | Core placement as a generator mode before floor plans | R§5 SF-05; N07 SF-05 | High | Keep | B1 | B1.6 | — |
 | IMP-055 | Levels panel with live FAR | N07 SF-05 | Medium | Keep | B1 | B1.8 | — |
 | IMP-056 | North visualiser and a site plan view | N01 § 1 | Low | Keep | B1 | B1.1 | — |
-| IMP-057 | Pack-in-envelope mode: departments or rooms packed into a chosen envelope | R§5 SF-06; N07 SF-06 | Critical | Keep | B1 | B1.6 | Depends on owner item FO-13 (`docs/core-build-plan/12-phases-and-packages.md` § 12.7). |
+| IMP-057 | Pack-in-envelope mode: departments or rooms packed into a chosen envelope | R§5 SF-06; N07 SF-06 | Critical | Keep | B1 | B1.6 | By our own packer in the core (D-189). |
 | IMP-058 | Department blocking before room packing | N07 SF-05 | High | Keep | B1 | B1.6 | — |
 | IMP-059 | Automatic programme, adjacency and stacking diagrams | N01 § 2; N09 SF-14 | Medium | Keep | B1 | B1.17 | — |
 
@@ -331,7 +331,7 @@ No row is dropped.
 | ID | Improvement | Source | Priority | Status | Phase | Work package | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | IMP-190 | Our own `LayoutSolver` interface | R§7.4 | Critical | Keep | B1 | B1.6 | — |
-| IMP-191 | Option A: CP-SAT on the server as a bounded exception to D-003 | R§8.1 | Critical | Keep | B0 | B0.16 | Depends on owner item FO-13 (`docs/core-build-plan/12-phases-and-packages.md` § 12.7). |
+| IMP-191 | Option A: CP-SAT on the server as a bounded exception to D-003 | R§8.1 | Critical | Keep | B0 | B0.16 | Tried and not taken: our own packer in the core (D-189). |
 | IMP-192 | The core re-checks every proposal before it reaches the model | R§7.4 | Critical | Keep | B1 | B1.6 | — |
 | IMP-193 | Fixed seed and one search worker, so results repeat | R§7.4 | High | Keep | B1 | B1.6 | — |
 | IMP-194 | Pinned rooms as fixed inputs | `02` § 2.1; R§7.4 | High | Keep | B1 | B1.6 | — |

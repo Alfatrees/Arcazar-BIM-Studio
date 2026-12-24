@@ -5,7 +5,7 @@ type: plan
 section: 11
 status: approved
 owner: Prakash
-updated: 2026-12-23
+updated: 2026-12-24
 summary: "Architecture, the three languages, the geometry layer and library register, engineering rules, database and folder structure; the authority inside the Python server, deferred parts and their triggers, named library changes, the public repository"
 read_when: "Any architectural choice, adding a library, the database or the repository layout"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 11; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
@@ -388,16 +388,16 @@ Status words: **in use now** · **at phase or trigger** · **candidate (trial fi
 | Rust core; TypeScript and React screens; Python server; PyO3 0.30.1 | In use now | PyO3: MIT or Apache-2.0 | D-003 stands |
 | PostgreSQL 18 | In use now (D-067) | PostgreSQL | One instance |
 | Google Cloud, Mumbai (D-037) | At go-live | Service terms | Local only until then (D-061) |
-| DBOS Transact | At trigger (the way back) | MIT | Passed the trial of 2026-12-22 and not taken: its 15 tables carry no account or project and no row-level security, and it brings about 27 packages (D-166). Its licence terms for production use are read at source before any use (U-19) |
+| DBOS Transact | At trigger (the way back) | MIT | Passed the trial of 2026-12-22 and not taken: its 15 tables carry no account or project and no row-level security, and it brings about 27 packages (D-166). Its library is free for production use; its control program Conductor needs a paid key there (read 2026-12-24) |
 | Pydantic AI, with its DBOS integration | Not taken | MIT | The loop is our own, through the gateway (D-166) |
 | `mcp` (the Model Context Protocol's Python library) | In use now (B0.7) | MIT | Behind the tool server alone (D-170) |
 | Temporal | At trigger (upgrade path only) | MIT | If DBOS comes back and is outgrown |
 | pdf-writer, ttf-parser, subsetter | In use now (B0.8) | MIT or Apache-2.0 | The core writes the PDF (D-159). ReportLab and Pillow were removed |
-| Base UI | Candidate | MIT | Inside `web.design` only, for dialogs, pop-ups, search lists and messages; its licences are checked in full first (D-172, D-178) |
+| Base UI | Candidate | MIT (read 2026-12-24, with what it brings) | Inside `web.design` only, for dialogs, pop-ups, search lists and messages (D-172, D-178) |
 | LangGraph | Dropped | — | Not the engine and not a fallback |
-| OR-Tools CP-SAT, server-side | Pending the solver trial and the owner (FO-13) | Apache-2.0 (*unverified* for the bundled native binaries) | The solver proposes; the core judges |
-| petgraph | Not on the technology list | *Unverified* | Any use passes through `docs/libraries.md` first |
-| salsa | At trigger | To be read | Trigger: the 50,000-element measurement fails |
+| OR-Tools CP-SAT, server-side | Not taken (D-189); the way back if our packer is outgrown | Apache-2.0, but its ready-built package holds parts under EPL-2.0, which our policy does not list | Tried in B0.16: seven of seven cases, our packer six |
+| petgraph | Not on the technology list | MIT or Apache-2.0 (read 2026-12-24) | Any use passes through `docs/libraries.md` first |
+| salsa | At trigger | MIT or Apache-2.0 (read 2026-12-24) | Trigger: the 50,000-element measurement fails |
 | Own sweep-and-clip solid kernel | B3 (B3.1) | Own code | The primary kernel (D-109) |
 | `manifold-rust` (pure-Rust port of Manifold) | Candidate (trial in B3) | Apache-2.0 | Mesh-boolean fallback for four cases. Acceptance: identical results native and in the browser (U-06). Young, one maintainer |
 | Manifold (C++) | Dropped from the core | Apache-2.0 | Not linked into the fingerprinted core (D-109) |
@@ -408,13 +408,13 @@ Status words: **in use now** · **at phase or trigger** · **candidate (trial fi
 | Own DXF reader and writer | In use now (reader); writer from B2 | Own code | Reader fuzzed (built); sandboxed parsing of uploads to come (ADR-059) (D-049) |
 | DWG | Route decided at B2 entry by the portal trial | LibreDWG is GPL-3.0 (forbidden); `acadrust` is MPL-2.0 (a candidate only after its origin is checked) | No DWG claim before the decision |
 | `parry3d` | Candidate, B4 | Apache-2.0 | Clash queries; read before use |
-| PostgreSQL full-text search; pgvector and a knowledge graph | Full-text from B1.13 (moved from B0.7, D-179); the rest at trigger | PostgreSQL for full-text; pgvector's licence to be read (U-32) | Trigger: a retrieval test set shows full-text failing |
+| PostgreSQL full-text search; pgvector and a knowledge graph | Full-text from B1.13 (moved from B0.7, D-179); the rest at trigger | PostgreSQL for full-text; pgvector PostgreSQL Licence (read 2026-12-24) | Trigger: a retrieval test set shows full-text failing |
 | Cedar, OpenFGA | Dropped | — | Return only if a customer must define their own policy |
 | Kùzu; Neo4j | Dropped; never | — | No graph database |
 | Passkeys (WebAuthn) with an authenticator-app fallback | At go-live | — | Heavy approvals only |
-| krilla, harfrust | Candidates | *Unverified* (U-33) | Text shaping, and other PDF needs of the drawing sheets; the core already writes PDF with pdf-writer (D-159). Read before any use |
+| krilla, harfrust | Candidates | MIT or Apache-2.0; MIT (read 2026-12-24) | Text shaping, and other PDF needs of the drawing sheets; the core already writes PDF with pdf-writer (D-159) |
 | three-gpu-pathtracer, Blender Cycles | Backlog (D-047) | MIT; Apache-2.0 (Blender GPL, server only) | Kept in case customers need physically exact light |
-| Uniclass and OmniClass tables; carbon factor data | Flagged | Not checked | Checked before bundling (B0.16) |
+| Uniclass and OmniClass tables; carbon factor data | Read (B0.16) | Uniclass CC BY-ND 4.0: allowed unaltered and credited. OmniClass: not without a licence from CSI. ICE carbon data: no commercial use | No open Indian carbon source was found; `docs/libraries.md` has the details |
 
 The record of why each architectural choice was made is in the decision records of `docs/core-build-plan/15-architecture.md` section 23, notably ADR-013 to ADR-015 (the agent engine; D-166 now holds), ADR-008 (the authority in Rust, inside the server), ADR-025 (the renderer port, WebGL2 first) and ADR-060 (our own solid kernel).
 

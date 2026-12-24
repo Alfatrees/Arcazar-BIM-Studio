@@ -5,7 +5,7 @@ type: plan
 section: 14
 status: approved
 owner: Prakash
-updated: 2026-12-23
+updated: 2026-12-24
 summary: "Every module of the application across all phases, the contract each one keeps, how a fault stays inside its module, and how every package is specified, built, tested and fixed module by module; revised to the adopted plan with core.graph and core.authority"
 read_when: "Planning or specifying any work package, adding a module, or fixing a fault"
 source: "Added at the owner's direction, 2026-12-10 (D-074, D-076); revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
@@ -79,7 +79,7 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `core.planning` | Programme, adjacency score, column conflicts, grid proposals, layout checks. Then programme import checks and a typed brief turned into a programme (B0.15), the judge of solver layouts and the area statement without "super built-up" as a legal area (B1) | B0.12, grows in B0.15 and B1 |
 | `core.rules` | The rule engine (`crates/core-rules/`): whether the use is permitted, envelope, FAR, coverage, height, room minimums, and the place of a site. Two layers: the rule sheet that works in any city, and verified rule packs of format 2 with a small rule language, built in B0.6 (D-147) | B0.6, grows in B0.20, B0.22 and B1 |
 | `core.site` | Location analysis: road width per edge, site facts on edges and plots (edge roles, corner flag, road widths), sun and shadow, indicative overlays | B1, grows in B3 |
-| `core.layout` | Site layout generators for block forms, parking counts, open space, and the judge of solver candidates. A server-side solver, if approved after the solver trial (FO-13), only proposes; its adapter runs on the server | B1 |
+| `core.layout` | Site layout generators for block forms, parking counts, open space, and the judge of solver candidates. The solver is our own packer in the core (D-189); it only proposes, and the judge shares no code with it | B1 |
 | `core.cost` | Cost from quantities and rates: rough cost first, then the cost plan and 4D programme | B1, grows in B5 |
 | `core.interop` | DXF in, the PDF writer (D-159), then IFC and DXF out (`crates/interop/`) | B0.5, grows in B0.8, B2 and B3 |
 | `core.api` | The one interface the server and the browser call (`crates/core-api/`, with `core-py` and `core-wasm`), with an engine-version handshake. Rebuilt with `core.model` in B0.14. Answers the agents' questions `massing.propose`, `massing.met` and `massing.look` (D-166, D-175) | B0.3, rebuilt in B0.14, grows in B0.7 |
@@ -110,7 +110,7 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `server.accounts` | Sign-in, accounts and project isolation | B0.4 |
 | `server.projects` | Projects, the command store and saved states | B0.4 |
 | `server.files` | Uploads, exports and saved states in file storage. Stores a file before its record (built); write-once storage still to come (D-112); starts a sandboxed parser for every uploaded file | B0.4 |
-| `server.jobs` | The job queue and workers. It is also the engine of the agents, and stays: DBOS was tried and not taken (D-166). Hosts the solver adapter if FO-13 is approved | B0.4, grows in B0.7 |
+| `server.jobs` | The job queue and workers. It is also the engine of the agents, and stays: DBOS was tried and not taken (D-166). A long search for layouts may run in it (D-189) | B0.4, grows in B0.7 |
 | `server.register` | The elements table, following the model (D-069) | B0.11 |
 | `server.library` | The office and project layers of the catalogue, the account's rule sheets and the governing bye-law of a place, then the shared library | B0.11, grows in B0.6, B0.20 and B3 |
 | `server.research` | AI research that fills a rule sheet | B0.6 |
@@ -227,7 +227,7 @@ Added 2026-12-12 (D-103). The map in 14.3 already carries these changes; this se
 | --- | --- | --- |
 | agents.orchestrator | A named part of `agents.runtime` | One agent runtime with named parts (gates, policy, budget, journal, stage workflows) |
 | core.pipeline | Stale marking and the generator register in `core.graph`; the stage template and its `advance()` step in `agents.runtime` (a proposal, checked when the B1 pipeline packages are specified) | The same name meant different things in two drafts |
-| server.solver, core.solver | `core.layout`; the solver adapter runs on the server through `server.jobs` if FO-13 is approved | The map already has `core.layout` |
+| server.solver, core.solver | `core.layout`: our own packer (D-189); there is no solver on the server | The map already has `core.layout` |
 | server.intake | `server.files`, with the quarantined reader in `agents.runtime` (a proposal) | Uploads already belong to `server.files` |
 | web.present | `web.reports` (a proposal) | Boards are report surfaces |
 | web.timeline | `web.state`; history is a tab (a proposal) | No new module for one panel |

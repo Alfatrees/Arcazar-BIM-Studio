@@ -4,7 +4,7 @@ title: "Register of third-party libraries"
 type: register
 status: living
 owner: Prakash
-updated: 2026-12-22
+updated: 2026-12-24
 summary: "Every library the product uses or plans to use: purpose, licence, where it runs, the phase it enters and the route out. Updated in the same change that adds or upgrades a library."
 read_when: "Before adding, upgrading or replacing any library."
 ---
@@ -74,6 +74,39 @@ read_when: "Before adding, upgrading or replacing any library."
 | Blender Cycles | Studio rendering | Apache-2.0. Blender itself is GPL and runs only as a separate program on our servers. | Render servers | B5 | planned | | Another offline renderer reading the same render scene |
 | [Truck](https://github.com/ricosjp/truck) | Exact solids with curved surfaces | Apache-2.0 | Core | Later | watched | | Not used |
 | [ifc-lite](https://github.com/louistrue/ifc-lite) | IFC engine in Rust | MPL-2.0 | Browser | Trialled in B3 | watched | | Not used |
+
+## Read ahead for B1 (B0.16)
+
+None of these is in the product. Each was read at its own source on 2026-12-24, five of the rows a second time by another reader. When one is added, its licence is read again on that day and it moves to the table above. "Record" means that the licence of what it brings was taken from the package record and not opened. This is no legal advice.
+
+| Item, version read | Licence as read, and where | What it brings | May we use it? |
+| --- | --- | --- | --- |
+| OR-Tools 9.15.6755 (CP-SAT) | Apache-2.0; [LICENSE at v9.15](https://github.com/google/or-tools/blob/v9.15/LICENSE) | The ready-built package holds CBC, CLP, CGL, OSI and CoinUtils, **EPL-2.0**, and loads them even for CP-SAT alone; Eigen (MPL-2.0); the rest permissive. With numpy, pandas, protobuf, absl-py (record) | **Not the ready-built package.** A build of our own without those parts (`USE_COINOR=OFF`, a documented choice; not tried) would keep to the policy |
+| HiGHS (`highspy` 1.16.1) | MIT; LICENSE.txt at v1.16.1 | numpy (record) | Yes |
+| krilla 0.8.2 | MIT or Apache-2.0; its LICENSE files. One method is adapted from an MPL-2.0 project, as its notice says | Permissive (record) | Yes, unmodified, behind our interface |
+| harfrust 0.16.2 | MIT; LICENSE | Permissive; Unicode-3.0 data (record) | Yes |
+| rustybuzz 0.20.1 | MIT; LICENSE | As harfrust | Yes, but nothing new for two years: harfrust is preferred |
+| Base UI (`@base-ui/react` 1.10.0) | MIT; LICENSE in the package | MIT (record) | Yes |
+| python-docx 1.2.0 with lxml 6.2.1 | MIT; BSD-3-Clause | libxml2, libxslt (MIT), iconv (LGPL-2.1) inside lxml | Yes, on the server only, unmodified |
+| pdf.js (`pdfjs-dist` 6.5.438) | Apache-2.0; LICENSE at v6.5.438 | Permissive, except **four Liberation Sans font files under GPL v2** with font exceptions | Yes, if the four files `standard_fonts/LiberationSans-*.ttf` are never shipped |
+| pypdfium2 5.16.0 | Apache-2.0 or BSD-3-Clause; PDFium BSD | FreeType, ICU, libjpeg-turbo and others, permissive as far as opened | Yes, with its notices kept |
+| petgraph 0.8.3; salsa 0.29.0 | MIT or Apache-2.0; their LICENSE files | Permissive (record) | Yes |
+| pgvector 1.0.0; pg_textsearch 1.7.0 | PostgreSQL Licence; LICENSE at each version | PostgreSQL, in use | Yes |
+| DBOS 3.9.0 | MIT; LICENSE. Its control program Conductor is not free: production use needs a paid key | psycopg (LGPL-3.0) | The library yes, on the server only; not Conductor. It is not in use (D-166) |
+| Noto Sans Devanagari 2.007 | OFL-1.1; OFL.txt | Nothing | Yes, with OFL.txt beside it |
+| Uniclass tables | CC BY-ND 4.0; [the download page](https://uniclass.thenbs.com/download) | — | Yes, the tables as downloaded, unaltered and credited; no codes of our own in them. Whether another arrangement in a database counts as altering is to be asked of NBS |
+| OmniClass tables | "Using CSI standards in your end-user product or software requires a license" | — | **No,** without a licence from CSI |
+| ICE carbon data, Educational V5.0 | No commercial use, and none in software | — | **No.** A paid version exists |
+| India Construction Materials Database (IFC), 2017 | Copyrighted; free for education and non-commercial use | — | Not settled: written permission is needed |
+| ÖKOBAUDAT (Germany) | Free of charge and without restrictions; unmodified, source named | — | Yes; German values, not Indian |
+| Copernicus GLO-30 terrain | Free, worldwide, commercial use included | — | Yes, with its credit and liability lines |
+| SRTM terrain | Its official pages refused the reader | — | Not settled, and not needed beside GLO-30 |
+| EPW weather files (onebuilding, ISHRAE) | No licence found; "All Rights Reserved" | — | Not settled: written permission is needed |
+| PVGIS | No restriction; commercial software may use its results | — | Yes, credited |
+| Open-Meteo | The free service is for non-commercial use only; the data CC BY 4.0 | — | **Not the free service.** The paid one yes, credited |
+| Razorpay 2.0.2; Stripe 17.2.0 (Python) | MIT; their LICENSE files | requests, and certifi (MPL-2.0) (record) | Yes, certifi unmodified |
+
+**The credit GLO-30 asks for:** "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved." When adapted it begins with "produced using Copernicus WorldDEM-30". Beside it: "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30".
 
 ## Development and build tools
 

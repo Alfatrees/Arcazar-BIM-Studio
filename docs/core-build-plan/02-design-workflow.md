@@ -5,7 +5,7 @@ type: plan
 section: 2
 status: approved
 owner: Prakash
-updated: 2026-12-23
+updated: 2026-12-24
 summary: "The free design workflow: eleven stages with all sub-steps, the fourteen pipeline stages P0 to P13, design phases, gates, approval weights and the sanction path"
 read_when: "Building any stage of the design pipeline, the gate logic, approval weights, guided and autopilot modes, or the sanction set"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 02; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
@@ -176,7 +176,7 @@ Design each floor in plan. Every line drawn is already a building element with a
 - **5.1 Level table**: Names, elevations, floor-to-floor heights and uses.
 - **5.2 Grid**: The structural and planning grid for the block.
 - **5.3 Cores**: Lifts, stairs, lobbies and shafts, sized from occupancy and rules.
-- **5.4 Space layout**: Floors assembled from unit, core and corridor templates, or rooms subdivided from the bubble diagram. A layout solver may propose room layouts; the core judges every room (subject to the solver trial, FO-13 in `docs/core-build-plan/12-phases-and-packages.md` § 12.7).
+- **5.4 Space layout**: Floors assembled from unit, core and corridor templates, or rooms subdivided from the bubble diagram. A layout solver, our own packer in the core, proposes room layouts, and the core judges every room (D-189).
 - **5.5 Walls and openings**: Walls with types, doors and windows placed in plan.
 - **5.6 Typical unit and floor**: Define once, place and stack many times.
 - **5.7 Circulation and escape**: Corridor widths, travel distances, accessible routes.

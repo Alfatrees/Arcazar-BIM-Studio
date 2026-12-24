@@ -1,0 +1,121 @@
+<!doctype html>
+<!-- B0.16, a trial: a page to draw walls on. Thrown away once B2.2 has read the report. The page
+     only draws and asks; every joint, room and size comes from the compiled trial. -->
+<html lang="en">
+<meta charset="utf-8" />
+<title>Walls, a trial</title>
+<style>
+  body { margin: 0; font: 14px system-ui, sans-serif; color: #222; display: flex; height: 100vh; overflow: hidden; }
+  form { width: 250px; padding: 16px; display: grid; gap: 10px; align-content: start; }
+  label { display: grid; gap: 4px; }
+  input, select, button { font: inherit; min-height: 32px; }
+  svg { flex: 1; background: #f7f7f5; cursor: crosshair; }
+  output { white-space: pre-line; }
+</style>
+<form onsubmit="return false">
+  <label>Line drawn is <select id="side"><option value="centre">the centre</option><option value="left">the inner face, going round to the left</option><option value="right">the outer face, going round to the left</option></select></label>
+  <label>Thickness, m <input id="thickness" value="0.23" /></label>
+  <label>Length, m, then Enter <input id="length" autocomplete="off" /></label>
+  <button id="end" type="button">End the chain</button>
+  <button id="undo" type="button">Take back a point</button>
+  <button id="time" type="button">Time an edit</button>
+  <output id="said">Click to start a wall. Point where it goes, type its length and press Enter.</output>
+</form>
+<svg id="paper" viewBox="-1 -6 9 7" preserveAspectRatio="xMidYMid meet"></svg>
+<script type="module">
+  import init, { closes, draw, edit } from './pkg/walls.js';
+  await init();
+  const $ = (id) => document.getElementById(id);
+  const [paper, said] = [$('paper'), $('said')];
+  const lines = [];
+  let points = [];
+  let way = [1, 0];
+
+  const at = (e) => {
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(paper.getScreenCTM().inverse());
+    return [p.x, -p.y];
+  };
+  const path = (p) => `M${p.map((q) => `${q[0]} ${-q[1]}`).join('L')}Z`;
+  function show(cursor) {
+    const current = points.length > 1
+      ? [{ points, closed: false, thickness: Number($('thickness').value), side: $('side').value }]
+      : [];
+    const answer = JSON.parse(draw(JSON.stringify([...lines, ...current])));
+    if (answer.error) return void (said.textContent = answer.error);
+    const { plan, sizes } = answer;
+    const walls = [...plan.outlines, ...plan.rooms].map(path).join('');
+    const texts = plan.rooms.map((r, i) => {
+      const x = r.reduce((s, q) => s + q[0], 0) / r.length;
+      const y = r.reduce((s, q) => s + q[1], 0) / r.length;
+      const s = sizes[i];
+      return `<text x="${x}" y="${-y}" font-size=".2" text-anchor="middle">${s.width.toFixed(3)} × ${s.depth.toFixed(3)} m, ${s.area.toFixed(2)} m²</text>`;
+    });
+    const last = points.at(-1);
+    const line = last && cursor ? `<path d="M${last[0]} ${-last[1]}L${cursor[0]} ${-cursor[1]}" stroke="#1668c7" stroke-width=".02"/>` : '';
+    const dots = points.map((q) => `<circle cx="${q[0]}" cy="${-q[1]}" r=".05" fill="#1668c7"/>`).join('');
+    paper.innerHTML = `<path d="${walls}" fill="#555" fill-rule="evenodd"/>${texts.join('')}${line}${dots}`;
+    document.body.dataset.rooms = JSON.stringify(sizes);
+  }
+  function add(p) {
+    points.push(p);
+    if (points.length > 3) {
+      const answer = JSON.parse(closes(JSON.stringify(points), 0.01));
+      if (answer.points) {
+        lines.push({ points: answer.points, closed: true, thickness: Number($('thickness').value), side: $('side').value });
+        points = [];
+        said.textContent = 'Closed.';
+      }
+    }
+    show();
+  }
+  const straight = (p) => {
+    const last = points.at(-1);
+    const d = [p[0] - last[0], p[1] - last[1]];
+    return Math.abs(d[0]) > Math.abs(d[1]) ? [Math.sign(d[0]), 0] : [0, Math.sign(d[1])];
+  };
+  paper.addEventListener('pointermove', (e) => {
+    if (!points.length) return;
+    way = straight(at(e));
+    const [p, last] = [at(e), points.at(-1)];
+    const far = Math.abs((p[0] - last[0]) * way[0] + (p[1] - last[1]) * way[1]);
+    show([last[0] + way[0] * far, last[1] + way[1] * far]);
+  });
+  paper.addEventListener('click', (e) => {
+    const near = 0.1;
+    const p = at(e).map((v) => Math.round(v / near) * near);
+    if (!points.length) { add(p); return void $('length').focus(); }
+    way = straight(at(e));
+    const last = points.at(-1);
+    add([way[0] ? p[0] : last[0], way[1] ? p[1] : last[1]]);
+    $('length').focus();
+  });
+  $('length').addEventListener('keydown', (e) => {
+    // A start typed as "x, y": there is no other way here to begin at an exact place.
+    if (e.key !== 'Enter') return;
+    const typed = $('length').value.split(',').map(Number);
+    $('length').value = '';
+    if (typed.length === 2) return add(typed);
+    if (!points.length || !(typed[0] > 0)) return;
+    const last = points.at(-1);
+    add([last[0] + way[0] * typed[0], last[1] + way[1] * typed[0]]);
+  });
+  $('end').onclick = () => {
+    if (points.length > 1) lines.push({ points, closed: false, thickness: Number($('thickness').value), side: $('side').value });
+    points = [];
+    show();
+  };
+  $('undo').onclick = () => { points.pop(); show(); };
+  $('time').onclick = () => {
+    const rows = [50, 200, 1000].map((count) => {
+      const took = Array.from({ length: 100 }, (_, i) => {
+        const start = performance.now();
+        edit(count, i * 0.01);
+        return performance.now() - start;
+      }).sort((a, b) => a - b);
+      return `${count} walls: middle ${took[50].toFixed(2)} ms, 95th percentile ${took[95].toFixed(2)} ms`;
+    });
+    said.textContent = rows.join('\n');
+  };
+  show();
+</script>
+</html>

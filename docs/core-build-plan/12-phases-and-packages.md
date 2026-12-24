@@ -70,7 +70,7 @@ Seven phases. B0 to B5 build the web application. B6 takes it to mobile once the
 
 | Stage | Packages | What exists at its end |
 | --- | --- | --- |
-| 1. Finish B0 | B0.23, B0.15 and B0.9 (built), B0.16, B0.17 | The working slice of § 12.3, and its exit test |
+| 1. Finish B0 | B0.23, B0.15, B0.9 and B0.16 (built), B0.17 | The working slice of § 12.3, and its exit test |
 | 2. Plan to model | B1.4, B1.5, B1.8 (levels), B2.2, B2.3, B2.9 (wall types, columns at grid crossings), B2.13, the B2.6 prototype, B1.14 (chat panel and typed commands) | Plans with walls, openings and slabs on several levels; the exact 3D raised from them; one plan sheet and one section sheet, to scale; every figure traced |
 | 3. First paid product | B1.1, B1.3, B1.6, B1.7, B1.9, B1.10, B1.11, B1.13, B1.19 (a short guided start), B1.20, B1.21 | The paid site and concept studio, on real plans and 3D; go-live |
 | 3b. Right after go-live | B1.2, B1.12, the rest of B1.14 (voice included), B1.17, B1.18, the rest of B1.19 | Sun and shadow, document intake, voice, boards, offline work, onboarding |
@@ -209,7 +209,7 @@ Every package appears once. Sizes are *estimates, not measurements*, from six da
 
 #### B0 Foundations and first working slice
 
-Built (B0.1 to B0.8, B0.10 to B0.14, B0.15, B0.18 to B0.23, B0.9) and to build (B0.16 and B0.17): see § 12.3. Deferred, with triggers (§ 12.8): a separate Rust authority service; leases; memory beyond full-text search; merged parallel work (B2 at the earliest); delegation grants (B4 at the earliest).
+Built (B0.1 to B0.8, B0.10 to B0.14, B0.15, B0.18 to B0.23, B0.9, B0.16) and to build (B0.17): see § 12.3. Deferred, with triggers (§ 12.8): a separate Rust authority service; leases; memory beyond full-text search; merged parallel work (B2 at the earliest); delegation grants (B4 at the earliest).
 
 #### B1 Site and concept studio: first paid product
 
@@ -222,7 +222,7 @@ Deferred, with trigger: interface translation (the first paying office that asks
 | **B1.3** Rule sheets for ten UP cities and Delhi | More of the governing bye-law database of B0.20 (D-156): the cities whose rules differ, the industrial authorities with regulations of their own (Noida, Greater Noida, Yamuna Expressway and others, D-162) and Delhi; the any-city sheet with community sheets and reuse; a reviewed UP plotted-residential pack; value confirmation where it bites; the A3 lint | `core.rules`, `data.rule_sheets`, `server.research`, `web.rules` | B0.6. Inputs: the ten cities and their authorities (O-2); official sources | 5 to 10 | 3 to 5 hours: the owner confirms values for sites he knows. This is content work and is the slowest part of B1 |
 | **B1.4** Figure stamps and memo tables | `DerivedFrom` stamps on every figure; stated rounding and units; memo tables measured at 50,000 elements; rule results and rule values as edges of the graph (IMP-092, D-179) | `core.graph`, `core.model`, `server.reports` | B0.14 | 3 to 5 | Half an hour: "show the working" on three figures |
 | **B1.5** Stale marking and the generator register | Declared reads and writes; loop check; stale list; regeneration waits for a person; pinned edits untouched | `core.graph` | B1.4 | 2 to 4 | 1 hour |
-| **B1.6** Layout solver and core placement | Pack in envelope; stacking and blocking; pinned rooms fixed; the core's layout judge; cores before floor plans; Vastu as an optional scored preference set | `core.layout`, `core.planning`, `server.jobs` | B0.16, FO-13, B1.5 | 5 to 10 | 2 to 3 hours on the owner's briefs |
+| **B1.6** Layout solver and core placement | Our own packer in the core (D-189), which fills the floor and lines walls up; repeated floors such as a hotel from templates; pack in envelope; stacking and blocking; pinned rooms fixed; the core's layout judge; cores before floor plans; Vastu as an optional scored preference set | `core.layout`, `core.planning`, `server.jobs` | B0.16, B1.5 | 5 to 10 | 2 to 3 hours on the owner's briefs |
 | **B1.7** Options | Fan-out by the core and solver; option cards with core scores; what differs; promote; archive with reasons; shared or own programme | `core.layout`, `web.canvas`, `core.api` | B1.6 | 3 to 5 | 1 to 2 hours |
 | **B1.8** Concept canvas and underlays | Split a mass into levels; live FAR; height lock; reference lines; detach a floor; PDF and image underlays with two-point calibration | `web.canvas`, `web.plot`, `core.layout` | B0 exit | 3 to 5 | 1 to 2 hours |
 | **B1.9** Area statement, estimate and pro forma | Carpet and built-up with RERA companion areas and per-floor coverage; area-rate estimate; developer pro forma | `core.planning`, `core.cost`, `data.rates`, `server.reports` | B0.15, B1.7. Input: RERA definition verified | 2 to 4 | 1 to 2 hours against a hand calculation |
@@ -246,7 +246,7 @@ Deferred, with trigger: the DWG route (decided at B2 entry by the portal spike);
 | Package | Part | What | Modules | Depends on |
 | --- | --- | --- | --- | --- |
 | **B2.1** Portal spike result and the DWG route | B2a | The decision record from the spike (ADR-057): which file the portal takes; the DWG route (an isolated MPL-2.0 library after its provenance is read, a paid converter, or conversion by the licensed person in their own CAD) | `core.interop`, `docs/decisions` | The portal spike (§ 12.12) |
-| **B2.2** Plan editor and layers | B2a | The full plan editor; the layer tree; up to four linked windows | `web.plan_editor`, `web.shell`, `core.topology` | B0 exit, B1.5, B1.8 (levels) (stage 2, D-150). B0.16's short wall trial is read first |
+| **B2.2** Plan editor and layers | B2a | The full plan editor; the layer tree; up to four linked windows | `web.plan_editor`, `web.shell`, `core.topology` | B0 exit, B1.5, B1.8 (levels) (stage 2, D-150). The needs that B0.16's wall trial found (`docs/records/B0/B0.16-report.md` § 3) are read first |
 | **B2.3** Rooms to walls, slabs and openings | B2a | Walls, slabs and openings from rooms; hosting survives changes; slab openings at cores; the 3D raise, an extrusion of the plan through `core.tessellate` with openings cut in 2D before extrusion (`core.solids` arrives with B3.1, D-114 item 7) | `core.topology`, `core.graph`, `web.view3d` | B2.2 |
 | **B2.4** Pre-size for sanction | B2a | Structural system, soil bearing capacity and seismic zone as inputs; frame and footing sizes from tables tied to named editions; the engineer's acceptance | `core.structure` | B2.3. Input: a structural engineer |
 | **B2.5** Sanction information and checks | B2a | The sanction checklist per element class; existing / proposed / demolished status; sanction service lines; the approval route; the signatory class check; "fire certificate required" as a rule result | `core.rules`, `core.lod`, `core.graph` | B2.3, B1.3 |
@@ -322,7 +322,7 @@ Deferred beyond B6: construction tracking, energy and carbon analysis, automatic
 | **B6.2** Voice and the hands-free run | Voice-first use; a run followed and directed from a phone; review on site | `web.voice`, `agents.runtime` | B6.1 |
 | **B6.3** B6 exit | The exit test | All | All above |
 
-**Count of work packages.** B0: 23 (21 built, 2 to build). B1: 19. B2: 14. B3: 8. B4: 8. B5: 13. B6: 3. In all 88, of which 67 are to build. "Built" includes packages in review that wait only for go-live, a key or the owner's own check. B0.17 is specified when its turn comes; the 65 packages of B1 to B6 are provisional (rule 10).
+**Count of work packages.** B0: 23 (22 built, 1 to build). B1: 19. B2: 14. B3: 8. B4: 8. B5: 13. B6: 3. In all 88, of which 66 are to build. "Built" includes packages in review that wait only for go-live, a key or the owner's own check. B0.17 is specified when its turn comes; the 65 packages of B1 to B6 are provisional (rule 10).
 
 ### Plan 12's own estimates
 
@@ -414,7 +414,7 @@ Beside the packages, the small-plot check of B0.22 is shown to five architects.
 
 ```text
 B0.13 ─▶ B0.18 ─▶ B0.14 ─▶ B0.6 ─▶ B0.8 ─▶ B0.19 ─▶ B0.20 ─▶ B0.21 ─▶ B0.7 (built) ─▶ B0.22 ─▶ B0.7 (repaired)
-      ─▶ B0.23 ─▶ B0.15 (built) ─▶ B0.9 (built) ─▶ B0.16 (in work) ─▶ B0.17 exit
+      ─▶ B0.23 ─▶ B0.15 (built) ─▶ B0.9 (built) ─▶ B0.16 (built) ─▶ B0.17 exit
 ```
 
 > **Phase exit.** On this computer (D-061): find a real site on the map, trace or enter its plot, confirm the authority that governs it, get the buildable envelope and permissible area, fit a programme and plan rooms, place and stretch elements with live FAR and coverage, see the massing in 3D and export the feasibility report, both by hand and through the agent team, with the self-audit catching planted faults and no project able to read another. The full steps are in `docs/phases/B0.md`.
@@ -431,7 +431,7 @@ Each part of the plan was tested against two questions: can it be built, and can
 | **Reports** | A feasibility report of two to three pages in B0, built from sections, its PDF written by the core (D-154, D-159), growing into the preliminary design set in B1 and a full project report in B5, as PDF, Word and spreadsheet. A report never says "compliant" or a bare "pass". |
 | **Self-audit** | From B0: an audit after every run, an issues list, and Fix and report for issues in a project. A repair of project data waits for a person's approval (D-079). From B1: repairs to content, and the application repair pipeline; a person approves every release of application code, small repairs included (D-103). |
 | **Geometry** | Proven permissive libraries behind our own interface for generic geometry (D-002). Wall, slab and opening cuts on our own sweep-and-clip kernel, with a mesh-boolean fallback (`manifold-rust` the candidate) behind the same port, decided by a trial in B3 (D-109). |
-| **Languages** | Rust for the core, TypeScript for the screens, Python for the server, agents, audit and documents (D-003). The layout solver runs on the server and only proposes; the core judges every room (FO-13). |
+| **Languages** | Rust for the core, TypeScript for the screens, Python for the server, agents, audit and documents (D-003). The layout solver is our own, in the core; it only proposes, and the judge shares no code with it (D-189). |
 | **Site layouts** | The layout solver packs rooms in the envelope; pinned rooms stay fixed; cores are placed before floor plans (B1.6). Dragging by hand always works. Parking starts as counts and simple bays. |
 | **Floor plans** | Assembled from rooms, cores and typical units, then edited without limits in the plan editor. Free subdivision by the agent is secondary. |
 | **Plan editor** | Full editing of walls, rooms, openings, cores and stairs: snapping, typed dimensions, trim, extend, offset, mirror, array, curved walls and copying between levels (B2.2). It is aimed at buildings, not at general-purpose drafting. |
@@ -550,7 +550,7 @@ Scope is the largest risk, and the plan contains it by making every phase useful
 | **Competition** | Autodesk Forma and Snaptrude already serve early design in the browser. Snaptrude's India gap is "low today, could close quickly"; Motif and Qonic ship trust features | Compete on distinct ground: verified Indian rules, IS 1200 quantities, authority drawings, component-level quantities, open AI choice, price (`docs/core-build-plan/18-market-and-competition.md`) |
 | **Plan editor** | A drafting canvas that feels right is the largest piece of interface work, and architects judge it in seconds | Limit it to building elements. A feel trial before the plan editor is built: snapping, typed dimensions and dragging a wall, tried by working architects (D-039). Give B2 more time. Test with working architects every two weeks. |
 | **Quality of generated plans** | No AI today designs good floor plans from nothing reliably | The solver proposes and the core judges; assemble from templates. Keep everything editable. Measure quality with the evaluation suite, not by impression. |
-| **The solver erodes the core rule, or is too slow or not repeatable** | The solver runs on the server, outside the core (an exception to D-003) | It only proposes; the core re-checks every room; it never produces an official figure. The trial is B0.16; the decision is FO-13 |
+| **The solver erodes the core rule, or is too slow or not repeatable** | The solver only proposes | Settled by the trial of B0.16: our own packer in the core, the same rooms on every computer, a fixed count of steps, and a judge apart from it (D-189) |
 | **Brief intake invents rows** | A programme row the client never asked for corrupts every figure after it | Code parses, the model maps columns; the quarantined reader in a sandboxed parser; "zero invented rows" is a check (B1.12) |
 | **Graph drift** | The design graph and the model could disagree | No command can write a derived edge; the self-audit compares (B0.9) |
 | **Vector sections and elevations** | Clean line drawings need hidden-line removal, which is hard to make dependable | A prototype at the start of the drawing set (B2.6), trying an existing edge-projection library before writing our own |
@@ -608,7 +608,7 @@ Other questions from the original list, still the owner's: which element familie
 | FO-10 | Licence wording of the public repository | "Source visible, all rights reserved, no licence granted", worded by a lawyer; no outside contributions; D-001 superseded only in the word "private" | B0.13 (the `LICENSE` correction) | **Decided otherwise (D-111):** `LICENSE` stays "proprietary and confidential", all rights reserved; the repository stays public |
 | FO-11 | Who operates the service after go-live? | Business hours, best effort, no service-level promise at first; a named person or firm is a go-live gate with a cost line | B1 go-live gate 11 (§ 12.13) | Default adopted (D-112); the operator is not yet named |
 | FO-12 | Office accounts and share links at the B1 launch (changes D-006 and D-061)? | Yes: owner, editor, viewer and an export permission; share links as server-rendered pages | B1 scope | **Decided otherwise (D-110):** no. Office accounts, share links and comments by others are B5.10 to B5.12, the last group of B5. One person per account until then (D-006) |
-| FO-13 | Layout solver on the server (an exception to D-003)? | Approve after the solver trial: the solver proposes, the core judges | B1 options | Default adopted (D-112); decided after the B0.16 trial |
+| FO-13 | Layout solver on the server (an exception to D-003)? | Approve after the solver trial: the solver proposes, the core judges | B1 options | **Decided after the trial, 2026-12-24 (D-189): no exception.** Our own packer, in the core |
 | FO-14 | When does higher autonomy arrive? | T1 "propose and wait" is the default. T2 from B2 as a short allow-list. T3, full automation on request, from B4 once the stated faults are fixed and T1 results are measured | Agent forms 3 and 5; how plan 12's "unattended run" is read | Default adopted (D-112) |
 | FO-15 | The lawyer's work, to start now | Wording for assurance and liability, the Issue declaration, terms and privacy notice, the retention table, the evidence retention period (proposal: project life plus eight years), DPDP roles, BIS quotation | B1 go-live gate 9 (§ 12.13); the paid product | Default adopted (D-112); the lawyer is not yet engaged |
 | FO-16 | Owner inputs that block the first product | A dated list at the top of the status file (§ 12.12): the UP authority, category and bye-law document; five sites with hand calculations; a DXF survey; an API key with a spending limit; three briefs. Until the five sites arrive, synthetic reference projects | B0.6, B0.7, the B0 exit test | Default adopted (D-112): the dated list (§ 12.12) goes at the top of `docs/status/B0.md` |
@@ -701,7 +701,7 @@ Old identifiers are used here and in one column of the improvement register (`do
 | S0-10 | Interface trial with a stopwatch | Field study (non-code track) | Changed | A field study with five practising architects replaces the timed trial |
 | S0-11 | Licence verification batch | B0.16 | Kept | List corrected: Kùzu and LangGraph out; DBOS not taken (D-166) |
 | S0-12 | Published shortcut list; ground plane and grid | B1.14 | Kept, re-phased | No user needs it before the B1 interface work |
-| S0-13 | Solver trial | B0.16 | Kept | Feeds owner item FO-13 |
+| S0-13 | Solver trial | B0.16 | Kept | Done; FO-13 decided (D-189) |
 | B0-01 | B0.6 rules and research | B0.6 | Changed | After B0.13 and B0.14; two-layer rules; two worked UP rules first |
 | B0-02 | B0.7 agent runtime and tools; the tool server | B0.7; B1.14 | Split | The agent team on our own queue, and the tool server for the person's own assistant, in B0.7 (D-166, D-170); sign-in for outside users in B1.14, when one asks |
 | B0-03 | B0.8 reports with stamps | B0.8 | Kept | The specification as written; stamps on every figure follow in B1.4 |
@@ -709,7 +709,7 @@ Old identifiers are used here and in one column of the improvement register (`do
 | B0-05 | Evaluation suite after every change | B0.7 | Changed | A minimal suite first: 10 to 15 tasks and a 10-case safety set |
 | B0-06 | Re-plan dates for B0 exit and B1 | B0.17 | Changed | Done at every phase end, with sizes two ways |
 | B0-07 | B0 exit review | B0.17 | Kept | — |
-| B1-01 | Layout solver | B1.6 | Kept | Subject to FO-13 |
+| B1-01 | Layout solver | B1.6 | Kept | Our own packer in the core (D-189) |
 | B1-02 | Option fan-out and option cards | B1.7 | Kept | — |
 | B1-03 | Value engine: stamps on every figure; salsa spike | B1.4 | Changed | Memo tables first; salsa only at its trigger |
 | B1-04 | Orchestrator: lead profile, parallel workers, merge | B1.13 | Changed | A pipeline of stages as a code template; option branches in parallel, never merged; the acceptance check is rewritten |
@@ -826,7 +826,7 @@ Old identifiers are used here and in one column of the improvement register (`do
 | B1.4 | Location and context model | B1.1 | Kept | Address search already built in B0.5; units chosen at set-up in B0.11 (D-071) |
 | B1.5 | Location analysis: road width per edge, sun and shadow, indicative overlays | B1.1; B1.2 | Split | Road width as site facts on edges (B1.1); sun, shadow and indicative overlays (B1.2) |
 | B1.6 | Concept canvas in full | B1.8 | Kept | — |
-| B1.7 | Site layout: generators, parking counts, open space | B1.6 | Changed | The layout solver proposes; the core judges (FO-13) |
+| B1.7 | Site layout: generators, parking counts, open space | B1.6 | Changed | The layout solver proposes; the core judges (D-189) |
 | B1.8 | Feasibility figures and a rough cost | B1.9 | Kept | Area-rate estimate and pro forma |
 | B1.9 | Options | B1.7 | Kept | — |
 | B1.10 | Massing in context; a real large project test | B1.1; B1.4 | Split | Context in B1.1; the 50,000-element measurement in B1.4 |
@@ -944,7 +944,7 @@ Nothing in this section is a coding task, and no package shortens it. Each row s
 | 6 | Five reference sites with his own hand calculations, made independently of the application (O-4) | 6 Dec 2026 | The B0.6 acceptance; the B0 exit test | 9 Jan 2027 | B0.6 is built against synthetic sites and cannot close; reference projects stay synthetic |
 | 7 | Three written briefs in his own words, for three of the sites | 6 Dec 2026 | B0.15 (as sheets), B0.7 | 16 Jan 2027 | The agent is built and tested on synthetic briefs and cannot close |
 | 8 | Any reversal of the defaults FO-1, FO-2 (rules) | — | The B0.6 amendments | 26 Dec 2026 | Work proceeds on the defaults (D-112) |
-| 9 | Decision on FO-13 (solver), after the B0.16 report | — | B1.6 | B0 exit | All of B0 |
+| 9 | Decision on FO-13 (solver), after the B0.16 report: **taken under the owner's authority, D-189; the owner may still change it** | — | B1.6 | B0 exit | All of B0 |
 | 10 | Decision on FO-7 (the cap per run, and the platform valve number) | — | B0.7 (cap per run); B1.20 | 2 Jan 2027 for the cap; B0 exit for the rest | Work proceeds on the defaults |
 | 11 | Decision on FO-8 (layout), after the field study | — | The layout part of B1.14 | After the field study | Everything else in B1.14 |
 | 12 | Decisions on the proposed risk tiers and decision-log rule (§ 12.5). O-13 is answered: no cap (D-121 item 2) | — | The process changes in B0.18 | 19 Dec 2026 | Work proceeds without the tiers |

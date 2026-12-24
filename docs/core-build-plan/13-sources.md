@@ -5,7 +5,7 @@ type: plan
 section: 13
 status: approved
 owner: Prakash
-updated: 2026-12-23
+updated: 2026-12-24
 summary: "Every source opened for the plan and what it supports; the points not yet verified (U-01 to U-42) and the matters not yet reconciled, each with what would settle it"
 read_when: "Checking where a fact in the plan came from, or whether a fact the plan rests on has been verified"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 13; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
@@ -81,7 +81,7 @@ Added 2026-12-12 with the adopted plan (D-103). No unverified point carries a de
 | U-16 | Real usage: stage runs per architect per month; tokens per stage | Measure the first built stage and the first three trial users |
 | U-17 | Whether a Cloud SQL failover changes the PostgreSQL timeline | Vendor documentation or a failover test |
 | U-18 | WebAuthn limits (no display of signed content) | The WebAuthn specification; a short prototype |
-| U-19 | What the DBOS licence requires of production use ("connect to DBOS Conductor"), and the terms and price of Conductor and the Enterprise Extensions | Read the licence and the vendor's terms at source before go-live |
+| U-19 | What the DBOS licence requires of production use ("connect to DBOS Conductor"), and the terms and price of Conductor and the Enterprise Extensions | Read the licence and the vendor's terms at source before go-live. **Answered 2026-12-24 (B0.16):** the library is MIT and free for production; Conductor needs a paid key there. Prices were not read |
 | U-20 | DBOS on the owner's Windows machine | **Settled 2026-12-22 (D-166):** the trial was run; DBOS recovers from every kill, and is not taken for other reasons |
 | U-21 | How consultants serving small UP practices send information (IFC, DWG, PDF) | The field study |
 | U-22 | Whether architects draw their own electrical and plumbing layouts on small jobs; other practice claims marked as the domain reviewer's knowledge (the contractor prepares the BBS; the share of load-bearing masonry; detail scales) | The field study; two contractors and two engineers |
@@ -94,8 +94,8 @@ Added 2026-12-12 with the adopted plan (D-103). No unverified point carries a de
 | U-29 | Current editions of IS 13920, IS 1893, IS 875, IS 2502 and SP 34; the hook-length figure in the worked example; the current schedule of rates | BIS and CPWD sources |
 | U-30 | Council of Architecture conditions of engagement: current official text and fee stages | The Council's document |
 | U-31 | Energy code adoption in UP | State notifications |
-| U-32 | Licences of pg_textsearch, SeaweedFS, RustFS, and of libraries named from general knowledge (salsa, Loro, Yjs and others) | Read each licence before any use; `docs/libraries.md` is the gate |
-| U-33 | Betterleaks as the successor to gitleaks; krilla and harfrust as PDF and shaping candidates (the core already writes PDF with pdf-writer, ttf-parser and subsetter, whose licences were read, D-159) | Read each project's own pages and licence |
+| U-32 | Licences of pg_textsearch, SeaweedFS, RustFS, and of libraries named from general knowledge (salsa, Loro, Yjs and others) | Read each licence before any use; `docs/libraries.md` is the gate. **Partly answered 2026-12-24 (B0.16):** pg_textsearch, pgvector (PostgreSQL Licence) and salsa (MIT or Apache-2.0) read. SeaweedFS, RustFS, Loro and Yjs stay unread |
+| U-33 | Betterleaks as the successor to gitleaks; krilla and harfrust as PDF and shaping candidates (the core already writes PDF with pdf-writer, ttf-parser and subsetter, whose licences were read, D-159) | Read each project's own pages and licence. **Partly answered 2026-12-24 (B0.16):** krilla (MIT or Apache-2.0) and harfrust (MIT) read; Betterleaks not |
 | U-34 | Whether rulesets and the listed protections are available on the free plan for public repositories | **Settled 2026-12-12 (D-113):** the ruleset and protections are on; two scanning options need a paid plan |
 | U-35 | Whether the credentials recorded under D-086 are still valid or in history | **Settled:** the passwords were changed (D-086); secret scanning and push protection are on (D-113) |
 | U-36 | Whether Chrome's removal of software WebGL is complete on Windows; current WebGPU coverage | Chrome Platform Status; a test machine |
@@ -115,9 +115,9 @@ An earlier list of unverified points, kept with its state as of 2026-12-12. Open
 | UV-1 | Pydantic AI licence and its DBOS integration | **Closed** | MIT; `DBOSDurability` is the integration; the deprecated `DBOSAgent` is not used. Confirmed at the vendor's documents. Not used by the product (D-166) |
 | UV-2 | DBOS Transact Python: licence, versioning, queue limits, custom serialiser | **Closed: tried on 2026-12-22 and not taken (D-166).** U-12 and U-19 matter only if DBOS comes back | Version pinning and own-executor recovery confirmed |
 | UV-3 | MCP Python SDK licence; Tasks extension status | **Closed for the licence** (MIT, read; `mcp` is in use since B0.7, D-170). Tasks extension: open, not urgent | The tool server is reached from this computer only until go-live |
-| UV-4 | `pg_textsearch` licence, readiness, availability on managed services | **Closed for availability.** Licence still unread (U-32) | Available on Cloud SQL from PostgreSQL 17 (vendor documentation). `tsvector` stays the default. The database is PostgreSQL 18 |
+| UV-4 | `pg_textsearch` licence, readiness, availability on managed services | **Closed for availability.** Licence read 2026-12-24: PostgreSQL Licence | Available on Cloud SQL from PostgreSQL 17 (vendor documentation). `tsvector` stays the default. The database is PostgreSQL 18 |
 | UV-5 | Cedar crate licence and stability | Closed as moot | Cedar is dropped from the plan |
-| UV-6 | A text shaper for Indic scripts | Open | Candidates harfrust and krilla are unverified (U-33). Devanagari tested in PDF and in DXF text at B1 |
+| UV-6 | A text shaper for Indic scripts | Open | Candidates harfrust and krilla: licences read and allowed (2026-12-24). Devanagari tested in PDF and in DXF text at B1 |
 | UV-7 | Langfuse core licence | Closed as moot | No self-hosted telemetry stack |
 | UV-8 | Local object storage server licence | **Closed** | MinIO archived 12 February 2026; Garage is AGPL-3.0 and forbidden. Cloud Storage at go-live; the file system locally |
 | UV-9 | OWASP agentic list, exact titles | **Closed** | The published titles ASI01 to ASI10 are used (`docs/core-build-plan/15-architecture.md` section 19) |
@@ -125,7 +125,7 @@ An earlier list of unverified points, kept with its state as of 2026-12-12. Open
 | UV-11 | UP 2025 bye-law clause numbers for every packed value; the 21 November 2025 amendment | **Closed for the text:** every value of the 55 sheets carries its clause, and the amendments are read (D-147, D-162). The values wait for a person's reading (D-172 item 4) | — |
 | UV-12 | NBCS 2026 clause mapping for NBC-cited minimums | Open, reworded | A rule cites the edition the adopting law cites; the NBCS value is guidance (D-103) |
 | UV-13 | DPDP Rules dates; breach-report details | Open; carried as U-09 | Main duties from about 13 May 2027 (from law-firm summaries; Gazette to be read) |
-| UV-14 | OR-Tools CP-SAT binaries' licences | Open | Before the solver trial (FO-13) |
+| UV-14 | OR-Tools CP-SAT binaries' licences | **Closed 2026-12-24 (B0.16)** | The ready-built package holds parts under EPL-2.0, which our policy does not list, and loads them for CP-SAT too. A build without them is a documented choice (`docs/libraries.md`) |
 | UV-15 | Cost targets and service-level numbers | Open; carried as U-16, U-41 | No service level is promised at first go-live |
 | UV-16 | Snaptrude agent facts | Closed in the Snaptrude report | One chat agent documented (release 3.56.0, 29 October 2026); about 100 parallel copies claimed (8 December 2026); 14 agents, 13 named |
 | UV-17 | MPL web-ifc isolation satisfies the licence rule | Open | B3 |
