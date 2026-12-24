@@ -1,0 +1,1788 @@
+{
+ "source": "Written by hand for B0.16, section 8.1, before either proposer was run. Realistic sizes, not bye-law values. Lengths in millimetres, areas in m2.",
+ "cases": [
+  {
+   "no": 1,
+   "name": "House, ground floor",
+   "counted": true,
+   "seconds": 10,
+   "step": 50,
+   "outline": [
+    [
+     0,
+     0
+    ],
+    [
+     9000,
+     0
+    ],
+    [
+     9000,
+     12000
+    ],
+    [
+     0,
+     12000
+    ]
+   ],
+   "entrance": "south",
+   "blind": [],
+   "upper": false,
+   "below": [],
+   "rooms": [
+    {
+     "id": "living",
+     "type": "living_room",
+     "area": 24,
+     "least_side": 3300,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "foyer",
+     "type": "foyer",
+     "area": 7,
+     "least_side": 1800,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": true
+    },
+    {
+     "id": "stair",
+     "type": "staircase_hall",
+     "area": 9,
+     "least_side": 2400,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "dining",
+     "type": "dining",
+     "area": 18,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "puja",
+     "type": "puja_room",
+     "area": 3,
+     "least_side": 1400,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "toilet",
+     "type": "common_toilet",
+     "area": 5,
+     "least_side": 1500,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "kitchen",
+     "type": "kitchen",
+     "area": 15,
+     "least_side": 2700,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "bedroom",
+     "type": "bedroom",
+     "area": 17,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    }
+   ],
+   "adjacent": [
+    {
+     "a": "foyer",
+     "b": "living",
+     "need": "required"
+    },
+    {
+     "a": "foyer",
+     "b": "stair",
+     "need": "required"
+    },
+    {
+     "a": "living",
+     "b": "dining",
+     "need": "required"
+    },
+    {
+     "a": "dining",
+     "b": "kitchen",
+     "need": "required"
+    },
+    {
+     "a": "toilet",
+     "b": "stair",
+     "need": "preferred"
+    },
+    {
+     "a": "puja",
+     "b": "dining",
+     "need": "preferred"
+    }
+   ],
+   "seed": 1
+  },
+  {
+   "no": 2,
+   "name": "House, first floor",
+   "counted": true,
+   "seconds": 10,
+   "step": 50,
+   "outline": [
+    [
+     0,
+     0
+    ],
+    [
+     9000,
+     0
+    ],
+    [
+     9000,
+     12000
+    ],
+    [
+     0,
+     12000
+    ]
+   ],
+   "entrance": null,
+   "blind": [],
+   "upper": true,
+   "below": [],
+   "rooms": [
+    {
+     "id": "bed1",
+     "type": "master_bedroom",
+     "area": 16,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "bed2",
+     "type": "master_bedroom",
+     "area": 16,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "bed3",
+     "type": "master_bedroom",
+     "area": 16,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "bath1",
+     "type": "attached_toilet",
+     "area": 4.5,
+     "least_side": 1500,
+     "longest_ratio": 2.5,
+     "outside": false,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "bath2",
+     "type": "attached_toilet",
+     "area": 4.5,
+     "least_side": 1500,
+     "longest_ratio": 2.5,
+     "outside": false,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "bath3",
+     "type": "attached_toilet",
+     "area": 4.5,
+     "least_side": 1500,
+     "longest_ratio": 2.5,
+     "outside": false,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "lounge",
+     "type": "family_lounge",
+     "area": 18,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "stair",
+     "type": "staircase_hall",
+     "area": 8.75,
+     "least_side": 2400,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": [
+      5500,
+      2000,
+      3500,
+      2500
+     ],
+     "entry": true
+    }
+   ],
+   "adjacent": [
+    {
+     "a": "bed1",
+     "b": "bath1",
+     "need": "required"
+    },
+    {
+     "a": "bed2",
+     "b": "bath2",
+     "need": "required"
+    },
+    {
+     "a": "bed3",
+     "b": "bath3",
+     "need": "required"
+    },
+    {
+     "a": "lounge",
+     "b": "bed1",
+     "need": "required"
+    },
+    {
+     "a": "lounge",
+     "b": "bed2",
+     "need": "required"
+    },
+    {
+     "a": "lounge",
+     "b": "bed3",
+     "need": "required"
+    },
+    {
+     "a": "lounge",
+     "b": "stair",
+     "need": "required"
+    }
+   ],
+   "seed": 1
+  },
+  {
+   "no": 3,
+   "name": "Clinic, ground floor",
+   "counted": true,
+   "seconds": 10,
+   "step": 50,
+   "outline": [
+    [
+     0,
+     0
+    ],
+    [
+     12000,
+     0
+    ],
+    [
+     12000,
+     18000
+    ],
+    [
+     0,
+     18000
+    ]
+   ],
+   "entrance": "south",
+   "blind": [],
+   "upper": false,
+   "below": [],
+   "rooms": [
+    {
+     "id": "reception",
+     "type": "reception",
+     "area": 16,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": true
+    },
+    {
+     "id": "waiting",
+     "type": "waiting",
+     "area": 26,
+     "least_side": 3600,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "consult1",
+     "type": "consultation_room",
+     "area": 14,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "consult2",
+     "type": "consultation_room",
+     "area": 14,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "consult3",
+     "type": "consultation_room",
+     "area": 14,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "consult4",
+     "type": "consultation_room",
+     "area": 14,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "treatment",
+     "type": "treatment_room",
+     "area": 18,
+     "least_side": 3300,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "toilet1",
+     "type": "common_toilet",
+     "area": 5,
+     "least_side": 1500,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "toilet2",
+     "type": "accessible_toilet",
+     "area": 5,
+     "least_side": 2000,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "store",
+     "type": "store",
+     "area": 10,
+     "least_side": 2000,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "meeting",
+     "type": "meeting_room",
+     "area": 20,
+     "least_side": 3600,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "passage",
+     "type": "passage",
+     "area": 20,
+     "least_side": 1500,
+     "longest_ratio": null,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    }
+   ],
+   "adjacent": [
+    {
+     "a": "reception",
+     "b": "waiting",
+     "need": "required"
+    },
+    {
+     "a": "waiting",
+     "b": "passage",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "consult1",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "consult2",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "consult3",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "consult4",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "treatment",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "toilet1",
+     "need": "preferred"
+    },
+    {
+     "a": "passage",
+     "b": "toilet2",
+     "need": "preferred"
+    },
+    {
+     "a": "passage",
+     "b": "store",
+     "need": "preferred"
+    }
+   ],
+   "seed": 1
+  },
+  {
+   "no": 4,
+   "name": "Small office floor",
+   "counted": true,
+   "seconds": 10,
+   "step": 50,
+   "outline": [
+    [
+     0,
+     0
+    ],
+    [
+     15000,
+     0
+    ],
+    [
+     15000,
+     20000
+    ],
+    [
+     0,
+     20000
+    ]
+   ],
+   "entrance": "south",
+   "blind": [],
+   "upper": false,
+   "below": [],
+   "rooms": [
+    {
+     "id": "reception",
+     "type": "reception",
+     "area": 20,
+     "least_side": 3600,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": true
+    },
+    {
+     "id": "waiting",
+     "type": "waiting",
+     "area": 15,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "open",
+     "type": "open_office",
+     "area": 70,
+     "least_side": 6000,
+     "longest_ratio": 2.5,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "cabin1",
+     "type": "private_cabin",
+     "area": 12,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "cabin2",
+     "type": "private_cabin",
+     "area": 12,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "cabin3",
+     "type": "private_cabin",
+     "area": 12,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "meeting1",
+     "type": "meeting_room",
+     "area": 16,
+     "least_side": 3300,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "meeting2",
+     "type": "meeting_room",
+     "area": 16,
+     "least_side": 3300,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "conference",
+     "type": "conference_room",
+     "area": 30,
+     "least_side": 4500,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "pantry",
+     "type": "pantry",
+     "area": 10,
+     "least_side": 2400,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "server",
+     "type": "server_room",
+     "area": 8,
+     "least_side": 2100,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "toilets",
+     "type": "toilet_block",
+     "area": 14,
+     "least_side": 2700,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "stair",
+     "type": "staircase",
+     "area": 18,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": [
+      6000,
+      7000,
+      3000,
+      6000
+     ],
+     "entry": false
+    },
+    {
+     "id": "lift",
+     "type": "lift_lobby",
+     "area": 9,
+     "least_side": 2400,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": [
+      6000,
+      13000,
+      3000,
+      3000
+     ],
+     "entry": false
+    }
+   ],
+   "adjacent": [
+    {
+     "a": "reception",
+     "b": "waiting",
+     "need": "required"
+    },
+    {
+     "a": "reception",
+     "b": "open",
+     "need": "required"
+    },
+    {
+     "a": "open",
+     "b": "cabin1",
+     "need": "required"
+    },
+    {
+     "a": "open",
+     "b": "cabin2",
+     "need": "required"
+    },
+    {
+     "a": "open",
+     "b": "cabin3",
+     "need": "required"
+    },
+    {
+     "a": "open",
+     "b": "lift",
+     "need": "required"
+    },
+    {
+     "a": "waiting",
+     "b": "conference",
+     "need": "preferred"
+    },
+    {
+     "a": "lift",
+     "b": "toilets",
+     "need": "preferred"
+    },
+    {
+     "a": "open",
+     "b": "pantry",
+     "need": "preferred"
+    }
+   ],
+   "seed": 1
+  },
+  {
+   "no": 5,
+   "name": "House on a narrow plot",
+   "counted": true,
+   "seconds": 10,
+   "step": 50,
+   "outline": [
+    [
+     0,
+     0
+    ],
+    [
+     4500,
+     0
+    ],
+    [
+     4500,
+     15000
+    ],
+    [
+     0,
+     15000
+    ]
+   ],
+   "entrance": "south",
+   "blind": [
+    "east",
+    "west"
+   ],
+   "upper": false,
+   "below": [],
+   "rooms": [
+    {
+     "id": "foyer",
+     "type": "foyer",
+     "area": 4.5,
+     "least_side": 1400,
+     "longest_ratio": 2.5,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": true
+    },
+    {
+     "id": "living",
+     "type": "living_room",
+     "area": 17,
+     "least_side": 3000,
+     "longest_ratio": 2.5,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "toilet",
+     "type": "common_toilet",
+     "area": 3.6,
+     "least_side": 1400,
+     "longest_ratio": 2.5,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "stair",
+     "type": "staircase_hall",
+     "area": 14,
+     "least_side": 2400,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "kitchen",
+     "type": "kitchen",
+     "area": 9,
+     "least_side": 1800,
+     "longest_ratio": 3.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "bedroom",
+     "type": "bedroom",
+     "area": 14,
+     "least_side": 2700,
+     "longest_ratio": 2.5,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    }
+   ],
+   "adjacent": [
+    {
+     "a": "foyer",
+     "b": "living",
+     "need": "required"
+    },
+    {
+     "a": "living",
+     "b": "stair",
+     "need": "required"
+    },
+    {
+     "a": "stair",
+     "b": "kitchen",
+     "need": "required"
+    },
+    {
+     "a": "stair",
+     "b": "bedroom",
+     "need": "required"
+    },
+    {
+     "a": "toilet",
+     "b": "stair",
+     "need": "preferred"
+    }
+   ],
+   "seed": 1
+  },
+  {
+   "no": 6,
+   "name": "House on an L-shaped outline",
+   "counted": true,
+   "seconds": 10,
+   "step": 50,
+   "outline": [
+    [
+     0,
+     0
+    ],
+    [
+     12000,
+     0
+    ],
+    [
+     12000,
+     7000
+    ],
+    [
+     7000,
+     7000
+    ],
+    [
+     7000,
+     12000
+    ],
+    [
+     0,
+     12000
+    ]
+   ],
+   "entrance": "south",
+   "blind": [],
+   "upper": false,
+   "below": [],
+   "rooms": [
+    {
+     "id": "living",
+     "type": "living_room",
+     "area": 24,
+     "least_side": 3300,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "foyer",
+     "type": "foyer",
+     "area": 6,
+     "least_side": 1800,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": true
+    },
+    {
+     "id": "stair",
+     "type": "staircase_hall",
+     "area": 9,
+     "least_side": 2400,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "dining",
+     "type": "dining",
+     "area": 15,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "kitchen",
+     "type": "kitchen",
+     "area": 11,
+     "least_side": 2400,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "guest",
+     "type": "guest_bedroom",
+     "area": 14,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "toilet",
+     "type": "common_toilet",
+     "area": 4.5,
+     "least_side": 1500,
+     "longest_ratio": 2.5,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "puja",
+     "type": "puja_room",
+     "area": 3,
+     "least_side": 1400,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "study",
+     "type": "study",
+     "area": 12,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    }
+   ],
+   "adjacent": [
+    {
+     "a": "foyer",
+     "b": "living",
+     "need": "required"
+    },
+    {
+     "a": "living",
+     "b": "dining",
+     "need": "required"
+    },
+    {
+     "a": "dining",
+     "b": "kitchen",
+     "need": "required"
+    },
+    {
+     "a": "foyer",
+     "b": "stair",
+     "need": "required"
+    },
+    {
+     "a": "puja",
+     "b": "dining",
+     "need": "preferred"
+    },
+    {
+     "a": "toilet",
+     "b": "stair",
+     "need": "preferred"
+    }
+   ],
+   "seed": 1
+  },
+  {
+   "no": 7,
+   "name": "Impossible by its areas",
+   "counted": false,
+   "seconds": 10,
+   "step": 50,
+   "outline": [
+    [
+     0,
+     0
+    ],
+    [
+     9000,
+     0
+    ],
+    [
+     9000,
+     12000
+    ],
+    [
+     0,
+     12000
+    ]
+   ],
+   "entrance": "south",
+   "blind": [],
+   "upper": false,
+   "below": [],
+   "rooms": [
+    {
+     "id": "living",
+     "type": "living_room",
+     "area": 34.38,
+     "least_side": 3300,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "foyer",
+     "type": "foyer",
+     "area": 10.03,
+     "least_side": 1800,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": true
+    },
+    {
+     "id": "stair",
+     "type": "staircase_hall",
+     "area": 12.89,
+     "least_side": 2400,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "dining",
+     "type": "dining",
+     "area": 25.79,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "puja",
+     "type": "puja_room",
+     "area": 4.3,
+     "least_side": 1400,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "toilet",
+     "type": "common_toilet",
+     "area": 7.16,
+     "least_side": 1500,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "kitchen",
+     "type": "kitchen",
+     "area": 21.49,
+     "least_side": 2700,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "bedroom",
+     "type": "bedroom",
+     "area": 24.36,
+     "least_side": 3000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    }
+   ],
+   "adjacent": [
+    {
+     "a": "foyer",
+     "b": "living",
+     "need": "required"
+    },
+    {
+     "a": "foyer",
+     "b": "stair",
+     "need": "required"
+    },
+    {
+     "a": "living",
+     "b": "dining",
+     "need": "required"
+    },
+    {
+     "a": "dining",
+     "b": "kitchen",
+     "need": "required"
+    },
+    {
+     "a": "toilet",
+     "b": "stair",
+     "need": "preferred"
+    },
+    {
+     "a": "puja",
+     "b": "dining",
+     "need": "preferred"
+    }
+   ],
+   "seed": 1
+  },
+  {
+   "no": 8,
+   "name": "Hotel floor",
+   "counted": true,
+   "seconds": 60,
+   "step": 50,
+   "outline": [
+    [
+     0,
+     0
+    ],
+    [
+     42000,
+     0
+    ],
+    [
+     42000,
+     18000
+    ],
+    [
+     0,
+     18000
+    ]
+   ],
+   "entrance": null,
+   "blind": [],
+   "upper": true,
+   "below": [],
+   "rooms": [
+    {
+     "id": "room1",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room2",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room3",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room4",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room5",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room6",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room7",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room8",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room9",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room10",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room11",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room12",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room13",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room14",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room15",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room16",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room17",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room18",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room19",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room20",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room21",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "room22",
+     "type": "hotel_room",
+     "area": 25,
+     "least_side": 3200,
+     "longest_ratio": 2.6,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "passage",
+     "type": "corridor",
+     "area": 84,
+     "least_side": 2000,
+     "longest_ratio": null,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "stair1",
+     "type": "staircase",
+     "area": 22.5,
+     "least_side": 2700,
+     "longest_ratio": 3.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": true
+    },
+    {
+     "id": "stair2",
+     "type": "staircase",
+     "area": 22.5,
+     "least_side": 2700,
+     "longest_ratio": 3.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": true
+    },
+    {
+     "id": "store1",
+     "type": "store",
+     "area": 15,
+     "least_side": 1800,
+     "longest_ratio": 4.5,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "store2",
+     "type": "store",
+     "area": 15,
+     "least_side": 1800,
+     "longest_ratio": 4.5,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    }
+   ],
+   "adjacent": [
+    {
+     "a": "passage",
+     "b": "room1",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room2",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room3",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room4",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room5",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room6",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room7",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room8",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room9",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room10",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room11",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room12",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room13",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room14",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room15",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room16",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room17",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room18",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room19",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room20",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room21",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "room22",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "stair1",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "stair2",
+     "need": "required"
+    },
+    {
+     "a": "passage",
+     "b": "store1",
+     "need": "preferred"
+    },
+    {
+     "a": "passage",
+     "b": "store2",
+     "need": "preferred"
+    }
+   ],
+   "seed": 1
+  },
+  {
+   "no": 9,
+   "name": "Impossible by its shape",
+   "counted": false,
+   "seconds": 10,
+   "step": 50,
+   "outline": [
+    [
+     0,
+     0
+    ],
+    [
+     9000,
+     0
+    ],
+    [
+     9000,
+     8000
+    ],
+    [
+     0,
+     8000
+    ]
+   ],
+   "entrance": "south",
+   "blind": [
+    "north",
+    "east",
+    "west"
+   ],
+   "upper": false,
+   "below": [],
+   "rooms": [
+    {
+     "id": "living",
+     "type": "living_room",
+     "area": 16,
+     "least_side": 4000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "drawing",
+     "type": "drawing_room",
+     "area": 16,
+     "least_side": 4000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "bedroom",
+     "type": "bedroom",
+     "area": 16,
+     "least_side": 4000,
+     "longest_ratio": 2.0,
+     "outside": true,
+     "through": false,
+     "pinned": null,
+     "entry": false
+    },
+    {
+     "id": "foyer",
+     "type": "foyer",
+     "area": 5,
+     "least_side": 1800,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": true
+    },
+    {
+     "id": "toilet",
+     "type": "common_toilet",
+     "area": 5,
+     "least_side": 1500,
+     "longest_ratio": 2.0,
+     "outside": false,
+     "through": true,
+     "pinned": null,
+     "entry": false
+    }
+   ],
+   "adjacent": [
+    {
+     "a": "foyer",
+     "b": "living",
+     "need": "required"
+    }
+   ],
+   "seed": 1
+  }
+ ]
+}

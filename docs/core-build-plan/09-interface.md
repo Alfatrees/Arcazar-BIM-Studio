@@ -150,7 +150,7 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 
 | Group | Tools |
 | --- | --- |
-| Top bar | Project switcher, save state, undo, redo, theme, help, account: now. Issues: B0.9. Arcazar AI: B0.7. Command search: B2. Share: B5.11. |
+| Top bar | Project switcher, save state, undo, redo, theme, help, account: now. Issues: B0.9 (built). Arcazar AI: B0.7. Command search: B2. Share: B5.11. |
 | File: project | New project, Open project, Recent projects, Project settings, Close project: now. Templates: B2. |
 | File: versions | Version history and named versions: B1. |
 | File: import | DXF plot: now. KML, GeoJSON and CSV: B1. Underlays from DXF, PDF and images: B2. IFC as a reference: B3. |

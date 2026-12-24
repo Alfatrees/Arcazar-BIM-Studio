@@ -185,3 +185,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-185 | 2026-12-24 | Undoing the newest change gives back exactly what stood before it |  |
 | D-186 | 2026-12-24 | Saved states are written smaller, and an agent never pronounces the verdict |  |
 | D-187 | 2026-12-24 | The issues on the screen, and a project that does not open |  |
+| D-188 | 2026-12-24 | The trials of B0.16, and the rule by which the layout solver is chosen |  |

@@ -5868,7 +5868,7 @@ Module names are plan 14's dotted ids (section 5; ADR-061). One branch and one p
 
 The order of work is the one in `docs/core-build-plan/12-phases-and-packages.md` (D-104); this table shows only the part that moves the code from here to there.
 
-**Order in force (D-150, D-166, D-172):** rows 1 to 5 are done, then B0.19 to B0.22 and B0.7 came before B0.15. Next: B0.23 (screens), B0.15, B0.9, B0.16 with a short wall trial, B0.17. After B0 the first stage is "plan to model" (D-150). The table keeps its first numbers.
+**Order in force (D-150, D-166, D-172):** rows 1 to 5 are done, then B0.19 to B0.22 and B0.7 came before B0.15. B0.23, B0.15 and B0.9 are built. Next: B0.16 with a short wall trial, B0.17. After B0 the first stage is "plan to model" (D-150). The table keeps its first numbers.
 
 **Why this order.** Building the log format, a Rust authority, the approvals service, agents and the rules engine on the existing `model` crate, and only then splitting and re-typing that crate, would write every one of those parts against string ids, two property stores and the old command schema, and then change them again. This order repairs what is built first, rebuilds the model core once before anything new is built on it, and reaches a usable product sooner.
 

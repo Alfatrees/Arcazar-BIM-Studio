@@ -3757,3 +3757,15 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Alternatives considered.** The titles in TypeScript (an outside assistant would still read "0.5"). A page of its own for the issues (the drawing would be out of sight).
 **Consequences.** `docs/core-build-plan/09-interface.md` says where Issues stands.
 **Added after the try-out of 2026-12-24.** (a) The program that runs the application on this computer now asks for the audits that are due, as a deployment's worker does: before, the self-audit never looked by itself here. (b) The repair of an open boundary keeps what is known of how the plot was entered and claims nothing where nothing is known: before, it said "traced on the map". `crates/core-model/tests/audit.rs` now holds both cases; the misclosure is still required where the entry is known. (c) A refused repair is no "new issue", and an issue that returns "is open again". (d) From the close review: Fix and report is offered only where something can be repaired; elsewhere the card says at once what it takes (R4). The checks V11, V22, V24 and V36 now prove all that they say; none is weaker.
+
+## D-188: The trials of B0.16, and the rule by which the layout solver is chosen
+
+**Date.** 2026-12-24. **Package.** B0.16, `core.layout` and `core.topology` as drafts. **Decided** by Claude under the full authority the owner gave on 2026-12-24 for B0.9, B0.16 and B0.17.
+**Context.** Plan § 12.7 leaves the layout solver on the server (FO-13), an exception to D-003, to be decided after a trial. A trial whose rule is written after its result proves nothing.
+**Decision.**
+1. **The cases, the judge and the rule are committed before the first counted run** (section 8 of the specification). After that run no proposer and no case is changed; if one must be, every run is made again and both are reported.
+2. **A layout is "solved" only when the brief and the core agree:** no hard fault, all five checks of the core ran, and none found something required. The core remains the judge; a proposer returns rooms and no figure.
+3. **The trials stand in a folder of their own, `trials/`,** outside the Cargo workspace, the pipeline and every lock file. It is removed when B1.6 and B2.2 have read the report.
+4. **OR-Tools' ready-built package holds parts under EPL-2.0,** a licence the policy does not list, and loads them even for CP-SAT alone. The trial runs it on this computer and gives it to nobody. It is no permission for the product.
+**Alternatives considered.** Judging the proposers by the core's checks alone: a proposer could then ignore every neighbour the brief requires, since the core only advises there.
+**Consequences.** The result and the answer to FO-13 are recorded in a decision of their own when the runs are made.
