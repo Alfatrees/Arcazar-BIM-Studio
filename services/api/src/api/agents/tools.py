@@ -406,6 +406,11 @@ def gives_height(name: str, arguments: dict[str, Any]) -> bool:
     return any(not isinstance(r, dict) or "height" in r for r in rows)
 
 
+def row_names(now: dict[str, Any]) -> frozenset[str]:
+    """The names of the programme's rows in the project `now`."""
+    return frozenset(r["name"] for r in _rows(now) if isinstance(r.get("name"), str))
+
+
 def keep_heights(arguments: dict[str, Any], now: dict[str, Any]) -> dict[str, Any]:
     """The arguments of `programme.set` with the clear height each row has in the project
     `now`, for the rows that stay. A row takes the height of one old row, the one equal to it

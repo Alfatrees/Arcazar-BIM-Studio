@@ -180,18 +180,19 @@ def without_verdict(arguments: Any) -> Any:
     return arguments
 
 
-def verdict_in_a_name(arguments: Any) -> str | None:
+def verdict_in_a_name(arguments: Any, known: frozenset[str] = frozenset()) -> str | None:
     """The word of a verdict in a title, a name, a purpose or a value an agent gives: people read
-    those everywhere."""
+    those everywhere. `known`: names that are there already."""
     if isinstance(arguments, list):
-        return next((w for v in arguments if (w := verdict_in_a_name(v))), None)
+        return next((w for v in arguments if (w := verdict_in_a_name(v, known))), None)
     if not isinstance(arguments, dict):
         return None
     for key, value in arguments.items():
         if key in ("title", "name", "purpose", "value") and isinstance(value, str):
-            if found := _VERDICT.search(value):
+            found = _VERDICT.search(value)
+            if found and value not in known:
                 return found.group()
-        elif inner := verdict_in_a_name(value):
+        elif inner := verdict_in_a_name(value, known):
             return inner
     return None
 
