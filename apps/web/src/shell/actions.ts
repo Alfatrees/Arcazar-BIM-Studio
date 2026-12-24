@@ -54,6 +54,9 @@ export const SCREEN_ACTIONS = [
   "figures.limits",
   // B0.8 module E: the Reports panel.
   "panel.reports",
+  // B0.9: the Issues panel; the same, opened at the issues of one agent run.
+  "panel.issues",
+  "issues.ofRun",
   "annotations.show",
   "settings.appearance",
   "settings.annotations",
@@ -61,6 +64,7 @@ export const SCREEN_ACTIONS = [
   "settings.model",
   "settings.limits",
   "settings.account",
+  "settings.notifications",
 ] as const;
 
 /** The name of a screen action. */

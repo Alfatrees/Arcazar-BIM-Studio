@@ -1,10 +1,10 @@
 /**
  * B0.11 D1 and D2 (D-097, D-098): a part of a panel in its own error boundary. If it fails, it
- * shows its message, with the error where asked, and Report; the rest of the screen goes on.
- * Report arrives with B0.9 (issues).
+ * shows its message, with the error where asked, and Report, which makes an issue naming the
+ * module (B0.9 R35); the rest of the screen goes on.
  */
 import { Notice } from "../design/parts.js";
-import { Component, type ReactNode } from "react";
+import { Component, createContext, useContext, useState, type ReactNode } from "react";
 import { Button } from "../design/controls.js";
 
 interface Props {
@@ -14,7 +14,39 @@ interface Props {
   message?: string;
   /** Show the error's own words under the message. */
   showError?: boolean;
+  /** Show nothing when it fails: for a mark beside a control, such as a count. */
+  quiet?: boolean;
   children: ReactNode;
+}
+
+/** Tells the server that a module stopped working; gives the number of its issue. */
+type ReportFault = (module: string, code: string) => Promise<number>;
+const Faults = createContext<ReportFault | null>(null);
+export const FaultsProvider = Faults.Provider;
+
+function Report({ code }: { code: string }) {
+  const report = useContext(Faults);
+  const [said, setSaid] = useState<string | null>(null);
+  // Outside a project there is no list of issues to report to.
+  if (report === null) return null;
+  if (said !== null) return <p className="panel-note">{said}</p>;
+  return (
+    <Button
+      onClick={() => {
+        // `web.rules.limits_failed` is the module `web.rules`.
+        report(code.split(".").slice(0, 2).join("."), code).then(
+          (number) => {
+            setSaid(`Reported as issue ${String(number)}.`);
+          },
+          (e: unknown) => {
+            setSaid(`Not reported: ${e instanceof Error ? e.message : String(e)}`);
+          },
+        );
+      }}
+    >
+      Report
+    </Button>
+  );
 }
 
 /** True when a browser test planted a fault in `part` for this tab (V27, V29): the session
@@ -45,6 +77,7 @@ export class PanelBoundary extends Component<Props, { error: Error | null }> {
   override render(): ReactNode {
     const { error } = this.state;
     if (error === null) return this.props.children;
+    if (this.props.quiet === true) return null;
     return (
       <Notice role="alert" className="panel-fault" data-fault={this.props.code}>
         <div>
@@ -53,8 +86,7 @@ export class PanelBoundary extends Component<Props, { error: Error | null }> {
           </p>
           {this.props.showError === true && <p className="panel-note">{error.message}</p>}
         </div>
-        {/* Reporting a fault arrives with the issues of B0.9 (D-097 item 7). */}
-        <Button later="B0.9">Report</Button>
+        <Report code={this.props.code} />
       </Notice>
     );
   }

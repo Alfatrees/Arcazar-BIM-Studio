@@ -83,9 +83,10 @@ TOKEN_SECONDS = 12 * 3600
 MODEL = Path(__file__).with_name("model.json")
 
 
-def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
+def build(settings: Any, issuer: Any, web: Path | None, admin: str | None = None) -> Asgi:
     """The harness application: the real server under `/api/`, the development routes, and the
-    web application. `settings` are the server's; `issuer` is a `LocalIssuer`."""
+    web application. `settings` are the server's; `issuer` is a `LocalIssuer`. `admin` is the way
+    into a throw-away database, for the planted faults; without it none can be planted."""
     from api.accounts import sign_in
     from api.auth.tokens import TokenError
     from api.errors import ApiError, identity
@@ -110,6 +111,10 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
         model_config = ConfigDict(extra="forbid")
         project: str
         command: dict[str, Any]
+
+    class PlantBody(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        faults: list[int]
 
     class FixtureBody(BaseModel):
         model_config = ConfigDict(extra="forbid")
@@ -198,7 +203,7 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
 
     # The modules a test may switch off for its own account: B0.6's Rules, B0.8's Reports, and
     # B0.7's Arcazar AI, which switches the agents off on the server too.
-    switchable = ("web.rules", "web.reports", "web.chat")
+    switchable = ("web.rules", "web.reports", "web.chat", "server.audit")
 
     async def _switch_pair(request: Request) -> str | Response:
         """This signed-in account's `account:<module>` pair, or the refusal to send. The module
@@ -276,6 +281,18 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
                     )
         return JSONResponse({"project": project})
 
+    @dev.post("/dev/planted")
+    async def planted(request: Request, body: PlantBody) -> Response:
+        """B0.9: a new project of the signed-in person with the faults of its section 8, each
+        planted as the server's tests plant it, in the order given."""
+        import asyncio
+
+        if admin is None:
+            return refusal(404, "no_faults", "Faults are planted in a throw-away database only.")
+        token = request.headers.get("authorization", "").partition(" ")[2]
+        project = await asyncio.to_thread(plant_faults, settings, admin, token, body.faults)
+        return JSONResponse({"project": project})
+
     if web is not None:
         root = web.resolve()
 
@@ -295,6 +312,57 @@ def build(settings: Any, issuer: Any, web: Path | None) -> Asgi:
             await dev(scope, receive, send)
 
     return app
+
+
+def plant_faults(settings: Any, admin: str, token: str, faults: list[int]) -> str:
+    """A project with the base of B0.9 section 8 and `faults` in it. The job loop of this program
+    does the work the server's tests do by hand."""
+    from types import SimpleNamespace
+
+    from agent_kit import F2, SHEET
+    from audit_bench import ADD_A1, Bench, Site
+    from server_kit import Caller, create_project
+
+    reports = any(n in (15, 16, 17) for n in faults)
+    with httpx.Client(base_url=settings.server_url, timeout=60) as client:
+        person = Caller(client, token)
+
+        class Here(Bench):
+            site: Site | None = None
+
+            def __init__(self) -> None:
+                self.agents = cast(Any, SimpleNamespace(settings=settings))
+
+            def admin(self, sql: str, *args: Any) -> list[dict[str, Any]]:
+                return run_sql(admin, sql, *args)
+
+            def work(self, **_: Any) -> int:
+                deadline = time.monotonic() + 60
+                while time.monotonic() < deadline and self.site is not None:
+                    listed = self.site.get("reports")["reports"]
+                    if all(r["state"] in ("done", "failed") for r in listed):
+                        return 1
+                    time.sleep(0.3)
+                raise RuntimeError("the report was not made")
+
+            def base(self, **_: Any) -> Site:
+                if self.site is None:
+                    self.site = site = Site(self, person, create_project(person, "Self-audit"))
+                    site.command(F2)
+                    held = person.ok("POST", "/rule-sheets", json={"sheet": SHEET})
+                    body = {"sheet": held["id"], "version": held["version"]}
+                    person.ok("POST", f"/projects/{site.project}/rule-sheet", json=body)
+                    site.command(ADD_A1)
+                    site.save_state()
+                    if reports:
+                        site.make_report()
+                return self.site
+
+        bench = Here()
+        site = bench.base()
+        for number in faults:
+            bench.planted(number)
+        return site.project
 
 
 class Database:
@@ -492,12 +560,14 @@ def main() -> int:
         )
         return 2
     database = None if options.local else Database()
+    admin = None
     try:
         # B0.8 module E: the jobs (reports, research) run here, as the worker's own login, as
         # the worker runs beside the server in a deployment (D-037).
         if database is not None:
             settings = database.settings()
             worker_url = database.cluster.dsn(database.name, "arcazar_worker")
+            admin = database.cluster.dsn(database.name)
         else:
             local = _localdb().Local()
             settings = open_local(local)
@@ -510,7 +580,7 @@ def main() -> int:
             fake_model=str(MODEL),
             server_url=f"http://127.0.0.1:{options.port}",
         )
-        app = build(settings, LocalIssuer(ISSUER, AUDIENCE), options.web)
+        app = build(settings, LocalIssuer(ISSUER, AUDIENCE), options.web, admin)
         threading.Thread(
             target=run_jobs,
             args=(dataclasses.replace(settings, database_url=worker_url),),

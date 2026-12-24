@@ -275,3 +275,10 @@ def test_a_prepared_model_needs_sign_in_and_a_known_name(harness: Any) -> None:
         refused = harness.post("/dev/fixture", headers=ada, json={"fixture": name})
         assert refused.status_code == 404, name
         assert refused.json()["error"]["code"] == "no_fixture", name
+
+
+def test_faults_are_planted_in_a_throw_away_database_only(harness: Any) -> None:
+    """B0.9: `just run` keeps a person's own projects, so no fault can be planted there."""
+    answer = harness.post("/dev/planted", headers=sign_in(harness, "ada"), json={"faults": [1]})
+    assert answer.status_code == 404
+    assert answer.json()["error"]["code"] == "no_faults"

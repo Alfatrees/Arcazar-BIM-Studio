@@ -721,6 +721,20 @@ describe("the state link after the B0.5 review", () => {
     }
   });
 
+  test("B0.9 R34: a design found damaged while it is open is said to be so, and nothing is lost", async () => {
+    const server = new StandInServer();
+    const queue = memoryQueue();
+    const l = link(server, queue);
+    await l.start();
+    server.failNext = new ServerError(409, "does_not_open", "The design could not be opened.");
+    await l.apply(table[0] as RawCommand);
+    await until(() => l.status().failed, "the failure said");
+    // Not "the server did not take a change yet", and not tried again for ever.
+    expect(l.status().message).toBe("The design could not be opened.");
+    expect(l.status().retrying).toBe(false);
+    expect(await queue.list(ACCOUNT, PROJECT)).toHaveLength(1);
+  });
+
   test("T26 (V15 on the pipeline): once leaving has begun, the project is not asked about again", async () => {
     // Pipeline run 48520863952: after the switch was clicked, the old project's three-second
     // check for others' changes still fired once, while leaving read the queue.

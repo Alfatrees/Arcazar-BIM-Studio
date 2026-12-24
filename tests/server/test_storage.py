@@ -346,3 +346,15 @@ def test_b09_a_damaged_file_is_put_back_only_with_the_very_content_its_name_stat
         assert await storage.get(missing) == other
 
     asyncio.run(go())
+
+
+def test_a_file_that_is_not_there_is_told_apart_from_a_store_that_fails(storage):
+    """B0.9 R34: a project whose saved state is gone is said to be damaged; a store that does not
+    answer is a fault that passes. On each of the three stores."""
+    from api.storage import Missing, project_path
+
+    async def go():
+        with pytest.raises(Missing):
+            await storage.get(project_path(A, P1, "uploads", "d" * 32))
+
+    asyncio.run(go())

@@ -1,11 +1,11 @@
 /**
  * The one layout of the panels (B0.23 R13; D-172 item 5, D-176 item 2). Three columns stand side
  * by side: on the left the browser, layers and properties in one panel, an open site tool, the
- * planning checks and Figures; on the right Rules and Reports in one panel, above Arcazar AI;
+ * planning checks and Figures; on the right Rules, Reports and Issues in one panel, above Arcazar AI;
  * between them, at the foot, the command line. Panels share their column's height and scroll
  * inside, so none can cover another. The Programme is a view, not a panel (B0.18 F7).
  */
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Panel, type GripCorner } from "../design/Panel.js";
 import { Tabs } from "../design/Tabs.js";
 import { useAi } from "../agents/store.js";
@@ -24,6 +24,11 @@ import { RulesData } from "../rules/RulesData.js";
 import { RulesOverlay3D } from "../rules/RulesOverlay3D.js";
 import { RulesPanel } from "../rules/RulesPanel.js";
 import { ReportsPanel } from "../reports/ReportsPanel.js";
+import { IssuesData } from "../issues/IssuesData.js";
+import { useIssuesServer } from "../issues/issuesContext.js";
+import { IssuesPanel } from "../issues/IssuesPanel.js";
+import { useIssues } from "../issues/store.js";
+import { useSnapshot } from "../state/modelContext.js";
 import { isOff } from "./switches.js";
 import type { LeftTab, PanelId } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
@@ -35,6 +40,7 @@ const TITLES: Record<Exclude<PanelId, "left">, string> = {
   planning: "Planning checks",
   rules: "Rules",
   reports: "Reports",
+  issues: "Issues",
 };
 
 const LEFT_TITLES: Record<LeftTab, string> = {
@@ -50,10 +56,13 @@ const sideWidth = (width: number, side: "left" | "right") => ({
   minWidth: `min(${String(width)}px, var(--column-${side}))`,
 });
 
-/** Rules and Reports, one shown at a time. One that was opened stays behind the other, so a value
- * half typed in it is still there when its tab is chosen again (D-180 item 2). */
-function Checks({ shown }: { shown: "rules" | "reports" }) {
-  const [opened, setOpened] = useState({ rules: false, reports: false });
+type Check = "rules" | "reports" | "issues";
+
+/** Rules, Reports and Issues, one shown at a time. One that was opened stays behind the others, so
+ * a value half typed in it is still there when its tab is chosen again (D-180 item 2). */
+function Checks({ shown }: { shown: Check }) {
+  const [opened, setOpened] = useState({ rules: false, reports: false, issues: false });
+  const revision = useSnapshot()?.revision;
   if (!opened[shown]) setOpened({ ...opened, [shown]: true });
   return (
     <>
@@ -73,6 +82,17 @@ function Checks({ shown }: { shown: "rules" | "reports" }) {
             showError
           >
             <ReportsPanel />
+          </PanelBoundary>
+        </div>
+      )}
+      {(opened.issues || shown === "issues") && (
+        <div hidden={shown !== "issues"}>
+          <PanelBoundary
+            code="web.issues.panel_failed"
+            message="This panel stopped working."
+            showError
+          >
+            <IssuesPanel revision={revision} shown={shown === "issues"} />
           </PanelBoundary>
         </div>
       )}
@@ -107,7 +127,23 @@ export function Docks({ actionLog, children }: { actionLog: ActionLog; children?
   const narrow = useShell((x) => x.narrow);
   const side = useShell((x) => x.side);
   const comparing = useShell((x) => x.comparing);
-  const checks = panels.rules.open && !isOff("web.rules") ? "rules" : "reports";
+  const checks: Check | null =
+    panels.rules.open && !isOff("web.rules")
+      ? "rules"
+      : panels.issues.open
+        ? "issues"
+        : panels.reports.open
+          ? "reports"
+          : null;
+  const issues = useIssuesServer();
+  /** The project on the screen: an answer about another one is dropped. */
+  const here = useRef(issues);
+  useEffect(() => {
+    here.current = issues;
+    return () => {
+      here.current = null;
+    };
+  }, [issues]);
   const leftTitle = LEFT_TITLES[leftTab];
   return (
     <div className="docks">
@@ -119,6 +155,9 @@ export function Docks({ actionLog, children }: { actionLog: ActionLog; children?
           <RulesOverlay3D />
         </PanelBoundary>
       )}
+      <PanelBoundary code="web.issues.data_failed" quiet>
+        <IssuesData />
+      </PanelBoundary>
       <div
         className="dock-column dock-column-left"
         style={sideWidth(panels.left.width, "left")}
@@ -216,6 +255,20 @@ export function Docks({ actionLog, children }: { actionLog: ActionLog; children?
               onSelect={(id) => {
                 s.select(id);
               }}
+              onRunIssues={(sequence) => {
+                issues?.runOf(sequence).then(
+                  (run) => {
+                    if (here.current !== issues) return;
+                    if (run === null) s.setStatus("Nothing is kept of this agent run.");
+                    else useIssues.getState().ofRun(run);
+                    s.runScreenAction("issues.ofRun");
+                  },
+                  (e: unknown) => {
+                    if (here.current !== issues) return;
+                    s.setStatus(e instanceof Error ? e.message : String(e));
+                  },
+                );
+              }}
             />
           </Panel>
         )}
@@ -225,21 +278,21 @@ export function Docks({ actionLog, children }: { actionLog: ActionLog; children?
         style={sideWidth(panels.ai.width, "right")}
         hidden={narrow && side !== "right"}
       >
-        {(checks === "rules" || panels.reports.open) && (
+        {checks !== null && (
           <Panel
             {...frame(checks, TITLES[checks], "bottom-left")}
             heading={
               <Tabs
                 kind="head"
-                label="Rules and Reports"
+                label="Rules, Reports and Issues"
                 selected={checks}
                 onSelect={(id) => {
-                  if (id !== checks)
-                    s.runScreenAction(id === "rules" ? "panel.rules" : "panel.reports");
+                  if (id !== checks) s.runScreenAction(`panel.${id as Check}`);
                 }}
                 items={[
                   ...(isOff("web.rules") ? [] : [{ id: "rules", label: TITLES.rules }]),
                   { id: "reports", label: TITLES.reports },
+                  { id: "issues", label: TITLES.issues },
                 ]}
               />
             }

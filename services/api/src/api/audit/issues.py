@@ -7,6 +7,7 @@ from typing import Any
 
 from api.audit.registry import Check, Finding
 from api.audit.run import Result
+from api.audit.titles import title
 from api.db import Conn, Row
 
 FORMAT = 1
@@ -229,10 +230,12 @@ async def close_gone(
 
 
 def shown(row: Row) -> dict[str, Any]:
+    proof = json.loads(row["evidence"])
     return {
         "format": FORMAT,
         "id": row["issue_id"],
         "number": row["number"],
+        "title": title(row["check_id"], row["place"], proof),
         "check": row["check_id"],
         "module": row["module"],
         "kind": row["kind"],
@@ -240,7 +243,7 @@ def shown(row: Row) -> dict[str, Any]:
         "option": row["option_id"],
         "subject": row["subject"],
         "place": row["place"],
-        "evidence": json.loads(row["evidence"]),
+        "evidence": proof,
         "repairable": row["repairable"],
         "state": row["state"],
         "dismissed_because": row["dismissed_because"],

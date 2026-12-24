@@ -9,7 +9,7 @@ from typing import Any
 import boto3
 import botocore.exceptions
 
-from api.storage import AlreadyStored, StorageError, check_restorable
+from api.storage import AlreadyStored, Missing, StorageError, check_restorable
 
 
 class S3Storage:
@@ -38,7 +38,10 @@ class S3Storage:
 
     async def get(self, path: str) -> bytes:
         def read() -> bytes:
-            body: bytes = self._s3.get_object(Bucket=self._bucket, Key=path)["Body"].read()
+            try:
+                body: bytes = self._s3.get_object(Bucket=self._bucket, Key=path)["Body"].read()
+            except self._s3.exceptions.NoSuchKey:
+                raise Missing() from None
             return body
 
         result: bytes = await self._run(read)

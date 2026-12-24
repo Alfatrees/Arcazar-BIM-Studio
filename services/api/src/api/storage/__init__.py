@@ -37,6 +37,15 @@ class Damaged(StorageError):
         super().__init__("a stored file is damaged: its content does not match its name")
 
 
+class Missing(StorageError):
+    """A stored file that is not there: another thing than a store that does not answer."""
+
+    code = "server.files.missing"
+
+    def __init__(self) -> None:
+        super().__init__("a stored file is missing")
+
+
 class NotRestorable(StorageError):
     """A file that `restore` may not touch (B0.9)."""
 

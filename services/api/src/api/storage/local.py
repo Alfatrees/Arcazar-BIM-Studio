@@ -6,7 +6,14 @@ import secrets
 import shutil
 from pathlib import Path
 
-from api.storage import CONTENT_NAMED, AlreadyStored, Damaged, StorageError, check_restorable
+from api.storage import (
+    CONTENT_NAMED,
+    AlreadyStored,
+    Damaged,
+    Missing,
+    StorageError,
+    check_restorable,
+)
 
 
 def long_form(path: str) -> str:
@@ -86,7 +93,7 @@ class LocalStorage:
         try:
             return self._file(path).read_bytes()
         except FileNotFoundError:
-            raise StorageError("a stored file is missing") from None
+            raise Missing() from None
 
     async def delete_prefix(self, prefix: str) -> None:
         folder = self._file(prefix.rstrip("/"))

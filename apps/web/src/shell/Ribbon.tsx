@@ -45,6 +45,8 @@ function isOn(c: Control, s: ShellState): boolean | undefined {
       return s.showStatusBar;
     case "panel.reports":
       return panelShown(s, "reports");
+    case "panel.issues":
+      return panelShown(s, "issues");
     case "annotations.show":
       return useAnnotations.getState().on;
     case "tools.planned":

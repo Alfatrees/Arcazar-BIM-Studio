@@ -30,7 +30,7 @@ import {
   showFigures,
   showProperties,
 } from "../canvas.js";
-import { attachSheet } from "../rule-sheet.js";
+import { attachSheet, keepAnOption } from "../rule-sheet.js";
 import { inStep, linkReady } from "../session.js";
 import { keepInside, openSite, preview, storedPlot, typePin, useSiteTool } from "../site.js";
 import { openWorkspace, showPlanned } from "../workspace.js";
@@ -230,6 +230,11 @@ const EFFECTS: Record<string, (page: Page) => Promise<void>> = {
   "rules.edges": panelShown("rules"),
   // B0.8 module E: Report and Feasibility report open the Reports panel.
   "panel.reports": panelShown("reports"),
+  // B0.9: Issues in the top bar and Issues on Analyze open the Issues panel.
+  "panel.issues": panelShown("issues"),
+  "issues.ofRun": async (p) => {
+    await expect(p.locator('[data-panel="issues"]')).toContainText("Issues of one agent run");
+  },
   // The limits under the figures, shown at first, are hidden.
   "figures.limits": async (p) => {
     await expect(
@@ -871,6 +876,31 @@ const NOW: Record<string, Check> = {
     await expect(page.locator('[data-ai-settings="limits"]')).toContainText(
       "One run: 150,000 tokens and ₹150",
     );
+  },
+  // B0.9: the issues, from the top bar and from Analyze; an agent's entry leads to its run's.
+  "top-bar.top-bar.issues": screenCheck(EFFECTS["panel.issues"] as Effect),
+  "analyze.analyze.issues": screenCheck(EFFECTS["panel.issues"] as Effect),
+  "panels.command-line.links-to-agent-run-audits": async (page, c) => {
+    test.setTimeout(150_000);
+    await openPrepared(page, "plot");
+    await attachSheet(page);
+    await keepAnOption(page);
+    await page.keyboard.press("F2");
+    await page.locator(`[data-control="${c.id}"]`).first().click();
+    await (EFFECTS["issues.ofRun"] as Effect)(page);
+  },
+  "settings.application.notifications": async (page, c) => {
+    await keepInside(page);
+    await openWorkspace(page, "/settings");
+    await page.locator(`[data-control="${c.id}"]`).click();
+    // Switched off, it stays off when the page is opened again.
+    const audit = page.getByRole("checkbox", { name: "Look for faults in my projects" });
+    await expect(audit).toBeChecked();
+    await audit.click();
+    await expect(audit).not.toBeChecked();
+    await page.reload();
+    await page.locator(`[data-control="${c.id}"]`).click();
+    await expect(audit).not.toBeChecked();
   },
   "view.panels.arcazar-ai": screenCheck(EFFECTS["panel.ai"] as Effect),
   "view.panels.status-bar": screenCheck(EFFECTS["panel.statusbar"] as Effect),

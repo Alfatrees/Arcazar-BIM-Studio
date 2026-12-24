@@ -21,7 +21,11 @@ export type VisualStyle = "shaded" | "wireframe";
 export type WindowKind = "plan" | "3d";
 export type Density = "compact" | "comfortable";
 export type Screen = "open" | "collapsed" | "viewOnly";
-export type PanelId = "left" | "figures" | "ai" | "commandLine" | "planning" | "rules" | "reports";
+export type PanelId =
+  "left" | "figures" | "ai" | "commandLine" | "planning" | "rules" | "reports" | "issues";
+
+/** One panel with three tabs: one opens in the others' place. */
+const CHECKS: readonly PanelId[] = ["rules", "reports", "issues"];
 /** The two sides of the one layout (B0.23 R13). */
 export type Side = "left" | "right";
 /** The tabs of the left dock: Browser, Layers and Properties (D-121 item 4, D-176 item 2). */
@@ -51,6 +55,7 @@ export const SIDE_OF: Partial<Record<PanelId, Side>> = {
   figures: "left",
   rules: "right",
   reports: "right",
+  issues: "right",
   ai: "right",
 };
 
@@ -273,6 +278,8 @@ const PANELS: Record<PanelId, PanelState> = {
   rules: { open: false, minimised: false, width: 320 },
   // B0.8 module E: the Reports panel, closed until asked for. It shares its place with Rules.
   reports: { open: false, minimised: false, width: 320 },
+  // B0.9: the Issues panel, in the same place.
+  issues: { open: false, minimised: false, width: 320 },
 };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -292,9 +299,9 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           set((s) => {
             const panels = { ...s.panels, [id]: { ...s.panels[id], ...change } };
             if (change.open !== true) return { panels };
-            // Rules and Reports are one panel with two tabs: one opens in the other's place.
-            const other = id === "rules" ? "reports" : id === "reports" ? "rules" : null;
-            if (other !== null) panels[other] = { ...panels[other], open: false };
+            if (CHECKS.includes(id))
+              for (const other of CHECKS)
+                if (other !== id) panels[other] = { ...panels[other], open: false };
             // A panel whose place the comparison holds takes it back.
             const comparing = s.comparing && SIDE_OF[id] === "right";
             return { panels, side: SIDE_OF[id] ?? s.side, comparing };
@@ -747,6 +754,12 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
                 // Opens even when reports are switched off, to say so (R22).
                 toggle("reports");
                 return;
+              case "panel.issues":
+                toggle("issues");
+                return;
+              case "issues.ofRun":
+                setPanel("issues", { open: true, minimised: false });
+                return;
               case "rules.edges":
                 if (isOff("web.rules")) return;
                 setPanel("rules", { open: true, minimised: false });
@@ -778,6 +791,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               case "settings.model":
               case "settings.limits":
               case "settings.account":
+              case "settings.notifications":
                 set({ focusRequest: action });
                 return;
             }
