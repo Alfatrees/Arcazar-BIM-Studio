@@ -24,6 +24,8 @@ Approved by the owner on 2026-12-25 (D-191). He said that his instructions are g
 | 5 | B0.24, step 2: the chosen screen built | The new screen in the application | **The owner's choice of a prototype** |
 | 6 | B0.26, step 3: the exit test | The pass, the tag and `/phase-plan B1` | 1 to 5, and three different days |
 
+**The owner sees each step.** The session keeps a task list on the screen for the whole plan, with sub-tasks under each task, and ticks each one when it is done, not in a batch at the end. The same ticks stand in the log of the package.
+
 Each package gets its specification from `docs/process/templates/work-package.md`, and one fresh review, before its first product code. The prototypes of place 1 are drawings, not product code, and may start at once.
 
 **One folder for the owner's review:** `2026-12-25-arcazar-review/`, beside the repository's folder and never inside it, because the repository is public. It holds `START-HERE.md` (what to open first, in plain words), `prototypes/`, `design-systems/`, `agent-runs/` (one folder a run), `decisions.md` and `screenshots/`. Decisions about the product also go in the decision log.

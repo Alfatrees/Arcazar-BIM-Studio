@@ -305,11 +305,24 @@ test("V34: an agent's entry in the command line opens the issues of its run", as
   // What a person did has no link: not the plot, nor the bye-law.
   await expect(line.locator(".action-entry").first()).toBeVisible();
   await expect(links).toHaveCount(0);
+  // The server audits by itself as soon as a run ends, sometimes before this page reads the list.
+  // Until "Look now" is pressed the page is told that no run has been looked at.
+  let looked = false;
+  await page.route("**/api/v1/projects/*/issues", async (route) => {
+    const answer = await route.fetch();
+    if (looked || !answer.ok()) return route.fulfill({ response: answer });
+    const list = (await answer.json()) as { audit: { seen: string[] } };
+    return route.fulfill({
+      response: answer,
+      json: { ...list, audit: { ...list.audit, seen: [] } },
+    });
+  });
   await keepAnOption(page);
   await links.first().click();
   await expect(panel(page)).toContainText("Issues of one agent run");
   // Not said to be right before an audit has looked at it.
   await expect(panel(page)).toContainText("The last self-audit did not look at it.");
+  looked = true;
   await button(panel(page), "Look now").click();
   await expect(panel(page)).toContainText("The self-audit found nothing wrong with this run.", {
     timeout: 30_000,

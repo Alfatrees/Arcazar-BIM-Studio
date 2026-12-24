@@ -3813,3 +3813,4 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 8. **Outputs with a real plot stay outside the public repository,** in the review folder the plan names.
 **Alternatives considered.** Starting B1 at once: more would rest on a screen about to change and on agents nobody has seen think.
 **Consequences.** Plan 12 § 12.2, § 12.3 and FO-8; `docs/phases/B0.md`; the status file. The tests of the present layout change only when the chosen screen is built, each named then.
+**Added the same day.** The test V34 of B0.9 (`issues.spec.ts`, an agent's entry in the command line) failed once on GitHub: the server audits by itself as soon as a run ends, and had done so before the page read the list. The test now tells the page that no run has been looked at until "Look now" is pressed. What it expects is unchanged.
