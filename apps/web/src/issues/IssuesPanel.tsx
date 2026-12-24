@@ -9,6 +9,7 @@ import { Button } from "../design/controls.js";
 import { Empty, ListItem, Notice } from "../design/parts.js";
 import { Tabs } from "../design/Tabs.js";
 import { planted } from "../panels/PanelBoundary.js";
+import { useShell } from "../shell/useShell.js";
 import type { Issue } from "../state/server.js";
 import { IssueCard } from "./IssueCard.js";
 import { useIssuesServer } from "./issuesContext.js";
@@ -38,6 +39,8 @@ export function IssuesPanel({ drawn = true, revision, shown = true }: PanelProps
   if (planted("web.issues.panel")) throw new Error("A fault planted by a test.");
   const server = useIssuesServer();
   const view = useIssues((s) => s.view);
+  // The server's design is the one on the screen only when nothing is on its way to it.
+  const settled = useShell((s) => s.link.unsent === 0) || !drawn;
   if (server === null) return null;
   return (
     <div className="issues-panel">
@@ -51,7 +54,7 @@ export function IssuesPanel({ drawn = true, revision, shown = true }: PanelProps
         items={TABS}
       />
       {view === "issues" && <List drawn={drawn} />}
-      {view === "ready" && <Ready server={server} revision={revision} shown={shown} />}
+      {view === "ready" && <Ready server={server} revision={revision} shown={shown && settled} />}
       {view === "repairs" && <Repairs server={server} />}
     </div>
   );
@@ -161,7 +164,7 @@ function List({ drawn }: { drawn: boolean }) {
               : "No open issues."
             : list.audit.seen.includes(run)
               ? "The self-audit found nothing wrong with this run."
-              : "The self-audit has not looked at this run yet."}
+              : "No issue is kept of this run. The last self-audit did not look at it."}
         </Empty>
       )}
       {past.length > 0 && (

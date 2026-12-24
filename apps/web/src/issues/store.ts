@@ -36,6 +36,10 @@ interface IssuesState {
   fault: string | null;
   view: IssuesView;
   chosen: string | null;
+  /** A row was pressed, and its issue has not taken the keyboard yet. */
+  pressed: boolean;
+  /** Whether a row was pressed just now; it is answered once. */
+  takePressed: () => boolean;
   /** Only the issues of this agent run are shown. */
   run: string | null;
   messages: boolean;
@@ -52,9 +56,16 @@ interface IssuesState {
   clear: () => void;
 }
 
-const NONE = { list: null, fault: null, view: "issues", chosen: null, run: null } as const;
+const NONE = {
+  list: null,
+  fault: null,
+  view: "issues",
+  chosen: null,
+  pressed: false,
+  run: null,
+} as const;
 
-export const useIssues = create<IssuesState>()((set) => ({
+export const useIssues = create<IssuesState>()((set, get) => ({
   ...NONE,
   messages: wanted(),
   asked: 0,
@@ -68,7 +79,12 @@ export const useIssues = create<IssuesState>()((set) => ({
     set({ view });
   },
   choose: (chosen) => {
-    set({ chosen, view: "issues" });
+    set({ chosen, view: "issues", pressed: chosen !== null });
+  },
+  takePressed: () => {
+    const { pressed } = get();
+    set({ pressed: false });
+    return pressed;
   },
   ofRun: (run) => {
     set({ run, view: "issues", chosen: null });

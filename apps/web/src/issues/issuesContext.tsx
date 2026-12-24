@@ -8,8 +8,8 @@ import type { IssueDetail, IssueList, ReadyList, Repair } from "../state/server.
 export interface IssuesServer {
   list(): Promise<IssueList>;
   one(issue: string): Promise<IssueDetail>;
-  repairs(): Promise<Repair[]>;
-  ready(): Promise<ReadyList>;
+  repairs: () => Promise<Repair[]>;
+  ready: () => Promise<ReadyList>;
   audit(): Promise<void>;
   fix(issue: string): Promise<void>;
   dismiss(issue: string, reason: string): Promise<void>;

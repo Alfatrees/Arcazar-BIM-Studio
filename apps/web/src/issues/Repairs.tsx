@@ -1,10 +1,10 @@
 /** B0.9 `web.issues`: the repair log, newest first: what was proposed, kept or refused (R5). */
-import { useEffect, useState } from "react";
 import { Said } from "../agents/Said.js";
 import { Empty, Notice } from "../design/parts.js";
 import type { Repair } from "../state/server.js";
 import type { IssuesServer } from "./issuesContext.js";
 import { markOf, useIssues } from "./store.js";
+import { useAnswer } from "./useAnswer.js";
 import { when } from "./words.js";
 
 const STATE: Record<Repair["state"], string> = {
@@ -16,26 +16,8 @@ const STATE: Record<Repair["state"], string> = {
 };
 
 export function Repairs({ server }: { server: IssuesServer }) {
-  const [repairs, setRepairs] = useState<Repair[] | null>(null);
-  const [note, setNote] = useState<string | null>(null);
   const list = useIssues((s) => s.list);
-  const mark = markOf(list);
-  useEffect(() => {
-    let live = true;
-    server.repairs().then(
-      (r) => {
-        if (!live) return;
-        setRepairs(r);
-        setNote(null);
-      },
-      (e: unknown) => {
-        if (live) setNote(e instanceof Error ? e.message : String(e));
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [server, mark]);
+  const { answer: repairs, fault: note } = useAnswer(server.repairs, markOf(list));
   if (note !== null) return <Notice role="alert">{note}</Notice>;
   if (repairs === null) return null;
   if (repairs.length === 0) return <Empty>No repairs yet.</Empty>;

@@ -384,6 +384,11 @@ ALLOW: tuple[Exempt, ...] = (
         f"{_MEASURE}: its speed test applies 200 boxes through an alias of the link (R32).",
     ),
     Exempt(
+        "smooth.spec.ts",
+        "B0.9 V9: a drag is as smooth with the self-audit at work as with it switched off",
+        f"{_MEASURE}: the 200 boxes of V10, and audits asked for while the pointer drags.",
+    ),
+    Exempt(
         "rules-switch.spec.ts",
         "V30: Rules switched off for the account by the operator, and on again",
         "The operator's switch for one account (R29): a server setting no screen offers.",

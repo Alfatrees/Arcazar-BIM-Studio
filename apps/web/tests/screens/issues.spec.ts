@@ -271,7 +271,7 @@ test("V34: an agent's entry in the command line opens the issues of its run", as
   await links.first().click();
   await expect(panel(page)).toContainText("Issues of one agent run");
   // Not said to be right before an audit has looked at it.
-  await expect(panel(page)).toContainText("The self-audit has not looked at this run yet.");
+  await expect(panel(page)).toContainText("The last self-audit did not look at it.");
   await button(panel(page), "Look now").click();
   await expect(panel(page)).toContainText("The self-audit found nothing wrong with this run.", {
     timeout: 30_000,

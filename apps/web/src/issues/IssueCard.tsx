@@ -2,14 +2,15 @@
  * B0.9 `web.issues`: one issue, opened: what was found, what was expected, and its repair with
  * what it would change. Nothing changes before Keep (R3, R13).
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Said } from "../agents/Said.js";
 import { Button } from "../design/controls.js";
 import { FormRow, Notice, TextInput } from "../design/parts.js";
 import { shellStore } from "../shell/useShell.js";
-import type { Issue, IssueDetail } from "../state/server.js";
+import type { Issue } from "../state/server.js";
 import type { IssuesServer } from "./issuesContext.js";
 import { markOf, useIssues } from "./store.js";
+import { useAnswer } from "./useAnswer.js";
 import { elementOf, KIND, SEVERITY, STATE, title, when } from "./words.js";
 
 interface Props {
@@ -20,7 +21,6 @@ interface Props {
 }
 
 export function IssueCard({ issue, server, drawn }: Props) {
-  const [detail, setDetail] = useState<IssueDetail | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [reason, setReason] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -33,27 +33,15 @@ export function IssueCard({ issue, server, drawn }: Props) {
   const held = useRef<Element | null>(null);
   useEffect(() => {
     // Opened from a row that is gone now: the keyboard goes on from the card.
-    if (document.activeElement === document.body) heading.current?.focus();
+    if (useIssues.getState().takePressed()) heading.current?.focus();
   }, []);
   useEffect(() => {
     if (held.current === null || held.current.isConnected) return;
     held.current = null;
     if (document.activeElement === document.body) heading.current?.focus();
   });
-  useEffect(() => {
-    let live = true;
-    server.one(id).then(
-      (d) => {
-        if (live) setDetail(d);
-      },
-      (e: unknown) => {
-        if (live) setNote(e instanceof Error ? e.message : String(e));
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [server, id, mark]);
+  const read = useCallback(() => server.one(id), [server, id]);
+  const { answer: detail, fault } = useAnswer(read, mark);
 
   /** One act of the person at a time; the list is read again after it, also after a refusal. */
   const act = (what: () => Promise<void>) => () => {
@@ -133,7 +121,7 @@ export function IssueCard({ issue, server, drawn }: Props) {
           <Said>{`${issue.repairable === "partly" ? "It can be repaired in part. It would still take" : "It cannot be repaired here. It would take"}: ${needs}`}</Said>
         </p>
       )}
-      {note !== null && <Notice role="alert">{note}</Notice>}
+      {(note ?? fault) !== null && <Notice role="alert">{note ?? fault}</Notice>}
       <div className="actions">
         {waits !== undefined && (
           <>

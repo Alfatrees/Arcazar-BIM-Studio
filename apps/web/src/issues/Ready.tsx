@@ -1,11 +1,11 @@
 /** B0.9 `web.issues`: Ready to submit: what is broken, missing and not checked, each with its
  * source. The list is the server's, made without an AI model, and is advice (R32). */
-import { useEffect, useState } from "react";
 import { Said } from "../agents/Said.js";
 import { Notice } from "../design/parts.js";
-import type { ReadyEntry, ReadyList } from "../state/server.js";
+import type { ReadyEntry } from "../state/server.js";
 import type { IssuesServer } from "./issuesContext.js";
 import { markOf, useIssues } from "./store.js";
+import { useAnswer } from "./useAnswer.js";
 import { plain, sourceWords } from "./words.js";
 
 const PARTS = [
@@ -26,31 +26,17 @@ function Entry({ entry }: { entry: ReadyEntry }) {
 interface ReadyProps {
   server: IssuesServer;
   revision: unknown;
-  /** Behind another tab the design is not worked through again at every change. */
+  /** False behind another tab, and while a change is on its way to the server: the list would be
+   * that of the design before it. */
   shown: boolean;
 }
 
 export function Ready({ server, revision, shown }: ReadyProps) {
-  const [found, setFound] = useState<ReadyList | null>(null);
-  const [note, setNote] = useState<string | null>(null);
   const mark = useIssues((s) => markOf(s.list));
-  useEffect(() => {
-    if (!shown) return;
-    let live = true;
-    server.ready().then(
-      (r) => {
-        if (!live) return;
-        setFound(r);
-        setNote(null);
-      },
-      (e: unknown) => {
-        if (live) setNote(e instanceof Error ? e.message : String(e));
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [server, mark, revision, shown]);
+  const { answer: found, fault: note } = useAnswer(
+    shown ? server.ready : null,
+    `${mark} ${String(revision)}`,
+  );
   if (note !== null) return <Notice role="alert">{note}</Notice>;
   if (found === null) return <p className="issues-quiet">Reading the design.</p>;
   return (
