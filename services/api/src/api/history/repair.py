@@ -141,8 +141,7 @@ async def option_from(
     async with svc.models.lock(account, project), svc.db.tx(account, project) as c:
         row = await option_row(c, project, option, lock=True)
         in_use = await c.fetchval(
-            "SELECT current_option FROM app.projects WHERE project_id = $1::uuid"
-            " FOR NO KEY UPDATE",
+            "SELECT current_option FROM app.projects WHERE project_id = $1::uuid FOR NO KEY UPDATE",
             project,
         )
         if str(in_use) != str(row["option_id"]):
