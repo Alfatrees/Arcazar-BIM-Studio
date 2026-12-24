@@ -58,11 +58,15 @@ _NUMBER = re.compile(r"(?<!\d)(?<!\d[.,])\d[\d,]*(?:\.\d+)?")
 _POWER = re.compile(r"(?<![A-Za-z])([cdkm]?m)([23])(?!\w)")
 _LABEL = re.compile(r"(?<![A-Za-z0-9])[A-Z]\d{1,2}(?!\w)")
 # A clause may be named by its number.
+_CLAUSE_NUMBER = re.compile(r"\d{1,2}(?:\.\d{1,2}){1,5}(?:\([a-z0-9]{1,4}\))*")
+_LONG_CLAUSE = re.compile(r"(?<![\d.])\d{1,2}(?:\.\d{1,2}){2,5}(?![\d.]*\d)")
 _CLAUSE = re.compile(r"(?:clause|table|rule|part|section|chapter)s? ?$", re.IGNORECASE)
 _POINTER = re.compile(r"\{(task \d+|[a-z_]+(?:\.[a-z_]+)*) ([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)\}")
 # Anything written like a pointer, also when it is none.
 _BRACES = re.compile(r"\{([^{}]*)\}?")
-_NAMES = re.compile(r"[a-z_]+(?:\.[a-z_]+)+(?: [a-z_.]+)?")
+# Names of tools and fields, and places in a list of at most two digits: never a figure.
+_FIELD = r"(?:[a-z_]+|\d{1,2})"
+_NAMES = re.compile(rf"(?:task \d|[a-z_]+(?:\.[a-z_]+)+)(?: [a-z_]+(?:\.{_FIELD})*)?")
 _FEET, _SQUARE_FEET = Decimal(1) / Decimal("0.3048"), Decimal(1) / Decimal("0.3048") ** 2
 
 
@@ -158,6 +162,17 @@ def _numbers(
         found.add((Decimal(repr(node)), kind_of(way, holder)))
 
 
+def _clauses(node: Any) -> set[str]:
+    """Every clause a result names, as it is written."""
+    if isinstance(node, dict):
+        mine = node.get("clause")
+        own = set(_LONG_CLAUSE.findall(mine)) if isinstance(mine, str) else set()
+        return own.union(*(_clauses(v) for v in node.values()))
+    if isinstance(node, list):
+        return set().union(*(_clauses(v) for v in node))
+    return set()
+
+
 def _in_words(phrase: str) -> Decimal:
     """What a number in words is worth: "four hundred and eighty" is 480."""
     whole = part = 0
@@ -216,6 +231,9 @@ def wrong_figures(text: str, sources: list[Any]) -> list[str]:
     clauses: set[Decimal] = set()
     for source in sources:
         _numbers(source, known, clauses)
+    # A number with two points or more can only be a clause's: "(3.2.2.1)".
+    named = {c for source in sources for c in _clauses(source)}
+    text = _LONG_CLAUSE.sub(lambda m: " " if m.group() in named else m.group(), text)
     return [
         words
         for value, words, before, after in _written(text)
@@ -279,13 +297,27 @@ def _at(node: Any, way: str) -> tuple[int | float | None, str | None]:
     return node, kind_of(names, holder)
 
 
+def _clause_at(node: Any, way: str) -> str | None:
+    """The number of a clause, which an answer gives as words."""
+    for name in way.split("."):
+        if isinstance(node, list) and name.isdigit() and int(name) < len(node):
+            node = node[int(name)]
+        else:
+            node = node.get(name) if isinstance(node, dict) else None
+    return node if isinstance(node, str) and _CLAUSE_NUMBER.fullmatch(node) else None
+
+
 async def written_out(model: Model, text: str, answers: dict[str, Any]) -> tuple[str, list[str]]:
     """The text with each pointer replaced by the figure it names, as the core writes it in the
     project's units; and the pointers that name nothing. `answers` holds the newest answer of
     each tool, and `task 1` for a task's figures."""
     ways = [(m.group(1), m.group(2)) for m in _POINTER.finditer(text)]
     found = [_at(answers.get(tool), way) for tool, way in ways]
-    values, kinds = [v for v, _ in found], [None if k in _COUNTED else k for _, k in found]
+    values: list[Any] = [v for v, _ in found]
+    kinds = [None if k in _COUNTED else k for _, k in found]
+    for i, (tool, way) in enumerate(ways):
+        if way.endswith(".clause"):
+            values[i] = _clause_at(answers.get(tool), way)
     missing = [
         f"{t} {w}" if _NAMES.fullmatch(f"{t} {w}") else "something in braces"
         for (t, w), v in zip(ways, values, strict=True)
@@ -306,7 +338,12 @@ async def written_out(model: Model, text: str, answers: dict[str, Any]) -> tuple
         if k is not None
     ]
     shown = iter((await model.ask("show", {"values": asked}))["texts"] if asked else [])
-    said = iter([next(shown) if k else f"{v:,}" for v, k in zip(values, kinds, strict=True)])
+    said = iter(
+        [
+            next(shown) if k else v if isinstance(v, str) else f"{v:,}"
+            for v, k in zip(values, kinds, strict=True)
+        ]
+    )
     return _POINTER.sub(lambda _: next(said), text), []
 
 
@@ -355,6 +392,6 @@ def _uncovered(
         of = _unit(after)
         other = _OTHER.match(after) is not None
         if other or value not in covers.get(of[0] if of else None, set()):
-            unit = re.match(r"[ -]?(?:[A-Za-z²%]+)", after)
+            unit = re.match(rf"[ -]?(?!{_JOINS})(?:[A-Za-z²%]+)", after)
             found.append(f"{words}{unit.group() if unit else ''}")
     return list(dict.fromkeys(found))

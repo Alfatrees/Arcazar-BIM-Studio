@@ -12,6 +12,7 @@ import http.client
 import itertools
 import json
 import logging
+import re
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -477,7 +478,7 @@ async def _finish(ctx: JobContext, task: dict[str, Any], step: int, summary: str
         # Nothing was changed: the option it read is verified, so that its words never stand
         # alone. What that option breaks is not this agent's to put right.
         _, run = await team.task_and_run(c, task["task_id"])
-        model, row = await _model(ctx, run["base_option"])
+        model, row = await _model(ctx, await team.base_of(c, task, run))
         verdict = checks.NO_RULES if _only_brief(task) else await checks.verify(model)
         at = {"of": "base", "option": row["option_id"], "sequence": row["last_sequence"]}
         await _log_check(c, task, step, checks.VERIFIER, "check.rules", at, verdict)
@@ -640,6 +641,16 @@ async def _last_step(c: Conn, task: str) -> int:
     return int(step)
 
 
+def _unread(request: str, workers: list[dict[str, Any]]) -> str:
+    """The request without the words that rows were read from: each row says what it left."""
+    for t in workers:
+        programme = json.loads(t["result"] or "{}").get("programme") or {}
+        for row in [*programme.get("added", []), *programme.get("refused", [])]:
+            words = r"\s+".join(re.escape(w) for w in row["words"].split())
+            request = re.sub(words, " ", request, count=1, flags=re.IGNORECASE)
+    return request
+
+
 def _headline(workers: list[dict[str, Any]]) -> str | None:
     """What came of the run, counted here and not told by an agent. None for work that was not to
     make an option, such as a report."""
@@ -710,9 +721,13 @@ async def close_job(ctx: JobContext) -> None:
         # What it says of the whole is shown only when the whole is there: every task made what
         # was asked of it, and no option breaks a rule.
         results = [(t, json.loads(t["result"])) for t in done]
+        designed = chosen is not None and chosen["option_id"] is not None
         whole = 0 < len(workers) == len(done) and all(
-            # One that could have changed the design and did not has nothing to be praised for.
-            r.get("met") and "explanation" not in r and not (t["option_id"] and r["findings"])
+            # One that could have changed the design and did not has nothing to be praised for. It
+            # takes nothing from a design another task made, when it found no broken rule there.
+            r.get("met")
+            and not ("explanation" in r and (r["findings"] or not designed))
+            and not (t["option_id"] and r["findings"])
             for t, r in results
         )
         words = said.get("summary") if whole else None
@@ -764,7 +779,7 @@ async def close_job(ctx: JobContext) -> None:
         "headline": None if run["source"] == "outside" else _headline(workers),
         # Only words the supervisor split up can lose a wish; a ready job names its own. A brief is
         # read row by row, and each row says what it left.
-        "not_looked_at": checks.not_covered(run["request"], asked)
+        "not_looked_at": checks.not_covered(_unread(run["request"], workers), asked)
         if planned and has_option and not all(_only_brief(t) for t in workers)
         else [],
     }

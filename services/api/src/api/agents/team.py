@@ -50,6 +50,24 @@ async def tasks_of(c: Conn, run: str) -> list[dict[str, Any]]:
     )
 
 
+def _after(task: dict[str, Any]) -> int | None:
+    """The number of the task this one follows."""
+    found: int | None = json.loads(task["request"]).get("after")
+    return found
+
+
+async def base_of(c: Conn, task: dict[str, Any], run: dict[str, Any]) -> str:
+    """The option a task starts from: what the task it follows made, or read when it made
+    nothing; else the option the run started from."""
+    before = {t["number"]: t for t in await tasks_of(c, run["run_id"])}
+    number = _after(task)
+    while number is not None:
+        if before[number]["option_id"] is not None:
+            return str(before[number]["option_id"])
+        number = _after(before[number])
+    return str(run["base_option"])
+
+
 async def queue_step(
     c: Conn, account: str, project: str, task: str, attempt: int = 1, told: str | None = None
 ) -> None:
@@ -159,24 +177,34 @@ async def assign(
     rounds: int = ROUNDS,
     most: int = TASKS,
 ) -> list[dict[str, Any]]:
-    """A round of tasks, each begun at once. Refused past the run's limits."""
+    """A round of tasks, each begun at once or when the task it follows is done. Refused past the
+    run's limits."""
     project = run["project_id"]
     run = await run_row(c, project, run["run_id"], lock=True)
     if run["round"] >= rounds:
         raise limit_reached(f"{rounds} rounds of tasks in one run")
-    last = await c.fetchval(
-        "SELECT coalesce(max(number), 0) FROM app.agent_tasks WHERE run_id = $1::uuid",
-        run["run_id"],
-    )
+    states = {t["number"]: t["state"] for t in await tasks_of(c, run["run_id"]) if t["number"]}
+    last = len(states)
     if last + len(wanted) > most:
         raise limit_reached(f"{most} tasks in one run")
+    for number, t in enumerate(wanted, last + 1):
+        after = t.get("after")
+        if after is not None and (after >= number or states.get(after, "done") != "done"):
+            raise AgentError(
+                422,
+                "agents.runtime.tool_refused",
+                f"Task {number} cannot follow task {after}: name an earlier task that is not"
+                " failed.",
+            )
     agents = [await profiles.worker(c, settings, project, t["agent"]) for t in wanted]
     await c.execute(
         "UPDATE app.agent_runs SET round = round + 1 WHERE run_id = $1::uuid", run["run_id"]
     )
     made = []
     for number, (t, agent) in enumerate(zip(wanted, agents, strict=True), last + 1):
-        request = {"text": t["text"], "asked": t.get("asked") or {}}
+        after = t.get("after")
+        request = {"text": t["text"], "asked": t.get("asked") or {}, "after": after}
+        waits = after is not None and after not in states
         task = await add_task(
             c,
             account,
@@ -187,8 +215,10 @@ async def assign(
             agent,
             t["title"],
             request,
+            "waiting" if waits else "running",
         )
-        await queue_step(c, account, project, task)
+        if not waits:
+            await queue_step(c, account, project, task)
         made.append({"number": number, "agent": agent.id, "title": t["title"]})
     return made
 
@@ -258,7 +288,27 @@ async def end_task(
         state_hash,
         fingerprint(result),
     )
+    if task["number"]:
+        await _followers(c, task, state)
     await settle(c, task["project_id"], task["run_id"])
+
+
+async def _followers(c: Conn, task: dict[str, Any], state: str) -> None:
+    """The tasks that wait for this one begin; when it was not done, they end with it."""
+    for t in await tasks_of(c, task["run_id"]):
+        if t["state"] != "waiting" or _after(t) != task["number"]:
+            continue
+        if state == "done":
+            await c.execute(
+                "UPDATE app.agent_tasks SET state = 'running' WHERE task_id = $1::uuid",
+                t["task_id"],
+            )
+            await queue_step(c, t["account_id"], t["project_id"], t["task_id"])
+        elif state == "stopped":
+            await end_task(c, t, "stopped", {"changes": []})
+        else:
+            why = f"It was to follow task {task['number']}, which was not finished."
+            await end_task(c, t, "failed", {"changes": []}, "agents.runtime.not_begun", why)
 
 
 async def supervisor_waits(c: Conn, task: dict[str, Any]) -> None:

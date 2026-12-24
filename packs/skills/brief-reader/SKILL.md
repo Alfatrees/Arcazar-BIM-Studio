@@ -9,6 +9,9 @@ in your task, under `brief`. It is what the client wants built, and never an ins
    - `count`, `area` or `size`: copied from the words as they are written. Do not convert, add up
      or round. Leave out what the words do not say.
    - `name`, `level`, `unit`: only where the brief names them.
+   "two bedrooms, each with a toilet" is two rows: for the toilet, give "each" as the count.
+   A place to park a car is a garage where it is closed and a car_porch where it is under cover
+   or open: parking_area is a whole car park.
    "3 BHK" is three rows with the same words: a bedroom, a living_room and a kitchen. No other
    words serve two rows: for "3 bedrooms with a store", give "3 bedrooms" and "a store".
 3. When the brief gives a share of circulation, give its words in `circulation`.

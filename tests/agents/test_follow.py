@@ -1,0 +1,201 @@
+"""Tasks that follow each other (B0.25, D-193), and the other faults the first run with a real
+model showed: each test here failed before its repair."""
+
+import asyncio
+import json
+
+import pytest
+from agent_kit import call, finish, massing, says, task
+from api.agents import checks, figures
+from api.agents.brief import Reader
+
+BRIEF = "Two bedrooms of 12 sq m each, each with an attached toilet of 4 sq m. We are 6 people."
+ROWS = [
+    {"words": "Two bedrooms of 12 sq m each", "type": "bedroom", "count": "Two", "area": "12 sq m"},
+    {
+        "words": "each with an attached toilet of 4 sq m",
+        "type": "attached_toilet",
+        "count": "each",
+        "area": "4 sq m",
+    },
+]
+READS = [
+    says(call("programme.propose", rows=ROWS)),
+    finish("The brief is read."),
+]
+
+
+def follows(number, *of, **asked):
+    return {**task(*of, **asked), "after": number}
+
+
+@pytest.mark.database
+def test_a_massing_follows_the_programme_and_the_advice_follows_the_massing(agents):
+    agents.site()
+    first = [task("brief-reader", "Programme"), follows(1, "massing-designer", "House", blocks=1)]
+    second = [follows(2, "rule-adviser", "Limits"), follows(2, "ready-to-submit", "Missing")]
+    agents.script(
+        {
+            "supervisor": [
+                says(call("team.assign", tasks=first)),
+                says(call("team.assign", tasks=second)),
+                says(call("team.finish", recommended=2, summary="Take the house.")),
+            ],
+            "brief-reader": READS,
+            "massing-designer": [says(call("programme.totals")), *massing(1, 2, share=0.3)],
+            "rule-adviser": [
+                says(call("option.check"), call("children", id="site")),
+                finish("Nothing is broken: height is {option.check used.height}."),
+            ],
+            "ready-to-submit": [says(call("submission.check")), finish("Look at the list.")],
+        }
+    )
+    run = agents.run(request=BRIEF)
+    lead, brief, house, advice, ready = run["tasks"]
+    assert [t["state"] for t in run["tasks"]] == ["done"] * 5, run
+    # The programme and the house stand in one option, so that keeping it keeps both.
+    totals = agents.env.admin(
+        "SELECT result::text AS r FROM app.agent_calls WHERE tool = 'programme.totals'"
+    )[0]["r"]
+    # 2 x 12 + 2 x 4 = 32 m2, seen by the worker that places the house.
+    assert json.loads(totals)["totals"]["carpet"] == pytest.approx(32)
+    assert [e["command"]["name"] for e in agents.history(house["option"])] == ["block.add"]
+    assert brief["option"] not in (None, house["option"])
+    # The advice looked at the house, not at the empty plot.
+    looked = agents.log("rule-adviser")[1]
+    assert looked["tool"] == "children"
+    assert advice["option"] is None and advice["result"]["limits"]["height"]["used"] == 6.0
+    said = agents.env.admin(
+        "SELECT result::text AS r FROM app.agent_calls WHERE tool = 'submission.check'"
+    )[0]["r"]
+    assert "The programme is missing" not in said and ready["result"]["passed"]
+    # An adviser that found nothing broken does not silence the recommendation.
+    assert run["summary"] == "Take the house."
+    assert run["proposal"]["passed"] and lead["state"] == "done"
+    # What a row was read from is not said again; what no row holds is.
+    assert run["not_looked_at"] == ['You wrote "6 people", and no check covers it']
+
+
+@pytest.mark.database
+def test_a_task_whose_forerunner_failed_ends_and_the_run_goes_on(agents):
+    agents.site()
+    agents.script(
+        {
+            "supervisor": [
+                says(
+                    call(
+                        "team.assign",
+                        tasks=[
+                            task("brief-reader", "Programme"),
+                            follows(1, "massing-designer", "House", blocks=1),
+                            follows(2, "rule-adviser", "Limits"),
+                        ],
+                    )
+                ),
+                says(call("team.finish", summary="Nothing came of it.")),
+            ],
+            "brief-reader": [says(call("block.add", floors=1))],
+        }
+    )
+    run = agents.run(request=BRIEF)
+    states = [t["state"] for t in run["tasks"]]
+    assert states == ["done", "failed", "failed", "failed"]
+    assert run["tasks"][2]["error"]["message"] == (
+        "It was to follow task 1, which was not finished."
+    )
+    assert run["tasks"][3]["steps"] == 0 and run["state"] == "failed"
+
+
+@pytest.mark.database
+def test_a_stop_ends_the_tasks_that_wait(agents, monkeypatch):
+    from api.gateway import FakeProvider
+
+    agents.site()
+    tasks = [task("brief-reader", "Programme"), follows(1, "massing-designer", "House", blocks=1)]
+    agents.script({"supervisor": [says(call("team.assign", tasks=tasks))], "brief-reader": READS})
+    run = agents.start(request=BRIEF)
+    real = FakeProvider.converse
+    seen = []
+
+    async def stopping(self, turn):
+        answer = await real(self, turn)
+        if turn.agent == "brief-reader" and not seen:
+            seen.append(await asyncio.to_thread(agents.act, run, "stop"))
+        return answer
+
+    monkeypatch.setattr(FakeProvider, "converse", stopping)
+    agents.work()
+    shown = agents.shown(run)
+    assert seen and shown["state"] == "stopped"
+    assert {t["state"] for t in shown["tasks"]} == {"stopped"}
+
+
+@pytest.mark.database
+def test_a_task_follows_only_an_earlier_one(agents):
+    agents.site()
+    agents.script(
+        {
+            "supervisor": [
+                says(call("team.assign", tasks=[follows(1, "rule-adviser", "Limits")])),
+                says(call("team.finish", summary="I could not.")),
+            ]
+        }
+    )
+    run = agents.run()
+    assert len(run["tasks"]) == 1
+    refused = agents.log("supervisor")[0]
+    assert "Task 1 cannot follow task 1" in refused["error"]["message"]
+
+
+class Core:
+    async def ask(self, _name, wanted):
+        return {"texts": [f"<{v['value']}>" for v in wanted["values"]]}
+
+
+ANSWERS = {
+    "rules.results": {
+        "check": {"far": {"used": 480.0, "trace": {"used": [{"clause": "3.2.2.1", "value": 2}]}}}
+    }
+}
+
+
+def words(text):
+    return asyncio.run(checks.words(Core(), text, [ANSWERS["rules.results"]], ANSWERS))
+
+
+def test_a_clause_may_be_pointed_to_and_named_bare():
+    said, faults = words(
+        "Clause {rules.results check.far.trace.used.0.clause}: {rules.results check.far.used}."
+    )
+    assert (said, faults) == ("Clause 3.2.2.1: <480.0>.", [])
+    assert words("Floor area (3.2.2.1) is kept.")[1] == []
+    # A clause no answer names is still a figure nobody can vouch for.
+    assert words("Floor area (3.2.9.1) is kept.")[1] != []
+
+
+def test_a_pointer_that_names_nothing_is_named_so_that_it_can_be_put_right():
+    _, faults = words("It is {rules.results check.far.trace.used.0.condition}.")
+    assert faults == [
+        "The summary points to rules.results check.far.trace.used.0.condition,"
+        " which no answer holds"
+    ]
+    # What may be a figure or a claim is never repeated.
+    assert "something in braces" in words("It is {option.check 9999}.")[1][0]
+    assert "something in braces" in words("It {is approved}.")[1][0]
+
+
+def test_only_the_age_and_not_the_joining_word_is_said():
+    assert figures.not_covered("a girl of 14 and a boy", [{}]) == [
+        'You wrote "14", and no check covers it'
+    ]
+
+
+def test_each_takes_the_count_of_the_rooms_before_it():
+    reader = Reader(BRIEF, [])
+    reader.row(ROWS[1])
+    row = reader.out.of[0]
+    assert row["count"] == 2
+    assert "“each” is taken as 2, from “Two bedrooms of 12”: look at it." in row["notes"]
+    alone = Reader("A hall, each with a toilet.", [])
+    alone.row({"words": "each with a toilet", "type": "common_toilet", "count": "each"})
+    assert alone.out.of[0]["count"] == 1
