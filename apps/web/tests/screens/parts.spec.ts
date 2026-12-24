@@ -4,7 +4,7 @@
  * prepared plot F2 (30 by 40 m).
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { openPrepared, showProperties } from "../canvas.js";
+import { openPrepared, showProperties, useTool } from "../canvas.js";
 import { attachSheet } from "../rule-sheet.js";
 import { inStep, newPerson, signIn, signInPage } from "../session.js";
 import { useSiteTool } from "../site.js";
@@ -323,4 +323,47 @@ test("V12: keyboard: the options compared, one kept from there, and a report mad
   await tabTo(page, reports.getByRole("button", { name: "Make report" }));
   await page.keyboard.press("Enter");
   await expect(reports.getByText("Ready")).toBeVisible({ timeout: 90_000 });
+});
+
+test("B0.17, E5: nothing covers the options of the Box tool, with panels at both sides", async ({
+  page,
+}) => {
+  // The rehearsal of the exit test: the note of the pin and the plot lay over "Floor height".
+  await openPrepared(page, "plot");
+  await showProperties(page);
+  await page.getByRole("button", { name: "Rules panel" }).click();
+  await expect(page.locator('[data-panel="rules"]')).toBeVisible();
+  await expect(page.locator(".site-chip")).toBeVisible();
+  await useTool(page, "Box");
+  const options = page.locator("[data-plan] .plan-options");
+  await expect(options).toBeVisible();
+  const covered = await options.locator("input, select, label").evaluateAll((fields) =>
+    fields
+      .filter((f) => {
+        const b = f.getBoundingClientRect();
+        // The rightmost part of each is what the note lay over.
+        const top = document
+          .elementsFromPoint(b.right - 3, b.top + b.height / 2)
+          .find((e) => getComputedStyle(e).visibility !== "hidden");
+        return top?.closest(".plan-options") == null;
+      })
+      .map((f) => f.getAttribute("aria-label") ?? f.textContent),
+  );
+  expect(covered).toEqual([]);
+  // The note has no pointer events, so it is asked for itself.
+  await expect(page.locator(".site-chip")).toBeHidden();
+  await useTool(page, "Select");
+  await expect(page.locator(".site-chip")).toBeVisible();
+});
+
+test("B0.17: with no floor to stand on, the Rooms tool says what to do", async ({ page }) => {
+  await openPrepared(page, "plot");
+  await page.getByRole("tab", { name: "Architecture", exact: true }).click();
+  await page
+    .locator('[data-bar="tools"]')
+    .getByRole("button", { name: "Rooms and areas", exact: true })
+    .click();
+  await expect(page.locator("[data-plan] [data-tool-options]")).toContainText(
+    "use Promote to, Element",
+  );
 });

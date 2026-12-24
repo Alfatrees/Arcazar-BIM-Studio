@@ -111,6 +111,10 @@
   color: var(--muted);
   pointer-events: none;
 }
+/* A tool's options stand where this note does, and are what the person is using (B0.17, E5). */
+.plan:has([data-tool-options]) .site-chip {
+  visibility: hidden;
+}
 .site-chip strong {
   color: var(--text);
   font-weight: var(--weight-medium);

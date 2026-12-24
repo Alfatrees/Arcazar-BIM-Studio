@@ -184,6 +184,14 @@ licences:
     uv run python tools/licence/licence.py web --dir .
     uv run python tools/licence/licence.py python
 
+# The repository's protections at GitHub are still on (FF-08): every night, and before a merge
+settings *args:
+    uv run python tools/daily-guards/daily_guards.py settings {{ args }}
+
+# No known fault in the locked libraries (FF-06): every night
+advisories:
+    uv run python tools/daily-guards/daily_guards.py advisories
+
 # Forbidden source scan
 forbidden:
     uv run python tools/forbidden-source/forbidden_source.py
@@ -233,8 +241,9 @@ status-report:
 check *args:
     uv run python tools/check/check.py {{ args }}
 
-# Merge a pull request. Refuses one whose checks are not all green (D-017).
-merge number:
+# Merge a pull request. Refuses one whose checks are not all green (D-017), and any merge while
+# a protection of the repository is off (B0.17, FF-08)
+merge number: (settings "--here")
     uv run python tools/merge/merge.py {{ number }}
 
 # Run the web application locally

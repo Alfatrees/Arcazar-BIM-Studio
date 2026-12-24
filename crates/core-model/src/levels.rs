@@ -54,7 +54,7 @@ fn made_levels(m: &Model, block: &ObjectId) -> Vec<(u32, ObjectId, String, f64)>
 ///
 /// # Errors
 ///
-/// `InvalidArgument` "Level 1 of House comes from the block's floors; change the floors
+/// `InvalidArgument` "Level 1 of House comes from the element's floors; change the floors
 /// instead".
 pub(crate) fn fixed(m: &Model, level: &Object) -> Result<(), ModelError> {
     let Body::Level {
@@ -68,14 +68,14 @@ pub(crate) fn fixed(m: &Model, level: &Object) -> Result<(), ModelError> {
     let block = match &level.parent {
         Parent::Object(b) => match m.objects.get(b).map(|o| &o.body) {
             Some(Body::Block { name, .. }) => name.as_str(),
-            Some(_) => "its block",
+            Some(_) => "its element",
             // Left behind by a fault: no floors bring it or take it away (B0.9, fault 5).
             None => return Ok(()),
         },
-        Parent::Site => "its block",
+        Parent::Site => "its element",
     };
     Err(invalid(format!(
-        "{name} of {block} comes from the block's floors; change the floors instead"
+        "{name} of {block} comes from the element's floors; change the floors instead"
     )))
 }
 

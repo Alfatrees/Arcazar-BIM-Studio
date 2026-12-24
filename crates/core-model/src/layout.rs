@@ -253,7 +253,7 @@ pub(crate) fn plan_grid(m: &Model, a: &GridSet, author: &Author) -> Result<Chang
         _ => {
             return Err(ModelError::new(
                 ErrorCode::UnknownIdentity,
-                format!("there is no block {}", a.block.as_str()),
+                format!("there is no element {}", a.block.as_str()),
             )
             .with_module_code("core.model.unknown_block"));
         }
@@ -281,7 +281,7 @@ pub(crate) fn plan_grid(m: &Model, a: &GridSet, author: &Author) -> Result<Chang
             return Err(bad(
                 "core.model.grid_exists",
                 format!(
-                    "this block already has grid {}; change that one",
+                    "this element already has grid {}; change that one",
                     g.as_str()
                 ),
             ));
@@ -346,8 +346,8 @@ pub(crate) fn promoted_room(
         return Err(bad(
             "core.model.invalid_argument",
             format!(
-                "only a sketch object can be promoted; this is a {}",
-                o.body.kind()
+                "only a sketch object can be promoted; this is {}",
+                o.body.in_words()
             ),
         ));
     };

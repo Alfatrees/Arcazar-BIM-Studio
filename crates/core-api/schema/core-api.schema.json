@@ -3740,7 +3740,7 @@
           "type": "array"
         },
         "to": {
-          "description": "What it moved onto, \"the corner of the block\" or \"the edge of the block\", or `None`\nwhen it stays at the point clicked.",
+          "description": "What it moved onto, \"the corner of the element\" or \"the edge of the element\", or `None`\nwhen it stays at the point clicked.",
           "type": [
             "string",
             "null"

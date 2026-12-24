@@ -145,6 +145,38 @@ def test_v10_the_evaluation(agents):
         Path(to).write_text(json.dumps(whole, indent=2) + "\n", "utf-8", newline="\n")
 
 
+SITES = sorted((ROOT / "tests" / "reference-sites").glob("site-*.md"))
+
+
+@pytest.mark.parametrize("file", SITES, ids=lambda f: f.stem)
+def test_b017_a_run_from_each_reference_plot_stops_at_the_card(agents, file):
+    """B0.17 R17: the five plots with the bye-laws of the house, one element of 2 floors asked.
+    Nothing the core refuses is offered, and the design of the person is untouched."""
+    found = json.loads(re.search(r"```json\n(.*?)```", file.read_text("utf-8"), re.S)[1])
+    edges = [{"role": e["role"], "road_width": e.get("road_width")} for e in found["site"]["edges"]]
+    pack = ROOT / "packs" / "rule-sheets" / "up" / f"da-{found['sheet']}.json"
+    sheet = json.loads(pack.read_text("utf-8"))
+    facts = {"area_class": "built_up"}
+    agents.project = create_project(agents.a, file.stem)
+    for name, args in (
+        ("site.set_plot", {"outline": found["site"]["outline"], "edges": edges}),
+        ("rules.attach", {"sheet": sheet, "authority": "Lucknow Development Authority"}),
+        ("rules.set_facts", {"facts": facts}),
+    ):
+        agents.command({"name": name, "version": 1, "args": args})
+    agents.script({"massing-designer": massing(1, 2, summary="One element of 2 floors.")})
+    current = agents.current()
+    before = agents.state(current)["state_hash"]
+    run = agents.run(task(), request="One element of 2 floors.")
+    assert run["state"] == "waiting", run
+    core = asyncio.run(_core_facts(agents, run["tasks"][0]["option"]))
+    assert [e["floors"] for e in core["elements"]] == [2]
+    assert "fail" not in core["outcomes"], core
+    assert 0 < core["elements"][0]["floor_area"] <= core["permitted"] + 0.01
+    assert agents.current() == current
+    assert agents.state(current)["state_hash"] == before
+
+
 @pytest.mark.parametrize(
     ("name", "script", "wrong"),
     [

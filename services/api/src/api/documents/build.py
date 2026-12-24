@@ -113,16 +113,26 @@ class Layout:
     def size(self, kind: str) -> float:
         return float(self.template["text_pt"][kind])
 
+    @property
+    def top(self) -> float:
+        page = self.template["page"]
+        return float(page["size_mm"][1]) - self.margin - float(page["header_mm"])
+
+    @property
+    def bottom(self) -> float:
+        return self.margin + float(self.template["page"]["footer_mm"]) + 2.0
+
     def new_page(self) -> None:
         self.pages.append([])
         self.scales.append(None)
         self.titles.append(self.sheet)
-        page = self.template["page"]
-        self.y = float(page["size_mm"][1]) - self.margin - float(page["header_mm"])
+        self.y = self.top
+
+    def has_room(self, needed: float) -> bool:
+        return self.y - needed >= self.bottom
 
     def room(self, needed: float) -> None:
-        bottom = self.margin + float(self.template["page"]["footer_mm"]) + 2.0
-        if self.y - needed < bottom:
+        if not self.has_room(needed):
             self.new_page()
 
     def text(
@@ -347,10 +357,12 @@ def _rows(lay: Layout, section: dict[str, Any], names: dict[str, str], mark: str
             parts = lay.broken(text, "body", max(free, column))
         # The label keeps to the rest of the row, wrapped under itself when long.
         labels = lay.wrap(label, "body", (lay.right - label_x) * 0.45 - 2.0)
+        # What the value is for stands under the row's one line, across the whole width; beside
+        # a longer row it keeps to the label's column.
+        beneath = len(labels) >= max(len(parts), len(clause))
+        applies_w = (lay.right - label_x) * (1.0 if beneath else 0.45) - 2.0
         applies = (
-            lay.broken(entry["applies_to"], "small", (lay.right - label_x) * 0.45 - 2.0)
-            if entry.get("applies_to")
-            else []
+            lay.broken(entry["applies_to"], "small", applies_w) if entry.get("applies_to") else []
         )
         height = max(len(parts), len(labels) + len(applies), len(clause))
         page = len(lay.pages)
@@ -515,6 +527,31 @@ def _line(x0: float, y0: float, ln: dict[str, Any], k: float = 1.0) -> dict[str,
     }
 
 
+# The drawings by their part of the template's page plan, and the band above a drawing's frame, mm.
+DRAWN = ("plan", "axonometric")
+DRAWING_BAND = 13.0
+
+
+def _key_lines(
+    lay: Layout, entry: dict[str, Any], names: dict[str, str], figure_labels: dict[str, str]
+) -> list[str]:
+    """What an entry of a drawing's key says, wrapped short of its figure's place (review of
+    module I, finding 2)."""
+    name = names.get(entry["name"]) if entry.get("name") else None
+    return lay.fit(name or figure_labels.get(entry["figure"], ""), "small", 62.0)
+
+
+def _drawing_height(
+    lay: Layout, drawing: dict[str, Any], names: dict[str, str], figure_labels: dict[str, str]
+) -> float:
+    """The room a drawing takes: its band, its frame and the lines of its key. A key too long
+    for any page goes on over the next, so only its first lines are asked for."""
+    frame_h = float(lay.template["drawing_frame_mm"][1])
+    key = sum(len(_key_lines(lay, e, names, figure_labels)) for e in drawing.get("key", []))
+    whole = DRAWING_BAND + frame_h + lay.line * (key + 1.5)
+    return whole if whole <= lay.top - lay.bottom else DRAWING_BAND + frame_h + lay.line * 3.5
+
+
 def _drawing(
     lay: Layout,
     view: str,
@@ -528,9 +565,9 @@ def _drawing(
     figure, or the label's number); the key beneath when a label had no room."""
     t = lay.template
     frame_w, frame_h = (float(v) for v in t["drawing_frame_mm"])
-    band = 13.0
+    band = DRAWING_BAND
     key = drawing.get("key", [])
-    lay.room(band + frame_h + lay.line * (len(key) + 1.5))
+    lay.room(_drawing_height(lay, drawing, names, figure_labels))
     lay.scales[-1] = int(drawing["scale"])
     top = lay.y + lay.line * 0.8
     lay.text(lay.margin, t["drawing_titles"][view], "heading", bold=True)
@@ -612,11 +649,10 @@ def _drawing(
         lay.text(lay.margin, t["drawing_words"]["key"], "small", bold=True)
         lay.y -= lay.line * 0.9
         for entry in key:
-            name = names.get(entry["name"]) if entry.get("name") else None
-            what = name or figure_labels.get(entry["figure"], "")
+            whats = _key_lines(lay, entry, names, figure_labels)
+            # A key longer than its page goes on over the next.
+            lay.room(lay.line * len(whats))
             lay.text(lay.margin, str(entry["marker"]), "small", bold=True)
-            # The name wraps short of the figure's place (review of module I, finding 2).
-            whats = lay.fit(what, "small", 62.0)
             for k, part in enumerate(whats):
                 lay.text(lay.margin + 6.0, part, "small", y=lay.y - k * lay.line * 0.9)
             figure = texts.get(entry["figure"])
@@ -765,7 +801,17 @@ def _pdf(
     )
     for sheet, parts in enumerate(template["pages"]):
         lay.sheet = sheet
-        lay.new_page()
+        # A sheet that ran over leaves a page nearly empty: the next one, when its drawing has
+        # room there, begins on it and names it, so the report keeps to three pages (B0.8 R4).
+        ran_over = lay.titles[-2:] == [sheet - 1, sheet - 1]
+        if (
+            ran_over
+            and parts[0] in DRAWN
+            and lay.has_room(_drawing_height(lay, drawings[parts[0]], drawn_names, figure_labels))
+        ):
+            lay.titles[-1] = sheet
+        else:
+            lay.new_page()
         for part in parts:
             if part == "title":
                 lay.text(lay.margin, template["title"], "title", bold=True)
@@ -778,7 +824,7 @@ def _pdf(
                     lay.right, template["date_line"].format(date=date), colour=MUTED, align="end"
                 )
                 lay.y -= lay.line * 1.6
-            elif part in ("plan", "axonometric"):
+            elif part in DRAWN:
                 _drawing(lay, part, drawings[part], texts, drawn_names, figure_labels)
             elif part == "notice":
                 lay.y -= lay.line * 0.5

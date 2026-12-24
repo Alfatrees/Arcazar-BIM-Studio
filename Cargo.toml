@@ -22,7 +22,7 @@ clipper2 = "=0.6.1"
 serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 sha2 = "=0.11.3"
 schemars = "=1.2.3"
-serde = { version = "=1.0.229", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 geographiclib-rs = { version = "=0.2.7", default-features = false }
 rust_decimal = { version = "=1.43.0", default-features = false, features = ["std"] }
 pdf-writer = "=0.16.0"

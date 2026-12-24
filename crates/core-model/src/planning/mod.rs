@@ -301,7 +301,7 @@ pub fn block_footprint(m: &Model, id: &ObjectId) -> Result<Vec<VertexArr>, Model
             footprint: Footprint::Free { outline },
             ..
         }) => Ok(outline.clone()),
-        _ => Err(invalid("that is not a block")),
+        _ => Err(invalid("that is not an element")),
     }
 }
 

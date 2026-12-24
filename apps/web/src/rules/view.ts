@@ -142,14 +142,16 @@ export interface LimitRow {
   reason?: string;
 }
 
-/** The core's reason with a value's key written as its name. */
-export function because(reason: RuleError | null | undefined): { reason?: string } {
-  if (reason == null) return {};
-  const named = reason.message.replace(/\b[a-z_]+(?:\.[a-z_0-9]+)+\b/g, (key) => {
+/** A sentence of the core with each value's key written as its name. */
+export const inNames = (text: string) =>
+  text.replace(/(?<![-\w.])[a-z_]+(?:\.[a-z_0-9]+)+\b/g, (key) => {
     const label = keyLabel(key);
     return `${label.charAt(0).toLowerCase()}${label.slice(1)}`;
   });
-  return { reason: named };
+
+/** The core's reason with a value's key written as its name. */
+export function because(reason: RuleError | null | undefined): { reason?: string } {
+  return reason == null ? {} : { reason: inNames(reason.message) };
 }
 
 /** The clauses a figure rests on, each once. */
@@ -162,6 +164,17 @@ function clauses(trace: Trace): { clause?: string } {
 export function brokenFirst(rows: LimitRow[]): LimitRow[] {
   const broken = (l: LimitRow) => l.outcome === "fail";
   return [...rows.filter(broken), ...rows.filter((l) => !broken(l))];
+}
+
+/** Said in place of a limit: that the bye-law sets none is not the same as not knowing one. */
+export const noLimit = (l: Pick<LimitRow, "outcome">) =>
+  l.outcome === "pass" ? "No limit" : "Not known";
+
+/** Ground coverage is over when a part stands outside the setbacks, however small the area. */
+function outsideSetbacks(l: { used: number; limit?: number | null; outcome: Outcome }) {
+  return l.outcome === "fail" && l.limit != null && l.used <= l.limit
+    ? { reason: "A part stands outside the setbacks" }
+    : {};
 }
 
 /** The site's figures beside their limits, as the core's site check gave them. */
@@ -178,6 +191,7 @@ export function limitRows(results: RuleResults): LimitRow[] {
       marked: coverage.trace.unverified,
       ...clauses(coverage.trace),
       ...because(coverage.reason),
+      ...outsideSetbacks(coverage),
     },
     {
       name: "far",

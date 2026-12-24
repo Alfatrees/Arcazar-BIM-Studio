@@ -9,6 +9,7 @@ import { Button } from "../design/controls.js";
 import { Panel } from "../design/Panel.js";
 import { Table } from "../design/parts.js";
 import { formatNumber } from "../format.js";
+import { inNames } from "../rules/view.js";
 import type { AgentTask, Picture } from "../state/server.js";
 import { formatQuantity, useUnits } from "../state/units.js";
 import { Massing } from "./OptionCard.js";
@@ -30,7 +31,7 @@ function lines(words: string[], none: string): ReactNode {
 }
 
 /** What the rules say of an option: what it breaks, with why, and what nobody could check. */
-function rules(r: Result): ReactNode {
+export function rules(r: Result): ReactNode {
   if (r.programme?.alone === true) return "Not checked: it changes the programme alone";
   const broken = (r.findings ?? []).slice(0, (r.findings ?? []).length - (r.unmet ?? []).length);
   const unchecked = r.unchecked ?? [];
@@ -38,12 +39,12 @@ function rules(r: Result): ReactNode {
     <>
       {broken.map((f, i) => (
         <p key={`${String(i)}:${f}`} className="ai-warn">
-          <Said>{r.reasons?.[i] == null ? f : `${f}: ${r.reasons[i]}`}</Said>
+          <Said>{inNames(r.reasons?.[i] == null ? f : `${f}: ${r.reasons[i]}`)}</Said>
         </p>
       ))}
       {unchecked.map((u) => (
         <p key={u}>
-          Not checked. <Said>{u}</Said>
+          Not checked. <Said>{inNames(u)}</Said>
         </p>
       ))}
       {broken.length + unchecked.length === 0 && "Keeps every rule that was checked"}

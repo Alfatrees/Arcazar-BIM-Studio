@@ -1228,13 +1228,13 @@ fn v7_on_a_turned_block_the_start_moves_onto_its_corner_and_its_edge() {
     let k = 0.2 / 34f64.sqrt();
     let g = planning::grid_start(&f, at(5.0 + 5.0 * k, 3.0 + 3.0 * k), NO_SIZE, 0.0).unwrap();
     assert!(near(g.at, at(5.0, 3.0)), "{g:?} against {:?}", at(5.0, 3.0));
-    assert_eq!(g.to.as_deref(), Some("the corner of the block"));
+    assert_eq!(g.to.as_deref(), Some("the corner of the element"));
     // The right edge u = 5, at v = 0.5 (near its middle): a click 0.2 m outside it, at
     // (5.2, 0.5), is 2.5 m from the nearest corner (5, 3); the nearest point of the edge is
     // (5, 0.5).
     let g = planning::grid_start(&f, at(5.2, 0.5), NO_SIZE, 0.0).unwrap();
     assert!(near(g.at, at(5.0, 0.5)), "{g:?} against {:?}", at(5.0, 0.5));
-    assert_eq!(g.to.as_deref(), Some("the edge of the block"));
+    assert_eq!(g.to.as_deref(), Some("the edge of the element"));
 }
 
 #[test]
@@ -1251,7 +1251,7 @@ fn v7_exactly_0_3_m_from_a_corner_snaps_and_0_302_m_does_not() {
     // r = 0.3 m: "within 0.3 m", so it starts at the corner.
     let g = planning::grid_start(&f, off(0.3), NO_SIZE, 0.0).unwrap();
     assert!(near(g.at, [1.0, 1.0]), "{g:?}");
-    assert_eq!(g.to.as_deref(), Some("the corner of the block"));
+    assert_eq!(g.to.as_deref(), Some("the corner of the element"));
     // r = 0.302 m: outside, so it stays where it was clicked.
     let g = planning::grid_start(&f, off(0.302), NO_SIZE, 0.0).unwrap();
     assert!(near(g.at, off(0.302)), "{g:?}");
