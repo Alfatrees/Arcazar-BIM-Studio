@@ -69,9 +69,9 @@ _WHICH = re.compile(
 _SET_OF = re.compile(r"\bsets? of\b", re.IGNORECASE)
 # What follows from an act tells how the design stands after it: "so the site now holds 5
 # elements"; and "to the 5 elements there" says where to. Neither is a number of things made.
-_AFTER = re.compile(r"\b(?:so|which|now|therefore|giving|making|leaving)\b", re.IGNORECASE)
+_AFTER = re.compile(r"\b(?:so|therefore|giving|making|leaving)\b", re.IGNORECASE)
 _THERE = re.compile(
-    r"\b(?:to|beside|with|among|near|holds?|has|have)\s+(?:(?:the|its)\s+)?$", re.IGNORECASE
+    r"\b(?:to|beside|among|near|holds?|has|have)\s+(?:(?:the|its)\s+)?$", re.IGNORECASE
 )
 _SENTENCE = re.compile(r"(?<=[.!?;])\s+|\n+")
 _COUNT = re.compile(

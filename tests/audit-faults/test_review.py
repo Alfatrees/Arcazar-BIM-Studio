@@ -387,13 +387,18 @@ def test_17_a_sentence_that_says_which_is_no_claim(words: str, false: bool) -> N
         ("Two new elements were added to the 5 elements there.", False),
         ("Added 2 elements beside the 3 elements of the first option.", False),
         ("Five elements were added, so the site now holds 5 elements.", True),
-        ("Added 2 elements and 3 levels.", True),
+        ("Added 2 elements and 5 levels.", True),
+        ("Three elements are now added.", True),
+        ("Three elements which fit the plot were added.", True),
+        ("Three elements, which stand in a row, were added.", True),
+        ("Two elements were added with 9 levels.", True),
+        ("One element with 5 levels was added.", True),
     ],
 )
 def test_close_1_only_the_number_added_is_compared(words: str, false: bool) -> None:
     from api.agents.run_checks import Held, false_claim
 
-    assert (false_claim(words, Held(2, {"block": 2}, {}, 0, 0)) is not None) is false
+    assert (false_claim(words, Held(2, {"block": 2, "level": 4}, {}, 0, 0)) is not None) is false
 
 
 def test_close_2_a_design_the_core_could_not_check_is_looked_at_again(
