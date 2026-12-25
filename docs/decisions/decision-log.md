@@ -3827,3 +3827,17 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 5. **What the terms say** (read 2026-12-25 at code.claude.com, legal and compliance): plan sign-in is "designed to support ordinary use of Claude Code"; requests may not be routed through plan credentials "on behalf of their users"; nothing prevents "an end user from signing in to the unmodified Claude Code binary with their own Claude subscription". Our reading is that the owner's own use on his own computer is within this. The page does not name this case, so it is our reading and not a clearance. Any use by another person needs a key.
 **Alternatives considered.** Reading the sign-in token and calling the model directly: forbidden by the terms. Giving Claude Code our tool server for the inner team: it would pass by the steps, limits and checks of the engine.
 **Consequences.** `docs/libraries.md`; specification B0.25; the names of the three packages' specifications in the status file.
+
+## D-193: What the first real runs changed in the agent team
+
+**Date.** 2026-12-25. **Package.** B0.25. **Decided** by Claude under the authority of D-191.
+**Context.** With a real model the team read a villa's brief exactly and broke no rule. But the report, the advice and the list before handing in looked at the empty plot, since every task began from the same option. Good words were lost to checks that were too narrow. The houses were sized for the total area and not for the ground floor.
+**Decision.**
+1. **A task may follow an earlier one.** It waits until that task is done and works on what it made. If the earlier task does not end well, the follower does not begin and says so.
+2. **What follows a design is checked as that design is.** Rows read from a brief on top of a design hide none of its broken rules.
+3. **Words of an adviser that cannot be shown say nothing against the design.** They are left out, and the design keeps its own result.
+4. **Only sentences of the rules may be quoted:** a clause, a condition or a note from the rule engine's own answers. The notes of a programme may hold a client's words and are never quoted.
+5. **"Each with a toilet" means one for each room named before it,** and the row says that it was read so.
+6. **A house is sized for the storey that needs the most.** Where a programme has no circulation, the designer allows about a third more for walls, stairs and passages, and says that this is its own starting value.
+**Alternatives considered.** One option on which all agents work in turn: two designs could no longer stand side by side. Showing unchecked words with a warning: a false figure would still be read as true.
+**Consequences.** `services/api/src/api/agents/`, `packs/skills/`; tests in `tests/agents/test_follow.py`; the log of B0.25 lists each fault with its test.

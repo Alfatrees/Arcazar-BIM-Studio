@@ -281,3 +281,46 @@ def test_each_takes_the_count_of_the_rooms_before_it():
     alone = Reader("A hall, each with a toilet.", [])
     alone.row({"words": "each with a toilet", "type": "common_toilet", "count": "each"})
     assert alone.out.of[0]["count"] == 1
+
+
+@pytest.mark.database
+def test_a_plot_with_elements_says_why_no_option_was_made(agents):
+    """A real model reads the site, sees that it is not empty and stops: no call is refused but
+    the one for a programme that is not there."""
+    agents.site()
+    agents.command(
+        {
+            "name": "block.add",
+            "version": 2,
+            "args": {
+                "id": "0193d00000007000800000000000000a",
+                "parent": "site",
+                "name": "Old house",
+                "footprint": {"box": {"centre": [15, 20], "width": 10, "depth": 8, "rotation": 0}},
+                "floors": 2,
+                "floor_height": 3.0,
+                "base_level": 0.0,
+            },
+        },
+        agents.current(),
+    )
+    looks = [
+        says(call("children", id="site"), call("programme.totals")),
+        finish("The plot is not empty."),
+        finish("The plot is not empty."),
+    ]
+    agents.script(
+        {
+            "supervisor": [
+                says(call("team.assign", tasks=[task("massing-designer", "House", blocks=1)])),
+                says(call("team.finish", recommended=None, summary="Nothing was made.")),
+            ],
+            "massing-designer": looks,
+        }
+    )
+    run = agents.run()
+    assert run["headline"] == (
+        "No option was made. The plot already has elements, and a new design is made on an"
+        " empty one. Open an empty option and ask again there."
+    )
+    assert "The last refusal" not in run["tasks"][1]["result"]["findings"][0]
