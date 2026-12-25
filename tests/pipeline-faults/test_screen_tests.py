@@ -435,6 +435,12 @@ ALLOW: tuple[Exempt, ...] = (
         count=1,
     ),
     Exempt(
+        "ai-switch.spec.ts",
+        "B0.25 V4: with the person's own Claude plan, the panel and Settings say so",
+        "The tests never use the owner's plan: the server's answer names it, and what the screen "
+        "says of it is under test.",
+    ),
+    Exempt(
         "rules-timing.spec.ts",
         "V14: the envelope check follows a box dragged among 50 blocks within one frame",
         f"{_MEASURE}: its speed test applies 51 boxes, two edges and the sheet through an alias "

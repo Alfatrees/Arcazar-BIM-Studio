@@ -492,3 +492,18 @@ def test_after_a_fault_it_is_not_said_that_nothing_changed(agents, monkeypatch):
     assert answer["error"]["message"] == (
         "Something went wrong. Read the model again: a part may have been done."
     )
+
+
+def test_b025_r10_an_assistant_is_told_how_to_work_with_tools_that_exist():
+    import re
+
+    from api.agents import tools
+    from api.agents.tool_server import INSTRUCTIONS
+
+    names = {t.name.replace(".", "_") for t in tools.outside()}
+    named = set(re.findall(r"\b[a-z]+_[a-z_]+\b", INSTRUCTIONS))
+    assert named and named <= names
+    read, change, check = (
+        INSTRUCTIONS.index(n) for n in ("rules_permissible", "massing_apply", "option_check")
+    )
+    assert read < change < check

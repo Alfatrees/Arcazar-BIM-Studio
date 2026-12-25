@@ -4,7 +4,7 @@ title: "Register of third-party libraries"
 type: register
 status: living
 owner: Prakash
-updated: 2026-12-24
+updated: 2026-12-25
 summary: "Every library the product uses or plans to use: purpose, licence, where it runs, the phase it enters and the route out. Updated in the same change that adds or upgrades a library."
 read_when: "Before adding, upgrading or replacing any library."
 ---
@@ -74,6 +74,7 @@ read_when: "Before adding, upgrading or replacing any library."
 | Blender Cycles | Studio rendering | Apache-2.0. Blender itself is GPL and runs only as a separate program on our servers. | Render servers | B5 | planned | | Another offline renderer reading the same render scene |
 | [Truck](https://github.com/ricosjp/truck) | Exact solids with curved surfaces | Apache-2.0 | Core | Later | watched | | Not used |
 | [ifc-lite](https://github.com/louistrue/ifc-lite) | IFC engine in Rust | MPL-2.0 | Browser | Trialled in B3 | watched | | Not used |
+| [Claude Code](https://code.claude.com/docs/en/legal-and-compliance) | On the owner's own computer alone: his agents think with his own Claude plan (B0.25, D-192). Not a library: a separate program that he installed and signed in to. We start it, unmodified, and neither ship nor offer it | Proprietary, Anthropic's terms, read 2026-12-25 | The owner's computer; refused by a deployed server | B0.25 | in use, in `gateway/claude_code.py` only | 2.1.358 | The scripted model; later a provider with a key |
 
 ## Read ahead for B1 (B0.16)
 

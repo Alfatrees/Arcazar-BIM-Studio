@@ -265,6 +265,12 @@ run $VITE_SIGN_IN="development": build-wasm
     pnpm --dir apps/web run build-dev
     uv run --no-sync python tests/web/server/harness.py --port 4173 --web apps/web/dist-dev --open --local
 
+# B0.25: as `just run`, on your permanent projects, with your own Claude plan in place of the
+# scripted model. Needs Claude Code, signed in. No key is used; it stops at the plan's limit.
+run-own-plan $VITE_SIGN_IN="development": build-wasm
+    pnpm --dir apps/web run build-dev
+    uv run --no-sync python tests/web/server/harness.py --port 4173 --web apps/web/dist-dev --open --local --own-plan
+
 # B0.10: the permanent local database: set up, start, stop, state, migrations, backup, restore,
 # and a check against the cloud settings (D-067)
 db-init:

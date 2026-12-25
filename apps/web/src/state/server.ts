@@ -389,7 +389,7 @@ export interface ElementLine {
 
 /** Which AI model the server has: none, the scripted test model, or a real one (B0.7). */
 export interface ModelInfo {
-  kind: "none" | "test" | "real";
+  kind: "none" | "test" | "own-plan" | "real";
   limits: {
     run_tokens: number;
     run_rupees: number;
@@ -524,6 +524,8 @@ export interface AgentRun {
   tasks?: AgentTask[];
   usage?: { calls: number; tokens: number; most_tokens: number };
   test_model?: boolean;
+  /** The person's own Claude plan does the thinking (B0.25). */
+  own_plan?: boolean;
 }
 
 /** A new connection of the person's own assistant. The token is in this answer only. */

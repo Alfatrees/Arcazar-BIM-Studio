@@ -6,6 +6,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { blockOnScreen, openPrepared, property } from "../canvas.js";
+import { attachSheet } from "../rule-sheet.js";
 
 const panel = (page: Page) => page.locator('[data-panel="ai"]');
 
@@ -40,4 +41,35 @@ test("V21: a fault in the panel stays in the panel, and editing goes on", async 
   await page.locator("[data-plan][data-ready]").waitFor();
   await expect(panel(page)).toContainText("This panel stopped working.");
   await editingGoesOn(page);
+});
+
+test("B0.25 V4: with the person's own Claude plan, the panel and Settings say so", async ({
+  page,
+}) => {
+  // The harness has the scripted model: only the name of the model in the answer is changed.
+  await page.route("**/api/v1/ai-model", async (route) => {
+    const answer = await route.fetch();
+    const model = (await answer.json()) as object;
+    await route.fulfill({ response: answer, json: { ...model, kind: "own-plan" } });
+  });
+  await openPrepared(page, "plot");
+  await expect(panel(page)).toContainText("Arcazar AI thinks with your own Claude plan.");
+  await expect(panel(page)).not.toContainText("Test model.");
+  // A run names the model that did its work.
+  await page.route(/agent-runs\/[0-9a-f-]+$/, async (route) => {
+    const answer = await route.fetch();
+    const { run } = (await answer.json()) as { run: object };
+    const json = { ...run, test_model: false, own_plan: true };
+    await route.fulfill({ response: answer, json: { run: json } });
+  });
+  await attachSheet(page);
+  await panel(page).getByRole("button", { name: "Massing options" }).click();
+  await panel(page).getByRole("button", { name: "Make the options" }).click();
+  await expect(panel(page).locator("[data-run]")).toContainText("Your own Claude plan.");
+  await page.getByRole("button", { name: "Account and settings" }).click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Model and keys" }).click();
+  const card = page.locator('[data-ai-settings="model"]');
+  await expect(card).toContainText("nothing is charged beyond the plan");
+  await expect(card).not.toContainText("The key is kept on the server");
 });

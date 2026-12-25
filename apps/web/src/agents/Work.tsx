@@ -333,6 +333,9 @@ export function Work({ model, onFault }: { model: ModelInfo; onFault: (e: unknow
       {job === "brief" && <BriefJob onStart={start} />}
       {note !== null && <Notice>{note}</Notice>}
       {model.kind === "test" && <p className="ai-quiet">Test model. It follows a fixed script.</p>}
+      {model.kind === "own-plan" && (
+        <p className="ai-quiet">Arcazar AI thinks with your own Claude plan.</p>
+      )}
       {earlier}
     </>
   );

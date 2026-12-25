@@ -3814,3 +3814,16 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Alternatives considered.** Starting B1 at once: more would rest on a screen about to change and on agents nobody has seen think.
 **Consequences.** Plan 12 § 12.2, § 12.3 and FO-8; `docs/phases/B0.md`; the status file. The tests of the present layout change only when the chosen screen is built, each named then.
 **Added the same day.** The test V34 of B0.9 (`issues.spec.ts`, an agent's entry in the command line) failed once on GitHub: the server audits by itself as soon as a run ends, and had done so before the page read the list. The test now tells the page that no run has been looked at until "Look now" is pressed. What it expects is unchanged; it is listed with its reason among the tests that may change an answer (R32 of B0.18, `test_screen_tests.py`). The pictures of the issues failed for some hours of each day, since the cover over a time is as wide as the time: every time is now written alike before a picture is taken. No approved picture changes.
+
+## D-192: The owner's own Claude plan behind the gateway, on his computer only
+
+**Date.** 2026-12-25. **Package.** B0.25. **Decided** by Claude under the authority of D-191.
+**Context.** D-191 item 3 lets the owner's subscription run the agents. The licence rule allows no proprietary part, and Anthropic's terms allow a plan to serve its owner, not a product's users.
+**Decision.**
+1. **Claude Code is used as a separate program,** installed and signed in by the owner, unmodified, never shipped and never offered to a customer. This is the one exception to the licence groups, and it ends at his computer.
+2. **Each turn of an agent is one call of it, with no tool.** It answers in a fixed shape which of our tools it wants; the agent door carries that out or refuses it, as with any model. So its reach is no wider than that of the scripted model.
+3. **It is switched on by `just run-own-plan` alone.** A server that reads its settings from its environment cannot have it.
+4. **Nothing can be charged:** no key reaches it; a call that does not say plainly that the plan pays ends every call until the next start; at the plan's limit no call starts before the limit ends.
+5. **What the terms say** (read 2026-12-25 at code.claude.com, legal and compliance): plan sign-in is "designed to support ordinary use of Claude Code"; requests may not be routed through plan credentials "on behalf of their users"; nothing prevents "an end user from signing in to the unmodified Claude Code binary with their own Claude subscription". Our reading is that the owner's own use on his own computer is within this. The page does not name this case, so it is our reading and not a clearance. Any use by another person needs a key.
+**Alternatives considered.** Reading the sign-in token and calling the model directly: forbidden by the terms. Giving Claude Code our tool server for the inner team: it would pass by the steps, limits and checks of the engine.
+**Consequences.** `docs/libraries.md`; specification B0.25; the names of the three packages' specifications in the status file.

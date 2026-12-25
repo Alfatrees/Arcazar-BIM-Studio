@@ -210,17 +210,24 @@ def _filled(value: Any, messages: list[dict[str, Any]]) -> Any:
 
 
 def model_kind(settings: Settings) -> str:
-    """Which model is set up: `none`, `test` (it follows a script) or `real`."""
+    """Which model is set up: `none`, `test` (it follows a script), `own-plan` (the person's own
+    Claude plan) or `real`."""
     try:
-        return "test" if provider_for(settings).name == "fake" else "real"
+        name = provider_for(settings).name
     except GatewayError:
         return "none"
+    return {"fake": "test", "claude-code": "own-plan"}.get(name, "real")
 
 
 def provider_for(settings: Settings) -> Provider:
     """The configured provider; `key_missing` when none is set up."""
     if settings.ai_provider == "fake" and settings.fake_model:
         return FakeProvider(settings.fake_model)
+    if settings.ai_provider == "claude-code":
+        # Read here: the provider is built on this module.
+        from api.gateway.claude_code import ClaudeCode
+
+        return ClaudeCode(settings)
     raise key_missing()
 
 
@@ -257,6 +264,8 @@ async def call(
             "model call failed job=%s provider=%s (%s)", job, provider.name, type(error).__name__
         )
         await _failed(db, settings, account, project, job, provider.name)
+        if isinstance(error, GatewayError):
+            raise
         raise unavailable() from None
     async with db.tx(account, project) as c:
         await _record(
@@ -357,9 +366,12 @@ async def converse(
         raw = await asyncio.wait_for(provider.converse(turn), settings.ai_seconds)
         answer = _answer(raw)
     except BaseException as error:
-        # A model that was not reached used nothing. After any other fault nobody knows what it
+        # A model that was not reached, or a plan at its limit, used nothing. After any other fault nobody knows what it
         # used, and it may be charged for: the amount set aside stays counted.
-        used = (0, 0) if isinstance(error, ProviderDown) else (tokens_in, tokens_out)
+        nothing = isinstance(error, ProviderDown) or (
+            isinstance(error, GatewayError) and error.code == "server.gateway.plan_limit"
+        )
+        used = (0, 0) if nothing else (tokens_in, tokens_out)
         await asyncio.shield(_settle(db, settings, account, project, job, call, None, used))
         if isinstance(error, GatewayError | asyncio.CancelledError):
             raise
@@ -454,14 +466,21 @@ async def _settle(
 
 
 async def run_usage(c: Conn, run: str) -> dict[str, Any]:
-    """A run's calls, tokens and cost, with what is set aside for calls being made."""
+    """A run's calls, tokens, cost and which models worked, with what is set aside for calls being made."""
     row = await c.fetchrow(
         "SELECT count(*) AS calls, coalesce(sum(input_tokens + output_tokens), 0) AS tokens,"
-        " coalesce(sum(cost_usd), 0) AS cost FROM app.ai_usage WHERE run_id = $1::uuid",
+        " coalesce(sum(cost_usd), 0) AS cost, array_agg(DISTINCT provider) AS providers"
+        " FROM app.ai_usage WHERE run_id = $1::uuid",
         run,
     )
     assert row is not None
-    return {"calls": int(row["calls"]), "tokens": int(row["tokens"]), "cost": row["cost"]}
+    return {
+        "calls": int(row["calls"]),
+        "tokens": int(row["tokens"]),
+        "cost": row["cost"],
+        "test_model": "fake" in (row["providers"] or []),
+        "own_plan": "claude-code" in (row["providers"] or []),
+    }
 
 
 def _cost(settings: Settings, tokens_in: int, tokens_out: int) -> Decimal:

@@ -252,7 +252,7 @@ group = "server"
 # the tests (B0.6 module H).
 paths = ["services/api/src/api/gateway/"]
 depends_on = ["server.app", "server.accounts", "infra.migrations"]
-pytest = ["tests/server/test_gateway.py"]
+pytest = ["tests/server/test_gateway.py", "tests/server/test_own_plan.py"]
 
 [modules."server.reports"]
 group = "server"
