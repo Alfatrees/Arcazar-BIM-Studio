@@ -671,9 +671,11 @@ async def _unread(c: Conn, request: str, workers: list[dict[str, Any]]) -> str:
     held = set.intersection(*[await team.chain(c, t) for t in made]) if made else set()
     for t in workers:
         programme = json.loads(t["result"] or "{}").get("programme") or {}
-        for row in programme.get("added", []) if t["number"] in held else []:
-            words = r"\s+".join(re.escape(w) for w in row["words"].split())
-            request = re.sub(words, " ", request, count=1, flags=re.IGNORECASE)
+        added = programme.get("added", []) if t["number"] in held else []
+        # Rows read from the same words read them once: said again, they are another wish.
+        for said in dict.fromkeys(row["words"] for row in added):
+            words = r"\s+".join(re.escape(w) for w in said.split())
+            request = re.sub(rf"(?<!\w){words}(?!\w)", " ", request, count=1, flags=re.IGNORECASE)
     return request
 
 

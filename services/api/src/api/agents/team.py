@@ -285,11 +285,11 @@ async def end_task(
     """Ends a task and lets the run go on. `state_hash`: the fingerprint of the option it made or
     read, stored beside that of its result (B0.9 R37)."""
     await run_row(c, task["project_id"], task["run_id"], lock=True)
-    await c.execute(
+    ended = await c.fetchval(
         "UPDATE app.agent_tasks SET state = $2, result = $3::jsonb, error_code = $4,"
         " error_message = $5, state_hash = $6, result_hash = $7, finished_at = now()"
         " WHERE task_id = $1::uuid"
-        " AND state IN ('running', 'waiting')",
+        " AND state IN ('running', 'waiting') RETURNING 1",
         task["task_id"],
         state,
         None if result is None else json.dumps(result),
@@ -298,7 +298,8 @@ async def end_task(
         state_hash,
         fingerprint(result),
     )
-    if task["number"]:
+    if ended:
+        # A late step of a task that has ended says nothing to those that follow it.
         await _followers(c, task, state)
     await settle(c, task["project_id"], task["run_id"])
 

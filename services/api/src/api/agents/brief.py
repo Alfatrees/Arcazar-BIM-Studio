@@ -479,6 +479,11 @@ class _No(Exception):
     pass
 
 
+# What "each" speaks of a storey in, and one more room between a count and "each".
+_EACH_STOREY = re.compile(r"(?:(?!\beach\b).)*\beach\s+(?:floor|stor(?:e?y|ies)|level)\b", re.I)
+_ONE_MORE = re.compile(r"(?:,|\band)\s+(?:an?|one)\s", re.I)
+
+
 class Reader:
     """Reads rows out of one brief. `used` are the places earlier calls took."""
 
@@ -625,15 +630,18 @@ class Reader:
         return n, found[0]
 
     def _of_each(self, start: int) -> tuple[int, str] | None:
-        """How many "each" speaks of: the last rooms counted before it in its sentence, as in "two
-        bedrooms, each with a toilet"."""
+        """How many "each" speaks of: the only rooms counted before it in its sentence, as in "two
+        bedrooms, each with a toilet". Not where another room stands between, and not in "on each
+        floor"."""
+        if _EACH_STOREY.match(self.lines[start : start + 80]):
+            return None
         first, _ = self._sentence(start, start)
         before = [f for f in self._in(first, start) if not (f.unit or f.share or f.bhk)]
         counted = [f for f in before if self._counts(f)]
-        n = _whole(counted[-1]) if counted else None
-        if n is None:
+        n = _whole(counted[0]) if len(counted) == 1 else None
+        if n is None or _ONE_MORE.search(self.lines[counted[0].end : start]):
             return None
-        said = " ".join(self.text[counted[-1].start : start].split()[:4])
+        said = " ".join(self.text[counted[0].start : start].split()[:4])
         return n, said.rstrip(" ,;")
 
     def _bounds(self, f: Figure, notes: list[str]) -> None:

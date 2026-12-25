@@ -324,3 +324,55 @@ def test_a_plot_with_elements_says_why_no_option_was_made(agents):
         " empty one. Open an empty option and ask again there."
     )
     assert "The last refusal" not in run["tasks"][1]["result"]["findings"][0]
+
+
+@pytest.mark.parametrize(
+    ("brief", "count"),
+    [
+        ("3 bedrooms, each with a toilet.", 3),
+        ("Two bedrooms of 20 sq m each, each with a toilet.", 2),
+        # Whose "each" is, is not certain: one is taken, and the row says so.
+        ("Two bedrooms and a kitchen, each with a toilet.", 1),
+        ("3 bedrooms and 2 studies, each with a toilet.", 1),
+        ("3 bedrooms for 2 couples, each with a toilet.", 1),
+        ("3 bedrooms, a toilet on each floor.", 1),
+    ],
+)
+def test_each_is_counted_only_where_it_is_certain(brief, count):
+    words = brief[brief.rindex(", ") + 2 : -1]
+    reader = Reader(brief, [])
+    reader.row({"words": words, "type": "common_toilet", "count": "each"})
+    assert reader.out.of[0]["count"] == count, reader.out.of[0]
+
+
+def test_the_same_words_said_twice_are_two_wishes():
+    from api.agents.engine import _unread
+
+    request = "A 3 BHK for me and a 3 BHK for my son. 12 toilets for the hall, 2 toilets for us."
+    rows = [{"words": "3 BHK"}] * 3 + [{"words": "2 toilets"}]
+    made = {
+        "number": 1,
+        "option_id": "o",
+        "run_id": "r",
+        "request": "{}",
+        "result": json.dumps({"programme": {"added": rows}}),
+    }
+
+    class Alone:
+        async def fetch(self, *_):
+            return [made]
+
+    left = asyncio.run(_unread(Alone(), request, [made]))
+    assert left.count("3 BHK") == 1
+    assert "12 toilets for the hall" in left and ", 2 toilets" not in left
+
+
+def test_a_number_beside_a_clause_is_still_checked():
+    said, faults = words("Under clause 3.2.2.1 3.7 m of setback is left.")
+    assert said is None and "3.7" in faults[0]
+
+
+def test_what_was_not_looked_at_names_the_thing():
+    from api.agents.figures import not_covered
+
+    assert not_covered("we want 3 floors", []) == ['You wrote "3 floors", and no check covers it']

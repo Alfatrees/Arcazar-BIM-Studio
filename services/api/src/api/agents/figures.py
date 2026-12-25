@@ -109,6 +109,8 @@ _CHANGE = re.compile(r"\b(?:remove|take off|take away|drop|add) ?$", re.IGNORECA
 _NAMED_BY = re.compile(r"\b(?:option|scheme|task|variant|massing|design) ?$", re.IGNORECASE)
 # A word after a bare number that is not the thing it counts.
 _JOINS = r"(?:of|to|by|or|and|is|are|was|on|in|at|with|from|for|than|over|under|against|per|as|but|which|that|the|above|below|out|high|wide|deep|long|total|floors?|ratio|times)\b"
+# A joining word that is no name of what a number counts.
+_SMALL = "of|to|by|or|and|is|are|was|on|in|at|with|from|for|than|per|as|but|which|that|the"
 _THING = re.compile(rf"[ -](?!{_JOINS})[a-z]{{3,}}", re.IGNORECASE)
 _COUNTED = (None, COUNT, FLOORS)
 # Numbers in words, with what each is worth.
@@ -244,7 +246,7 @@ def wrong_figures(
     # A number with two points or more can only be a clause's: "(3.2.2.1)".
     named = {c for source in sources for c in _clauses(source)}
     named |= {c for s in _sentences(answers or {}) for c in _LONG_CLAUSE.findall(s)}
-    text = _LONG_CLAUSE.sub(lambda m: " " if m.group() in named else m.group(), text)
+    text = _LONG_CLAUSE.sub(lambda m: "§" if m.group() in named else m.group(), text)
     return [
         words
         for value, words, before, after in _written(text)
@@ -312,6 +314,8 @@ def _at(node: Any, way: str) -> tuple[int | float | None, str | None]:
 # notes of a programme may hold a client's own words: they are never quoted.
 _RULE_ANSWERS = ("rules.results", "rules.permissible", "option.check")
 _SENTENCE = re.compile(r"(?:.+\.)?(?:clause|condition|notes\.\d{1,2})")
+# How a sheet names a clause: it begins with a number, "3.2.1 Note 2; 4.1.3".
+_A_CLAUSE = re.compile(r"\d.{0,79}")
 _TASK_NOTE = re.compile(r"notes\.\d{1,2}")
 _CLAUSE_NUMBER = re.compile(r"\d{1,2}(?:\.\d{1,2}){1,5}(?:\([a-z0-9]{1,4}\))*")
 
@@ -360,8 +364,11 @@ def _quoted(tool: str, node: Any, way: str) -> str | None:
             node = node[int(name)]
         else:
             node = node.get(name) if isinstance(node, dict) else None
-    if not isinstance(node, str) or not (whole or _CLAUSE_NUMBER.fullmatch(node)):
+    if not isinstance(node, str):
         return None
+    if way.rpartition(".")[2] == "clause":
+        form = _A_CLAUSE if whole else _CLAUSE_NUMBER
+        return node if form.fullmatch(node) else None
     return node.rstrip(".") if 0 < len(node) <= 400 else None
 
 
@@ -450,6 +457,6 @@ def _uncovered(
         of = _unit(after)
         other = _OTHER.match(after) is not None
         if other or value not in covers.get(of[0] if of else None, set()):
-            unit = re.match(rf"[ -]?(?!{_JOINS})(?:[A-Za-z²%]+)", after)
+            unit = re.match(rf"[ -]?(?!(?:{_SMALL})\b)(?:[A-Za-z²%]+)", after)
             found.append(f"{words}{unit.group() if unit else ''}")
     return list(dict.fromkeys(found))

@@ -64,6 +64,7 @@ def test_2000_edits_go_back_500_steps_and_forward_and_replay_from_the_start(pers
         a.ok("POST", f"{base}/redo", json={})
     assert state()["state_hash"] == last == _opened(state())
     # The whole history once more, from the empty project.
+    server_env.admin("ALTER TABLE app.snapshots DISABLE TRIGGER USER")  # nobody else can
     gone = server_env.admin(
         "DELETE FROM app.snapshots WHERE sequence > 0 AND option_id = $1::uuid RETURNING 1",
         state()["option"],
@@ -93,13 +94,13 @@ def test_a_server_killed_while_it_saves_loses_no_change_it_acknowledged(person, 
     said += [json.loads(line) for line in server.stdout.read().splitlines() if line.endswith("]")]
     server.wait(timeout=30)
     rows = server_env.admin(
-        "SELECT sequence, entry FROM app.commands WHERE project_id = $1::uuid ORDER BY sequence",
+        "SELECT sequence, client_id::text AS client FROM app.commands WHERE project_id = $1::uuid ORDER BY sequence",
         project,
     )
-    stored = {r["sequence"]: json.dumps(r["entry"]) for r in rows}
+    stored = {r["sequence"]: r["client"].replace("-", "") for r in rows}
     assert list(stored) == list(range(1, len(stored) + 1))
-    for sequence, name in said:
-        assert f'"{name}' in stored[sequence].replace("\\", ""), (sequence, name)
+    for sequence, client in said:
+        assert stored[sequence] == client
     # It opens, and work goes on from there.
     state = {**a.ok("GET", f"/projects/{project}/state"), "project": project}
     assert state["sequence"] == len(stored) and _opened(state) == state["state_hash"]
