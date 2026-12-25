@@ -3860,7 +3860,7 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Decision.**
 1. **The sheets become version 4.** Projects on an older version keep their values and are offered the new one.
 2. **A value is verified only when all its cases agree:** both readings and the text say the same, no case is left out, and no two printed figures hold for the same road. Otherwise it stays unverified and says why. The setbacks of multi-level parking are verified with the row both readings give, 3 m on all sides up to a height of 15 m.
-3. **624 of 920 values are verified.** The list is `tests/rules/up-verified.json`; every sheet is tested against it both ways.
+3. **609 of 920 values are verified.** The list is `tests/rules/up-verified.json`; every sheet is tested against it both ways.
 4. **A road of exactly 12 m is open** where the text prints a figure in both columns ("Upto 12m" and "≥12-24m"). The figure shipped stays, unverified.
 5. **31 entries are corrected** from the text. The one figure that was too high: the share of floor area that affordable group housing may buy on a road under 12 m is 0.1, not 0.2. Shops on a built-up road of 24 to 45 m hold 5.00, unverified, since the text prints 5.00 and 5.25.
 6. **The plotted setbacks are not split by area class.** It would change no figure, and every plot would have to state its area class first.

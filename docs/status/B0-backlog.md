@@ -21,14 +21,14 @@ Every number of the lists below stands here once: done, closed with its reason, 
 | --- | --- | --- |
 | Done | 13, 16, 18, 29, 36, 45, 48, 53, 54, 55, 56, 57, 60, 61, 62, 64, 65, 66, 67, 70, 71, 75, 84, 88, 90, 95, 105, 106, 114, 115, 116, 118, 119, 121, 124, 126a, 131e | Built or answered since; 18: the browser's own sign-in screen; 29: the re-plan in plan 12 § 12.11; 105: labels never overlap (B0.21). 115: long words are broken since B0.15. 116: the sheets come from the bye-law database (B0.20); 131e, the refusals that say "block": B0.17 |
 | Closed: no work | 9, 22, 32, 80, 89, 94 | 9: seen once, harmless. 22, 32: only if customers ask. 80: as the specification has it. 89, 94: small, left as they are |
-| B1.1 Site and plot | 23, 85, 117, 123, 131a, 131c, 137b, 143 | Plot entry and setbacks at odd corners. 143: a rare case on jagged plots |
+| B1.1 Site and plot | 23, 85, 117, 123, 131a, 131c, 137b, 143, 144a, 144b | Plot entry and setbacks at odd corners. 143: a rare case on jagged plots |
 | B1.3 Rule sheets | 109, 111, 125, 128b, 132b | The rule language and its sheets |
 | B1.4 Figure stamps | 93, 101, 108, 133a, 133b, 133d, 138b | Every figure with its right unit. |
 | B1.5 Stale marking | 42, 43, 44, 98, 99, 100, 102, 107, 130a, 138c | What the model and the server remember of a change |
 | B1.6 Layout solver | 51, 91, 140a, 140i | Rooms over one another, walls and grids |
 | B1.8 Concept canvas | 72, 73, 77, 78, 92, 96, 112, 113, 128e, 139c, 139d, 142 | Drawing by hand on the plan |
 | B1.10 Drawing set | 122, 135a, 137c | The words and labels of what is printed |
-| B1.11 Approvals | — | Who approved what, and for how long |
+| B1.11 Approvals | 144c, 144d | Who approved what, and for how long |
 | B1.13 Agent pipeline | 27, 47, 110, 136, 140b, 140c, 140d, 140e, 140f, 140g, 140h, 140j | The agents' own work |
 | B1.14 Interface | 34, 39, 40, 46, 49, 50, 68, 79, 81, 82, 87, 126b, 126c, 128c, 129, 131b, 131d, 132a, 133c, 135b, 137a, 141 | Screens and their words |
 | B1.18 Work without a connection | 21 | The same subject |
@@ -201,3 +201,5 @@ Every number of the lists below stands here once: done, closed with its reason, 
 - **142.** **2026-12-25, from the repairs by hand (B0.26).** A corner of a free sketch shape, with Snap off, still bends its side by a shake of 2 px. Keep, take back and the repair of an issue do not all wait in one place for a drag.
 
 - **143.** **2026-12-25, from the repair of the setbacks (B0.26).** On jagged random plots with deep setbacks, the land inside can grow a little as the setback grows: 34 of 30,000 straight plots, 17 of 27,900 with arcs; in the one case opened (`GEOM_SEED` 8, case 147) the smaller setback showed too little. The cause lies in the way D-029 fills the moved line. An agent that sends 90 as the raw turn of a grid stores 90 radians: only the tool's words warn it.
+
+- **144.** **2026-12-25, from the reviews of B0.26.** (a) A plot's edge drawn as a long curve of many short straight sides is not cut where the curve is longer than the setback: with sides of 2 degrees, a radius of 100 m and a setback of 3 m, 48.5 m² too much of 12,144. A true arc is right. (b) Two long sides that bend by less than about 2.56 degrees count as one line (D-029): with 3 m on the first alone the cut is 60.0 m² at 2.5 degrees and 158.2 at 2.6. For the owner. (c) In the core an agent's undo could take back a person's confirmation of a rule value; no undo is among the agents' tools. (d) No lasting browser test shows that a change not sent goes to the earlier design, since the screen-test rule lets no test write to the browser's storage: an exception needs the owner.
