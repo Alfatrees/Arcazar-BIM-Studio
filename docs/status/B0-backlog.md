@@ -5,7 +5,7 @@ type: status
 phase: B0
 status: living
 owner: Prakash
-updated: 2026-12-24
+updated: 2026-12-25
 summary: "Ideas and later work for phase B0, numbered; moved out of the status file (B0.6a). Read when planning a package."
 ---
 # Backlog: phase B0
@@ -19,20 +19,20 @@ Every number of the lists below stands here once: done, closed with its reason, 
 
 | Place | Lines | Why there |
 | --- | --- | --- |
-| Done | 13, 16, 18, 29, 36, 48, 61, 62, 75, 84, 95, 105, 106, 114, 115, 116, 121, 124, 126a, 131e | Built or answered since; 18: the browser's own sign-in screen; 29: the re-plan in plan 12 § 12.11; 105: labels never overlap (B0.21). 115: long words are broken since B0.15. 116: the sheets come from the bye-law database (B0.20); 131e, the refusals that say "block": B0.17 |
+| Done | 13, 16, 18, 29, 36, 45, 48, 53, 54, 55, 56, 57, 60, 61, 62, 64, 65, 66, 67, 70, 71, 75, 84, 88, 90, 95, 105, 106, 114, 115, 116, 118, 119, 121, 124, 126a, 131e | Built or answered since; 18: the browser's own sign-in screen; 29: the re-plan in plan 12 § 12.11; 105: labels never overlap (B0.21). 115: long words are broken since B0.15. 116: the sheets come from the bye-law database (B0.20); 131e, the refusals that say "block": B0.17 |
 | Closed: no work | 9, 22, 32, 80, 89, 94 | 9: seen once, harmless. 22, 32: only if customers ask. 80: as the specification has it. 89, 94: small, left as they are |
-| B1.1 Site and plot | 23, 85, 117, 118, 119, 123, 131a, 131c, 137b | Plot entry and setbacks at odd corners. 119 comes first: it can show a few m² too much. 118 was measured in B0.17: one square millimetre, rounding |
+| B1.1 Site and plot | 23, 85, 117, 123, 131a, 131c, 137b, 143, 144a, 144b, 144e | Plot entry and setbacks at odd corners. 143: a rare case on jagged plots |
 | B1.3 Rule sheets | 109, 111, 125, 128b, 132b | The rule language and its sheets |
-| B1.4 Figure stamps | 88, 93, 101, 108, 133a, 133b, 133d, 138b | Every figure with its right unit. 88 comes first: a turned grid reads in the wrong unit |
+| B1.4 Figure stamps | 93, 101, 108, 133a, 133b, 133d, 138b | Every figure with its right unit. |
 | B1.5 Stale marking | 42, 43, 44, 98, 99, 100, 102, 107, 130a, 138c | What the model and the server remember of a change |
-| B1.6 Layout solver | 51, 64, 90, 91 | Rooms over one another, walls and grids |
-| B1.8 Concept canvas | 65, 66, 67, 70, 71, 72, 73, 77, 78, 92, 96, 112, 113, 128e, 139c, 139d | Drawing by hand on the plan |
+| B1.6 Layout solver | 51, 91, 140a, 140i | Rooms over one another, walls and grids |
+| B1.8 Concept canvas | 72, 73, 77, 78, 92, 96, 112, 113, 128e, 139c, 139d, 142 | Drawing by hand on the plan |
 | B1.10 Drawing set | 122, 135a, 137c | The words and labels of what is printed |
-| B1.11 Approvals | 54, 55 | Who approved what, and for how long |
-| B1.13 Agent pipeline | 27, 47, 110, 136 | The agents' own work |
-| B1.14 Interface | 34, 39, 40, 46, 49, 50, 68, 79, 81, 82, 87, 126b, 126c, 128c, 129, 131b, 131d, 132a, 133c, 135b, 137a | Screens and their words |
+| B1.11 Approvals | 144c, 144d | Who approved what, and for how long |
+| B1.13 Agent pipeline | 27, 47, 110, 136, 140b, 140c, 140d, 140e, 140f, 140g, 140h, 140j | The agents' own work |
+| B1.14 Interface | 34, 39, 40, 46, 49, 50, 68, 79, 81, 82, 87, 126b, 126c, 128c, 129, 131b, 131d, 132a, 133c, 135b, 137a, 141 | Screens and their words |
 | B1.18 Work without a connection | 21 | The same subject |
-| B1.20 Go-live | 1, 2, 3, 4, 5, 6, 7, 8, 14, 15, 17, 19, 20, 31, 33, 35, 37, 38, 41, 45, 53, 56, 57, 58, 59, 60, 69, 74, 76, 86, 97, 104, 120, 127, 128a, 130b, 138a, 139a, 139b | The pipeline, the server and what a public product needs. 139a before 23 March 2027 |
+| B1.20 Go-live | 1, 2, 3, 4, 5, 6, 7, 8, 14, 15, 17, 19, 20, 31, 33, 35, 37, 38, 41, 58, 59, 69, 74, 76, 86, 97, 104, 120, 127, 128a, 130b, 138a, 139a, 139b | The pipeline, the server and what a public product needs. 139a before 23 March 2027 |
 | B2 and later | 10, 11, 12, 24, 25, 26, 28, 30, 52, 63, 83, 103, 128d, 134 | B2.2: 30. B2.3: 10, 11, 12, 28. B2.6: 63. B2.9: 52, 83, 103, 134. B3.2: 26. B3.3: 24, 25. B6.1: 128d |
 
 | No. | Item | Raised in | Suggested phase |
@@ -195,3 +195,11 @@ Every number of the lists below stands here once: done, closed with its reason, 
 - **138.** **2026-12-24, from B0.9's try-out and reviews.** (a) Go-live: a worker that is started only when it is woken (Cloud Run) does not look for due audits by itself, so audits after a save need a scheduler there. (b) The figures in what an issue found have no unit beside them ("built up area 900"). (c) A project that was damaged keeps the unsent changes of the browser, which go to the option that opens next: each waiting change should carry its option (the same as (a) of B0.7's close review).
 
 - **139.** **2026-12-24, from B0.17's rehearsal (D-190).** (a) The library that reads the report's letters, `ttf-parser`, is no longer looked after: change to its successor before 23 March 2027. (b) The check for an open licence in a project's files with no named maker (FF-08). (c) A Box with floors that is still a sketch: "Promote to, Element" is easy to miss. (d) A click on an edge's number swallows the placing of a Box.
+
+- **140.** **2026-12-25, from the runs of the agent team (B0.25).** (a) All storeys of a design have one size, so a house comes out larger than its programme: storeys of different sizes. (b) No agent can read the report it made. (c) The width of a road that a person assumed is not said to be assumed. (d) An agent sees the first twelve of the entries that are missing or not checked, and the bye-law table is cut short. (e) `option.check` lists nothing as not checked where the rules name parking, basement, distance between buildings and fire safety. (f) Stand-in sizes, such as 27 m² for a garden, count as if the client had asked for them. (g) A run often asks for an object with the id "site" first and is refused. (h) Notes at a row that help nobody: "No count was given", "The storey stands beside these words". (i) A new design beside what stands on the plot. (j) A condition of a bye-law that says "conform" removes a whole summary.
+- **141.** **2026-12-25, from the study of the screen (B0.24).** (a) "Over the limit" stands beside a bar that is 43 % full. (b) The command line shows names of the code, such as `rules.attach`. (c) New, Open and Recent only open the Projects menu. (d) "Home theatres" are entered as stores.
+- **142.** **2026-12-25, from the repairs by hand (B0.26).** A corner of a free sketch shape, with Snap off, still bends its side by a shake of 2 px. Keep, take back and the repair of an issue do not all wait in one place for a drag.
+
+- **143.** **2026-12-25, from the repair of the setbacks (B0.26).** On jagged random plots with deep setbacks, the land inside can grow a little as the setback grows: 34 of 30,000 straight plots, 17 of 27,900 with arcs; in the one case opened (`GEOM_SEED` 8, case 147) the smaller setback showed too little. The cause lies in the way D-029 fills the moved line. An agent that sends 90 as the raw turn of a grid stores 90 radians: only the tool's words warn it.
+
+- **144.** **2026-12-25, from the reviews of B0.26.** (a) A plot's edge drawn as a long curve of many short straight sides is not cut where the curve is longer than the setback: with sides of 2 degrees, a radius of 100 m and a setback of 3 m, 48.5 m² too much of 12,144. A true arc is right. (b) Two long sides that bend by less than about 2.56 degrees count as one line (D-029): with 3 m on the first alone the cut is 60.0 m² at 2.5 degrees and 158.2 at 2.6. A long gentle arc beside a side is followed the other way: 20 m at 3 m, then 40 m of arc of radius 500 m at 0 gives 1026.0 m², the same curve in short sides steps square. For the owner, all three as one question: when does a slightly bent side count as one side? (c) In the core an agent's undo could take back a person's confirmation of a rule value; no undo is among the agents' tools. (d) No lasting browser test shows that a change not sent goes to the earlier design, since the screen-test rule lets no test write to the browser's storage: an exception needs the owner. (e) The random test of turned plots fails for some other seeds: 7 of about 17,600 plots differ by at most 0.0005 m², where land touches at a point. The last two geometry commits (38559ce7, 12bf8264) had no fresh reviewer.

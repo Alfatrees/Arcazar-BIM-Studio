@@ -191,3 +191,5 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-191 | 2026-12-25 | B0 is made solid before B1: a new screen, real agents, the rules reviewed again |  |
 | D-192 | 2026-12-25 | The owner's own Claude plan behind the gateway, on his computer only |  |
 | D-193 | 2026-12-25 | What the first real runs changed in the agent team |  |
+| D-194 | 2026-12-25 | Rooms that overlap are a note, and an approval holds for the state it was given for |  |
+| D-195 | 2026-12-25 | What counts as a verified value of the Uttar Pradesh bye-laws |  |
