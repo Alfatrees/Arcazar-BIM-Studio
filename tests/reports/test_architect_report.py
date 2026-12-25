@@ -367,11 +367,13 @@ def test_b020_v11_the_report_of_every_building_use_is_legible(written):
         _none_overlap(written[-1], use)
     side = {"commercial-bazaar-street", "commercial-petrol-pump-with-service"}
     side |= {"commercial-petrol-pump-without-service"}
-    ratio = {"community-weigh-bridge"}
+    # Parking of several levels has its 3 m on every side since version 4 (B0.26); its floor
+    # area ratio is still not in the bye-law.
+    ratio = {"community-weigh-bridge", "transport-multi-level-parking"}
     front = {"community-auditorium", "community-guest-house-hostel", "community-other"}
     front |= {"community-religious", "community-utilities", "parks-open-spaces"}
     front |= {"recreational-amusement-park", "recreational-memorial", "recreational-stadium"}
-    front |= {"transport-bus-terminal", "transport-hub", "transport-multi-level-parking"}
+    front |= {"transport-bus-terminal", "transport-hub"}
     assert gaps == {
         **dict.fromkeys(side, "side"),
         **dict.fromkeys(ratio, "ratio"),

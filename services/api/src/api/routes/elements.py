@@ -189,8 +189,8 @@ async def health(
 @router.post("/projects/{project}/elements/rebuild")
 async def rebuild(request: Request, account: Signed, project: str, body: Rebuild) -> dict[str, Any]:
     """Rebuilds the option's table from its history, on a person's approval (D-079): a record
-    of `server.approvals` of the same project, option and action, not yet used, which is marked
-    used in this transaction (B0.13 R16, R17). Every signed caller is a person until B0.7 brings
+    of `server.approvals` of the same project, option and action, given for the option as it
+    still is (B0.26) and not yet used, which is marked used in this transaction (B0.13 R16, R17). Every signed caller is a person until B0.7 brings
     agents' tokens; B0.7 takes the requester's kind from the token (D-093 item 3)."""
     _on(request, account)
     project = identity(project)
@@ -199,7 +199,14 @@ async def rebuild(request: Request, account: Signed, project: str, body: Rebuild
         row = await option_row(c, project, _option(body.option), lock=True)
         who = register.Requester("person", approved=body.approval is not None)
         register.approve_rebuild(who)
-        await approvals.use(c, project, row["option_id"], approvals.REBUILD, str(body.approval))
+        await approvals.use(
+            c,
+            project,
+            row["option_id"],
+            approvals.REBUILD,
+            str(body.approval),
+            row["last_sequence"],
+        )
         try:
             n = await register.rebuild(
                 c, svc.storage, who, project, row["option_id"], row["last_sequence"]

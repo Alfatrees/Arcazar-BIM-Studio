@@ -7,6 +7,7 @@ import type { GoverningAnswer } from "../state/generated/core-api.js";
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
 import { useShell } from "../shell/useShell.js";
 import { RuleRows } from "./RuleRows.js";
+import { useRules } from "./store.js";
 
 type Found = { of: string; answer: GoverningAnswer | null; fault: string | null };
 
@@ -32,6 +33,7 @@ export function ElementRules() {
       live = false;
     };
   }, [tools, revision, id]);
+  const sheet = useRules((s) => s.rules.attached?.sheet);
   const title = selection === null ? "Rules for this plot" : "Rules for the chosen element";
   return (
     <section className="rules-section" aria-label="Rules that govern">
@@ -42,7 +44,7 @@ export function ElementRules() {
           {found.answer.rules.length === 0 && (
             <p className="panel-note">No rule of this bye-law is about this element.</p>
           )}
-          <RuleRows rules={found.answer.rules} />
+          <RuleRows rules={found.answer.rules} values={sheet?.values ?? []} />
         </>
       )}
     </section>

@@ -2,7 +2,7 @@
  "format": 1,
  "header": {
   "id": "IN-UP-DA-2025-commercial-bazaar-street",
-  "version": "3",
+  "version": "4",
   "country": "IN",
   "state": "Uttar Pradesh",
   "regulatory_family": "IN-UP:DA-2025",
@@ -49,6 +49,7 @@
    }
   ],
   "corrects": [
+   "Version 3 did not say which values a second reading of the bye-law agrees with. Claude made both readings; no person has checked them.",
    "Version 2 gave figures without saying whether the use is permitted on the plot and road.",
    "From 15 m of height it could take the smaller of two setbacks, so the buildable area could be too large.",
    "It charged all extra floor area at the lower rate, premium floor area included."
@@ -106,7 +107,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -124,7 +125,9 @@
      "quote_sha256": "a08336f30c47aadf5a47601da381e88d094e0beec545e0e5c5a616eca61436fb",
      "value": "after_setbacks"
     }
-   ]
+   ],
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "far.base",
@@ -133,7 +136,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -203,7 +206,9 @@
      "quote_sha256": "b305a6483a6934fb0b63f17fdac0a6e6ba127a7ada7a4a21b49cb428cbfc05d5",
      "value": 1.75
     }
-   ]
+   ],
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "far.max",
@@ -282,7 +287,8 @@
      "quote_sha256": "b305a6483a6934fb0b63f17fdac0a6e6ba127a7ada7a4a21b49cb428cbfc05d5",
      "value": "no_restriction"
     }
-   ]
+   ],
+   "note": "Not verified. For road from 12 to below 24 m, built-up area; road from 12 to below 24 m, non-built-up area: At a road of exactly 12 m one clause prints this ratio and another only half of it. Both readings agree on the other rows."
   },
   {
    "key": "setback.front",
@@ -291,7 +297,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -446,7 +452,9 @@
      "value": 15
     }
    ],
-   "method": "largest"
+   "method": "largest",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "road.min_width",
@@ -457,10 +465,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 12
+   "value": 12,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "height.max",
@@ -471,10 +481,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": "no_restriction"
+   "value": "no_restriction",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "plot.min_area",
@@ -494,7 +506,8 @@
      "condition": "only if the plot also meets the least plot of the highest use mixed in it (8.1.3 Note 2)",
      "value": "no_restriction"
     }
-   ]
+   ],
+   "note": "Not verified. The second reader took the bye-laws as silent on the least plot of a bazaar street, although the mixed-use table prints \"No restriction\"."
   },
   {
    "key": "plot.max_area",
@@ -514,7 +527,8 @@
      "condition": "only if the plot also meets the least plot of the highest use mixed in it (8.1.3 Note 2)",
      "value": "no_restriction"
     }
-   ]
+   ],
+   "note": "Not verified. The bye-laws print no largest plot for this use; \"no restriction\" is a conclusion from that silence."
   },
   {
    "key": "setback.rear",
@@ -523,7 +537,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -607,7 +621,9 @@
      "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
      "value": 12
     }
-   ]
+   ],
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "setback.side_1",
@@ -616,7 +632,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -700,7 +716,9 @@
      "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
      "value": 12
     }
-   ]
+   ],
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "setback.side_2",
@@ -709,7 +727,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -793,7 +811,9 @@
      "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
      "value": 12
     }
-   ]
+   ],
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "far.purchasable.factor",
@@ -808,7 +828,7 @@
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": 0.5,
-   "note": "Factor P for Commercial; the charge is C = Le × Rc × P (§ 9.2.5)."
+   "note": "Factor P for Commercial; the charge is C = Le × Rc × P (§ 9.2.5). Not verified. The table does not name bazaar streets, and the worked examples charge 0.50 for one plot and 0.45 for another."
   },
   {
    "key": "far.purchasable.share",
@@ -861,7 +881,8 @@
      "quote_sha256": "e4fe0a8c82606f467f91d2b9b347bad36e56d25390277f71c1a9571fe40564ac",
      "value": 1.0
     }
-   ]
+   ],
+   "note": "Not verified. For road from 12 to below 24 m: On a road of exactly 12 m two rows of § 9.2.3 hold (PDF page 119): 50 % (\"≥12\") and 20 % (\"Up to 12m\"), and § 5.1.4 (PDF page 91) lets nothing be bought \"Upto 12m\". The sheet holds 50 %. Both readings agree on the other rows."
   },
   {
    "key": "far.purchasable.min_road",
@@ -872,10 +893,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 12
+   "value": 12,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "high_rise.threshold",
@@ -895,7 +918,7 @@
     "value": 24,
     "clause": "Part F, 2.39 (High Rise Building: 24 m or above, irrespective of occupancy); guidance only, Part F says it is for guidance and referral"
    },
-   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1."
+   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1. Not verified. The definition prints two limits, 15 m without stilts and 17.5 m with stilts, and the second reader has not read this value."
   }
  ]
 }

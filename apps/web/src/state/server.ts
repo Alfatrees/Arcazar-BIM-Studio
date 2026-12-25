@@ -12,7 +12,9 @@ import type {
   RawCommand,
   Row,
   SheetChange,
+  Value,
 } from "./generated/core-api.js";
+import type { ShownLength } from "./units.js";
 
 /** The core's error codes: the server answers a change the core refuses with one of them. A
  * record, so the type check fails if the core gains a code and this list does not. */
@@ -309,10 +311,14 @@ export interface ByeLawState {
   sheets: { id: string; use: string; category: string; version: string; shipped: boolean }[];
 }
 
+/** A value of a sheet with who reviewed it, or in its note why it is still open. */
+export type Reviewed = Pick<Value, "key" | "status" | "confirmed_by" | "confirmed_on" | "note">;
+
 /** One sheet of the database, its values row by row in words. */
 export interface ByeLawSheet {
   header: Header;
   rules: GoverningRule[];
+  values: Reviewed[];
 }
 
 /** What a person asks research for (B0.6 module I). */
@@ -603,8 +609,10 @@ export class ServerClient implements ProjectServer {
     return (await this.call<{ projects: ProjectRecord[] }>("GET", "/projects")).projects;
   }
 
-  async createProject(name: string): Promise<ProjectRecord> {
-    return (await this.call<{ project: ProjectRecord }>("POST", "/projects", { name })).project;
+  /** A new project, made with its units in one step (B0.26). */
+  async createProject(name: string, units: ShownLength): Promise<ProjectRecord> {
+    return (await this.call<{ project: ProjectRecord }>("POST", "/projects", { name, units }))
+      .project;
   }
 
   /** The project's record, asked for when it is opened: its current option is read afresh. */

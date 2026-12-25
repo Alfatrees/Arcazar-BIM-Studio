@@ -290,6 +290,20 @@ const isLeftTab = (button: PanelButton): button is LeftTab =>
 
 const panelOf = (button: PanelButton): PanelId => (isLeftTab(button) ? "left" : button);
 
+/** Runs `job`, a change of the model, once no drag's own change is on its way (`held`); at once
+ * when none is. Changes that wait go in the order they were asked for, after the drag's own
+ * (B0.26); the drag lets go within its own limit of time. */
+export function afterHold<T>(shell: StoreApi<ShellState>, job: () => Promise<T>): Promise<T> {
+  if (shell.getState().held === null) return job();
+  return new Promise<void>((free) => {
+    const stop = shell.subscribe((s) => {
+      if (s.held !== null) return;
+      stop();
+      free();
+    });
+  }).then(() => afterHold(shell, job));
+}
+
 /** Makes the store. `storage` is where the appearance is remembered: local storage in the browser. */
 export function createShellStore(storage: Storage): StoreApi<ShellState> {
   return createStore<ShellState>()(

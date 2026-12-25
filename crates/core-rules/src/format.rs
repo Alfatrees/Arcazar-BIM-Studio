@@ -9,6 +9,10 @@ use serde::{Deserialize, Serialize};
 /// The only format version this crate reads.
 pub const FORMAT: u32 = 1;
 
+/// Who a value verified by the second reading of the bye-laws names (B0.26): Claude made both
+/// readings, so it is no person's check.
+pub const SECOND_READING: &str = "Claude, second reading";
+
 /// A rule sheet: values that decide what can be built on a plot, for one authority and one
 /// use type.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -301,6 +305,14 @@ pub enum Assurance {
 }
 
 impl Value {
+    /// Whether the value is verified by Claude's second reading and by no person.
+    #[must_use]
+    pub fn is_second_reading(&self) -> bool {
+        self.status == Status::Verified
+            && self.assurance <= Assurance::A1
+            && self.confirmed_by.as_deref() == Some(SECOND_READING)
+    }
+
     /// Whether two copies of a value give the same figures in the same way: the value, the
     /// table, the unit and the method. The source and the status are not figures (B0.9).
     #[must_use]

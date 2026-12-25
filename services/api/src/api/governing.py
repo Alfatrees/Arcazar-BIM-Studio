@@ -134,11 +134,17 @@ async def library(c: Conn, settings: Settings) -> J:
 
 
 async def library_sheet(c: Conn, settings: Settings, sheet_id: str) -> J:
-    """One sheet of the database: its header, and every value row by row in words."""
+    """One sheet of the database: its header, every value row by row in words, and who reviewed
+    each value, or why it is still open."""
     for state in places()["states"]:
         sheet = (await held(c, settings, state["regulatory_family"])).get(sheet_id)
         if sheet is not None:
-            return {"header": sheet["header"], "rules": await core.sheet_table(sheet)}
+            said = ("key", "status", "confirmed_by", "confirmed_on", "note")
+            return {
+                "header": sheet["header"],
+                "rules": await core.sheet_table(sheet),
+                "values": [{k: v.get(k) for k in said} for v in sheet["values"]],
+            }
     raise not_found()
 
 
@@ -165,8 +171,11 @@ def authority_of(now: J) -> str:
 
 
 def confirmed(now: J) -> list[str]:
-    """The keys of the values a person confirmed or corrected in this project's sheet."""
-    return [v["key"] for v in now["sheet"]["values"] if v.get("confirmed_by")]
+    """The keys of the values a person confirmed or corrected in this project's sheet. One that
+    came `verified` with the sheet names its reviewer too, and is no work of the project's."""
+    corrected = {c["key"] for c in now.get("corrections") or []}
+    values = now["sheet"]["values"]
+    return [v["key"] for v in values if v["status"] == "confirmed" or v["key"] in corrected]
 
 
 def _own(header: J) -> bool:
