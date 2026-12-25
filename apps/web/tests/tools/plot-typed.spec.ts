@@ -133,3 +133,41 @@ test.describe("V5: table 8.2", () => {
     expect(maxDistance(plot.outline, expected.compass)).toBeLessThan(0.001);
   });
 });
+
+/** B0.26: the preview is worked out a moment after a value is typed. A person who types the last
+ * value and presses Apply at once was ahead of it: Apply did nothing, or stored the plot of the
+ * value before. The value and the press are given here in one go, so no preview comes between. */
+for (const [name, before] of [
+  ["a value before made no plot", ""],
+  ["the value before made another plot", "4"],
+] as const)
+  test(`Apply pressed at once takes what the boxes show: ${name} (B0.26)`, async ({ page }) => {
+    await openSite(page);
+    await typePin(page, "26.8467", "80.9462");
+    await useSiteTool(page, "Sides and angles");
+    const panel = page.locator('[data-panel="site"]');
+    await panel.getByLabel("Bearing of the first side").fill("90");
+    await typeRows(
+      page,
+      "Side 4 interior angle",
+      ["30", "40", "30", before],
+      ["90", "90", "90", "90"],
+    );
+    if (before === "") await expect(panel.locator("[data-plot-preview]")).toHaveCount(0);
+    else await expect.poll(async () => (await preview(page)).misclosure).toBeCloseTo(36, 6);
+
+    await panel.getByLabel("Side 4 length").evaluate(async (box: HTMLInputElement) => {
+      // As a key press gives it to the page: the value, then the event of typing.
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, "40");
+      box.dispatchEvent(new InputEvent("input", { bubbles: true }));
+      await Promise.resolve();
+      const apply = [...document.querySelectorAll<HTMLElement>('[data-panel="site"] button')].find(
+        (b) => b.textContent === "Apply",
+      );
+      apply?.click();
+    });
+    const plot = await storedPlot(page);
+    // 30 × 40 m, and the last side ends at the start point.
+    expect(Math.abs(plot.area - 1200)).toBeLessThan(0.01);
+    expect(plot.entry.misclosure).toBeLessThan(0.001);
+  });
