@@ -60,19 +60,24 @@ async def make_option(
     nothing is given back, when the option has moved on. `also` writes in the same transaction,
     and an error in it leaves no option."""
     new = new or uuid.uuid4().hex
-    async with svc.models.lock(account, project), svc.db.tx(account, project) as c:
-        row = await option_row(c, project, from_option, lock=True)
-        if head is not None and row["last_sequence"] != head:
-            return None
-        model = svc.models.get((account, project, row["option_id"]), row["last_sequence"])
-        if model is None:
-            model, _ = await open_model(
-                c, svc.storage, account, project, row["option_id"], row["last_sequence"]
-            )
-        made = await add_option(c, svc, account, project, row, model, new, name)
-        if also is not None:
-            await also(c)
-        return made
+    async with svc.models.lock(account, project):
+        async with svc.db.tx(account, project) as c:
+            row = await option_row(c, project, from_option, lock=True)
+            at = row["last_sequence"]
+            if head is not None and at != head:
+                return None
+            key = (account, project, row["option_id"])
+            model = svc.models.get(key, at)
+            if model is None:
+                model, at = await open_model(c, svc.storage, account, project, row["option_id"], at)
+            # The core notes the new option in the model it is made from: put back only once the
+            # option is stored, as `append` does (B0.26).
+            svc.models.drop(key)
+            made = await add_option(c, svc, account, project, row, model, new, name)
+            if also is not None:
+                await also(c)
+        svc.models.put(key, model, at)
+    return made
 
 
 async def add_option(

@@ -221,3 +221,59 @@ def test_a_cached_key_without_a_key_id_matches_no_token(issuer):
     keys._client.jwk_set_cache.put({"keys": [jwk]})
     headless = jwt.encode({"sub": "s"}, "a-long-enough-test-secret-0123456789", algorithm="HS256")
     assert keys.cached_key(headless) is None
+
+
+@pytest.mark.database
+def test_b026_a_key_service_that_cannot_be_reached_is_said_so_and_not_signed_out(
+    server_env, issuer
+):
+    """Backlog 56: with the key service down a signed-in person is told to try again (503), not
+    that they are not signed in (401). Reached, a key id it does not publish stays 401."""
+    import json
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    from api.auth.local_issuer import LocalIssuer
+    from api.auth.tokens import JwksKeys
+    from api.web import create_app
+    from fastapi.testclient import TestClient  # noqa: TID251 - tests drive the HTTP layer
+
+    token = issuer.token("subject-a", email="a@example.org")
+    public = issuer.key_source().key_for(token)
+    kid = jwt.get_unverified_header(token)["kid"]
+    jwk = {**jwt.algorithms.RSAAlgorithm.to_jwk(public, as_dict=True), "kid": kid, "use": "sig"}
+    published = json.dumps({"keys": [jwk]}).encode()
+
+    class Keys(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(published)
+
+        def log_message(self, format: str, *args: Any) -> None:
+            pass
+
+    service = HTTPServer(("127.0.0.1", 0), Keys)
+    keys = JwksKeys(f"http://127.0.0.1:{service.server_port}/keys")
+    keys._client.timeout = 1  # nothing answers yet: the service is bound but not serving
+
+    def me(client: Any, sent: str) -> Any:
+        return client.get("/api/v1/me", headers={"Authorization": f"Bearer {sent}"})
+
+    with TestClient(create_app(server_env.settings(), key_source=keys)) as client:
+        down = me(client, token)
+        assert down.status_code == 503, down.text
+        assert down.json()["error"]["code"] == "server.accounts.keys_unavailable"
+        assert "try again" in down.json()["error"]["message"].lower()
+        assert down.json()["error"]["request_id"]
+
+        serving = threading.Thread(target=service.serve_forever, daemon=True)
+        serving.start()
+        try:
+            assert me(client, token).status_code == 200
+            stranger = LocalIssuer(ISSUER, AUDIENCE).token("s", email="s@example.org")
+            unknown = me(client, stranger)
+            assert unknown.status_code == 401
+            assert unknown.json()["error"]["code"] == "not_signed_in"
+        finally:
+            service.shutdown()
+            service.server_close()

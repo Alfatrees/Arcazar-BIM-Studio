@@ -7,6 +7,8 @@ writes a `firebase` claim naming the sign-in method, which must be email and pas
 project itself (no tenant). The subject must not be empty, and the sign-in time must not be in
 the future. Every refusal is the same `TokenError`, whose message holds nothing of the token.
 
+A sign-in service whose keys cannot be fetched is not a refusal: `KeysUnavailable` (B0.26).
+
 The server verifies with `verify_async` (B0.13 R14): a key already in the cache is used at once,
 and only a fetch from the sign-in service runs on a worker thread, so a slow key service holds
 only the requests that need a new key, never the server's request loop. Fetches run on a small
@@ -33,6 +35,10 @@ class TokenError(Exception):
     """The token was refused. The message never contains the token."""
 
 
+class KeysUnavailable(Exception):
+    """The sign-in service's keys could not be fetched, so nothing is known of the token."""
+
+
 @dataclass(frozen=True)
 class Claims:
     """Who signed in. `sign_in_time` is when they last authenticated, seconds since 1970."""
@@ -48,7 +54,8 @@ class KeySource(Protocol):
         """The key for `token` if it is known without a network call; otherwise None."""
 
     def key_for(self, token: str) -> Any:
-        """The public key that should have signed `token`. May fetch over the network."""
+        """The public key that should have signed `token`. May fetch over the network;
+        `KeysUnavailable` when that cannot be reached."""
 
 
 class JwksKeys:
@@ -73,7 +80,10 @@ class JwksKeys:
         return None
 
     def key_for(self, token: str) -> Any:
-        return self._client.get_signing_key_from_jwt(token).key
+        try:
+            return self._client.get_signing_key_from_jwt(token).key
+        except jwt.PyJWKClientConnectionError:
+            raise KeysUnavailable("the sign-in service's keys could not be fetched") from None
 
 
 class StaticKeys:
@@ -105,6 +115,8 @@ class Verifier:
         """Checks `token`, fetching its key if needed. Blocks while it fetches."""
         try:
             key = self._keys.key_for(token)
+        except KeysUnavailable:
+            raise
         except Exception:
             raise TokenError("the sign-in token is not valid") from None
         return self._check(token, key)
@@ -119,6 +131,8 @@ class Verifier:
             if key is None:
                 loop = asyncio.get_running_loop()
                 key = await loop.run_in_executor(self._fetchers, self._keys.key_for, token)
+        except KeysUnavailable:
+            raise
         except Exception:
             raise TokenError("the sign-in token is not valid") from None
         return self._check(token, key)

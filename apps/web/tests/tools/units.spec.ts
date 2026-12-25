@@ -506,3 +506,16 @@ test("V11 (grid): bay widths kept through unit changes are those typed, never th
   for (const bay of grid.across) expect(Math.abs(bay - 4.2)).toBeLessThan(1e-9);
   expect(Math.abs((grid.along[0] ?? 0) - 3)).toBeLessThan(1e-9);
 });
+
+/** B0.26, backlog 45: a new project and its units are one request, so a dropped connection never
+ * leaves a project without them. */
+test("a project is created with its units in one request (B0.26)", async ({ page }) => {
+  const sent: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().includes("/api/v1/projects"))
+      sent.push(new URL(r.url()).pathname);
+  });
+  await newProject(page, "In one step", "Imperial");
+  await expect.poll(() => unitSystemProperty(page)).toBe("imperial");
+  expect(sent.filter((path) => !path.endsWith("/handshake"))).toEqual(["/api/v1/projects"]);
+});
