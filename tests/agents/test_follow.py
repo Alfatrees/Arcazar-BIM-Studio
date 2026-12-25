@@ -77,6 +77,48 @@ def test_a_massing_follows_the_programme_and_the_advice_follows_the_massing(agen
 
 
 @pytest.mark.database
+def test_rows_read_after_a_massing_do_not_hide_its_broken_rule(agents):
+    """A brief alone asks nothing of a bye-law; a brief on top of a design does."""
+    agents.site()
+    tall = [
+        *massing(1, 4)[:3],
+        says(call("children", id="site")),
+        says(
+            call(
+                "object.set_parameter",
+                id={"$from": ["children", 0, "id"]},
+                name="floors",
+                value=9,
+            )
+        ),
+        finish("It is tall."),
+    ]
+    tasks = [
+        task("massing-designer", "Tall"),
+        follows(1, "brief-reader", "Programme"),
+        task("massing-designer", "Plain", blocks=1),
+    ]
+    agents.script(
+        {
+            "supervisor": [
+                says(call("team.assign", tasks=tasks)),
+                says(call("team.finish", recommended=2, summary="Take it.")),
+            ],
+            "massing-designer": tall,
+            "brief-reader": READS,
+        }
+    )
+    run = agents.run(request=BRIEF)
+    read = run["tasks"][2]
+    assert "Height is over the limit" in read["result"]["findings"], read
+    assert run["proposal"]["passed"] is False and run["summary"] is None
+    kept = agents.act(run["id"], "keep")
+    assert kept.status_code == 409 and "Height is over the limit" in kept.text
+    # Another option can be kept that holds no row: then nothing of the brief is looked at.
+    assert any("12 sq" in said for said in run["not_looked_at"])
+
+
+@pytest.mark.database
 def test_a_task_whose_forerunner_failed_ends_and_the_run_goes_on(agents):
     agents.site()
     agents.script(

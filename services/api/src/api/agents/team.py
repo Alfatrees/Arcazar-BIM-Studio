@@ -56,6 +56,16 @@ def _after(task: dict[str, Any]) -> int | None:
     return found
 
 
+async def chain(c: Conn, task: dict[str, Any]) -> set[int]:
+    """The numbers of a task and of those it follows, whose work its option holds."""
+    tasks = {t["number"]: t for t in await tasks_of(c, task["run_id"])}
+    found, number = {task["number"]}, _after(task)
+    while number is not None:
+        found.add(number)
+        number = _after(tasks[number])
+    return found
+
+
 async def base_of(c: Conn, task: dict[str, Any], run: dict[str, Any]) -> str:
     """The option a task starts from: what the task it follows made, or read when it made
     nothing; else the option the run started from."""
@@ -434,6 +444,9 @@ async def only_rows(c: Conn, task: dict[str, Any], last: int) -> bool:
     while the agent was at work."""
     if not toolbox.only_brief(json.loads(task["profile"])["tools"]):
         return False
+    run = await run_row(c, task["project_id"], task["run_id"])
+    if await base_of(c, task, run) != str(run["base_option"]):
+        return False  # It stands on what another task made.
     own = await c.fetchval(
         "SELECT count(DISTINCT s) FROM app.agent_calls, unnest(sequences) AS s"
         " WHERE task_id = $1::uuid AND option_id = $2::uuid AND tool = $3",

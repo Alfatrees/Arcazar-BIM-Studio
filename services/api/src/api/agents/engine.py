@@ -478,8 +478,10 @@ async def _finish(ctx: JobContext, task: dict[str, Any], step: int, summary: str
         # Nothing was changed: the option it read is verified, so that its words never stand
         # alone. What that option breaks is not this agent's to put right.
         _, run = await team.task_and_run(c, task["task_id"])
-        model, row = await _model(ctx, await team.base_of(c, task, run))
-        verdict = checks.NO_RULES if _only_brief(task) else await checks.verify(model)
+        base = await team.base_of(c, task, run)
+        model, row = await _model(ctx, base)
+        alone = _only_brief(task) and base == str(run["base_option"])
+        verdict = checks.NO_RULES if alone else await checks.verify(model)
         at = {"of": "base", "option": row["option_id"], "sequence": row["last_sequence"]}
         await _log_check(c, task, step, checks.VERIFIER, "check.rules", at, verdict)
         now = {**answers, "option.check": verdict}
@@ -641,11 +643,14 @@ async def _last_step(c: Conn, task: str) -> int:
     return int(step)
 
 
-def _unread(request: str, workers: list[dict[str, Any]]) -> str:
-    """The request without the words that rows were read from: each row says what it left."""
+async def _unread(c: Conn, request: str, workers: list[dict[str, Any]]) -> str:
+    """The request without the words that rows were read from, where every option that can be
+    kept holds those rows: each row says itself what of its words it left."""
+    made = [t for t in workers if t["option_id"] is not None]
+    held = set.intersection(*[await team.chain(c, t) for t in made]) if made else set()
     for t in workers:
         programme = json.loads(t["result"] or "{}").get("programme") or {}
-        for row in [*programme.get("added", []), *programme.get("refused", [])]:
+        for row in programme.get("added", []) if t["number"] in held else []:
             words = r"\s+".join(re.escape(w) for w in row["words"].split())
             request = re.sub(words, " ", request, count=1, flags=re.IGNORECASE)
     return request
@@ -779,7 +784,7 @@ async def close_job(ctx: JobContext) -> None:
         "headline": None if run["source"] == "outside" else _headline(workers),
         # Only words the supervisor split up can lose a wish; a ready job names its own. A brief is
         # read row by row, and each row says what it left.
-        "not_looked_at": checks.not_covered(_unread(run["request"], workers), asked)
+        "not_looked_at": checks.not_covered(await _unread(c, run["request"], workers), asked)
         if planned and has_option and not all(_only_brief(t) for t in workers)
         else [],
     }
