@@ -3852,3 +3852,18 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 3. **The turn of a grid is stored in radians, and shown and typed in degrees.** Stored projects are unchanged. The two tools that write the raw number say so.
 **Alternatives considered.** An approval that ends after some days: a change made in the first minute would still be let through. Refusing rooms that overlap: a sketch is often rough at first.
 **Consequences.** `crates/core-model/src/planning/checks.rs`; migration 0017; the log of B0.26.
+
+## D-195: What counts as a verified value of the Uttar Pradesh bye-laws
+
+**Date.** 2026-12-25. **Package.** B0.26. **Decided** by Claude under the authority of D-191, which orders the second reading.
+**Context.** All 920 values of the 55 sheets were marked as not verified. A second reader, who had not seen the first reading, read the official text again. A third compared both with the text. All three are Claude, with separate clean starts. No person has checked the values.
+**Decision.**
+1. **The sheets become version 4.** Projects on an older version keep their values and are offered the new one.
+2. **A value is verified only when all its cases agree:** both readings and the text say the same, no case is left out, and no two printed figures hold for the same road. Otherwise it stays unverified and says why. The setbacks of multi-level parking are verified with the row both readings give, 3 m on all sides up to a height of 15 m.
+3. **624 of 920 values are verified.** The list is `tests/rules/up-verified.json`; every sheet is tested against it both ways.
+4. **A road of exactly 12 m is open** where the text prints a figure in both columns ("Upto 12m" and "≥12-24m"). The figure shipped stays, unverified.
+5. **31 entries are corrected** from the text. The one figure that was too high: the share of floor area that affordable group housing may buy on a road under 12 m is 0.1, not 0.2. Shops on a built-up road of 24 to 45 m hold 5.00, unverified, since the text prints 5.00 and 5.25.
+6. **The plotted setbacks are not split by area class.** It would change no figure, and every plot would have to state its area class first.
+7. **A value reviewed by Claude is no person's work.** The panel, the bye-laws page and the report say so. A person may confirm it, and it is then their work. An agent may not.
+**Alternatives considered.** Counting a value as verified when most of its cases agree: one wrong case would be shown as sure. Leaving all unverified until a person has read them: the sure and the doubtful would look alike.
+**Consequences.** `packs/rule-sheets/up/`, `tools/rule-sources/`, `services/api/src/api/governing.py`. Tests that expected version 3 or the old parking rows follow the text; none was weakened (fresh review). Ten questions wait for the authority.
