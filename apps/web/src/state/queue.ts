@@ -11,6 +11,9 @@ export interface QueuedChange {
   key: number;
   account: string;
   project: string;
+  /** The option it was made on: it is never applied or sent on another. None on a change queued
+   * before B0.26, which goes to the option the project opens on, as it did then. */
+  option?: string;
   op: "apply" | "undo" | "redo";
   command?: RawCommand;
   /** The change's own id, 32 hex digits, made in the browser and stored by the server beside

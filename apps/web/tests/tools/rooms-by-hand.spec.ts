@@ -867,6 +867,45 @@ test("other commands wait for a dragged room's own change (B0.26)", async ({ pag
 });
 
 /**
+ * B0.26, review S1: the Elements table is saved through a route of its own. An edit there while a
+ * dragged room is on its way waits until the drag's change is stored (its request is held 0.5 s
+ * here), so neither is lost. The room, 12 by 9 m, is pressed well inside, clear of its grips.
+ */
+test("an Elements edit after a drag waits until the drag is stored (B0.26)", async ({ page }) => {
+  const { block } = await roomsOnLevel1(page);
+  const room = await rectangle(page, [0, 0], [12, 9], block);
+  await useTool(page, "Select");
+  await showProperties(page);
+  await inStep(page);
+  const panel = page.locator('[data-panel="properties"]');
+  await panel.getByRole("tab", { name: "Elements", exact: true }).click();
+  const width = panel
+    .locator(`[data-element-row="${block}"]`)
+    .getByLabel("Box: Width", { exact: true });
+  await expect(width).toBeVisible();
+  await page.route("**/commands", async (route) => {
+    await new Promise((done) => setTimeout(done, 500));
+    await route.continue();
+  });
+  await page.evaluate(() => {
+    sessionStorage.setItem("arcazar.plant", "web.planning.snap_slow");
+  });
+  const before = await commandNames(page);
+  await drag(page, await screenOf(page, [3, 2]), await screenOf(page, [4, 2]));
+  await width.fill("41");
+  await width.press("Enter");
+  await expect
+    .poll(() => commandNames(page), { timeout: 15_000 })
+    .toEqual([...before, "space.reshape", "object.set_properties"]);
+  await page.evaluate(() => {
+    sessionStorage.removeItem("arcazar.plant");
+  });
+  await inStep(page);
+  const [west] = await across(page, room);
+  expect(Math.abs(west - 1)).toBeLessThan(LENGTH);
+});
+
+/**
  * B0.26, backlog 71: a corner dragged along its side's line by a hand that shakes 2 px keeps the
  * side straight. The rectangle (0, 0) to (4, 3): its corner (4, 3) dragged 1 m east and 2 px
  * down lands at y 3 exactly; its corner (0, 0) dragged 2 px each way, a press of the hand and no

@@ -71,6 +71,8 @@ type Screen =
       model: ModelTools;
       /** Takes at once a change made on the server through another route. */
       check: () => Promise<void>;
+      /** Makes such a change once the changes made here are stored (B0.26). */
+      through: <T>(call: () => Promise<T>) => Promise<T>;
     };
 
 const ME = "arcazar.me";
@@ -98,6 +100,13 @@ export function ProjectScreen(props: ProjectScreenProps) {
   const { project, server, session, go, reopen, onSignedOut, onSettings } = props;
   const [screen, setScreen] = useState<Screen>({ state: "opening" });
   const check = screen.state === "open" ? screen.check : null;
+  const link = screen.state === "open" ? screen.through : null;
+  /** A change through another route of the server than the model's own: after a drag's own change,
+   * and once every change made here is stored (B0.26). */
+  const through = useCallback(
+    <T,>(call: () => Promise<T>) => (link === null ? call() : inTurn(() => link(call))),
+    [link],
+  );
   /** The signed-in person's name, written on a rule value's confirmation (B0.6 module J). */
   const [who, setWho] = useState("");
   /** The project's register on the server, for the Elements table (B0.11 D2, D-098). An edit
@@ -109,7 +118,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
       person: who,
       governing: () => server.governing(project),
       govern: async (choice) => {
-        await inTurn(() => server.govern(project, choice));
+        await through(() => server.govern(project, choice));
         await check?.();
       },
       byeLaws: () => server.byeLaws(),
@@ -117,7 +126,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
       store: (sheet) => server.storeRuleSheet(sheet),
       version: async (sheet, version) => (await server.ruleSheetVersion(sheet, version)).sheet,
       attach: async (sheet, version, update, authority) => {
-        await inTurn(() =>
+        await through(() =>
           server.attachRuleSheet(project, {
             sheet,
             version,
@@ -131,7 +140,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
       job: (job) => server.job(project, job),
       report: (job) => server.researchReport(project, job),
     }),
-    [server, project, check, who],
+    [server, project, check, through, who],
   );
   // B0.8 module E: the report routes of this project.
   const reportsServer = useMemo<ReportsServer>(
@@ -157,27 +166,33 @@ export function ProjectScreen(props: ProjectScreenProps) {
       connect: (label) => server.connectAssistant(project, label),
       picture: (run, task) => server.agentPicture(project, run, task),
       keep: async (run, task, confirm) => {
-        await server.keepOption(project, run, task, confirm);
+        await through(() => server.keepOption(project, run, task, confirm));
         reopen();
       },
       back: async (run) => {
-        await server.takeKeepBack(project, run);
+        await through(() => server.takeKeepBack(project, run));
         reopen();
       },
     }),
-    [server, project, reopen],
+    [server, project, through, reopen],
   );
-  const register = useMemo<Register>(
-    () => ({
+  const register = useMemo<Register>(() => {
+    const route: Register = {
       rows: (needsInput) => server.elements(project, needsInput),
       edit: async (lines) => {
-        const answer = await inTurn(() => server.editElements(project, lines));
+        const answer = await server.editElements(project, lines);
+        return answer;
+      },
+    };
+    return {
+      ...route,
+      edit: async (lines) => {
+        const answer = await through(() => route.edit(lines));
         await check?.();
         return answer;
       },
-    }),
-    [server, project, check],
-  );
+    };
+  }, [server, project, check, through]);
   const [failed, setFailed] = useState<Failure | null>(null);
   // B0.9: the self-audit's routes of this project, also when its design does not open.
   const opens = failed === null;
@@ -193,18 +208,21 @@ export function ProjectScreen(props: ProjectScreenProps) {
       dismiss: (issue, reason) => server.onIssue(project, issue, "dismiss", { reason }),
       reopen: (issue) => server.onIssue(project, issue, "reopen"),
       openEarlier: async (issue) => {
-        await server.onIssue(project, issue, "open-earlier");
+        // A design that does not open can store nothing more; what is unsent stays kept for it.
+        const call = () => server.onIssue(project, issue, "open-earlier");
+        await (opens ? through(call) : call());
         reopen();
       },
       keep: async (repair) => {
-        await inTurn(() => server.onRepair(project, repair, "keep"));
+        const call = () => server.onRepair(project, repair, "keep");
+        await (opens ? through(call) : call());
         if (opens) await check?.();
         else reopen();
       },
       refuse: (repair) => server.onRepair(project, repair, "refuse"),
       runOf: (sequence) => server.runOf(project, sequence),
     }),
-    [server, project, check, reopen, opens],
+    [server, project, check, through, reopen, opens],
   );
   const reportFault = useCallback(
     (module: string, code: string) => server.reportFault(project, module, code),
@@ -382,6 +400,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
         plot: { ...plot, apply: (name, args) => inTurn(() => plot.apply(name, args)) },
         model,
         check: () => opened.check(),
+        through: (call) => opened.through(call),
       });
     };
 

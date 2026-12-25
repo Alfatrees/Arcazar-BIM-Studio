@@ -65,14 +65,21 @@ def test_b026_a_project_is_made_with_its_units_in_one_call(person, server_env):
         assert after["state_hash"] == a.ok("GET", f"/projects/{p}/state")["state_hash"]
 
 
+def a_snapshot(file) -> bool:
+    return file.is_file() and "snapshots" in file.parts
+
+
 def test_b026_a_project_whose_units_are_not_stored_is_not_made(person, server_env, monkeypatch):
     """Backlog 45: no project is left without its units, whether the core refuses the unit or
     the server fails between the two commands (planted)."""
     import api.projects
 
     a = person("subject-a")
-    refused = a("POST", "/projects", json={"name": "Villa", "units": "furlong"})
-    assert refused.status_code == 422, refused.text
+    # Decimal feet ("ft") are the core's, but no unit of the page's: imperial is feet and inches.
+    for units in ("furlong", "ft"):
+        refused = a("POST", "/projects", json={"name": "Villa", "units": units})
+        assert refused.status_code == 422, refused.text
+    assert [f for f in server_env.storage.rglob("*") if a_snapshot(f)] == []
 
     real, calls = api.projects.append, []
 

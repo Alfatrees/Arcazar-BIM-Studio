@@ -230,6 +230,9 @@ def test_b026_a_key_service_that_cannot_be_reached_is_said_so_and_not_signed_out
     """Backlog 56: with the key service down a signed-in person is told to try again (503), not
     that they are not signed in (401). Reached, a key id it does not publish stays 401."""
     import json
+    import socket
+    import struct
+    import sys
     from http.server import BaseHTTPRequestHandler, HTTPServer
 
     from api.auth.local_issuer import LocalIssuer
@@ -242,10 +245,20 @@ def test_b026_a_key_service_that_cannot_be_reached_is_said_so_and_not_signed_out
     kid = jwt.get_unverified_header(token)["kid"]
     jwk = {**jwt.algorithms.RSAAlgorithm.to_jwk(public, as_dict=True), "kid": kid, "use": "sig"}
     published = json.dumps({"keys": [jwk]}).encode()
+    fault = ""
 
     class Keys(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
+            if fault == "reset":  # closed with a reset, no answer at all
+                linger = struct.pack("hh" if sys.platform == "win32" else "ii", 1, 0)
+                self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, linger)
+                self.connection.close()
+                return
             self.send_response(200)
+            if fault:
+                self.end_headers()
+                self.wfile.write(b"<html>Down for maintenance</html>")
+                return
             self.end_headers()
             self.wfile.write(published)
 
@@ -269,6 +282,11 @@ def test_b026_a_key_service_that_cannot_be_reached_is_said_so_and_not_signed_out
         serving = threading.Thread(target=service.serve_forever, daemon=True)
         serving.start()
         try:
+            for fault in ("reset", "a page that is no key set"):
+                broken = me(client, token)
+                assert broken.status_code == 503, (fault, broken.text)
+                assert broken.json()["error"]["code"] == "server.accounts.keys_unavailable"
+            fault = ""
             assert me(client, token).status_code == 200
             stranger = LocalIssuer(ISSUER, AUDIENCE).token("s", email="s@example.org")
             unknown = me(client, stranger)

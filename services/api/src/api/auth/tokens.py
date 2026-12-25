@@ -17,6 +17,7 @@ and jobs share; a token that is not RS256 or names no key id is refused before a
 """
 
 import asyncio
+import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -82,7 +83,11 @@ class JwksKeys:
     def key_for(self, token: str) -> Any:
         try:
             return self._client.get_signing_key_from_jwt(token).key
-        except jwt.PyJWKClientConnectionError:
+        except (
+            jwt.PyJWKClientConnectionError,
+            OSError,  # a reset connection, which PyJWT does not wrap
+            json.JSONDecodeError,  # an answer that is no key set, such as a gateway's page
+        ):
             raise KeysUnavailable("the sign-in service's keys could not be fetched") from None
 
 
