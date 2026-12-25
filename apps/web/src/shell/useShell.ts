@@ -16,6 +16,8 @@ export function useShell<T>(select: (state: ShellState) => T): T {
 export function applyAppearance(state: ShellState): void {
   const root = document.documentElement;
   root.dataset.theme = state.theme;
+  if (state.newScreen) root.dataset.look = "new";
+  else delete root.dataset.look;
   root.dataset.density = state.density;
   root.dataset.reducedMotion = String(state.reducedMotion);
 }

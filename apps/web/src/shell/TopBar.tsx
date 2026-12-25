@@ -10,7 +10,7 @@ import { greyed } from "../design/Tooltip.js";
 import { IssuesBadge } from "../issues/IssuesBadge.js";
 import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { control } from "./commands.js";
-import type { LinkView } from "./store.js";
+import { THEME_NAMES, themesOf, type LinkView } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 
 const c = (name: string) => control(`top-bar.top-bar.${name}`);
@@ -32,10 +32,9 @@ function saveWords(link: LinkView): string {
   return `Offline: ${unsent} unsent`;
 }
 
-const THEME_NAMES = { dark: "Dark", light: "Light", wireframe: "Wireframe" } as const;
-
 export function TopBar({ onSettings }: { onSettings: () => void }) {
   const theme = useShell((s) => s.theme);
+  const newScreen = useShell((s) => s.newScreen);
   const menu = useShell((s) => s.menu);
   const project = useShell((s) => s.project);
   const projects = useShell((s) => s.projects);
@@ -153,7 +152,7 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
             label="Theme"
             className="menu-right"
             onClose={close}
-            items={(["dark", "light", "wireframe"] as const).map((t) => ({
+            items={themesOf(newScreen).map((t) => ({
               id: t,
               label: THEME_NAMES[t],
               checked: theme === t,

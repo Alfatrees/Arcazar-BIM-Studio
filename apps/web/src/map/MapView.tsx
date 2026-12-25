@@ -179,8 +179,8 @@ export function MapView(props: MapViewProps) {
       const line = Number(token("--map-line"));
       const colours: Record<ShapeId, { line: string; fill: string }> = {
         plot: { line: token("--plot"), fill: token("--chip") },
-        preview: { line: token("--sel"), fill: token("--sel-soft") },
-        trace: { line: token("--sel"), fill: token("--sel-soft") },
+        preview: { line: token("--sel"), fill: token("--map-fill") },
+        trace: { line: token("--sel"), fill: token("--map-fill") },
       };
       for (const id of SHAPES) {
         if (m.getSource(`shape-${id}`) !== undefined) continue;

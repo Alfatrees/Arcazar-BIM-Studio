@@ -341,7 +341,7 @@ pytest = ["tests/agent-evals/"]
 [modules."web.design"]
 paths = ["apps/web/src/design/", "apps/web/lint/", "apps/web/src/format.ts", "apps/web/src/format.test.ts"]
 vitest = ["src/design", "src/format.test.ts"]
-e2e = ["tests/screens/design-system.spec.ts", "tests/screens/themes.spec.ts", "tests/screens/drawings.spec.ts", "tests/screens/parts.spec.ts"]
+e2e = ["tests/screens/design-system.spec.ts", "tests/screens/new-look.spec.ts", "tests/screens/themes.spec.ts", "tests/screens/drawings.spec.ts", "tests/screens/parts.spec.ts"]
 
 [modules."web.state"]
 paths = [

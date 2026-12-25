@@ -196,6 +196,8 @@
   --sel: #3ccb8f;
   --sel-ink: #0f1a14;
   --sel-soft: rgba(60, 203, 143, 0.22);
+  --map-fill: rgba(60, 203, 143, 0.22);
+  --focus: var(--sel);
   --warn: #e8913a;
   --plot: #d0d0d0;
   --box: #c9b48d;
@@ -240,6 +242,8 @@
   --sel: #1a7f56;
   --sel-ink: #ffffff;
   --sel-soft: rgba(26, 127, 86, 0.16);
+  --map-fill: rgba(26, 127, 86, 0.16);
+  --focus: var(--sel);
   --warn: #a04d00;
   --plot: #3a3a3a;
   --box: #c9b48d;
@@ -251,4 +255,144 @@
   --handle: #ffffff;
   --map-icon-filter: none;
   color-scheme: light;
+}
+
+/*
+ * The new screen (B0.24, D-196, D-198): the values of prototype C2, under data-look="new" beside
+ * the theme. A name that both screens know takes its new value here, so every part and form
+ * follows; the names at the end of each block are only the new screen's. design-system.md § 5.
+ */
+[data-look="new"] {
+  --font-lg: 15px;
+  --font-xl: 21px;
+  --line-tight: 1.2;
+  --line-body: 1.42;
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 3px;
+  --radius-panel: 3px;
+  --blur: none;
+  --stroke: 1.6;
+  --later-opacity: 1;
+  --motion-fast: 90ms;
+  --motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --edge-bar: 4px;
+  --tab-bar: 3px;
+  --rail: 56px;
+  --rail-box: 50px;
+  --tool-word: 48px;
+}
+@media not (pointer: coarse) {
+  [data-look="new"] {
+    --row: 28px;
+    --row-field: 26px;
+  }
+  [data-look="new"][data-density="comfortable"] {
+    --font-xs: 12px;
+    --font-sm: 13px;
+    --font-md: 14px;
+    --row: 34px;
+    --row-field: 32px;
+    --control-height: 32px;
+  }
+}
+@media (pointer: coarse) {
+  [data-look="new"] {
+    --rail: 62px;
+    --rail-box: 54px;
+    --tool-word: 52px;
+  }
+}
+
+[data-look="new"][data-theme="light"] {
+  --bg: #e6e3e4;
+  --bar: #ffffff;
+  --ribbon: #ffffff;
+  --win: #e6e3e4;
+  --win-2: #ffffff;
+  --grid: #d9d6d7;
+  --text: #1c1a1b;
+  --muted: #4d4649;
+  --chip: rgba(28, 26, 27, 0.06);
+  --field: #f6f4f5;
+  --hair: #dcd7d9;
+  --hair-2: #aaa2a6;
+  --glass: #ffffff;
+  --menu: #ffffff;
+  --veil: rgba(0, 0, 0, 0.47);
+  --surface: #ffffff;
+  --shadow: 0 10px 26px rgba(58, 44, 50, 0.19), 0 1px 0 rgba(58, 44, 50, 0.08);
+  --head: #ffffff;
+  --head-text: #1c1a1b;
+  --head-muted: #4d4649;
+  --sel: #b3245f;
+  --sel-ink: #ffffff;
+  --sel-soft: #fae6ee;
+  --map-fill: rgba(179, 36, 95, 0.16);
+  --focus: #941a4c;
+  --warn: #b0300c;
+  --plot: #1c1a1b;
+  --box: #a89fa3;
+  --free: #a89fa3;
+  --bubble: #a89fa3;
+  --edge: #1c1a1b;
+  --block: #8f8589;
+  --floor-line: #4d4649;
+  --handle: #ffffff;
+  /* Only the new screen's. */
+  --sel-text: #941a4c;
+  --faint: #686064;
+  --plan-ink: #787074;
+  --off-ink: #847c80;
+  --field-line: #8d8589;
+  --raised: #edeaeb;
+  --press: rgba(28, 26, 27, 0.11);
+  --warn-soft: #fbe6df;
+}
+
+[data-look="new"][data-theme="dark"] {
+  --bg: #2b2829;
+  --bar: #1c1a1b;
+  --ribbon: #1c1a1b;
+  --win: #2b2829;
+  --win-2: #232021;
+  --grid: #3a3738;
+  --text: #f1eeef;
+  --muted: #bbb4b7;
+  --chip: rgba(255, 255, 255, 0.07);
+  --field: #141213;
+  --hair: #383334;
+  --hair-2: #5a5356;
+  --glass: #232021;
+  --menu: #232021;
+  --veil: rgba(0, 0, 0, 0.47);
+  --surface: #232021;
+  --shadow: 0 10px 28px rgba(0, 0, 0, 0.53), 0 1px 0 rgba(0, 0, 0, 0.4);
+  --head: #232021;
+  --head-text: #f1eeef;
+  --head-muted: #bbb4b7;
+  --sel: #ea6a9f;
+  --sel-ink: #141213;
+  --sel-soft: #43182c;
+  --map-fill: rgba(234, 106, 159, 0.22);
+  --focus: #f8bdd6;
+  --warn: #ff9478;
+  --plot: #d8d3d5;
+  --box: #9a9296;
+  --free: #9a9296;
+  --bubble: #9a9296;
+  --edge: #d8d3d5;
+  --block: #7a7174;
+  --floor-line: #1c1a1b;
+  --handle: #1c1a1b;
+  /* Only the new screen's. */
+  --sel-text: #f48fb9;
+  --faint: #a39b9f;
+  --plan-ink: #8f878b;
+  --off-ink: #857d81;
+  --field-line: #7b7377;
+  --raised: #343031;
+  --press: rgba(255, 255, 255, 0.12);
+  --warn-soft: #4a2016;
 }

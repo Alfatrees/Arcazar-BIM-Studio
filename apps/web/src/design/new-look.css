@@ -1,0 +1,258 @@
+/*
+ * The states of the parts on the new screen (B0.24, design-system.md section 5, rule 2), under
+ * data-look="new". What is not named here differs from the present screen by its tokens alone.
+ * Tokens only: the token lint checks this file.
+ */
+
+/* Planned: the grey that can still be read. Not possible now: faded. Neither gets a ground. */
+[data-look="new"] [aria-disabled="true"] {
+  color: var(--off-ink);
+}
+[data-look="new"] :is([data-phase], .is-later) {
+  color: var(--plan-ink);
+}
+
+/* Buttons: an edge instead of a filled ground; the main one is solid. */
+[data-look="new"] .button {
+  padding: 0 var(--space-5);
+}
+[data-look="new"] .tone-chip {
+  background: none;
+  box-shadow: inset 0 0 0 var(--hairline) var(--field-line);
+}
+[data-look="new"] .tone-accent {
+  font-weight: var(--weight-strong);
+}
+[data-look="new"] .button:not([aria-disabled="true"], .tone-accent):hover {
+  background: var(--chip);
+}
+[data-look="new"] .button:not([aria-disabled="true"], .tone-accent):active,
+[data-look="new"] .icon-button:not([aria-disabled="true"], .is-active):active {
+  background: var(--press);
+}
+[data-look="new"] .button.tone-accent[aria-disabled="true"] {
+  background: var(--raised);
+}
+[data-look="new"] .button[aria-pressed="true"] {
+  background: var(--sel-soft);
+  color: var(--sel-text);
+  box-shadow: inset 0 0 0 var(--hairline) var(--sel);
+}
+[data-look="new"] .kind-panel[aria-pressed="true"] {
+  color: var(--sel-text);
+}
+
+/* Typed boxes: an edge that is seen at 3 to 1. */
+[data-look="new"] :is(.input, .field-value:not(.is-readonly, output)) {
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  box-shadow: inset 0 0 0 var(--hairline) var(--field-line);
+}
+[data-look="new"] :is(.input, .field-value)[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 var(--focus-width) var(--warn);
+}
+[data-look="new"] .is-readonly {
+  font-weight: var(--weight-strong);
+}
+
+/* One of a few: joined boxes with one edge. */
+[data-look="new"] .segmented {
+  gap: 0;
+  padding: 0;
+  background: none;
+  box-shadow: inset 0 0 0 var(--hairline) var(--field-line);
+}
+[data-look="new"] .segment + .segment {
+  border-left: var(--hairline) solid var(--field-line);
+}
+[data-look="new"] .segment[aria-checked="true"] {
+  background: var(--sel);
+  color: var(--sel-ink);
+  font-weight: var(--weight-strong);
+}
+
+/* Tabs: bright words on a soft ground with a bar; the others step back. */
+[data-look="new"] .tab {
+  height: 100%;
+  min-height: var(--tab-height);
+  border-radius: 0;
+  color: var(--faint);
+}
+[data-look="new"] .tabs .tab.is-later-tab {
+  color: var(--plan-ink);
+}
+[data-look="new"] .tab:hover {
+  background: var(--chip);
+  color: var(--text);
+}
+[data-look="new"] .tab[aria-selected="true"] {
+  background: var(--sel-soft);
+  color: var(--sel-text);
+  font-weight: var(--weight-strong);
+  box-shadow: inset 0 calc(var(--tab-bar) * -1) 0 var(--sel);
+}
+
+/* Panels: a plain heading over a hairline. */
+[data-look="new"] .panel {
+  box-shadow:
+    inset 0 0 0 var(--hairline) var(--hair),
+    var(--shadow);
+}
+[data-look="new"] .panel-head {
+  box-shadow: inset 0 calc(var(--hairline) * -1) 0 var(--hair);
+}
+[data-look="new"] .menu {
+  box-shadow:
+    inset 0 0 0 var(--hairline) var(--hair-2),
+    var(--shadow);
+}
+
+/* The chosen line of a list, a menu or a tree. */
+[data-look="new"]
+  :is(.list-item, .menu-item):is(
+    [aria-expanded="true"],
+    [aria-checked="true"],
+    [aria-current="page"]
+  ),
+[data-look="new"] .tree-row.is-chosen {
+  color: var(--sel-text);
+  font-weight: var(--weight-strong);
+  box-shadow: inset var(--edge-bar) 0 0 var(--sel);
+}
+
+/* Messages. A broken rule has its own colour, a bar and a sign. */
+[data-look="new"] .notice.is-warn {
+  background: var(--warn-soft);
+  box-shadow: inset var(--tab-bar) 0 0 var(--warn);
+}
+[data-look="new"] .notice.is-good {
+  background: var(--field);
+}
+[data-look="new"] .tooltip {
+  background: var(--text);
+  color: var(--surface);
+  font-weight: var(--weight-medium);
+}
+
+/* A tool: its sign above its word. In hand it is solid. */
+.tool-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: var(--tool-word);
+  min-height: var(--control-height);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+}
+.tool-box:not([aria-disabled="true"]):hover {
+  background: var(--chip);
+}
+.tool-box:not([aria-disabled="true"]):active {
+  background: var(--press);
+}
+.tool-box[aria-pressed="true"],
+.tool-box[aria-pressed="true"]:hover {
+  background: var(--sel);
+  color: var(--sel-ink);
+  font-weight: var(--weight-strong);
+}
+
+/* A box at the left edge: open, it has a soft ground and a bar, and the others step back. */
+.rail {
+  display: flex;
+  flex-direction: column;
+  width: var(--rail);
+}
+.rail-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: var(--rail-box);
+  color: var(--muted);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-medium);
+}
+.rail:has([aria-expanded="true"]) .rail-box {
+  color: var(--faint);
+}
+.rail .rail-box:hover {
+  background: var(--chip);
+  color: var(--text);
+}
+.rail .rail-box[aria-expanded="true"] {
+  background: var(--sel-soft);
+  color: var(--sel-text);
+  font-weight: var(--weight-strong);
+  box-shadow: inset var(--edge-bar) 0 0 var(--sel);
+}
+
+/* On or off, always said in a word too. */
+.switch-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-small);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  color: var(--faint);
+  font-size: var(--font-sm);
+  font-weight: var(--weight-medium);
+}
+.switch-button:hover {
+  background: var(--chip);
+  color: var(--text);
+}
+.switch-button[aria-pressed="true"] {
+  background: var(--sel-soft);
+  color: var(--sel-text);
+}
+
+/* A heading that opens: open, a filled bar that stays in sight over its indented content. */
+.fold-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: var(--row);
+  padding: 0 var(--space-5);
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  box-shadow: inset 0 calc(var(--hairline) * -1) 0 var(--hair);
+}
+.fold-head:hover {
+  background: var(--raised);
+}
+.fold-head[aria-expanded="true"] {
+  background: var(--raised);
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+.fold-head[aria-expanded="true"] .icon {
+  color: var(--sel-text);
+  transform: rotate(90deg);
+}
+.fold-title {
+  flex: 1;
+}
+.fold-note {
+  color: var(--faint);
+  font-size: var(--font-sm);
+  font-weight: var(--weight-regular);
+}
+.fold-body {
+  padding: var(--space-4) var(--space-5) var(--space-6) var(--space-11);
+}
