@@ -1,7 +1,8 @@
 //! B0.26, `core.planning`: the sixth layout check, two rooms that overlap (backlog 64 and
-//! 90). Not recorded for `core.graph`'s V14: these layouts are not B0.12's.
+//! 90), and a moved room with an arc, which snaps by the arc's outermost points too (backlog
+//! 66). Not recorded for `core.graph`'s V14: these layouts are not B0.12's.
 
-use core_model::planning::{self, Finding, LayoutIn, Severity, SpaceIn};
+use core_model::planning::{self, DragHandle, Finding, GridIn, LayoutIn, Severity, SpaceIn};
 use core_model::programme::relations;
 
 fn catalogue() -> &'static core_model::catalogue::Catalogue {
@@ -82,4 +83,62 @@ fn an_overlap_up_to_0_01_m2_or_on_another_level_is_no_finding() {
     // The same outline on the level above shares no floor with this one.
     let up = space("u", "Bedroom 4", rect(0.0, 0.0, 4.0, 3.0));
     assert_eq!(overlaps(&level(vec![a()], vec![up])), []);
+}
+
+/// `outline` dropped on a grid of 4.2 m bays across and 3.6 m along from (0, 0), with walls
+/// of 0.23 m: the faces are 0.115 m off each line, so across at x 8.285 and 8.515, along at
+/// y 7.085 and 7.315.
+fn moved(outline: &[[f64; 3]]) -> Vec<[f64; 3]> {
+    let g = GridIn::new([0.0, 0.0], vec![4.2; 3], vec![3.6; 3]);
+    planning::snap_move(
+        catalogue(),
+        &level(vec![], vec![]),
+        Some(&g),
+        outline,
+        &DragHandle::Move,
+        0.23,
+        None,
+    )
+    .unwrap()
+}
+
+fn lands(outline: &[[f64; 3]], dx: f64, dy: f64) {
+    for (g, w) in moved(outline).iter().zip(outline) {
+        assert!(
+            (g[0] - w[0] - dx).abs() < 1e-9 && (g[1] - w[1] - dy).abs() < 1e-9 && g[2] == w[2],
+            "{g:?} is not {w:?} moved by ({dx}, {dy})"
+        );
+    }
+}
+
+#[test]
+fn a_moved_room_snaps_by_the_outermost_point_of_its_arc() {
+    // The room x 5 to 7.5, y 4.5 to 6.5 is over 0.3 m from every face, so its corners snap
+    // nowhere. Its east side as a half circle of radius 1 m reaches x = 8.5, 0.015 m short
+    // of the face at 8.515: the room moves 0.015 m east.
+    let mut east = rect(5.0, 4.5, 2.5, 2.0);
+    east[1][2] = 1.0;
+    lands(&east, 0.015, 0.0);
+    // Its north side as an arc 0.5 m high (bulge 0.5 / 1.25 = 0.4) reaches y = 7, 0.085 m
+    // short of the face at 7.085. The same room drawn clockwise (bulge −0.4) lands the same.
+    let mut north = rect(5.0, 4.5, 2.5, 2.0);
+    north[2][2] = 0.4;
+    lands(&north, 0.0, 0.085);
+    let clockwise = [
+        [5.0, 6.5, -0.4],
+        [7.5, 6.5, 0.0],
+        [7.5, 4.5, 0.0],
+        [5.0, 4.5, 0.0],
+    ];
+    lands(&clockwise, 0.0, 0.085);
+}
+
+#[test]
+fn an_arc_bowing_into_the_room_offers_no_point() {
+    // The north side bows in by 0.8 m to y = 7.2 (bulge −0.8 / 1.25 = −0.64) between corners
+    // at y = 8, 0.685 m from the nearest face, 7.315: the room's outside is its corners, so
+    // it stays, though the arc's middle is 0.115 m from two faces.
+    let mut inward = rect(5.0, 4.5, 2.5, 3.5);
+    inward[2][2] = -0.64;
+    lands(&inward, 0.0, 0.0);
 }
