@@ -89,7 +89,7 @@ Our own components, in `apps/web/src/design/`. No component kit is used. The gal
 
 ## 5. The new screen (D-196)
 
-Chosen by the owner on 2026-12-25 and not built yet. These rules hold for every screen of the new layout; sections 1 to 4 hold for the present screen until the new one becomes the standard. Where section 5 says nothing, sections 1 to 4 hold for both. The drawing is prototype C2 in the owner's review folder, once he has approved it.
+Chosen by the owner on 2026-12-25, approved as prototype C2 with changes (D-198), and not built yet. These rules hold for every screen of the new layout; sections 1 to 4 hold for the present screen until the new one becomes the standard. Where section 5 says nothing, sections 1 to 4 hold for both. The drawing is prototype C2 in the owner's review folder; where these rules differ from it, they win.
 
 1. **One accent, pink:** `#ea6a9f` in dark, `#b3245f` in light. It marks what is chosen, on or in hand, and nothing else. A broken rule is orange-red with a sign and words. Pink never means wrong, and orange-red never means chosen.
 2. **States, always in this way.**
@@ -109,6 +109,10 @@ Chosen by the owner on 2026-12-25 and not built yet. These rules hold for every 
 5. **Four homes.** The two rows at the top do, the left panel knows, the right side shows the chosen thing, the chat talks. A new thing goes into one of them; no fifth is made.
 6. **Nothing opens by itself, and nothing moves.** One panel at a time at the left. An open panel, Parameters and the open chat lie over the drawing, which stays where it is.
 7. **A verdict always says "unverified"** while a value behind it is not verified, and never "complies".
-8. **On the drawing:** the dimmed reference grid, which changes its spacing with the zoom and says it; text at 2.5, 3.5, 5 or 7 mm on the sheet; a room's name in capitals and below it length × width; plot sides in square flags with a letter and a length, grid lines in round bubbles. A label with no room is left out and counted, never laid over another.
+8. **On the drawing:** the dimmed reference grid, which changes its spacing with the zoom and says it; text at 2.5, 3.5, 5 or 7 mm on the sheet at the drawing scale of the project, so that it has a height in metres and zooms with the building, never with the screen (D-198); a room's name in capitals and below it length × width; plot sides in square flags with a letter and a length, both lying along the side, grid lines in round bubbles. A label with no room is left out and counted, never laid over another.
 9. **Signs are our own set** (`icons.ts`) and the typeface is Geist.
 10. **Light opens first;** dark is one press away.
+11. **Controls keep their size on the screen, drawing text does not.** Handles, boxes for typing and warning signs are controls.
+12. **The chat** grows upwards with what is typed, to 40% of the page, then scrolls inside. It is translucent; its text keeps 4.5 to 1 over any drawing. Its buttons stand at the right, and at the top right when it is open.
+13. **A choice of one from many is one drop-down** whose button names the choice, as with the views. Long groups open a list of their own.
+14. **Every setting** has a plain name, one line that says what it does, its present value and a way back. No setting is vague, and none is without effect.
