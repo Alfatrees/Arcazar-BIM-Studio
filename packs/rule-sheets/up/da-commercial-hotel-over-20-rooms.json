@@ -299,7 +299,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "verified",
+   "status": "unverified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -392,8 +392,7 @@
      "value": "no_restriction"
     }
    ],
-   "confirmed_by": "Claude, second reading",
-   "confirmed_on": "2026-12-25"
+   "note": "Not verified. For road from 12 to below 24 m, built-up area: On a road of exactly 12 m two tables differ: 4.00 in § 3.2.2.3 (PDF page 53, \"≥12\") and 2.00 in § 5.3.5 (PDF page 95, \"Upto 12m\"). The sheet holds 4.00. For road from 12 to below 24 m, non-built-up area: On a road of exactly 12 m two tables differ: 5.00 in § 3.2.2.3 (PDF page 53, \"≥12\") and 2.50 in § 5.3.5 (PDF page 95, \"Upto 12m\"). The sheet holds 5.00. Both readings agree on the other rows."
   },
   {
    "key": "height.max",

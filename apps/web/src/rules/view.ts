@@ -54,6 +54,22 @@ export function statusWords(v: Reviewed): string {
   return secondReview(v) === null ? STATUS[v.status] : "Reviewed by Claude";
 }
 
+/** What a rule says of its value: the status, and who reviewed it or why it is open. A rule with
+ * no value for the plot has nothing that anybody reviewed, so Claude is not named there. */
+export function ruleReview(
+  rows: GoverningRule[],
+  value: Reviewed | undefined,
+): { status: string | null; said: string | null } {
+  const status = rows[0]?.status;
+  if (value === undefined) return { status: status == null ? null : STATUS[status], said: null };
+  const reviewed = secondReview(value);
+  if (reviewed !== null && rows.every((r) => r.reason != null)) return { status: null, said: null };
+  return {
+    status: status == null ? null : statusWords(value),
+    said: reviewed ?? value.note ?? null,
+  };
+}
+
 export const OUTCOME: Record<Outcome, string> = {
   pass: "Within the limit",
   pass_with_conditions: "Within the limit, with conditions",
@@ -117,6 +133,8 @@ export interface ValueRow {
   recheck: string;
   /** Said when Claude's second reading verified it: it is no person's check. */
   reviewed: string | null;
+  /** A person may confirm it: it is open, or only Claude has reviewed it. */
+  confirmable: boolean;
   confirmed: string | null;
   note: string | null;
   correction: Omit<Correction, "key" | "row" | "note"> | null;
@@ -146,6 +164,7 @@ export function valueRows(rules: Rules): ValueRow[] {
       read: v.read,
       recheck: v.recheck_due,
       reviewed,
+      confirmable: v.status === "unverified" || reviewed !== null,
       confirmed:
         v.confirmed_by == null || reviewed !== null
           ? null

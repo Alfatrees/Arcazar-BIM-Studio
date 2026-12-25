@@ -402,25 +402,24 @@ fn is_date(s: &str) -> bool {
 }
 
 #[test]
-fn up_sheets_review_commercial_units_24_to_45_built_up_not_expressed() {
+fn up_sheets_review_commercial_units_24_to_45_built_up_hold_the_careful_figure() {
     // Review finding 1: § 3.2.2.3 rows 4(a) and 4(c) print a maximum FAR of 5.00 for a built-up
-    // road from 24 to below 45 m; § 5.2.5 prints 5.25 for the same units. Neither is applied.
+    // road from 24 to below 45 m; § 5.2.5 prints 5.25 for the same units. The lower is applied, unverified, and both are
+    // named with their pages (the decision after the review of B0.26; before, neither was).
     for s in [
         "commercial-retail-shop",
         "commercial-convenience-shopping",
         "commercial-complex",
     ] {
         let site = at(20.0, 20.0, Some(24.0), BU, Some(10.0));
-        assert!(value(s, &site, "far.max").is_none(), "{s}");
+        assert_eq!(n(s, &site, "far.max"), 5.0, "{s}");
         let sheet = up(s);
-        assert!(
-            sheet
-                .header
-                .not_expressed
-                .iter()
-                .any(|x| x.text.contains("5.25") && x.text.contains("neither figure")),
-            "{s}: both figures named"
-        );
+        let max = sheet.values.iter().find(|v| v.key == "far.max").unwrap();
+        assert_eq!(max.status, core_rules::Status::Unverified, "{s}");
+        let note = max.note.as_deref().unwrap();
+        for said in ["5.00 (PDF page 53)", "5.25 (PDF page 93)"] {
+            assert!(note.contains(said), "{s}: {said}");
+        }
         // The other bands stay: built-up from 12 to below 24 m is 3.00 in both chapters.
         assert_eq!(
             n(s, &at(20.0, 20.0, Some(12.0), BU, Some(10.0)), "far.max"),

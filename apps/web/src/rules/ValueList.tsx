@@ -185,7 +185,7 @@ function Value({ row, table }: { row: ValueRow; table: GoverningRule[] }) {
             />
           ) : (
             <div className="actions">
-              {row.marked && (
+              {row.confirmable && (
                 <Button tone="accent" onClick={confirm}>
                   Confirm as read in the source
                 </Button>

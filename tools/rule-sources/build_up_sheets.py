@@ -244,13 +244,6 @@ RATIO_ROAD: dict[str, dict[str | None, int]] = {
 # of 2026-12-20). (use types, key, conditions of the row withheld or None for the whole key, note)
 CLAUSE_CONFLICTS = [
     (
-        {"commercial-retail-shop", "commercial-convenience-shopping", "commercial-complex"},
-        "far.max",
-        {"road_width": [24, 45], "area_class": "built_up"},
-        "far.max for a built-up road from 24 to below 45 m: § 3.2.2.3 prints 5.00 and § 5.2.5 prints 5.25 for commercial units (its footnote counts other commercial complexes among them). § 9.2.3 Note-1 settles differences with the § 9.2.3 table, not between two chapters, so neither figure is applied.",
-        ["5.2.5"],
-    ),
-    (
         {"transport-multi-level-parking"},
         "far.base",
         None,
@@ -721,6 +714,10 @@ def corrects(cid: str) -> list[str]:
     if cid == "transport-multi-level-parking":
         out.append(
             "Version 3 gave no setback for a parking building up to 15 m high. It is 3 m on every side."
+        )
+    if cid in {"commercial-retail-shop", "commercial-convenience-shopping", "commercial-complex"}:
+        out.append(
+            "Version 3 gave no largest floor area ratio in a built-up area on a road from 24 m to below 45 m, so floor area above the base was counted as over the limit. The bye-law prints 5.00 in one table and 5.25 in another; the sheet now holds the lower and says that it is not verified."
         )
     if roads := RATIO_ROAD.get(cid):
         listed = " and ".join(
@@ -1359,7 +1356,9 @@ def case_words(case: J) -> str:
 
 def changed_case(e: J) -> tuple[str, str]:
     """The case of an entry of the second reading's list as this version holds it, and why it is
-    open. A row this version corrected was not read again in its new form, so it stays open."""
+    open. A row whose conditions or figure this version corrected was not read again in its new
+    form, so it stays open. A whole row added beside rows that were right does not open them: both
+    readings and the page give it (the 3 m setbacks of parking, § 3.3.4.12)."""
     case, c = dict(e["case"] or {}), e["change"]
     if c is None or c["field"] == "rows":
         return case_of(case), e["reason"]

@@ -454,8 +454,9 @@ fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
             core_rules::Amount::Word(w) => items.push(r.ruled_item(&id, words(w), &trace)),
         }
     }
-    // A verified value carries no mark, so the report says who verified it: nobody may take
-    // Claude's second reading for a person's check (B0.26).
+    // A verified value carries no mark, so the report counts those that only Claude reviewed:
+    // nobody may take that for a person's check. One a person confirmed or corrected is theirs,
+    // and is not counted (B0.26).
     let used: std::collections::BTreeSet<&str> = figures
         .iter()
         .flat_map(|f| &f.trace)
@@ -464,12 +465,18 @@ fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
         .map(|u| u.key.as_str())
         .collect();
     let read = |v: &&core_rules::Value| v.is_second_reading() && used.contains(v.key.as_str());
-    let days = sheet.values.iter().filter(read);
-    if let Some(on) = days.filter_map(|v| v.confirmed_on.as_deref()).max() {
+    let reviewed: Vec<_> = sheet.values.iter().filter(read).collect();
+    if let Some(on) = reviewed
+        .iter()
+        .filter_map(|v| v.confirmed_on.as_deref())
+        .max()
+    {
         items.push(item(
             "rules.source.second_reading",
             format!(
-                "Second review by Claude, {}; no person has checked them",
+                "{} of the {} values used, second review of {}",
+                reviewed.len(),
+                used.len(),
                 day(on)
             ),
         ));

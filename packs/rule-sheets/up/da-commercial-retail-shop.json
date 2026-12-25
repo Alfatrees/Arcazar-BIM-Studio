@@ -50,6 +50,7 @@
   ],
   "corrects": [
    "Version 3 did not say which values a second reading of the bye-law agrees with. Claude made both readings; no person has checked them.",
+   "Version 3 gave no largest floor area ratio in a built-up area on a road from 24 m to below 45 m, so floor area above the base was counted as over the limit. The bye-law prints 5.00 in one table and 5.25 in another; the sheet now holds the lower and says that it is not verified.",
    "Version 2 gave figures without saying whether the use is permitted on the plot and road.",
    "From 15 m of height it could take the smaller of two setbacks, so the buildable area could be too large.",
    "It gave no rear or side setback on plots below 300 m².",
@@ -88,10 +89,6 @@
   ],
   "not_expressed": [
    {
-    "clause": "3.2.2.3, 5.2.5",
-    "text": "far.max for a built-up road from 24 to below 45 m: § 3.2.2.3 prints 5.00 and § 5.2.5 prints 5.25 for commercial units (its footnote counts other commercial complexes among them). § 9.2.3 Note-1 settles differences with the § 9.2.3 table, not between two chapters, so neither figure is applied."
-   },
-   {
     "clause": "3.2.2.x Note",
     "text": "Not checked: Max. FAR (MFAR) is computed per purchasable-FAR provisions of Chapter-9."
    },
@@ -110,6 +107,10 @@
    {
     "clause": "3.2.3 Note (ii)-(iii)",
     "text": "Not checked: Height is also governed by aerodrome orders, protected monument/heritage distance and airport funnel zone."
+   },
+   {
+    "clause": "5.2.5(ii) table",
+    "text": "Not checked: Chapter-5 table gives built-up MFAR 5.25 at road >=24 to <45 m for commercial units (<=100 and >100 sqm); 3.2.2.3 gives 5.00."
    }
   ]
  },
@@ -297,7 +298,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "verified",
+   "status": "unverified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -322,6 +323,17 @@
      "page": "49",
      "quote_sha256": "919e5dec095934a12d4af2e0364407443c3b3af5c0b3350747b3ce40f6524e08",
      "value": 3
+    },
+    {
+     "road_width": [
+      24,
+      45
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.2.3",
+     "page": "50",
+     "quote_sha256": "11369dd5672c8a8f672affe664c49680e27ef63a0345b2a2d561e97f21f8349b",
+     "value": 5
     },
     {
      "road_width": [
@@ -379,8 +391,7 @@
      "value": "no_restriction"
     }
    ],
-   "confirmed_by": "Claude, second reading",
-   "confirmed_on": "2026-12-25"
+   "note": "Not verified. For road from 12 to below 24 m, built-up area: On a road of exactly 12 m two tables differ: 3.00 in § 3.2.2.3 (PDF page 52, \"≥12\") and 2.10 in § 5.2.5 (PDF page 93, \"Upto 12m\"). The sheet holds 3.00. For road from 24 to below 45 m, built-up area: § 3.2.2.3 prints 5.00 (PDF page 53) and § 5.2.5 prints 5.25 (PDF page 93). The sheet holds the lower, 5.00. For road from 12 to below 24 m, non-built-up area: On a road of exactly 12 m two tables differ: 3.50 in § 3.2.2.3 (PDF page 53, \"≥12\") and 2.45 in § 5.2.5 (PDF page 93, \"Upto 12m\"). The sheet holds 3.50. Both readings agree on the other rows."
   },
   {
    "key": "height.max",
@@ -1024,7 +1035,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "verified",
+   "status": "unverified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -1069,8 +1080,7 @@
      "value": 1.0
     }
    ],
-   "confirmed_by": "Claude, second reading",
-   "confirmed_on": "2026-12-25"
+   "note": "Not verified. For road from 12 to below 24 m: On a road of exactly 12 m two rows of § 9.2.3 hold (PDF page 119): 50 % (\"≥12\") and 20 % (\"Up to 12m\"), and § 5.2.5 (PDF page 93) has both columns too. The sheet holds 50 %. Both readings agree on the other rows."
   },
   {
    "key": "far.purchasable.min_road",

@@ -5,7 +5,7 @@
 import type { GoverningRule } from "../state/generated/core-api.js";
 import type { Reviewed } from "../state/server.js";
 import { useInUnits } from "../state/units.js";
-import { because, byKey, keyLabel, reference, secondReview, STATUS, statusWords } from "./view.js";
+import { because, byKey, keyLabel, reference, ruleReview } from "./view.js";
 
 /** The rows of one value: what each is for, the figure, and where it stands. */
 export function Rows({ rules }: { rules: GoverningRule[] }) {
@@ -37,22 +37,24 @@ export function RuleRows({ rules, values }: { rules: GoverningRule[]; values: Re
   return (
     <dl className="rules-governing">
       {byKey(rules).map(([key, rows]) => {
-        const status = rows[0]?.status;
-        const value = values.find((v) => v.key === key);
-        const said = value === undefined ? null : (secondReview(value) ?? value.note);
+        const unverified = rows[0]?.status === "unverified";
+        const { status, said } = ruleReview(
+          rows,
+          values.find((v) => v.key === key),
+        );
         return (
           <div key={key} data-rule={key}>
             <dt>
               {keyLabel(key)}
-              {status != null && (
-                <span className={`rules-status${status === "unverified" ? " is-unverified" : ""}`}>
-                  {value === undefined ? STATUS[status] : statusWords(value)}
+              {status !== null && (
+                <span className={`rules-status${unverified ? " is-unverified" : ""}`}>
+                  {status}
                 </span>
               )}
             </dt>
             <dd>
               <Rows rules={rows} />
-              {said != null && (
+              {said !== null && (
                 <p className="rules-reference" data-review>
                   {said}
                 </p>

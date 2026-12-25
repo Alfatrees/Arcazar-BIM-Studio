@@ -538,7 +538,8 @@ pub(crate) fn plan_confirm(
     let (mut r, mut at) = attached(m)?;
     let i = value_index(&at.sheet, &a.key)?;
     let v = &mut at.sheet.values[i];
-    if v.status == Status::Verified {
+    // Claude's second reading is no person's check, so a person may still make theirs (B0.26).
+    if v.status == Status::Verified && !v.is_second_reading() {
         return Err(nothing(format!(
             "{} is verified already: it needs no confirmation",
             a.key

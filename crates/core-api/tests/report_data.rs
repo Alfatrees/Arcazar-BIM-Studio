@@ -447,10 +447,11 @@ fn section_3_lists_each_source_of_the_sheet_with_its_address() {
 }
 
 #[test]
-fn b026_section_3_says_who_verified_the_values_it_does_not_mark() {
+fn b026_section_3_counts_the_values_only_claude_reviewed() {
     // The shipped coverage of a plotted house is verified by Claude's second reading of
-    // 25 December 2026, so it carries no mark: the report says that no person checked it. A
-    // sheet without such a value says nothing of it.
+    // 25 December 2026, so it carries no mark: the report counts it among the values no person
+    // reviewed. One a person confirms leaves the count, for that would be false of it; a sheet
+    // without such a value says nothing (review of B0.26, finding 3).
     let said = |r: &Value| {
         let items = section(r, 3)["items"].as_array().unwrap();
         let mut found = items
@@ -463,10 +464,27 @@ fn b026_section_3_says_who_verified_the_values_it_does_not_mark() {
     let path = root().join("packs/rule-sheets/up/da-residential-plotted-single-unit.json");
     let mut up: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     up["header"]["authority"] = json!("Lucknow Development Authority");
-    assert_eq!(
-        said(&report(&project(Some(up), true))).as_deref(),
-        Some("Second review by Claude, 25 Dec 2026; no person has checked them")
-    );
+    let mut p = project(Some(up), true);
+    let of = |n: usize, r: &Value| {
+        let text = said(r).unwrap();
+        assert!(text.starts_with(&format!("{n} of the ")), "{text}");
+        assert!(
+            text.ends_with(" values used, second review of 25 Dec 2026"),
+            "{text}"
+        );
+    };
+    of(2, &report(&p));
+    for (n, key) in ["coverage.max", "height.max"].into_iter().enumerate() {
+        let c = json!({"name": "rules.confirm", "version": 1,
+            "args": {"key": key, "name": "A. Architect", "date": "2026-12-26"}});
+        let c = json!({"command": c, "author": {"person": AUTHOR}, "time": 20 + n});
+        let a: Value = serde_json::from_str(&p.apply(&c.to_string())).unwrap();
+        assert!(a.get("ok").is_some(), "{a}");
+        if n == 0 {
+            of(1, &report(&p));
+        }
+    }
+    assert_eq!(said(&report(&p)), None);
     assert_eq!(said(&report(&project(Some(sheet("TEST-A")), true))), None);
 }
 

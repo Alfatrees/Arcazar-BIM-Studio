@@ -201,7 +201,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "verified",
+   "status": "unverified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -246,8 +246,7 @@
      "value": "no_restriction"
     }
    ],
-   "confirmed_by": "Claude, second reading",
-   "confirmed_on": "2026-12-25"
+   "note": "Not verified. For road from 12 to below 24 m: On a road of exactly 12 m two tables differ: 3.00 in § 3.2.2.4 (PDF page 56, \"≥12\") and 2.10 in § 6.1.4 (PDF page 103, \"Upto 12m\"). The sheet holds 3.00. Both readings agree on the other rows."
   },
   {
    "key": "height.max",

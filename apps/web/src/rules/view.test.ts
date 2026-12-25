@@ -4,7 +4,13 @@
 // unverified; it stands for no authority.
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import type { RuleResults, Rules, Sheet, Trace } from "../state/generated/core-api.js";
+import type {
+  GoverningRule,
+  RuleResults,
+  Rules,
+  Sheet,
+  Trace,
+} from "../state/generated/core-api.js";
 import {
   ASSURANCE,
   brokenFirst,
@@ -15,6 +21,7 @@ import {
   noLimit,
   outsideBlocks,
   reference,
+  ruleReview,
   valueRows,
   type LimitRow,
 } from "./view.js";
@@ -80,11 +87,13 @@ test("B0.26: a value the second reading verified says so, and never that a perso
     status: "Reviewed by Claude",
     marked: false,
     reviewed: "Second review by Claude, 25 Dec 2026",
+    confirmable: true,
     confirmed: null,
     assurance: "Source and clause recorded, not yet checked by a person",
   });
   // A person's check still reads as before, and an open value says why it is open.
   expect(row("far.base")).toMatchObject({
+    confirmable: false,
     status: "Verified",
     reviewed: null,
     confirmed: "A. Architect, 2026-12-25",
@@ -92,6 +101,29 @@ test("B0.26: a value the second reading verified says so, and never that a perso
   expect(row("setback.front")).toMatchObject({
     marked: true,
     note: "Not verified. A test reason.",
+  });
+});
+
+test("B0.26: a rule names Claude's review only where it has a value for the plot", () => {
+  const value = {
+    key: "coverage.max",
+    status: "verified" as const,
+    confirmed_by: "Claude, second reading",
+    confirmed_on: "2026-12-25",
+  };
+  const rule = (reason: { code: string; message: string } | null) =>
+    ({ key: "coverage.max", status: "verified", reason }) as unknown as GoverningRule;
+  const none = { code: "core.rules.no_rule", message: "No rule on this sheet applies." };
+  expect(ruleReview([rule(none)], value)).toEqual({ status: null, said: null });
+  expect(ruleReview([rule(none), rule(null)], value)).toEqual({
+    status: "Reviewed by Claude",
+    said: "Second review by Claude, 25 Dec 2026",
+  });
+  // An open value says why with or without a figure for the plot.
+  const open = { key: "coverage.max", status: "unverified" as const, note: "Not verified. Why." };
+  expect(ruleReview([rule(none)], open)).toEqual({
+    status: "Unverified",
+    said: "Not verified. Why.",
   });
 });
 

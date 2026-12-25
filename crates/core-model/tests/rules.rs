@@ -749,6 +749,33 @@ fn review_an_agent_cannot_update_or_detach_a_sheet_with_checked_values() {
 }
 
 #[test]
+fn b026_a_person_may_confirm_what_the_second_reading_verified() {
+    // Decided after the review of B0.26: Claude's reading is no person's check, so a person may
+    // still make theirs. It is then their work; an agent may not. Undo gives back Claude's.
+    let mut s = empty();
+    apply(&mut s, &plot_f2(), 1);
+    apply(&mut s, &attach_up(&up_sheet()), 2);
+    let key = "coverage.max";
+    let before = value_of(&s, key).clone();
+    assert!(before.is_second_reading());
+    let e = s
+        .apply(raw(&confirm(key)), &Context::new(agent(), 3))
+        .expect_err("an agent cannot confirm a value");
+    assert_eq!(e.module_code, Some("core.model.rules_need_a_person"));
+    apply(&mut s, &confirm(key), 4);
+    let now = value_of(&s, key);
+    assert_eq!(now.status, core_rules::Status::Confirmed);
+    assert!(!now.is_second_reading());
+    let detach = raw(&json!({"name": "rules.detach", "version": 1, "args": {}}));
+    let e = s
+        .apply(detach, &Context::new(agent(), 5))
+        .expect_err("the value is a person's work now");
+    assert_eq!(e.module_code, Some("core.model.rules_need_a_person"));
+    s.undo(&Context::new(author(), 6)).unwrap();
+    assert_eq!(value_of(&s, key), &before);
+}
+
+#[test]
 fn b026_values_verified_by_the_second_reading_are_no_persons_work() {
     // The shipped sheet names "Claude, second reading": nobody confirmed anything in the project,
     // so nothing of a person's is dropped when the sheet goes, and no confirmation is lost.

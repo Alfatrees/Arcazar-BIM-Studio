@@ -363,7 +363,7 @@
      "value": 3.6
     }
    ],
-   "note": "Not verified. For road below 12 m, non-built-up area: The table prints 1.40, but its own parts add up to 1.60; the sheet keeps the lower. Both readings agree on the other rows."
+   "note": "Not verified. For road from 12 to below 24 m, built-up area: On a road of exactly 12 m two tables differ: 2.00 in § 3.2.2.5 (PDF page 57, \"≥12\") and 1.40 in § 6.2.4 (PDF page 105, \"Upto 12m\"). The sheet holds 2.00. For road below 12 m, non-built-up area: The table prints 1.40, but its own parts add up to 1.60; the sheet keeps the lower. For road from 12 to below 24 m, non-built-up area: On a road of exactly 12 m two tables differ: 2.40 in § 3.2.2.5 (PDF page 57, \"≥12\") and 1.40 in § 6.2.4 (PDF page 105, \"Upto 12m\"). The sheet holds 2.40. Both readings agree on the other rows."
   },
   {
    "key": "height.max",

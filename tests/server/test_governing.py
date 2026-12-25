@@ -260,6 +260,10 @@ def test_b026_values_a_second_reading_verified_are_no_persons_work(person):
         "server.library.drops_confirmations",
     )
     assert message.startswith("Values confirmed or corrected in this project: 1.")
+    # Also a value that Claude verified: a person may still confirm it.
+    assert next(v for v in OFFICE["values"] if v["key"] == "far.base")["status"] == "verified"
+    confirm(a, project, "far.base")
+    assert look(a, project)["governing"]["confirmed"] == ["road.min_width", "far.base"]
 
 
 def test_b026_a_project_on_version_3_keeps_its_values_until_the_update_is_approved(person):

@@ -292,7 +292,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "verified",
+   "status": "unverified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -385,8 +385,7 @@
      "value": "no_restriction"
     }
    ],
-   "confirmed_by": "Claude, second reading",
-   "confirmed_on": "2026-12-25"
+   "note": "Not verified. For road from 12 to below 24 m, built-up area: On a road of exactly 12 m two columns of one table hold (§ 8.1.3.1, PDF page 114): \"≥12\" prints 4.00 and \"Upto 12m\" prints 2.00. The sheet holds 4.00. For road from 12 to below 24 m, non-built-up area: On a road of exactly 12 m two columns of one table hold (§ 8.1.3.1, PDF page 114): \"≥12\" prints 5.00 and \"Upto 12m\" prints 2.50. The sheet holds 5.00. Both readings agree on the other rows."
   },
   {
    "key": "height.max",

@@ -445,6 +445,12 @@ test("B0.20 V6 and V9: from a new project to the envelope with no attach, then a
   await coverage.locator(".rules-value-head").click();
   await expect(coverage.locator(".rules-status")).toHaveText("Reviewed by Claude");
   await expect(coverage.locator("[data-reviewed]")).toHaveText(review);
+  // A person may still confirm it, and it is theirs then; undone, it is Claude's review again.
+  await coverage.getByRole("button", { name: "Confirm as read in the source" }).click();
+  await expect(coverage.locator(".rules-status")).toHaveText("Confirmed");
+  await expect(coverage.locator("[data-reviewed]")).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(coverage.locator(".rules-status")).toHaveText("Reviewed by Claude");
   const least = panel(page).locator('[data-value="road.min_width"]');
   await least.locator(".rules-value-head").click();
   await expect(least.locator(".rules-status")).toHaveText("Unverified");

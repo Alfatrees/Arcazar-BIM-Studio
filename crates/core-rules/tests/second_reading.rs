@@ -50,14 +50,18 @@ fn same(v: &Json) -> String {
     floats(v).to_string()
 }
 
-fn stored_list() -> BTreeMap<(String, String), BTreeSet<String>> {
+fn entries() -> Vec<Json> {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../tests/rules/up-verified.json"
     );
-    let list: Vec<Json> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+fn stored_list() -> BTreeMap<(String, String), BTreeSet<String>> {
     let text = |v: &Json| v.as_str().unwrap().to_string();
-    list.iter()
+    entries()
+        .iter()
         .map(|e| {
             let cases = e["cases"].as_array().unwrap().iter().map(same).collect();
             (
@@ -73,7 +77,7 @@ fn b026_a_value_is_verified_only_as_the_second_reading_lists_it() {
     let mut list = stored_list();
     assert_eq!(
         list.len(),
-        643,
+        624,
         "the values both readings and the text agree on"
     );
     for (name, text) in up_files() {
@@ -98,6 +102,132 @@ fn b026_a_value_is_verified_only_as_the_second_reading_lists_it() {
         }
     }
     assert!(list.is_empty(), "verified, but on no sheet: {list:?}");
+}
+
+/// Bands of one condition that leave a gap between them, or no last band.
+fn gaps(rows: &[Json], dim: &str) -> Vec<String> {
+    let mut groups: BTreeMap<String, Vec<(f64, Option<f64>)>> = BTreeMap::new();
+    for r in rows {
+        let Some(band) = r.get(dim).and_then(Json::as_array) else {
+            continue;
+        };
+        let mut others = r.as_object().unwrap().clone();
+        others.retain(|k, _| {
+            k != dim && ["plot_area", "road_width", "height", "area_class"].contains(&k.as_str())
+        });
+        let band = (band[0].as_f64().unwrap_or(0.0), band[1].as_f64());
+        let at = Json::Object(others).to_string();
+        groups.entry(at).or_default().push(band);
+    }
+    let mut found = Vec::new();
+    for (at, mut bands) in groups {
+        bands.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let next = bands.iter().skip(1).map(|b| Some(b.0)).chain([None]);
+        if !bands.iter().map(|b| b.1).eq(next) {
+            found.push(format!("{at}: {bands:?}"));
+        }
+    }
+    found
+}
+
+#[test]
+fn b026_a_value_with_a_case_left_out_of_the_sheet_is_never_verified() {
+    // Review of B0.26, finding 1: three largest ratios were verified though the sheet had left
+    // out their built-up road from 24 to 45 m, where two clauses differ. A case is left out when
+    // the header says so of the value, or when the bands of a condition have a gap.
+    for (name, text) in up_files() {
+        let sheet = core_rules::load(&text).unwrap();
+        for v in sheet.values.iter().filter(|v| v.is_second_reading()) {
+            for left in &sheet.header.not_expressed {
+                let named = left.text.starts_with(&v.key);
+                assert!(!named, "{name} {}: {}", v.key, left.text);
+            }
+            let v = serde_json::to_value(v).unwrap();
+            let rows = v["rows"].as_array().map_or(&[][..], |r| r);
+            for dim in ["plot_area", "road_width", "height"] {
+                let none: Vec<String> = Vec::new();
+                assert_eq!(gaps(rows, dim), none, "{name} {} {dim}", v["key"]);
+            }
+        }
+    }
+}
+
+#[test]
+fn b026_a_value_is_verified_only_where_the_third_reader_says_agree() {
+    // The judge's verdict stands in the list. The one exception: the setbacks of a parking
+    // building, whose missing row the judge gives as both readings do.
+    let mut added = Vec::new();
+    for e in entries() {
+        let of = format!("{} {}", e["sheet"], e["key"]).replace('"', "");
+        match e["verdict"].as_str().unwrap() {
+            "AGREE" => {}
+            v => {
+                assert!(v.starts_with("FIRST WRONG, one row missing: added"), "{of}");
+                added.push(of);
+            }
+        }
+    }
+    added.sort();
+    let parking = ["front", "rear", "side_1", "side_2"]
+        .map(|k| format!("da-transport-multi-level-parking setback.{k}"));
+    assert_eq!(added, parking);
+}
+
+#[test]
+fn b026_a_road_of_exactly_12_m_in_two_columns_is_never_verified() {
+    // "Upto 12m" and ">=12-24m" both hold at 12 m, with two figures (pages 93, 95, 103, 105,
+    // 109, 110 and 114 of the PDF). The higher is shipped; the value says so and is unverified.
+    for (s, shipped, lower) in [
+        ("commercial-hotel-over-20-rooms", 4.0, "2.00"),
+        ("commercial-hotel-up-to-20-rooms", 4.0, "2.00"),
+        ("mixed-use", 4.0, "2.00"),
+        ("industrial-data-center", 6.0, "3.00"),
+        ("industrial-flatted-factory", 6.0, "3.00"),
+        ("industrial-msme", 6.0, "3.00"),
+        ("community-health-non-bedded", 3.0, "2.10"),
+        ("commercial-retail-shop", 3.0, "2.10"),
+        ("commercial-other", 3.0, "2.10"),
+        ("community-education-primary", 2.0, "1.40"),
+        ("community-education-nursery", 2.0, "1.40"),
+    ] {
+        let sheet = up(s);
+        let v = sheet.values.iter().find(|v| v.key == "far.max").unwrap();
+        assert_eq!(v.status, Status::Unverified, "{s}");
+        let note = v.note.as_deref().unwrap();
+        for said in ["exactly 12 m", "PDF page", &format!("{shipped:.2}"), lower] {
+            assert!(note.contains(said), "{s}: {said}");
+        }
+        let site = at(30.0, 40.0, 12.0, BuiltUp, Some(10.0));
+        assert_eq!(figure(s, &site, "far.max"), Some(Amount::Number(shipped)));
+    }
+}
+
+#[test]
+fn b026_no_unmarked_fail_on_a_30_m_road_for_shops() {
+    // Review of B0.26, finding 1: 600 m2 built up, base 1.50, so 900 m2; 1,200 m2 needs the
+    // largest ratio: 5.00, so 3,000 m2 (page 53 of the PDF; page 93 prints 5.25).
+    for s in [
+        "commercial-complex",
+        "commercial-convenience-shopping",
+        "commercial-retail-shop",
+    ] {
+        let site = at(20.0, 30.0, 30.0, BuiltUp, Some(12.0));
+        let p = core_rules::permissible(&up(s), &site);
+        close(s, 3000.0, num(&p.max_floor_area.value), 0.01);
+        assert!(p.max_floor_area.trace.unverified, "{s}");
+        let far = core_rules::check(&up(s), &site, &[built(1200.0)]).far;
+        assert_ne!(far.outcome, Outcome::Fail, "{s}");
+        assert!(far.trace.unverified, "{s}: marked");
+    }
+}
+
+/// A building of `floor_area`, m², whose footprint is of no matter here.
+fn built(floor_area: f64) -> core_rules::Block {
+    core_rules::Block {
+        footprint: boxed(5.0, 10.0, 8.0, 10.0),
+        height: 10.0,
+        floor_area,
+    }
 }
 
 fn at(w: f64, d: f64, road: f64, class: AreaClass, height: Option<f64>) -> Site {
@@ -272,11 +402,6 @@ fn b026_plot_b_narrow_on_a_road_where_nothing_can_be_bought() {
     // The text allows two readings: § 9.2.1(ii) asks 9 m before any floor area is bought, Note-3
     // of § 9.2.3 says "irrespective of the width". The sheet takes the first, so 390 m² is the
     // end: 391 m² is refused.
-    let built = |floor_area| core_rules::Block {
-        footprint: boxed(5.0, 10.0, 8.0, 10.0),
-        height: 10.0,
-        floor_area,
-    };
     let sheet = up("residential-plotted-single-unit");
     let far = |m2| core_rules::check(&sheet, &site, &[built(m2)]).far.outcome;
     assert_eq!((far(390.0), far(391.0)), (Outcome::Pass, Outcome::Fail));
