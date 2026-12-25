@@ -5,9 +5,15 @@
  */
 import { FormRow, TextInput } from "../design/parts.js";
 import { useEffect, useRef, useState } from "react";
-import type { EdgeData, Plot, ProposedRole, Role } from "../state/generated/core-api.js";
+import type {
+  EdgeData,
+  MeasureAnswer,
+  Plot,
+  ProposedRole,
+  Role,
+} from "../state/generated/core-api.js";
 import { useModelTools } from "../state/modelContext.js";
-import { parseQuantity, useUnits } from "../state/units.js";
+import { parseQuantity, useMeasure, useUnits } from "../state/units.js";
 import { shellStore } from "../shell/useShell.js";
 import { Button, SegmentedControl } from "../design/controls.js";
 import { frontMissing, ROLE_WORDS, setRoles } from "./edges.js";
@@ -18,9 +24,28 @@ const say = (e: unknown) => {
   shellStore.getState().setStatus(e instanceof Error ? e.message : String(e));
 };
 
-function Edge({ edge, index }: { edge: EdgeData; index: number }) {
+/** The length of each edge, measured by the core; null until it has answered for this plot. */
+function useLengths(plot: Plot | null, wanted: boolean): number[] | null {
+  const tools = useModelTools();
+  const [found, setFound] = useState<{ plot: Plot; lengths: number[] } | null>(null);
+  useEffect(() => {
+    if (tools === null || plot === null || !wanted) return;
+    let live = true;
+    const points = [...plot.outline, ...plot.outline.slice(0, 1)].map(([x, y]) => [x, y]);
+    tools.call<MeasureAnswer>("measure", { points }).then((a) => {
+      if (live) setFound({ plot, lengths: a.lengths });
+    }, say);
+    return () => {
+      live = false;
+    };
+  }, [tools, plot, wanted]);
+  return found !== null && found.plot === plot ? found.lengths : null;
+}
+
+function Edge({ edge, index, length }: { edge: EdgeData; index: number; length?: number }) {
   const tools = useModelTools();
   const units = useUnits();
+  const measure = useMeasure();
   const [typed, setTyped] = useState<string | null>(null);
   const width = edge.road_width ?? null;
   const shown = typed ?? (width === null ? "" : showAmount(width, "m", units));
@@ -58,7 +83,12 @@ function Edge({ edge, index }: { edge: EdgeData; index: number }) {
   const name = `Edge ${String(index + 1)}`;
   return (
     <li className="rules-edge" data-edge={index}>
-      <span>{name}</span>
+      <span>
+        {name}
+        {length !== undefined && (
+          <span className="rules-edge-length">{measure.length(length, "m")}</span>
+        )}
+      </span>
       <SegmentedControl<Role>
         label={`${name}: role`}
         value={edge.role}
@@ -122,16 +152,24 @@ function Proposal({ plot, proposed }: { plot: Plot; proposed: ProposedRole[] }) 
   );
 }
 
-export function EdgeRoles() {
+interface EdgeRolesProps {
+  /** False while it stands behind another panel: the plan does not number the edges. */
+  shown?: boolean;
+  /** Each edge says its length, as in the panel Site of the new screen. */
+  measured?: boolean;
+}
+
+export function EdgeRoles({ shown = true, measured = false }: EdgeRolesProps) {
   const plot = useRules((s) => s.plot);
   const proposed = useRules((s) => s.results?.proposed_roles) ?? [];
   const listEdges = useRules((s) => s.listEdges);
+  const lengths = useLengths(plot, measured);
   useEffect(() => {
-    listEdges(true);
+    listEdges(shown);
     return () => {
       listEdges(false);
     };
-  }, [listEdges]);
+  }, [listEdges, shown]);
   if (plot === null) return null;
   return (
     <section className="rules-section" aria-label="Plot edges">
@@ -147,7 +185,12 @@ export function EdgeRoles() {
       {proposed.length > 0 && <Proposal plot={plot} proposed={proposed} />}
       <ul className="rules-edges">
         {plot.edges.map((e, i) => (
-          <Edge key={i} edge={e} index={i} />
+          <Edge
+            key={i}
+            edge={e}
+            index={i}
+            {...(lengths?.[i] === undefined ? {} : { length: lengths[i] })}
+          />
         ))}
       </ul>
     </section>

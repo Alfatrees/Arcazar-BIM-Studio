@@ -44,6 +44,18 @@ export type LeftTab = "browser" | "layers" | "properties";
 export type ProgrammeTab = "schedule" | "rooms" | "targets" | "matrix";
 /** The five panel buttons, and the command line's button in the status bar. */
 export type PanelButton = "browser" | "layers" | "properties" | "figures" | "ai" | "commandLine";
+/** The panels of the new screen, one at a time at the left edge (B0.24 R16, D-196 item 6). */
+export type ShelfId =
+  | "site"
+  | "views"
+  | "layers"
+  | "elements"
+  | "rooms"
+  | "rules"
+  | "issues"
+  | "reports"
+  | "library"
+  | "activity";
 export type ViewId = "plan-ground" | "3d-south-east" | "programme";
 export type MenuId = "projects" | "theme" | "help" | "account" | "views" | null;
 
@@ -73,11 +85,27 @@ export const SIDE_OF: Partial<Record<PanelId, Side>> = {
  * the width: 8 + 280 + 320 + 8 = 616 px of panels are half of 1,232 (D-180 item 1). */
 export const BOTH_SIDES_FROM = 1240;
 
+/** Where the new screen shows what is a panel of its own on the present one. */
+const SHELF_OF: Partial<Record<PanelId | PanelButton, ShelfId>> = {
+  browser: "views",
+  layers: "layers",
+  properties: "elements",
+  // The figures stand with their limits, and the checks of the rooms with the issues.
+  figures: "rules",
+  rules: "rules",
+  reports: "reports",
+  issues: "issues",
+  planning: "issues",
+  commandLine: "activity",
+};
+
 /** Whether a panel is on the screen: open, and not on the side put away in a narrow window. */
 export function panelShown(
-  s: Pick<ShellState, "panels" | "narrow" | "side" | "comparing">,
+  s: Pick<ShellState, "panels" | "narrow" | "side" | "comparing" | "newScreen" | "shelf">,
   id: PanelId,
 ): boolean {
+  if (s.newScreen && id !== "left" && id !== "ai")
+    return s.shelf === SHELF_OF[id] && panelShown(s, "left");
   const side = SIDE_OF[id];
   // The comparison of options stands in the place of the left side and the command line.
   if (s.comparing && side !== "right") return false;
@@ -166,6 +194,10 @@ export interface ShellState {
   side: Side;
   panels: Record<PanelId, PanelState>;
   leftTab: LeftTab;
+  /** The new screen's panel at the left; it shows while `panels.left` is open. */
+  shelf: ShelfId;
+  /** Its width, and that of Rooms, whose tables need more. */
+  shelfWidths: { usual: number; rooms: number };
   /** The Properties panel's heading tab: the selection's values, or the Elements table (D-098). */
   propertiesTab: "values" | "elements";
   /** The Programme panel's tab (B0.12 module E). */
@@ -235,6 +267,10 @@ export interface ShellState {
   /** Brings a side forward where a narrow window shows one at a time. */
   showSide: (side: Side) => void;
   isLit: (button: PanelButton) => boolean;
+  /** Opens a panel of the new screen in the place of the one that is open. */
+  openShelf: (shelf: ShelfId) => void;
+  /** Opens a panel of the new screen, or folds it when it is the open one. */
+  pressShelf: (shelf: ShelfId) => void;
   minimise: (panel: PanelId) => void;
   close: (panel: PanelId) => void;
   resize: (panel: PanelId, width: number, height: number) => void;
@@ -307,9 +343,19 @@ const PANELS: Record<PanelId, PanelState> = {
   issues: { open: false, minimised: false, width: 320 },
 };
 
+/** How wide the panels of the new screen open. */
+const SHELF_WIDTHS = { usual: 300, rooms: 460 };
+
 /** The new screen opens with its panels folded away, the drawing free (B0.24 R17). */
 const FOLDED = Object.fromEntries(
-  Object.entries(PANELS).map(([id, p]) => [id, { ...p, open: id === "planning" }]),
+  Object.entries(PANELS).map(([id, p]) => [
+    id,
+    {
+      ...p,
+      open: false,
+      ...(SIDE_OF[id as PanelId] === "left" ? { width: SHELF_WIDTHS.usual } : {}),
+    },
+  ]),
 ) as Record<PanelId, PanelState>;
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -354,6 +400,17 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
         /** Opens a panel that is not on the screen, and closes one that is. */
         const toggle = (id: PanelId) => {
           setPanel(id, panelShown(get(), id) ? { open: false } : { open: true, minimised: false });
+        };
+        /** A panel's button: on the new screen the panel stands at the left edge. */
+        const press = (id: PanelId) => {
+          const shelf = SHELF_OF[id];
+          if (get().newScreen && shelf !== undefined) get().pressShelf(shelf);
+          else toggle(id);
+        };
+        /** Brings a panel on the screen, wherever the screen in use shows it. */
+        const bring = (id: PanelId, shelf = SHELF_OF[id]) => {
+          if (get().newScreen && shelf !== undefined) get().openShelf(shelf);
+          else setPanel(id, { open: true, minimised: false });
         };
         const styleOfActive = (style: VisualStyle) => {
           const view = get().activeView;
@@ -409,6 +466,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           const side = SITE_TOOLS[c.id] === undefined ? s.side : "left";
           // Nothing can be drawn under the comparison of options, so a tool ends it.
           set({ activeTool: c.id, status: prompt, side, comparing: false });
+          if (s.newScreen && SITE_TOOLS[c.id] !== undefined) s.openShelf("site");
         };
         return {
           theme: "dark",
@@ -427,6 +485,8 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           side: "left",
           panels: PANELS,
           leftTab: "browser",
+          shelf: "views",
+          shelfWidths: SHELF_WIDTHS,
           propertiesTab: "values",
           programmeTab: "schedule",
           screen: "open",
@@ -497,7 +557,23 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           setSnap: (snap) => {
             set({ snap });
           },
+          openShelf: (shelf) => {
+            const { shelfWidths, screen } = get();
+            set({ shelf, comparing: false, ...(screen === "viewOnly" ? { screen: "open" } : {}) });
+            const width = shelfWidths[shelf === "rooms" ? "rooms" : "usual"];
+            setPanel("left", { open: true, minimised: false, width });
+          },
+          pressShelf: (shelf) => {
+            const s = get();
+            if (s.shelf === shelf && docksShown(s) && panelShown(s, "left")) s.close("left");
+            else s.openShelf(shelf);
+          },
           pressPanelButton: (button) => {
+            const shelf = SHELF_OF[button];
+            if (get().newScreen && shelf !== undefined) {
+              get().pressShelf(shelf);
+              return;
+            }
             if (!docksShown(get())) {
               set({ screen: "open" });
               if (isLeftTab(button)) set({ leftTab: button });
@@ -527,6 +603,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           isLit: (button) => {
             const s = get();
             const open = panelShown(s, panelOf(button)) && docksShown(s);
+            if (s.newScreen && button !== "ai") return open && s.shelf === SHELF_OF[button];
             return isLeftTab(button) ? open && s.leftTab === button : open;
           },
           minimise: (id) => {
@@ -546,6 +623,10 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
                   panels[p] = { ...panels[p], width: wide };
               return { panels };
             });
+            if (id === "left")
+              set(({ shelf, shelfWidths }) => ({
+                shelfWidths: { ...shelfWidths, [shelf === "rooms" ? "rooms" : "usual"]: wide },
+              }));
           },
           setPropertiesTab: (propertiesTab) => {
             set({ propertiesTab });
@@ -798,29 +879,30 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
                 return;
               case "browser.search":
                 set({ leftTab: "browser", focusRequest: "views-search" });
-                setPanel("left", { open: true, minimised: false });
+                bring("left", "views");
                 return;
               case "layers.show":
                 set({ leftTab: "layers" });
-                setPanel("left", { open: true, minimised: false });
+                bring("left", "layers");
                 return;
               case "panel.rules":
                 if (isOff("web.rules")) return;
-                toggle("rules");
+                press("rules");
                 return;
               case "panel.reports":
                 // Opens even when reports are switched off, to say so (R22).
-                toggle("reports");
+                press("reports");
                 return;
               case "panel.issues":
-                toggle("issues");
+                press("issues");
                 return;
               case "issues.ofRun":
-                setPanel("issues", { open: true, minimised: false });
+                bring("issues");
                 return;
               case "rules.edges":
                 if (isOff("web.rules")) return;
-                setPanel("rules", { open: true, minimised: false });
+                // The new screen has the plot's edges with the site.
+                bring("rules", "site");
                 return;
               case "rules.envelope":
                 if (isOff("web.rules")) return;

@@ -49,7 +49,10 @@ export function Tree({ label, rows, onToggle, onChoose, onVisible }: TreeProps) 
                 className={`tree-arrow${r.open ? " is-open" : ""}`}
                 aria-label={`${r.open ? "Collapse" : "Expand"} ${r.label}`}
                 aria-expanded={r.open}
-                onClick={() => onToggle?.(r.id)}
+                {...(r.later === undefined
+                  ? {}
+                  : greyed(`${r.open ? "Collapse" : "Expand"} ${r.label}`, r.later))}
+                onClick={r.later === undefined ? () => onToggle?.(r.id) : undefined}
               >
                 <Icon name="chevronRight" size="sm" />
               </button>

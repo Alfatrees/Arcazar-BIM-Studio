@@ -21,12 +21,18 @@ const TREE: (Omit<TreeRow, "open" | "visible"> & { parent?: string; branch?: boo
   { id: "boxes", label: "Bubbles and boxes", depth: 2, parent: "sketch" },
   { id: "free", label: "Free shapes", depth: 2, parent: "sketch" },
   { id: "blocks", label: "Elements", depth: 1, parent: "sketches" },
+  { id: "rooms", label: "Rooms", depth: 1, parent: "sketches" },
+  { id: "grid", label: "Structural grid", depth: 1, parent: "sketches" },
   { id: "architecture", label: "Architecture", depth: 0, branch: true, later: "B2" },
   { id: "structure", label: "Structure", depth: 0, branch: true, later: "B4" },
   { id: "services", label: "Services", depth: 0, branch: true, later: "B5" },
 ];
 
+/** Layers that the present screen does not have (B0.24 R35). */
+const NEW = ["rooms", "grid"];
+
 export function Layers() {
+  const newScreen = useShell((s) => s.newScreen);
   const { scope, hidden, active } = useShell((s) => s.layers);
   const [shut, setShut] = useState<Set<string>>(new Set());
   const s = shellStore.getState();
@@ -36,18 +42,18 @@ export function Layers() {
     const row = TREE.find((r) => r.id === id);
     return shut.has(id) || collapsed(row?.parent);
   };
-  const rows: TreeRow[] = TREE.filter((r) => !collapsed(r.parent)).map(
-    ({ id, label, depth, later, branch }) => ({
-      id,
-      label,
-      depth,
-      ...(later === undefined ? {} : { later }),
-      ...(branch === true && later === undefined ? { open: !shut.has(id) } : {}),
-      ...(branch === true && later !== undefined ? { open: false, note: later } : {}),
-      ...(id === active ? { chosen: true } : {}),
-      visible: !hidden.includes(id),
-    }),
-  );
+  const rows: TreeRow[] = TREE.filter(
+    (r) => !collapsed(r.parent) && (newScreen || !NEW.includes(r.id)),
+  ).map(({ id, label, depth, later, branch }) => ({
+    id,
+    label,
+    depth,
+    ...(later === undefined ? {} : { later }),
+    ...(branch === true && later === undefined ? { open: !shut.has(id) } : {}),
+    ...(branch === true && later !== undefined ? { open: false, note: later } : {}),
+    ...(id === active ? { chosen: true } : {}),
+    visible: !hidden.includes(id),
+  }));
   return (
     <>
       <div className="layers-tools">

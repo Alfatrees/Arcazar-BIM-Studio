@@ -22,6 +22,9 @@ export const LAYER_PARENT: Record<string, string> = {
   boxes: "sketch",
   free: "sketch",
   blocks: "sketches",
+  // Layers of the new screen only (B0.24 R35).
+  rooms: "sketches",
+  grid: "sketches",
 };
 
 const KIND_LAYER: Record<string, string> = {

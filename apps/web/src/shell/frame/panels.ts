@@ -1,103 +1,51 @@
 /** The boxes at the left edge (B0.24 R16): which panel each opens, and whether it is open. */
 import type { IconName } from "../../design/icons.js";
-import { panelShown, type ShellState } from "../store.js";
+import { panelShown, type ShelfId, type ShellState } from "../store.js";
 import { isOff } from "../switches.js";
+import { shellStore } from "../useShell.js";
 
 export interface PanelBox {
-  id: string;
+  id: ShelfId;
   word: string;
   icon: IconName;
   control?: string;
-  open: (s: ShellState) => boolean;
-  press: (s: ShellState) => void;
 }
 
-const shown = (s: ShellState) => s.screen !== "viewOnly";
-
 const BOXES: PanelBox[] = [
-  {
-    id: "views",
-    word: "Views",
-    icon: "browser",
-    control: "view.panels.browser",
-    open: (s) => s.isLit("browser"),
-    press: (s) => {
-      s.runScreenAction("panel.browser");
-    },
-  },
-  {
-    id: "layers",
-    word: "Layers",
-    icon: "layers",
-    control: "view.panels.layers",
-    open: (s) => s.isLit("layers"),
-    press: (s) => {
-      s.runScreenAction("panel.layers");
-    },
-  },
-  {
-    id: "elements",
-    word: "Elements",
-    icon: "block",
-    control: "view.panels.properties",
-    open: (s) => s.isLit("properties"),
-    press: (s) => {
-      s.runScreenAction("panel.properties");
-    },
-  },
-  {
-    id: "rooms",
-    word: "Rooms",
-    icon: "roomList",
-    open: (s) => s.views.includes("programme"),
-    press: (s) => {
-      if (s.views.includes("programme")) s.closeView("programme");
-      else s.runScreenAction("programme.schedule");
-    },
-  },
-  {
-    id: "rules",
-    word: "Rules",
-    icon: "ruleSheet",
-    control: "view.panels.rules",
-    open: (s) => shown(s) && panelShown(s, "rules"),
-    press: (s) => {
-      s.runScreenAction("panel.rules");
-    },
-  },
-  {
-    id: "issues",
-    word: "Issues",
-    icon: "issues",
-    open: (s) => shown(s) && panelShown(s, "issues"),
-    press: (s) => {
-      s.runScreenAction("panel.issues");
-    },
-  },
-  {
-    id: "reports",
-    word: "Reports",
-    icon: "report",
-    control: "view.panels.reports",
-    open: (s) => shown(s) && panelShown(s, "reports"),
-    press: (s) => {
-      s.runScreenAction("panel.reports");
-    },
-  },
-  {
-    id: "activity",
-    word: "Activity",
-    icon: "terminal",
-    open: (s) => s.isLit("commandLine"),
-    press: (s) => {
-      s.runScreenAction("panel.commandLine");
-    },
-  },
+  { id: "site", word: "Site", icon: "location" },
+  { id: "views", word: "Views", icon: "browser", control: "view.panels.browser" },
+  { id: "layers", word: "Layers", icon: "layers", control: "view.panels.layers" },
+  { id: "elements", word: "Elements", icon: "block", control: "view.panels.properties" },
+  { id: "rooms", word: "Rooms", icon: "roomList" },
+  { id: "rules", word: "Rules", icon: "ruleSheet", control: "view.panels.rules" },
+  { id: "issues", word: "Issues", icon: "issues" },
+  { id: "reports", word: "Reports", icon: "report", control: "view.panels.reports" },
+  { id: "library", word: "Library", icon: "library" },
+  { id: "activity", word: "Activity", icon: "terminal" },
 ];
 
-/** The boxes of the modules that are switched on. */
+/** The boxes of the modules that are switched on. With the rules off, the figures stay. */
 export const panelBoxes = (): PanelBox[] =>
-  BOXES.filter(
-    (b) =>
-      !(b.id === "rules" && isOff("web.rules")) && !(b.id === "rooms" && isOff("web.programme")),
+  BOXES.filter((b) => !(b.id === "rooms" && isOff("web.programme"))).map((b) =>
+    b.id === "rules" && isOff("web.rules")
+      ? { id: "rules", word: "Figures", icon: "figures", control: "view.panels.figures" }
+      : b,
   );
+
+export const isOpen = (s: ShellState, id: ShelfId) => s.shelf === id && panelShown(s, "left");
+
+/**
+ * Escape folds the panel, unless a tool in hand or work not finished is what Escape ends; the
+ * keyboard then goes on from the box that opened it.
+ */
+export function escapeShelf(): void {
+  const s = shellStore.getState();
+  if (s.activeTool !== null || Object.keys(s.works).length > 0 || !isOpen(s, s.shelf)) return;
+  foldShelf();
+}
+
+export function foldShelf(): void {
+  const box = document.querySelector<HTMLElement>('.rail-box[aria-expanded="true"]');
+  shellStore.getState().close("left");
+  box?.focus();
+}

@@ -4,7 +4,7 @@ title: "Design system of the web application"
 type: instructions
 status: living
 owner: Prakash
-updated: 2026-12-25
+updated: 2026-12-26
 summary: "Principles, tokens, components and rules of use for every screen of apps/web. Overrides the design skills."
 read_when: "Before writing or changing any screen of the web application."
 ---
@@ -123,6 +123,8 @@ Chosen by the owner on 2026-12-25, approved as prototype C2 with changes (D-198)
 | Part | File | What it is |
 | --- | --- | --- |
 | Tool with its word, box at the left edge, switch that says "on", heading that opens | `apps/web/src/design/boxes.tsx` | The states of rule 2, in `apps/web/src/design/new-look.css` |
+| One panel at the left edge, with its heading, its edge to pull and Escape | `apps/web/src/design/SidePanel.tsx` | Over the drawing, never beside it; on a phone over the lower part, as wide as the page |
+| Row of something planned | `PlannedRow` in `apps/web/src/design/boxes.tsx` | Grey, with its phase at the right |
 | List beside its button | `apps/web/src/shell/frame/Drop.tsx`, `apps/web/src/design/Placed.tsx` | Below its button or above it, always inside the window; entries may stand under headings |
 | Row of tools, and what fits in it | `apps/web/src/shell/frame/ToolsRow.tsx`, `apps/web/src/shell/fit.ts` | Planned tools give way first: a small sign, then behind the arrow of the group; a working tool last |
 | Sizes of the frame | `apps/web/src/shell/frame/measure.ts` | Below 700 px the form for a phone; below 1000 px, or 1300 px on touch, the foot keeps the rest in one list |

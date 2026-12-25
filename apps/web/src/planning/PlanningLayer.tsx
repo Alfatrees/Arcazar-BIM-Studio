@@ -25,6 +25,7 @@ import { planted } from "../panels/PanelBoundary.js";
 import type { MeasureAnswer } from "../state/generated/core-api.js";
 import { useModelTools } from "../state/modelContext.js";
 import { formatQuantity, useUnits } from "../state/units.js";
+import { layerShown } from "../shell/layers.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import {
   DRAG_PX,
@@ -111,6 +112,9 @@ export function PlanningLayer({
   const storedConflicts = usePlanning((s) => s.conflicts);
   const chosen = usePlanning((s) => s.choice.level);
   const selection = useShell((s) => s.selection);
+  // The new screen lists rooms and the structural grid as layers (B0.24 R35).
+  const roomsOn = useShell((s) => !s.newScreen || layerShown(s.layers, "rooms"));
+  const gridOn = useShell((s) => !s.newScreen || layerShown(s.layers, "grid"));
   const units = useUnits();
   const layer = useRef<HTMLDivElement>(null);
   const drag = useRef<RoomDrag | null>(null);
@@ -124,8 +128,8 @@ export function PlanningLayer({
     () => carried({ levels, spaces, grids: stored, conflicts: storedConflicts }, carry),
     [levels, spaces, stored, storedConflicts, carry],
   );
-  const grids = drawn.grids;
-  const shown = shownRooms({ levels, spaces: drawn.spaces }, chosen);
+  const grids = gridOn ? drawn.grids : [];
+  const shown = roomsOn ? shownRooms({ levels, spaces: drawn.spaces }, chosen) : [];
   // The selected room's sides, each measured by the core, first corner to second and so on.
   const measured = shown.find((s) => s.id === selection);
   const [sides, setSides] = useState<{ room: string; lengths: number[] } | null>(null);

@@ -358,7 +358,14 @@ test("the foot: figures of the core, snap, labels, zoom and fit", async ({ page 
   await foot.getByRole("button", { name: "Fit", exact: true }).click();
   await expect(scale).toHaveText(first ?? "");
   await page.locator(".foot-figures").click();
-  await expect(page.locator('[data-panel="figures"]')).toBeVisible();
+  // The figures stand in the panel Rules, with the same numbers as the foot (point 11).
+  const rules = page.locator('[data-panel="left"]');
+  await expect(rules).toHaveAttribute("aria-label", "Rules");
+  await expect(rules.getByRole("button", { name: "Figures" })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(rules).toContainText(asShown(totals.far_achieved ?? NaN, 2));
 });
 
 test("the level is chosen in the foot, and a level's rooms are drawn", async ({ page }) => {

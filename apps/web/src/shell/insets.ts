@@ -21,7 +21,9 @@ export function panelInsets(window: HTMLElement): Insets {
     if (b.width === 0 || b.right <= r.left || b.left >= r.right) continue;
     if (b.bottom <= r.top || b.top >= r.bottom) continue;
     // The command line is a strip at the foot, between the two sides.
-    if (p.dataset.panel === "commandLine") insets.bottom = r.bottom - b.top;
+    // On a phone the new screen's panel takes the whole width, in the lower part of the page.
+    const wide = b.left <= r.left && b.right >= r.right;
+    if (p.dataset.panel === "commandLine" || wide) insets.bottom = r.bottom - b.top;
     else if (b.left + b.width / 2 < r.left + r.width / 2) {
       insets.left = Math.max(insets.left, b.right - r.left);
     } else insets.right = Math.max(insets.right, r.right - b.left);

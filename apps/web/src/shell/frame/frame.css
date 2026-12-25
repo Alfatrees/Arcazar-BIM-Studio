@@ -20,7 +20,10 @@
   left: var(--frame-left);
 }
 .new-frame > .docks {
-  left: calc(var(--frame-left) + var(--dock-gap));
+  left: calc(var(--frame-left) + var(--shelf) + var(--dock-gap));
+}
+.new-frame[data-phone="true"] > .docks {
+  left: var(--dock-gap);
 }
 /* One ground under every drawing. */
 .new-frame :is(.window-three, .view3d) {
@@ -359,4 +362,181 @@
   top: auto;
   right: calc(var(--inset-right, var(--none)) + var(--space-7));
   bottom: var(--space-7);
+}
+
+/* The one panel at the left edge (R35) */
+.side-panel {
+  position: absolute;
+  top: var(--frame-top);
+  bottom: var(--status-space);
+  left: var(--frame-left);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100% - var(--frame-left));
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.side-panel[hidden],
+.shelf-body[hidden],
+.fold-body[hidden] {
+  display: none;
+}
+/* On a phone it is a sheet over the lower part, so that the drawing can still be pressed. */
+.new-frame[data-phone="true"] > .side-panel {
+  top: 45%;
+  min-width: 100%;
+}
+.side-panel-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3) 0 var(--space-6);
+  box-shadow: inset 0 calc(var(--hairline) * -1) 0 var(--hair);
+}
+.side-panel-head h2 {
+  margin: 0;
+  font-size: var(--font-lg);
+  font-weight: var(--weight-strong);
+}
+.side-panel-edge {
+  position: absolute;
+  inset: 0 calc(var(--space-3) * -1) 0 auto;
+  width: var(--space-4);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.side-panel-edge:is(:hover, :focus-visible) {
+  background: var(--sel);
+}
+.new-frame[data-phone="true"] .side-panel-edge {
+  display: none;
+}
+.shelf-body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-6);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+/* A heading that opens runs from edge to edge. */
+.shelf-body .fold-head {
+  top: calc(var(--space-6) * -1);
+  width: calc(100% + var(--space-6) * 2);
+  margin: 0 calc(var(--space-6) * -1);
+  padding: 0 var(--space-6);
+}
+.shelf-body .fold-body {
+  padding: var(--space-4) 0 var(--space-6) var(--space-5);
+}
+.shelf-row {
+  justify-content: flex-start;
+}
+.planned-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  min-height: var(--row);
+  padding: var(--space-3) var(--space-5);
+  text-align: left;
+}
+.planned-row > :nth-child(2) {
+  flex: 1;
+}
+.shelf-form,
+.shelf-part {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-7);
+}
+.shelf-body h3 {
+  margin: 0;
+  font-size: var(--font-md);
+  font-weight: var(--weight-strong);
+}
+.shelf-form {
+  padding-bottom: var(--space-6);
+  box-shadow: inset 0 calc(var(--hairline) * -1) 0 var(--hair);
+}
+.shelf-form > .button {
+  justify-self: start;
+}
+.shelf-big {
+  display: grid;
+  margin: 0 0 var(--space-7);
+}
+.shelf-big strong {
+  font-size: var(--font-xl);
+}
+.shelf-big span {
+  color: var(--muted);
+}
+.shelf-lines {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.shelf-line {
+  display: grid;
+  grid-template-columns: var(--shelf-name) 1fr auto;
+  gap: var(--space-4);
+  align-items: center;
+}
+.shelf-line dt {
+  color: var(--muted);
+}
+.shelf-line dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.shelf-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--row);
+  color: var(--muted);
+}
+.rail-box .issues-badge {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-3);
+  font-size: var(--font-xs);
+}
+.shelf-last {
+  margin-top: var(--space-6);
+}
+.shelf-body > * + .tabs,
+.shelf-body .tabs-body {
+  margin-bottom: var(--space-5);
+}
+.shelf-body .command-line {
+  height: auto;
+}
+.shelf-body summary {
+  line-height: var(--row);
+}
+.shelf-body .rules-section {
+  margin-bottom: var(--space-7);
+}
+/* A side of the plot: its name and length, its role, and the road along it on a line below. */
+.shelf-body .rules-edges {
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shelf-body .rules-edge {
+  grid-template-columns: 1fr auto;
+  padding: var(--space-4) 0;
+  box-shadow: inset 0 calc(var(--hairline) * -1) 0 var(--hair);
+}
+.shelf-body .rules-edge > .form-row {
+  grid-column: 1 / -1;
+}
+.rules-edge-length {
+  margin-left: var(--space-4);
+  font-weight: var(--weight-strong);
 }

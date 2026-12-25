@@ -851,4 +851,48 @@ describe("the new screen (B0.24, R23)", () => {
     reloaded.getState().setNewScreen(true);
     expect(reloaded.getState().theme).toBe("dark");
   });
+
+  test("one panel stands at the left; its box opens and folds it, and actions lead to it (R35)", () => {
+    const store = createShellStore(memoryStorage());
+    const s = () => store.getState();
+    s().setNewScreen(true);
+    expect(s().panels.left.open).toBe(false);
+    s().pressShelf("layers");
+    expect(s()).toMatchObject({ shelf: "layers" });
+    expect(s().panels.left.open).toBe(true);
+    s().pressShelf("rules");
+    expect(s()).toMatchObject({ shelf: "rules" });
+    s().pressShelf("rules");
+    expect(s().panels.left.open).toBe(false);
+    for (const [action, shelf] of [
+      ["browser.search", "views"],
+      ["layers.show", "layers"],
+      ["panel.rules", "rules"],
+      ["rules.edges", "site"],
+      ["panel.issues", "issues"],
+      ["panel.reports", "reports"],
+    ] as const) {
+      s().close("left");
+      s().runScreenAction(action);
+      expect([s().shelf, s().panels.left.open], action).toEqual([shelf, true]);
+    }
+  });
+
+  test("Rooms keeps a width of its own, and the present screen's panels are untouched (R35)", () => {
+    const store = createShellStore(memoryStorage());
+    const s = () => store.getState();
+    s().setNewScreen(true);
+    s().openShelf("rooms");
+    const rooms = s().panels.left.width;
+    s().openShelf("site");
+    expect(s().panels.left.width).toBeLessThan(rooms);
+    s().resize("left", 340, PANEL_LIMITS.minHeight);
+    s().openShelf("rooms");
+    expect(s().panels.left.width).toBe(rooms);
+    s().openShelf("rules");
+    expect(s().panels.left.width).toBe(340);
+    s().setNewScreen(false);
+    s().runScreenAction("panel.rules");
+    expect(s().panels.rules.open).toBe(true);
+  });
 });

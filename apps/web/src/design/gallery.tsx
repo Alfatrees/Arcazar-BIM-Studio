@@ -12,7 +12,7 @@ import "./gallery.css";
 import { StrictMode, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Brand, Button, Field, Icon, IconButton, SegmentedControl } from "./controls.js";
-import { Fold, RailBox, SwitchButton, ToolBox } from "./boxes.js";
+import { Fold, PlannedRow, RailBox, SwitchButton, ToolBox } from "./boxes.js";
 import { ICONS, NEW_SIGNS, type IconName } from "./icons.js";
 import {
   Checkbox,
@@ -65,6 +65,9 @@ function NewParts() {
           <RailBox icon="layers" word="Layers" open onClick={none} />
           <RailBox icon="library" word="Library" open={false} onClick={none} />
         </div>
+      </Part>
+      <Part name="PlannedRow">
+        <PlannedRow icon="materials" label="Materials and types" later="B2" />
       </Part>
       <Part name="SwitchButton">
         <SwitchButton
