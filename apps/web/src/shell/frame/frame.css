@@ -378,8 +378,7 @@
   box-shadow: var(--shadow);
 }
 .side-panel[hidden],
-.shelf-body[hidden],
-.fold-body[hidden] {
+.shelf-body[hidden] {
   display: none;
 }
 /* On a phone it is a sheet over the lower part, so that the drawing can still be pressed. */
