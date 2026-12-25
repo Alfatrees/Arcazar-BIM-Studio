@@ -18,7 +18,8 @@ paths:
 - Use design tokens only. No literal colours, sizes or spacing in components.
 - The dark theme is a neutral charcoal with no tint. One accent colour. Orange is for rule warnings only.
 - Panels float, are translucent, have no hard borders, and collapse. There is no permanent sidebar.
-- Show no control that does nothing.
+- Show no control that does nothing. On the new screen (D-196) a planned tool is always shown, grey and not selectable, with its phase.
+- The new screen has its own rules for colour, state and frame: section 5 of the design system.
 - Every pointer action is reachable by keyboard. Touch targets are at least 44 px. Text contrast is at least 4.5 to 1.
 - Numbers shown on screen come from the core and are formatted by the shared function.
 - Types for commands and queries are generated. Do not write them by hand.

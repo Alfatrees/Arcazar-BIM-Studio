@@ -193,3 +193,5 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-193 | 2026-12-25 | What the first real runs changed in the agent team |  |
 | D-194 | 2026-12-25 | Rooms that overlap are a note, and an approval holds for the state it was given for |  |
 | D-195 | 2026-12-25 | What counts as a verified value of the Uttar Pradesh bye-laws |  |
+| D-196 | 2026-12-25 | The owner chose the new screen: desktop option C, with the cloud option C as its reference |  |
+| D-197 | 2026-12-25 | What is new on the new screen has a package of its own, B0.27 |  |

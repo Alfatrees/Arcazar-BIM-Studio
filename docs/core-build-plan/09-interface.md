@@ -21,6 +21,8 @@ The model gets the screen. The approved workspace (D-040) has a top bar, a ribbo
 
 > **In force since 2026-12-23 (D-171, D-172, D-176, D-178).** One fixed layout is decided. The page is always whole and still, and no panel covers another. Left, 280 px: Browser, Layers and Properties in one panel (an open site tool stands under it and takes its room), above Figures. Right, 320 px: Rules and Reports in one panel, above Arcazar AI. On a window narrower than 1,240 px, one side is open at a time (D-180). Tools not built yet are hidden behind "Show planned tools". The approved drawings are in `docs/design/screens/`; a screen is done when it matches its drawing. B0.23 builds this layout. Where a dated note on this page says otherwise, this note holds.
 
+> **The new screen, decided on 2026-12-25 (D-196, D-197), not built yet.** The owner chose desktop option C. When it becomes the standard it replaces the layout, the green accent and the switch "Show planned tools" described on this page; until then the present screen stands as written here. **Row 1:** brand, project with File, then the tabs Site, Concept, Architecture, Structure, Mechanical, Electrical, Plumbing and Fire, Annotate, Analyze, Render, View and Manage; at the right undo, redo, Plan, 3D or Both, issues and settings. **Row 2,** the full width: Select, Move and Edit, then the chosen tab's tools in named groups; one key folds it. **Left:** boxes that open one panel each: Site, Views, Layers, Elements, Rooms, Rules, Issues, Reports, Library, Activity. **Right:** Parameters, only while something is chosen. **Foot:** floor area ratio, coverage and height with "unverified", levels, snap, labels, scale, units. **Chat:** floats at the bottom middle; open, it may cover part of the plan, which stays still. Tools not built yet are always in sight, grey and not selectable. The drawing shows the dimmed reference grid. The table of section 9.9 stays the one list of tools: Home goes into Select, Move and Edit, File into the project's menu, and the row "planned tools" of View goes when the switch goes. B0.24 builds the screen; B0.27 adds plot sides with letters, the agents' workspaces, the bye-law form, sizes typed on the model and ghosts.
+
 ## 9.1 Screen layout
 
 Changed by D-040 (2026-12-10). The screen was settled with the owner over three rounds of a working design canvas. The approved screens are kept in `docs/design/workspace-reference/`.
@@ -144,7 +146,7 @@ The web application is built on one input system for mouse, touch and pen from t
 
 ## 9.9 Every tool, by tab, with the phase it arrives in
 
-Added by D-042 (2026-12-10). This is the single list that later specifications take their controls from. Every control is bound to a core command, a named query or a named screen action, and each of those is an agent tool (D-045). Each tool appears on screen from B0.5. Until its phase, it is hidden behind "Show planned tools"; shown, it is greyed, says when it arrives, and does nothing (D-040, D-172 item 6). "Now" means B0.5. The order inside a group is the order on screen. The first two rows of each group show without opening it.
+Added by D-042 (2026-12-10). This is the single list that later specifications take their controls from. Every control is bound to a core command, a named query or a named screen action, and each of those is an agent tool (D-045). Each tool appears on screen from B0.5. Until its phase, it is hidden behind "Show planned tools"; shown, it is greyed, says when it arrives, and does nothing (D-040, D-172 item 6). On the new screen it is always shown, greyed (D-196 item 4). "Now" means B0.5. The order inside a group is the order on screen. The first two rows of each group show without opening it.
 
 **Top bar and File**
 
@@ -248,7 +250,7 @@ Tools the adopted plan adds, each entered in this table (and in the ribbon regis
 
 The workspace approved in D-040 is the current layout: a 40 px top bar, ribbon tabs with icon-only tools, docked panels left and right (since D-176: Browser, Layers and Properties as tabs on the left above Figures; Rules and Reports as tabs on the right above Arcazar AI), one, two or four linked windows and a 28 px status bar. It was approved after three rounds of review, and it is built; B0.23 is moving the panels to the places of D-176. Nothing else has evidence from use.
 
-**Since D-191 (2026-12-25)** the owner chooses a new screen from three working prototypes (B0.24); the study still runs later, on the screen he chose.
+**Since D-191 (2026-12-25)** the owner chooses a new screen from three working prototypes (B0.24). He chose desktop option C (D-196). The study still runs later, on that screen.
 
 One alternative is shown to **five practising architects from small UP offices**, as a paper or clickable prototype beside the built D-040 workspace. The owner decides after the study, with D-040 as the baseline (FO-8, `docs/core-build-plan/12-phases-and-packages.md` § 12.7). Until then `web.shell` stays as D-040 approved it, with the view cube change of D-121 and the one layout of D-172 and D-176.
 
