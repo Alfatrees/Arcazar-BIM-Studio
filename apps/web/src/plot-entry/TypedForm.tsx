@@ -82,6 +82,8 @@ export function TypedForm({ method }: { method: TypedMethod }) {
   const [result, setResult] = useState<TypedPreview | { problem: string } | null>(null);
   const [applyProblem, setApplyProblem] = useState<string | null>(null);
   const asked = useRef(0);
+  // The input the preview was worked out from. A value typed a moment ago is ahead of it.
+  const [shown, setShown] = useState<{ input: TypedInput; closing: PlotClosing } | null>(null);
   const { setPreview } = site;
 
   useEffect(() => {
@@ -89,6 +91,7 @@ export function TypedForm({ method }: { method: TypedMethod }) {
     void previewTyped(site.core, input, closing, feet).then((r) => {
       if (n !== asked.current) return;
       setResult(r);
+      setShown({ input, closing });
       setPreview("problem" in r ? null : r.closed.outline);
     });
   }, [site.core, input, closing, feet, setPreview]);
@@ -97,6 +100,7 @@ export function TypedForm({ method }: { method: TypedMethod }) {
     setInput((s) => ({ ...s, rows: s.rows.map((r, j) => (j === i ? { ...r, ...change } : r)) }));
   };
   const angle = ANGLE_NAME[method];
+  const behind = shown !== null && (shown.input !== input || shown.closing !== closing);
   const unready = result === null || "problem" in result;
   return (
     <div className="site-form">
@@ -212,13 +216,15 @@ export function TypedForm({ method }: { method: TypedMethod }) {
       )}
       <Problem text={applyProblem} />
       <ApplyButton
-        ready={!unready}
+        ready={behind || !unready}
         onApply={() => {
-          if (unready) return;
-          const sent = input;
-          void site.setPlot(typedPlotCommand(method, result, closing)).then((problem) => {
+          // What the boxes show now, not the last preview, which may be a value behind (B0.26).
+          void previewTyped(site.core, input, closing, feet).then(async (now) => {
+            // The preview says what is wrong.
+            if ("problem" in now) return;
+            const problem = await site.setPlot(typedPlotCommand(method, now, closing));
             setApplyProblem(problem);
-            if (problem === null) setApplied(sent);
+            if (problem === null) setApplied(input);
           });
         }}
       />

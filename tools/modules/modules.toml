@@ -51,10 +51,10 @@ cargo = ["-p core-model --test templates --test catalogue"]
 
 [modules."core.planning"]
 # Planning read-outs of B0.12: totals, adjacency score, column conflicts, grid proposals,
-# snapping and the five layout checks. Computes only; changes nothing.
-paths = ["crates/core-model/src/planning/", "crates/core-model/tests/planning.rs", "crates/core-model/tests/planning_minimums.rs", "crates/core-model/tests/programme_table.rs", "tests/programme/"]
+# snapping and the six layout checks. Computes only; changes nothing.
+paths = ["crates/core-model/src/planning/", "crates/core-model/tests/planning.rs", "crates/core-model/tests/planning_minimums.rs", "crates/core-model/tests/planning_overlap.rs", "crates/core-model/tests/programme_table.rs", "tests/programme/"]
 depends_on = ["core.model", "core.geometry", "core.catalogue", "data.templates", "core.rules", "core.interop"]
-cargo = ["-p core-model --test planning --test planning_minimums --test programme_table --test programme_comparison"]
+cargo = ["-p core-model --test planning --test planning_minimums --test planning_overlap --test programme_table --test programme_comparison"]
 
 [modules."core.graph"]
 # The design graph of B0.14 (D-133): seven stored links read from the model, three computed

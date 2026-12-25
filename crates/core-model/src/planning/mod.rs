@@ -1,6 +1,6 @@
 //! Planning results computed from the model without changing it (B0.12, module
 //! `core.planning`): the programme's totals, the adjacency score, column conflicts, grid
-//! proposals, snapping and the five layout checks.
+//! proposals, snapping and the six layout checks.
 //!
 //! Every function takes its input as plain data, so a person or an agent can ask about a grid
 //! or a layout before setting it; [`LayoutIn::from_model`] and [`GridIn::from_model`] read

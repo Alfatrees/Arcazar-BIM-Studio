@@ -308,3 +308,105 @@ fn d100_a_value_outside_its_usual_range_is_kept_and_noted() {
     // A value inside its usual range carries no note.
     assert!(line(&a, "arc.block.floors").get("note").is_none(), "{a}");
 }
+
+/// B0.26 R2 (backlog 88): the turn of a grid is stored in radians, and shown and typed in
+/// degrees, whatever unit the project's catalogue gives it. A half turn is π radians, so a
+/// quarter turn, π / 2, reads 90.
+#[test]
+fn a_grids_turn_is_stored_in_radians_and_shown_and_typed_in_degrees() {
+    use std::f64::consts::{FRAC_PI_2, PI};
+    const GRID: &str = "0193c000000070008000000000000003";
+    const TURN: &str = "arc.grid.rotation";
+    let mut p = project();
+    apply(
+        &mut p,
+        &json!({"name": "grid.set", "version": 1, "args": {"id": GRID, "block": BLOCK,
+            "origin": [5.0, 3.75], "across": [5.0, 5.0], "along": [6.0, 6.5]}}),
+    );
+    let ask_turn = |p: &Project, text: &str| {
+        ask(
+            p,
+            "read_property",
+            &json!({"element": GRID, "property": TURN, "text": text}),
+        )
+    };
+    let typed = |p: &Project, text: &str| {
+        ok(&ask_turn(p, text).to_string())["value"]
+            .as_f64()
+            .unwrap()
+    };
+    // Typed: 90 with or without its unit is π / 2; 270 is a quarter turn the other way; a
+    // full turn is none.
+    for (text, want) in [
+        ("90", FRAC_PI_2),
+        ("90 deg", FRAC_PI_2),
+        (" 90° ", FRAC_PI_2),
+        ("-45", -PI / 4.0),
+        ("270", -FRAC_PI_2),
+        ("360", 0.0),
+    ] {
+        let got = typed(&p, text);
+        assert!((got - want).abs() < 1e-12, "{text}: {got}, expected {want}");
+    }
+    let bad = ask_turn(&p, "a quarter");
+    assert_eq!(module(&bad), "core.model.unreadable_answer", "{bad}");
+    let mut set = |radians: f64| {
+        let at = ok(
+            &p.query(&json!({"name": "element_properties", "args": {"element": GRID}}).to_string())
+        );
+        let lines = json!([{"element": GRID, "property": TURN, "value": radians,
+            "seen_at": at["position"]}]);
+        apply(
+            &mut p,
+            &json!({"name": "object.set_properties", "version": 1, "args": {"lines": lines}}),
+        );
+        let a = ok(
+            &p.query(&json!({"name": "element_properties", "args": {"element": GRID}}).to_string())
+        );
+        line(&a, TURN)["text"].as_str().unwrap().to_string()
+    };
+    // Shown within half a turn: 3π / 2 is a quarter turn the other way.
+    for (radians, text) in [
+        (FRAC_PI_2, "90 deg"),
+        (PI / 6.0, "30 deg"),
+        (0.0, "0 deg"),
+        (-PI / 4.0, "-45 deg"),
+        (PI, "180 deg"),
+        (-PI, "180 deg"),
+        (1.5 * PI, "-90 deg"),
+    ] {
+        assert_eq!(set(radians), text, "{radians} radians");
+    }
+    // A line read too early is refused with the turn as a person reads it.
+    let late = parse(
+        &p.apply(
+            &json!({"command": {"name": "object.set_properties", "version": 1, "args": {"lines": [
+            {"element": GRID, "property": TURN, "value": 0.0, "seen_at": 3}]}},
+            "author": {"person": A}, "time": 1})
+            .to_string(),
+        ),
+    );
+    assert_eq!(module(&late), "core.model.stale_value", "{late}");
+    let words = late["error"]["message"].as_str().unwrap();
+    assert!(words.contains("it is now -90 deg."), "{words}");
+}
+
+/// The same cause elsewhere: a number shown with its unit is read back with it, so a value
+/// can be typed as it is shown. Latitude is stored in degrees and is not converted.
+#[test]
+fn a_number_is_read_with_the_unit_it_is_shown_with() {
+    let p = project();
+    for (element, property, text, want) in [
+        ("site", "arc.site.latitude", "26.85 deg", 26.85),
+        ("site", "arc.site.latitude", "26.85°", 26.85),
+        (BLOCK, "arc.fire_rating", "120 min", 120.0),
+        (BLOCK, "arc.fire_rating", "120", 120.0),
+    ] {
+        let v = ask(
+            &p,
+            "read_property",
+            &json!({"element": element, "property": property, "text": text}),
+        );
+        assert_eq!(ok(&v.to_string())["value"], want, "{property} {text}");
+    }
+}

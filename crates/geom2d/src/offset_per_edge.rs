@@ -18,7 +18,7 @@ use crate::error::{ErrorCode, GeomError};
 use crate::flatten;
 use crate::lib_overlay::{self, Fill, Op, Ring};
 use crate::math::{add, cross, dot, norm, scale, sub};
-use crate::tolerance::{ANGLE, BOOLEAN_SAGITTA, MITRE_LIMIT};
+use crate::tolerance::{ANGLE, BOOLEAN_SAGITTA, LEVEL, MITRE_LIMIT};
 use crate::types::{Outline, Point2, Region, Shape, Vertex};
 use crate::validate;
 
@@ -26,6 +26,15 @@ use crate::validate;
 /// setback. An arc of radius 100 m over a half circle needs about 1,100; the limit stops a
 /// giant arc (radius thousands of kilometres) from asking for gigabytes (D-029).
 pub const MAX_PIECES: usize = 100_000;
+
+/// The cosine of 15°: a curve drawn as straight sides turns by less from one to the next.
+const GENTLE: f64 = 0.966;
+
+/// The cosine of 2.56°: edges turning by less from one to the next are nearly in line.
+const IN_LINE: f64 = 0.999;
+
+/// The most times the pinches of a setback's result are opened.
+const MAX_OPENINGS: u32 = 12;
 
 /// The region with each edge of its outer outline moved inward by its own distance, in
 /// vertex order: `distances[i]` is for the edge from vertex `i` to vertex `i + 1`. The order
@@ -140,34 +149,38 @@ pub fn offset_per_edge(region: &Region, distances: &[f64]) -> Result<Shape, Geom
     )?;
     // A strip's inner side lies on its edge's moved line, so the cuts can leave marks
     // narrower than the boolean tolerance on that line: tidy them away.
-    let shape = tidy(out);
+    let mut shape = tidy(out);
     // A hole that touches its outer outline, or another hole, at a point leaves land pinched
     // to that point, which no valid shape can hold. Open each such pinch by removing a
     // square of side twice the boolean tolerance around it, under 1e-7 m², and tidy again.
-    let squares: Vec<Ring> = shape
-        .regions()
-        .iter()
-        .flat_map(pinches)
-        .map(|q| {
-            let h = BOOLEAN_SAGITTA;
-            vec![
-                [q.x - h, q.y - h],
-                [q.x + h, q.y - h],
-                [q.x + h, q.y + h],
-                [q.x - h, q.y + h],
-            ]
-        })
-        .collect();
-    if squares.is_empty() {
-        return Ok(shape);
+    // Where two outlines meet at a very small angle the opened land can pinch again beside
+    // the square: the next squares are larger, and the last, 2.4 mm wide, under 1e-5 m².
+    for step in 1..=MAX_OPENINGS {
+        let h = BOOLEAN_SAGITTA * f64::from(step);
+        let squares: Vec<Ring> = shape
+            .regions()
+            .iter()
+            .flat_map(pinches)
+            .map(|q| {
+                vec![
+                    [q.x - h, q.y - h],
+                    [q.x + h, q.y - h],
+                    [q.x + h, q.y + h],
+                    [q.x - h, q.y + h],
+                ]
+            })
+            .collect();
+        if squares.is_empty() {
+            break;
+        }
+        shape = tidy(lib_overlay::overlay(
+            &boolean::rings(&shape)?,
+            &squares,
+            Op::Difference,
+            Fill::NonZero,
+        )?);
     }
-    let opened = lib_overlay::overlay(
-        &boolean::rings(&shape)?,
-        &squares,
-        Op::Difference,
-        Fill::NonZero,
-    )?;
-    Ok(tidy(opened))
+    Ok(shape)
 }
 
 /// Overlay output made into a shape: each loop cleaned, split where it touches itself, and
@@ -298,27 +311,31 @@ fn pt(q: [f64; 2]) -> Point2 {
 /// back within that tolerance, is removed. `None` when what is left has under three corners
 /// or its mean width, area over half its perimeter, is below that tolerance: a sliver.
 fn clean(mut r: Ring) -> Option<Ring> {
-    let mut changed = true;
-    while changed && r.len() >= 3 {
-        changed = false;
+    while r.len() >= 3 {
         let n = r.len();
+        // The mark that carries the least land goes first, or the result would depend on where
+        // the loop starts.
+        let mut least: Option<(f64, usize)> = None;
         for i in 0..n {
             let (p, v, q) = (pt(r[(i + n - 1) % n]), pt(r[i]), pt(r[(i + 1) % n]));
             let (a, b) = (sub(v, p), sub(q, v));
             let span = sub(q, p);
             // When the corners either side coincide, a fold back is a needle of no width.
             let off_line = if norm(span) > BOOLEAN_SAGITTA {
-                cross(span, sub(v, p)).abs() / norm(span)
+                cross(span, a).abs() / norm(span)
             } else {
                 0.0
             };
             let needle = dot(a, b) < 0.0 && off_line <= BOOLEAN_SAGITTA;
-            if norm(a) <= BOOLEAN_SAGITTA || needle {
-                r.remove(i);
-                changed = true;
-                break;
+            let land = cross(a, b).abs();
+            if (norm(a).min(norm(b)) <= BOOLEAN_SAGITTA || needle)
+                && least.is_none_or(|(l, _)| land < l)
+            {
+                least = Some((land, i));
             }
         }
+        let Some((_, i)) = least else { break };
+        r.remove(i);
     }
     let n = r.len();
     let perimeter: f64 = (0..n)
@@ -334,10 +351,22 @@ fn ring_area(r: &Ring) -> f64 {
         .sum::<f64>()
         / 2.0
 }
+
+/// The ring turning counter-clockwise.
+fn ccw(mut r: Ring) -> Ring {
+    if ring_area(&r) < 0.0 {
+        r.reverse();
+    }
+    r
+}
+
 /// The strip of each original edge with a distance above zero: the band between the edge
 /// and its copy moved inward by its distance, one loop per edge, so that an arc's pieces
 /// make one strip. The moved copy of an arc's inner corner goes along the bisector of its
-/// two pieces' normals by the distance, so the strip stays within the setback.
+/// two pieces' normals by the distance, so the strip stays within the setback. Where the
+/// setback is deeper than the radius of an arc that bows out, the moved copy turns over past
+/// the arc's centre: that strip is two loops meeting at the centre, both counter-clockwise,
+/// or its turned part would take away the strips it lies on (backlog 118).
 fn strips(p: &[Point2], d: &[f64], edge: &[usize]) -> Vec<Ring> {
     let n = p.len();
     let t: Vec<Point2> = (0..n).map(|i| unit(sub(p[(i + 1) % n], p[i]))).collect();
@@ -358,8 +387,8 @@ fn strips(p: &[Point2], d: &[f64], edge: &[usize]) -> Vec<Ring> {
             continue;
         }
         let idx: Vec<usize> = (0..=len).map(|j| (s + j) % n).collect();
-        let mut ring: Ring = idx.iter().map(|&i| [p[i].x, p[i].y]).collect();
-        for (j, &i) in idx.iter().enumerate().rev() {
+        let mut moved: Ring = Vec::with_capacity(len + 1);
+        for (j, &i) in idx.iter().enumerate() {
             let normal = if j == 0 {
                 left(t[i])
             } else if j == len {
@@ -368,60 +397,150 @@ fn strips(p: &[Point2], d: &[f64], edge: &[usize]) -> Vec<Ring> {
                 unit(add(left(t[(i + n - 1) % n]), left(t[i])))
             };
             let q = add(p[i], scale(normal, d[s]));
-            ring.push([q.x, q.y]);
+            moved.push([q.x, q.y]);
         }
-        out.push(ring);
-        // At each convex end of the edge, the strip runs on to the neighbour's line: the
-        // triangle between the corner, the end of the moved edge and the point where the
-        // moved line meets the neighbour's line. The moved lines are trimmed where they meet
-        // (D-029), so this land is in the setback, but the positive fill keeps it when the
-        // neighbour has a smaller setback and the corner is not square (B0.6 reference site 3).
-        // The triangle stops at the neighbour's far end, so it never reaches land past a short
-        // neighbour; where the edges are nearly in line the moved line steps square instead
-        // (`moved_loop`), and no triangle is added. It only grows as the setback grows.
+        let mut ring: Ring = idx.iter().map(|&i| [p[i].x, p[i].y]).collect();
+        // The middle piece and its moved copy, seen from the arc's centre.
+        let (a, b) = (pt(ring[len / 2]), pt(moved[len / 2]));
+        let was = sub(pt(ring[(len / 2 + 1).min(len)]), a);
+        let now = sub(pt(moved[(len / 2 + 1).min(len)]), b);
+        if dot(was, now) < 0.0 {
+            let c = add(a, scale(sub(b, a), norm(was) / (norm(was) + norm(now))));
+            ring.push([c.x, c.y]);
+            moved.push([c.x, c.y]);
+            out.extend([ccw(ring), ccw(moved)]);
+        } else {
+            ring.extend(moved.into_iter().rev());
+            out.push(ring);
+        }
+        // At each end of the edge, the strip runs on to the neighbour's line.
         let e = (s + len) % n;
-        let before = (s + n - 1) % n;
-        // Straight edges only: an arc's short end pieces would leave slivers, and the fault
-        // this mends is between straight edges.
-        let straight_before = edge[before] != edge[(before + n - 1) % n];
-        let straight_after = edge[e] != edge[(e + 1) % n];
-        for (corner, along, edge_dir, sign, reach, straight) in [
-            (
-                s,
-                t[before],
-                t[s],
-                -1.0,
-                norm(sub(p[s], p[before])),
-                straight_before,
-            ),
-            (
-                e,
-                t[e],
-                t[(e + n - 1) % n],
-                1.0,
-                norm(sub(p[(e + 1) % n], p[e])),
-                straight_after,
-            ),
-        ] {
-            if len != 1 || !straight {
-                continue;
-            }
-            let c = if sign < 0.0 {
-                cross(along, edge_dir)
-            } else {
-                cross(edge_dir, along)
-            };
-            if c <= 0.0 || dot(along, edge_dir) > 0.999 {
-                continue;
-            }
-            let b = add(p[corner], scale(left(edge_dir), d[s]));
-            let q = add(p[corner], scale(along, sign * (d[s] / c).min(reach)));
-            let mut wedge: Ring = vec![[p[corner].x, p[corner].y], [b.x, b.y], [q.x, q.y]];
-            if ring_area(&wedge) < 0.0 {
-                wedge.reverse();
-            }
-            out.push(wedge);
+        out.extend(beyond(p, &t, edge, d, s, false));
+        out.extend(beyond(p, &t, edge, d, e, true));
+    }
+    out
+}
+
+/// The land in an edge's setback beyond its end at an outward corner, in triangles. The moved
+/// lines are trimmed where they meet (D-029), so the moved line runs on to the first point
+/// where the outline past the corner reaches its height, and the land under it is in the
+/// setback; but the positive fill keeps that land when the neighbour has a smaller setback
+/// and the corner is not square (B0.6 reference site 3, backlog 119).
+///
+/// `forward` looks past the edge's end at `corner`, else past its start. The outline is
+/// followed while it rises and lies beyond the corner: at an acute corner it runs back over the
+/// edge, where the edge's own strip is, and is left there. It is followed round outward corners,
+/// along an arc and past corners nearly in line, but not round an inward bend: there the cut
+/// stops, so it never reaches land past a short neighbour. What lies between the stop and the
+/// end of the moved edge could be kept or cut: the smaller land is taken, and the cut runs
+/// straight from the followed point furthest out.
+///
+/// An inward bend is measured from the steepest direction followed so far, not from the piece
+/// before: a curve, or a jog of short sides, bends back in steps too small to see one by one.
+/// It counts from [`IN_LINE`] on, as a corner does in `moved_loop`. A side level with the edge
+/// neither rises nor falls but for rounding, so the walk goes on along it until the outline has
+/// left the line ([`IN_LINE`]), and after that ends where it no longer rises by [`LEVEL`]: the
+/// result is the same on every heading.
+///
+/// Where the neighbour is nearly in line with the edge the moved line steps square instead
+/// (`moved_loop`), and nothing is cut. The rounding of a corner is followed all the same: an
+/// arc tangent to a straight edge, or a curve drawn as straight sides, which is a run nearly in
+/// line no longer than the setback that leaves the line by a turn of [`GENTLE`] at most. But
+/// where such a run falls below the edge's line with a setback as deep as the edge's, its own
+/// moved line bounds the land there, and what lies over it is not this edge's to cut (pull
+/// request 244). The triangles only grow as the setback grows.
+fn beyond(
+    p: &[Point2],
+    t: &[Point2],
+    edge: &[usize],
+    d: &[f64],
+    corner: usize,
+    forward: bool,
+) -> Vec<Ring> {
+    let n = p.len();
+    let c = p[corner];
+    let before = (corner + n - 1) % n;
+    // The edge's own piece, its inward normal and its direction out past the corner.
+    let (mut last, mut i) = if forward {
+        (before, corner)
+    } else {
+        (corner, before)
+    };
+    let own_arc = edge[last] == edge[(last + 1) % n] || edge[last] == edge[(last + n - 1) % n];
+    let (dist, normal) = (d[last], left(t[last]));
+    let ahead = scale(t[last], if forward { 1.0 } else { -1.0 });
+    let out_by = |q: Point2| dot(sub(q, c), ahead);
+    let mut out = Vec::new();
+    let mut push = |q: Point2, r: Point2| {
+        out.push(ccw(vec![[c.x, c.y], [q.x, q.y], [r.x, r.y]]));
+    };
+    let (mut from, mut furthest) = (c, c);
+    let (mut reached, mut turned, mut flat) = (false, false, 0.0);
+    let mut steep = last;
+    while !reached {
+        let (bend, away, end, next) = if forward {
+            (cross(t[steep], t[i]), t[i], p[(i + 1) % n], (i + 1) % n)
+        } else {
+            let back = scale(t[i], -1.0);
+            (cross(t[i], t[steep]), back, p[i], (i + n - 1) % n)
+        };
+        let inward = bend <= 0.0 && dot(t[steep], t[i]) <= IN_LINE && edge[i] != edge[steep];
+        let rise = dot(away, normal);
+        let leaves = dot(away, ahead) <= IN_LINE;
+        if (turned && inward) || (rise <= LEVEL && (turned || leaves)) {
+            break;
         }
+        if !leaves && !turned && rise < -LEVEL && d[i] >= dist {
+            return Vec::new();
+        }
+        if bend > LEVEL {
+            steep = i;
+        }
+        let length = norm(sub(end, from));
+        let was_turned = turned;
+        turned |= leaves;
+        let straight = edge[i] != edge[(i + 1) % n] && edge[i] != edge[(i + n - 1) % n];
+        if flat > 0.0 && !was_turned && dot(t[last], t[i]) < GENTLE {
+            return Vec::new();
+        }
+        if !turned && straight {
+            flat += length;
+            if flat > dist || own_arc {
+                return Vec::new();
+            }
+        }
+        let mut run = if rise > LEVEL {
+            (dist - dot(sub(from, c), normal)) / rise
+        } else {
+            f64::INFINITY
+        };
+        // Where the outline comes back over the edge's end.
+        let over = dot(away, ahead);
+        if over < -LEVEL {
+            run = run.min(out_by(from) / -over);
+        }
+        reached = run <= length;
+        let q = if reached {
+            add(from, scale(away, run))
+        } else {
+            end
+        };
+        if from != c {
+            push(from, q);
+        }
+        from = q;
+        if out_by(q) > out_by(furthest) {
+            furthest = q;
+        }
+        (last, i) = (i, next);
+    }
+    if from == c || !(turned || reached) {
+        return Vec::new();
+    }
+    let b = add(c, scale(normal, dist));
+    push(b, from);
+    if !reached {
+        push(b, furthest);
     }
     out
 }
@@ -456,7 +575,7 @@ fn moved_loop(p: &[Point2], d: &[f64]) -> Ring {
         let a = add(p[i], scale(left(ta), d[j]));
         let b = add(p[i], scale(left(tb), d[i]));
         let turn = cross(ta, tb);
-        let in_line = dot(ta, tb) > 0.999;
+        let in_line = dot(ta, tb) > IN_LINE;
         let meet = || add(a, scale(ta, cross(sub(b, a), tb) / turn));
         let mut push = |q: Point2| out.push([q.x, q.y]);
         if in_line && (d[i] != d[j] || turn.abs() <= ANGLE) {
