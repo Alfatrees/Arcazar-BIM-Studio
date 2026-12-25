@@ -3110,7 +3110,7 @@
       "description": "One finding of a layout check.",
       "properties": {
         "check": {
-          "description": "`adjacency`, `circulation`, `wet_stacking`, `minimums` or `daylight`.",
+          "description": "`adjacency`, `circulation`, `wet_stacking`, `minimums`, `daylight` or `overlap`.",
           "type": "string"
         },
         "code": {
