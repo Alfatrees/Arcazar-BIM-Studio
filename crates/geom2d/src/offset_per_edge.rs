@@ -27,6 +27,9 @@ use crate::validate;
 /// giant arc (radius thousands of kilometres) from asking for gigabytes (D-029).
 pub const MAX_PIECES: usize = 100_000;
 
+/// The most times the pinches of a setback's result are opened.
+const MAX_OPENINGS: u32 = 12;
+
 /// The region with each edge of its outer outline moved inward by its own distance, in
 /// vertex order: `distances[i]` is for the edge from vertex `i` to vertex `i + 1`. The order
 /// is the region's own, as given, not a normalised one. Corners are cut back or extended
@@ -140,34 +143,38 @@ pub fn offset_per_edge(region: &Region, distances: &[f64]) -> Result<Shape, Geom
     )?;
     // A strip's inner side lies on its edge's moved line, so the cuts can leave marks
     // narrower than the boolean tolerance on that line: tidy them away.
-    let shape = tidy(out);
+    let mut shape = tidy(out);
     // A hole that touches its outer outline, or another hole, at a point leaves land pinched
     // to that point, which no valid shape can hold. Open each such pinch by removing a
     // square of side twice the boolean tolerance around it, under 1e-7 m², and tidy again.
-    let squares: Vec<Ring> = shape
-        .regions()
-        .iter()
-        .flat_map(pinches)
-        .map(|q| {
-            let h = BOOLEAN_SAGITTA;
-            vec![
-                [q.x - h, q.y - h],
-                [q.x + h, q.y - h],
-                [q.x + h, q.y + h],
-                [q.x - h, q.y + h],
-            ]
-        })
-        .collect();
-    if squares.is_empty() {
-        return Ok(shape);
+    // Where two outlines meet at a very small angle the opened land can pinch again beside
+    // the square: the next squares are larger, and the last, 2.4 mm wide, under 1e-5 m².
+    for step in 1..=MAX_OPENINGS {
+        let h = BOOLEAN_SAGITTA * f64::from(step);
+        let squares: Vec<Ring> = shape
+            .regions()
+            .iter()
+            .flat_map(pinches)
+            .map(|q| {
+                vec![
+                    [q.x - h, q.y - h],
+                    [q.x + h, q.y - h],
+                    [q.x + h, q.y + h],
+                    [q.x - h, q.y + h],
+                ]
+            })
+            .collect();
+        if squares.is_empty() {
+            break;
+        }
+        shape = tidy(lib_overlay::overlay(
+            &boolean::rings(&shape)?,
+            &squares,
+            Op::Difference,
+            Fill::NonZero,
+        )?);
     }
-    let opened = lib_overlay::overlay(
-        &boolean::rings(&shape)?,
-        &squares,
-        Op::Difference,
-        Fill::NonZero,
-    )?;
-    Ok(tidy(opened))
+    Ok(shape)
 }
 
 /// Overlay output made into a shape: each loop cleaned, split where it touches itself, and
@@ -334,10 +341,22 @@ fn ring_area(r: &Ring) -> f64 {
         .sum::<f64>()
         / 2.0
 }
+
+/// The ring turning counter-clockwise.
+fn ccw(mut r: Ring) -> Ring {
+    if ring_area(&r) < 0.0 {
+        r.reverse();
+    }
+    r
+}
+
 /// The strip of each original edge with a distance above zero: the band between the edge
 /// and its copy moved inward by its distance, one loop per edge, so that an arc's pieces
 /// make one strip. The moved copy of an arc's inner corner goes along the bisector of its
-/// two pieces' normals by the distance, so the strip stays within the setback.
+/// two pieces' normals by the distance, so the strip stays within the setback. Where the
+/// setback is deeper than the radius of an arc that bows out, the moved copy turns over past
+/// the arc's centre: that strip is two loops meeting at the centre, both counter-clockwise,
+/// or its turned part would take away the strips it lies on (backlog 118).
 fn strips(p: &[Point2], d: &[f64], edge: &[usize]) -> Vec<Ring> {
     let n = p.len();
     let t: Vec<Point2> = (0..n).map(|i| unit(sub(p[(i + 1) % n], p[i]))).collect();
@@ -358,8 +377,8 @@ fn strips(p: &[Point2], d: &[f64], edge: &[usize]) -> Vec<Ring> {
             continue;
         }
         let idx: Vec<usize> = (0..=len).map(|j| (s + j) % n).collect();
-        let mut ring: Ring = idx.iter().map(|&i| [p[i].x, p[i].y]).collect();
-        for (j, &i) in idx.iter().enumerate().rev() {
+        let mut moved: Ring = Vec::with_capacity(len + 1);
+        for (j, &i) in idx.iter().enumerate() {
             let normal = if j == 0 {
                 left(t[i])
             } else if j == len {
@@ -368,60 +387,98 @@ fn strips(p: &[Point2], d: &[f64], edge: &[usize]) -> Vec<Ring> {
                 unit(add(left(t[(i + n - 1) % n]), left(t[i])))
             };
             let q = add(p[i], scale(normal, d[s]));
-            ring.push([q.x, q.y]);
+            moved.push([q.x, q.y]);
         }
-        out.push(ring);
-        // At each convex end of the edge, the strip runs on to the neighbour's line: the
-        // triangle between the corner, the end of the moved edge and the point where the
-        // moved line meets the neighbour's line. The moved lines are trimmed where they meet
-        // (D-029), so this land is in the setback, but the positive fill keeps it when the
-        // neighbour has a smaller setback and the corner is not square (B0.6 reference site 3).
-        // The triangle stops at the neighbour's far end, so it never reaches land past a short
-        // neighbour; where the edges are nearly in line the moved line steps square instead
-        // (`moved_loop`), and no triangle is added. It only grows as the setback grows.
+        let mut ring: Ring = idx.iter().map(|&i| [p[i].x, p[i].y]).collect();
+        // The middle piece and its moved copy, seen from the arc's centre.
+        let (a, b) = (pt(ring[len / 2]), pt(moved[len / 2]));
+        let was = sub(pt(ring[(len / 2 + 1).min(len)]), a);
+        let now = sub(pt(moved[(len / 2 + 1).min(len)]), b);
+        if dot(was, now) < 0.0 {
+            let c = add(a, scale(sub(b, a), norm(was) / (norm(was) + norm(now))));
+            ring.push([c.x, c.y]);
+            moved.push([c.x, c.y]);
+            out.extend([ccw(ring), ccw(moved)]);
+        } else {
+            ring.extend(moved.into_iter().rev());
+            out.push(ring);
+        }
+        // At each end of the edge, the strip runs on to the neighbour's line.
         let e = (s + len) % n;
-        let before = (s + n - 1) % n;
-        // Straight edges only: an arc's short end pieces would leave slivers, and the fault
-        // this mends is between straight edges.
-        let straight_before = edge[before] != edge[(before + n - 1) % n];
-        let straight_after = edge[e] != edge[(e + 1) % n];
-        for (corner, along, edge_dir, sign, reach, straight) in [
-            (
-                s,
-                t[before],
-                t[s],
-                -1.0,
-                norm(sub(p[s], p[before])),
-                straight_before,
-            ),
-            (
-                e,
-                t[e],
-                t[(e + n - 1) % n],
-                1.0,
-                norm(sub(p[(e + 1) % n], p[e])),
-                straight_after,
-            ),
-        ] {
-            if len != 1 || !straight {
-                continue;
-            }
-            let c = if sign < 0.0 {
-                cross(along, edge_dir)
-            } else {
-                cross(edge_dir, along)
-            };
-            if c <= 0.0 || dot(along, edge_dir) > 0.999 {
-                continue;
-            }
-            let b = add(p[corner], scale(left(edge_dir), d[s]));
-            let q = add(p[corner], scale(along, sign * (d[s] / c).min(reach)));
-            let mut wedge: Ring = vec![[p[corner].x, p[corner].y], [b.x, b.y], [q.x, q.y]];
-            if ring_area(&wedge) < 0.0 {
-                wedge.reverse();
-            }
-            out.push(wedge);
+        out.extend(beyond(p, &t, edge, s, left(t[s]), d[s], false));
+        out.extend(beyond(p, &t, edge, e, left(t[(e + n - 1) % n]), d[s], true));
+    }
+    out
+}
+
+/// The land in an edge's setback beyond its end at an outward corner, in triangles. The moved
+/// lines are trimmed where they meet (D-029), so the moved line runs on to the first point
+/// where the outline past the corner reaches its height, and the land under it is in the
+/// setback; but the positive fill keeps that land when the neighbour has a smaller setback
+/// and the corner is not square (B0.6 reference site 3, backlog 119).
+///
+/// `normal` is the inward normal at `corner`, `dist` the setback; `forward` looks past the
+/// edge's end, else past its start. The outline is followed while it rises. It is followed
+/// round outward corners, along an arc and past corners nearly in line, but not round an
+/// inward corner: there the cut stops, so it never reaches land past a short neighbour.
+/// Where the edge and its neighbour are nearly in line the moved line steps square instead
+/// (`moved_loop`), and nothing is cut. The triangles only grow as the setback grows.
+fn beyond(
+    p: &[Point2],
+    t: &[Point2],
+    edge: &[usize],
+    corner: usize,
+    normal: Point2,
+    dist: f64,
+    forward: bool,
+) -> Vec<Ring> {
+    let n = p.len();
+    let c = p[corner];
+    let mut out = Vec::new();
+    let mut push = |q: Point2, r: Point2| {
+        out.push(ccw(vec![[c.x, c.y], [q.x, q.y], [r.x, r.y]]));
+    };
+    let mut from = c;
+    // The piece before, and the first piece past the corner.
+    let (mut last, mut i) = ((corner + n - 1) % n, corner);
+    if !forward {
+        std::mem::swap(&mut last, &mut i);
+    }
+    loop {
+        let (turn, in_line) = (cross(t[last], t[i]), dot(t[last], t[i]) > 0.999);
+        let (turn, away, end, next) = if forward {
+            (turn, t[i], p[(i + 1) % n], (i + 1) % n)
+        } else {
+            (-turn, scale(t[i], -1.0), p[i], (i + n - 1) % n)
+        };
+        let first = from == c;
+        let stops = if first {
+            in_line
+        } else {
+            turn <= 0.0 && !in_line && edge[i] != edge[last]
+        };
+        let rise = dot(away, normal);
+        if rise <= 0.0 || stops {
+            break;
         }
+        let run = (dist - dot(sub(from, c), normal)) / rise;
+        let reached = run <= norm(sub(end, from));
+        let q = if reached {
+            add(from, scale(away, run))
+        } else {
+            end
+        };
+        if !first {
+            push(from, q);
+        }
+        from = q;
+        if reached {
+            break;
+        }
+        (last, i) = (i, next);
+    }
+    if from != c {
+        push(add(c, scale(normal, dist)), from);
     }
     out
 }

@@ -392,3 +392,300 @@ fn offset_per_edge_the_strip_stops_at_the_end_of_a_short_neighbour() {
     let out = geom2d::offset_per_edge(&region, &[3.0, 0.0, 0.0, 0.0, 0.0, 0.0]).expect("a setback");
     close("short bevel", plot - 60.0 - 0.705, geom2d::area(&out), AREA);
 }
+
+#[test]
+fn offset_per_edge_the_cut_goes_on_past_a_short_neighbour_ending_at_an_outward_corner() {
+    // Backlog 119, case 1. Plot (1.5,0) (20,0) (20,15) (0,15) (0,1.5), setback 3 on the south
+    // edge only. By hand (D-029): the moved south line y = 3 meets the west line x = 0 above
+    // the chamfer, so the result is 20 × 12 = 240 m².
+    let region = plot_of(&[
+        (1.5, 0.0),
+        (20.0, 0.0),
+        (20.0, 15.0),
+        (0.0, 15.0),
+        (0.0, 1.5),
+    ]);
+    let out = geom2d::offset_per_edge(&region, &[3.0, 0.0, 0.0, 0.0, 0.0]).expect("a setback");
+    close("chamfer", 240.0, geom2d::area(&out), AREA);
+    // The same with two chamfers in a row, 1 × 0.5 and 0.5 × 1, on the other side:
+    // the plot above y = 3 is 20 × 12 again.
+    let region = plot_of(&[
+        (0.0, 0.0),
+        (18.5, 0.0),
+        (19.5, 0.5),
+        (20.0, 1.5),
+        (20.0, 15.0),
+        (0.0, 15.0),
+    ]);
+    let out = geom2d::offset_per_edge(&region, &[3.0, 0.0, 0.0, 0.0, 0.0, 0.0]).expect("a setback");
+    close("two chamfers", 240.0, geom2d::area(&out), AREA);
+}
+
+/// The plot (0,0) (20,0) (20,15) (0,15) whose east edge is an arc bulging out, leaving the
+/// south edge's line at `bend` degrees; the arc's radius, and half its sweep.
+fn plot_with_an_arc(bend: f64) -> (geom2d::Region, f64, f64) {
+    // The chord is 15 m and upright, so half the sweep is 90° less the bend, the radius is
+    // 7.5 / sin(half) and the bulge is tan(sweep / 4).
+    let half = (90.0 - bend).to_radians();
+    let region = geom2d::Region::new(
+        geom2d::Outline::new(vec![
+            geom2d::Vertex::line(0.0, 0.0),
+            geom2d::Vertex::new(20.0, 0.0, (half / 2.0).tan()),
+            geom2d::Vertex::line(20.0, 15.0),
+            geom2d::Vertex::line(0.0, 15.0),
+        ]),
+        vec![],
+    );
+    (region, 7.5 / half.sin(), half)
+}
+
+#[test]
+fn offset_per_edge_a_straight_setback_beside_an_arc_is_cut_along_the_arc() {
+    // Backlog 119, case 2. By hand the result is the plot above y = 3 (and below y = 12 when
+    // the north edge has 3 too). With u = y − 7.5 and the arc's centre at 20 − r cos(half),
+    // the plot reaches x = 20 − r cos(half) + √(r² − u²), whose integral over u is
+    // (20 − r cos(half)) u + ½ (u √(r² − u²) + r² asin(u / r)).
+    // The arc is flattened at 1e-4 m, so the area is under it by 1e-4 × its length at most.
+    for bend in [30.0, 60.0] {
+        let (region, r, half) = plot_with_an_arc(bend);
+        let upto = |u: f64| {
+            (20.0 - r * half.cos()) * u
+                + (u * (r * r - u * u).max(0.0).sqrt() + r * r * (u / r).asin()) / 2.0
+        };
+        for (d, top) in [([3.0, 0.0, 0.0, 0.0], 7.5), ([3.0, 0.0, 3.0, 0.0], 4.5)] {
+            let out = geom2d::offset_per_edge(&region, &d).expect("a setback");
+            let (want, got) = (upto(top) - upto(-4.5), geom2d::area(&out));
+            assert!(
+                got <= want + AREA && got >= want - 1e-4 * 2.0 * half * r,
+                "bend {bend}°, {d:?}: {got} m², by hand {want}"
+            );
+        }
+    }
+}
+
+#[test]
+fn offset_per_edge_an_arc_setback_beside_a_straight_edge_is_cut_along_the_tangent() {
+    // Backlog 119, case 2 the other way round: 3 m on the arc, 0 on the straight edges. By
+    // hand: the plot is 20 × 15 and the arc's segment, r² (half − sin(half) cos(half)); the
+    // band of 3 m inside the arc is half × (r² − (r − 3)²); and at each end the moved arc runs
+    // on along its tangent to the straight edge, which cuts a right triangle with sides 3 m
+    // (corner to moved end) and 3 / tan(bend), so 4.5 / tan(bend) each.
+    for bend in [30.0_f64, 60.0] {
+        let (region, r, half) = plot_with_an_arc(bend);
+        let want = 300.0 + r * r * (half - half.sin() * half.cos())
+            - half * (r * r - (r - 3.0) * (r - 3.0))
+            - 9.0 / bend.to_radians().tan();
+        let got = geom2d::area(
+            &geom2d::offset_per_edge(&region, &[0.0, 3.0, 0.0, 0.0]).expect("a setback"),
+        );
+        assert!(
+            (got - want).abs() <= 1e-4 * 2.0 * half * r,
+            "bend {bend}°: {got} m², by hand {want}"
+        );
+    }
+}
+
+/// One edge of a convex plot for the slow reference below.
+struct Side {
+    start: Point2,
+    end: Point2,
+    /// Unit directions of the edge at its start and its end.
+    dirs: [Point2; 2],
+    /// Centre and radius of an arc edge.
+    circle: Option<(Point2, f64)>,
+}
+
+impl Side {
+    fn new(e: &geom2d::Edge) -> Self {
+        let l = (e.end.x - e.start.x).hypot(e.end.y - e.start.y);
+        let chord = ((e.end.x - e.start.x) / l, (e.end.y - e.start.y) / l);
+        // A tangent leans off the chord by half the sweep, 2 atan(bulge).
+        let lean = |a: f64| {
+            let (s, c) = a.sin_cos();
+            Point2::new(chord.0 * c - chord.1 * s, chord.0 * s + chord.1 * c)
+        };
+        let half = 2.0 * e.bulge.atan();
+        Side {
+            start: e.start,
+            end: e.end,
+            dirs: [lean(-half), lean(half)],
+            circle: e.arc().map(|a| (a.centre, a.radius)),
+        }
+    }
+
+    /// How far `q` lies inside the moved line of this side: the lines of its two end
+    /// directions, and between the two radii of an arc the smaller circle.
+    fn inside(&self, q: Point2, d: f64) -> f64 {
+        let over = |p: Point2, t: Point2| t.x * (q.y - p.y) - t.y * (q.x - p.x);
+        let lines = over(self.start, self.dirs[0]).min(over(self.end, self.dirs[1])) - d;
+        match self.circle {
+            Some((c, r)) => {
+                let ahead = |t: Point2| t.x * (q.x - c.x) + t.y * (q.y - c.y);
+                if ahead(self.dirs[0]) > 0.0 && ahead(self.dirs[1]) < 0.0 {
+                    lines.min(r - d - (q.x - c.x).hypot(q.y - c.y))
+                } else {
+                    lines
+                }
+            }
+            None => lines,
+        }
+    }
+}
+
+#[test]
+fn offset_per_edge_on_convex_plots_agrees_with_a_slow_reference() {
+    // D-029 says each side's line moves in and is trimmed where it meets the others. On a
+    // convex plot that is exact and needs no construction: a point of the plot is kept when
+    // it lies on the inner side of every moved line. Here 2,500 points of each random plot
+    // are asked. Plots with a corner under 3° are left out: there the line steps square.
+    let seed = geom2d::testkit::seed(
+        "offset_per_edge_on_convex_plots_agrees_with_a_slow_reference",
+        0xB02_6119,
+    );
+    let mut rng = geom2d::testkit::Rng::new(seed);
+    let (mut plots, mut with_arcs, mut cut, mut kept) = (0, 0, 0, 0);
+    for case in 0..600 {
+        // Corners at random places round an ellipse, so short sides (chamfers) are common.
+        let (a, b) = (rng.range(8.0, 30.0), rng.range(8.0, 30.0));
+        let mut at: Vec<f64> = (0..rng.int(3, 8))
+            .map(|_| rng.range(0.0, std::f64::consts::TAU))
+            .collect();
+        at.sort_by(f64::total_cmp);
+        let v = at
+            .iter()
+            .map(|t| {
+                let bulge = if rng.chance(0.25) {
+                    rng.range(0.02, 0.4)
+                } else {
+                    0.0
+                };
+                geom2d::Vertex::new(a * t.cos(), b * t.sin(), bulge)
+            })
+            .collect();
+        let region = geom2d::Region::new(geom2d::Outline::new(v), vec![]);
+        let d: Vec<f64> = at
+            .iter()
+            .map(|_| {
+                if rng.chance(0.5) {
+                    0.0
+                } else {
+                    rng.range(0.5, 6.0)
+                }
+            })
+            .collect();
+        let Ok(plot) = geom2d::Shape::from_region(region.clone()) else {
+            continue;
+        };
+        let sides: Vec<Side> = region.outer().edges().map(|e| Side::new(&e)).collect();
+        let n = sides.len();
+        let turns_in = (0..n).any(|i| {
+            let (t, u) = (sides[i].dirs[1], sides[(i + 1) % n].dirs[0]);
+            t.x * u.y - t.y * u.x < 0.0524 && t.x * u.x + t.y * u.y > 0.0
+                || t.x * u.y - t.y * u.x <= 0.0
+        });
+        let gone = (0..n).any(|i| sides[i].circle.is_some_and(|(_, r)| d[i] > 0.9 * r));
+        if turns_in || gone || region.outer().signed_area() < 1.0 {
+            continue;
+        }
+        plots += 1;
+        with_arcs += usize::from(sides.iter().any(|s| s.circle.is_some()));
+        let out = geom2d::offset_per_edge(&region, &d).expect("a setback");
+        let box_ = geom2d::bounds(&plot).expect("bounds");
+        for i in 0..50 {
+            for j in 0..50 {
+                let q = Point2::new(
+                    box_.min.x + (box_.max.x - box_.min.x) * (f64::from(i) + 0.5) / 50.0,
+                    box_.min.y + (box_.max.y - box_.min.y) * (f64::from(j) + 0.5) / 50.0,
+                );
+                let deep = sides
+                    .iter()
+                    .zip(&d)
+                    .map(|(s, d)| s.inside(q, *d))
+                    .fold(f64::INFINITY, f64::min);
+                // Arcs are flattened at 1e-4 m, so points nearer than 1e-3 m say nothing.
+                let within = |s| geom2d::contains_point(s, q) == geom2d::Containment::Inside;
+                if !within(&plot) || deep.abs() < 1e-3 {
+                    continue;
+                }
+                assert_eq!(
+                    within(&out),
+                    deep > 0.0,
+                    "seed {seed}, case {case}: {q:?} is {deep} m inside the moved lines\n\
+                     {region:?}\n{d:?}"
+                );
+                if deep > 0.0 { kept += 1 } else { cut += 1 }
+            }
+        }
+    }
+    assert!(
+        plots >= 150 && with_arcs >= 50 && cut > 50_000 && kept > 50_000,
+        "seed {seed}: {plots} plots, {with_arcs} with arcs, {cut} points cut, {kept} kept"
+    );
+}
+
+/// Asserts that no point of `out` tried, on a grid or in the middle of its edges, lies less
+/// than an edge's setback from that edge, square to it on its inner side. Arcs are flattened at 1e-4 m, so a
+/// point is given 1e-3 m.
+fn assert_clear(what: &str, region: &geom2d::Region, d: &[f64], out: &geom2d::Shape) {
+    let Some(b) = geom2d::bounds(out) else {
+        return;
+    };
+    let grid = (0..400).map(|k| {
+        let (i, j) = (f64::from(k % 20) + 0.5, f64::from(k / 20) + 0.5);
+        Point2::new(
+            b.min.x + (b.max.x - b.min.x) * i / 20.0,
+            b.min.y + (b.max.y - b.min.y) * j / 20.0,
+        )
+    });
+    for q in grid.chain(out.edges().map(|e| e.midpoint())) {
+        if geom2d::contains_point(out, q) == geom2d::Containment::Outside {
+            continue;
+        }
+        for (e, d) in region.outer().edges().zip(d) {
+            let foot = e.closest_point(q);
+            let from = |p: Point2| (foot.x - p.x).hypot(foot.y - p.y);
+            let away = (foot.x - q.x).hypot(foot.y - q.y);
+            // The plot lies on the left of its edges: inside a circle turned left about.
+            let inner = match e.arc() {
+                Some(a) => (q.x - a.centre.x).hypot(q.y - a.centre.y) < a.radius,
+                None => {
+                    (e.end.x - e.start.x) * (q.y - e.start.y)
+                        > (e.end.y - e.start.y) * (q.x - e.start.x)
+                }
+            } == (e.bulge >= 0.0);
+            assert!(
+                !inner || away > d - 1e-3 || from(e.start) < 1e-3 || from(e.end) < 1e-3,
+                "{what}: {q:?} is {away} m from {e:?}, whose setback is {d} m"
+            );
+        }
+    }
+}
+
+#[test]
+fn offset_per_edge_keeps_nothing_within_the_setback_of_its_own_edge() {
+    // Backlog 118: seed 184680471, case 460 at 1.3 kept land right against an arc whose own
+    // setback is 1.6 m. The strip of the next arc, 11.2 m deep on a radius of 4.3 m, turns over
+    // past its centre, and its turned part took the first arc's strip away. The kept land then
+    // ran along the arc's chords, up to 0.09 mm outside the plot.
+    for (seed, cases) in [(184_680_471, 500), (0xB02_6118, 200)] {
+        let seed = geom2d::testkit::seed(
+            "offset_per_edge_keeps_nothing_within_the_setback_of_its_own_edge",
+            seed,
+        );
+        let mut rng = geom2d::testkit::Rng::new(seed);
+        for case in 0..cases {
+            let arcs = rng.int(1, 3);
+            let plot = random_plot(&mut rng, arcs);
+            let d: Vec<f64> = (0..60).map(|_| rng.range(0.01, 1.0)).collect();
+            let Some((region, _, across)) = plot else {
+                continue;
+            };
+            let d: Vec<f64> = d[..region.outer().len()]
+                .iter()
+                .map(|x| x * 1.3 * across / 4.0)
+                .collect();
+            let out = geom2d::offset_per_edge(&region, &d).expect("a setback");
+            assert_clear(&format!("seed {seed}, case {case}"), &region, &d, &out);
+        }
+    }
+}
