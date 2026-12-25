@@ -737,3 +737,17 @@ textarea.input {
     transition: background-color var(--motion-fast) var(--motion-ease);
   }
 }
+
+/* Beside the control that opened it and inside the window (`Placed.tsx`). */
+.placed {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  overflow-y: auto;
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow);
+}
+.placed > .menu {
+  position: static;
+  height: max-content;
+}

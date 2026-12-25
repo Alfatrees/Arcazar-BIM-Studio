@@ -107,6 +107,8 @@ function Window(p: {
   const style = useShell((s) => s.styles[kind]);
   const snap = useShell((s) => s.snap);
   const level = usePlanLevel();
+  // The new screen has these controls once, in its foot.
+  const newScreen = useShell((x) => x.newScreen);
   const s = shellStore.getState();
   const later = (label: string, phase: string) => (
     <Button tone="quiet" later={phase}>
@@ -128,53 +130,55 @@ function Window(p: {
       <div className="window-slot" data-slot={kind}>
         {p.children}
       </div>
-      <div
-        className="window-bar"
-        role="toolbar"
-        aria-label={`${kind === "3d" ? "3D" : "Plan"} view controls`}
-      >
-        {kind === "plan" && <PlanScale />}
-        {kind === "plan" && (
-          <span className="window-reading" data-plan-level>
-            {level}
-          </span>
-        )}
-        <Button
-          tone="quiet"
-          label={`Visual style: ${STYLE_NAMES[style]}`}
-          onClick={() => {
-            s.setStyle(kind, style === "shaded" ? "wireframe" : "shaded");
-          }}
+      {!newScreen && (
+        <div
+          className="window-bar"
+          role="toolbar"
+          aria-label={`${kind === "3d" ? "3D" : "Plan"} view controls`}
         >
-          {STYLE_NAMES[style]}
-        </Button>
-        <Button
-          tone="quiet"
-          label="Fit"
-          onClick={() => {
-            s.fitView(kind);
-          }}
-        >
-          Fit
-        </Button>
-        {kind === "plan" && (
+          {kind === "plan" && <PlanScale />}
+          {kind === "plan" && (
+            <span className="window-reading" data-plan-level>
+              {level}
+            </span>
+          )}
           <Button
             tone="quiet"
-            pressed={snap}
-            label="Snap"
+            label={`Visual style: ${STYLE_NAMES[style]}`}
             onClick={() => {
-              s.setSnap(!snap);
+              s.setStyle(kind, style === "shaded" ? "wireframe" : "shaded");
             }}
           >
-            {snap ? "Snap on" : "Snap off"}
+            {STYLE_NAMES[style]}
           </Button>
-        )}
-        {kind === "plan" && <AnnotationSwitch />}
-        {kind === "plan" && later("Detail", "B2")}
-        {kind === "3d" && <span className="window-reading">All levels</span>}
-        {kind === "3d" && later("Sun", "B1")}
-        {kind === "3d" && later("Section box", "B3")}
-      </div>
+          <Button
+            tone="quiet"
+            label="Fit"
+            onClick={() => {
+              s.fitView(kind);
+            }}
+          >
+            Fit
+          </Button>
+          {kind === "plan" && (
+            <Button
+              tone="quiet"
+              pressed={snap}
+              label="Snap"
+              onClick={() => {
+                s.setSnap(!snap);
+              }}
+            >
+              {snap ? "Snap on" : "Snap off"}
+            </Button>
+          )}
+          {kind === "plan" && <AnnotationSwitch />}
+          {kind === "plan" && later("Detail", "B2")}
+          {kind === "3d" && <span className="window-reading">All levels</span>}
+          {kind === "3d" && later("Sun", "B1")}
+          {kind === "3d" && later("Section box", "B3")}
+        </div>
+      )}
     </section>
   );
 }

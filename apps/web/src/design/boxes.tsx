@@ -10,12 +10,17 @@ import { blocked, greyed } from "./Tooltip.js";
 
 interface ToolBoxProps {
   icon: IconName;
-  /** The word below the sign; `label` is the full name when it is longer. */
+  /** The word below the sign, on two lines where it holds a line break; `label` is the full name
+   * when it is longer. */
   word: string;
   label?: string;
   control?: string;
   /** The tool in hand. */
   inHand?: boolean;
+  /** What it shows is on, such as a panel or the envelope. */
+  on?: boolean;
+  /** For a tool that opens a list: whether the list is open. */
+  expanded?: boolean;
   /** The phase it arrives in. */
   later?: string;
   /** Why it cannot be used at this moment. */
@@ -30,9 +35,10 @@ export function ToolBox(p: ToolBoxProps) {
   return (
     <button
       type="button"
-      className="tool-box"
+      className={`tool-box${p.on === true && p.inHand !== true ? " is-lit" : ""}`}
       aria-label={name}
-      aria-pressed={works ? p.inHand : undefined}
+      aria-pressed={works ? p.inHand === true || p.on : undefined}
+      aria-expanded={p.expanded}
       data-control={p.control}
       {...(p.later === undefined && p.why !== undefined
         ? blocked(name, p.why)

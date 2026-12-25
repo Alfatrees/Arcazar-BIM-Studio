@@ -54,6 +54,8 @@ export interface MenuItem {
   /** For a choice of one among several: whether it is the chosen one. */
   checked?: boolean;
   separatorBefore?: boolean;
+  /** A name over this choice and those after it. */
+  heading?: string;
   onSelect?: () => void;
 }
 
@@ -82,6 +84,7 @@ export function Menu({ label, items, onClose, className, children }: MenuProps) 
         .filter((i) => onScreen(i.later))
         .map((item) => (
           <div key={item.id} className={item.separatorBefore === true ? "menu-group" : undefined}>
+            {item.heading !== undefined && <div className="menu-heading">{item.heading}</div>}
             <button
               type="button"
               role={item.checked === undefined ? "menuitem" : "menuitemradio"}

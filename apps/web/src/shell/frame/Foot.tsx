@@ -1,0 +1,341 @@
+/**
+ * The foot of the new screen (B0.24 R16): the figures against their limits, the level, how things
+ * are drawn, snap, labels, the drawing scale with zoom and fit, and the units. Every figure and
+ * limit is the core's. What has no room stands in one list.
+ */
+import { useSyncExternalStore } from "react";
+import { ANNOTATION_SETTINGS } from "../../annotations/AnnotationSwitch.js";
+import { useAnnotations } from "../../annotations/store.js";
+import { scaleBus } from "../../concept-canvas/scaleBus.js";
+import { SwitchButton } from "../../design/boxes.js";
+import { Icon, IconButton } from "../../design/controls.js";
+import type { MenuItem } from "../../design/Menu.js";
+import { PlainButton } from "../../design/parts.js";
+import { formatNumber, formatScale } from "../../format.js";
+import { areaName, lengthName } from "../../plot-entry/unitSystem.js";
+import { usePlanning } from "../../planning/store.js";
+import { showFigure } from "../../rules/shown.js";
+import { useShownResults } from "../../rules/store.js";
+import { limitRows } from "../../rules/view.js";
+import { useSnapshot } from "../../state/modelContext.js";
+import { useUnits } from "../../state/units.js";
+import { shownViews, VIEWS, type WindowKind } from "../store.js";
+import { isOff } from "../switches.js";
+import { shellStore, useShell } from "../useShell.js";
+import { usePlanLevel } from "../WindowHost.js";
+import { Drop } from "./Drop.js";
+import type { FrameSizes } from "./measure.js";
+import { panelBoxes } from "./panels.js";
+import { SaveState } from "./TopRow.js";
+import { chosenView } from "./views.js";
+
+/** One press of the zoom buttons. */
+const CLOSER = 1.25;
+
+/** The window the foot's controls work on: the chosen one, or the only drawing on the screen. */
+function useDrawing(): WindowKind | null {
+  const windows = useShell((s) => s.windows);
+  const views = useShell((s) => s.views);
+  const activeView = useShell((s) => s.activeView);
+  const kinds = shownViews({ windows, views, activeView }).map((v) => VIEWS[v].kind);
+  const chosen = activeView === null ? null : VIEWS[activeView].kind;
+  const pick = chosen !== null && kinds.includes(chosen) && chosen !== "programme" ? chosen : null;
+  return pick ?? kinds.find((k): k is WindowKind => k !== "programme") ?? null;
+}
+
+function Figures({ sizes }: { sizes: FrameSizes }) {
+  const totals = useSnapshot()?.totals ?? {};
+  const results = useShownResults();
+  const units = useUnits();
+  const rows = results === null || isOff("web.rules") ? [] : limitRows(results);
+  const row = (name: "far" | "coverage" | "height") => rows.find((r) => r.name === name);
+  const height = row("height");
+  const number = (v: number | undefined) => (v === undefined ? "–" : formatNumber(v, 2));
+  const all = [
+    { name: "far", word: "FAR", value: number(totals.far_achieved), of: null },
+    { name: "coverage", word: "Coverage", value: number(totals.ground_coverage), of: null },
+    ...(height === undefined
+      ? []
+      : [
+          {
+            name: "height",
+            word: "Height",
+            value: showFigure(height.used, "length", units),
+            of: height.limit === null ? null : showFigure(height.limit, "length", units),
+          },
+        ]),
+  ].map((f) => ({ ...f, over: rows.some((r) => r.name === f.name && r.outcome === "fail") }));
+  // Where there is room for one, the one that breaks its limit is the one to see.
+  const shown = sizes.phone ? [all.find((f) => f.over) ?? all[0]] : all;
+  const marked = rows.some((r) => r.marked);
+  const note = rows.length === 0 ? "no limits yet" : marked ? "unverified" : "";
+  const words = all
+    .map(
+      (f) => `${f.word} ${f.value}${f.of === null ? "" : ` of ${f.of}`}${f.over ? ", over" : ""}`,
+    )
+    .join(", ");
+  return (
+    <PlainButton
+      className="foot-figures"
+      aria-label={`Figures: ${words}${note === "" ? "" : `, ${note}`}`}
+      data-control="panels.figures.plot-area-footprint-built-up-area-coverage-floor-area-ratio-achieved"
+      onClick={() => {
+        shellStore.getState().runScreenAction("panel.figures");
+      }}
+    >
+      {shown.map((f) =>
+        f === undefined ? null : (
+          <span
+            key={f.name}
+            className={`foot-figure${f.over ? " is-over" : ""}`}
+            data-foot={f.name}
+          >
+            {f.over && <Icon name="warn" size="sm" />}
+            {f.word} <b>{f.value}</b>
+            {f.of !== null && !sizes.short && <span> of {f.of}</span>}
+          </span>
+        ),
+      )}
+      {note !== "" && !sizes.phone && <span className="foot-note">{note}</span>}
+    </PlainButton>
+  );
+}
+
+function Level({ sizes, all }: { sizes: FrameSizes; all: boolean }) {
+  const levels = usePlanning((p) => p.levels);
+  const chosen = usePlanning((p) => p.choice.level);
+  const inPlan = usePlanLevel();
+  // The 3D view alone shows every level.
+  const name = all ? "All levels" : inPlan;
+  const label = `Level: ${name}`;
+  const face = (
+    <>
+      {!sizes.phone && <Icon name="level" />}
+      <span className="foot-level-name">{name}</span>
+    </>
+  );
+  if (all || levels.length === 0)
+    return (
+      <span className="foot-reading" data-level aria-label={label} role="note">
+        {face}
+      </span>
+    );
+  return (
+    <Drop
+      label="Level"
+      items={levels.map((l) => ({
+        id: l.id,
+        label: l.label,
+        checked: chosen === "" ? l.label === name : l.id === chosen,
+        onSelect: () => {
+          usePlanning.getState().choose({ level: l.id });
+        },
+      }))}
+      button={(open, onClick) => (
+        <PlainButton
+          className="foot-button"
+          aria-label={label}
+          aria-expanded={open}
+          data-level
+          onClick={onClick}
+        >
+          {face}
+          <Icon name="expand" size="sm" />
+        </PlainButton>
+      )}
+    />
+  );
+}
+
+function styleItems(drawing: WindowKind): MenuItem[] {
+  const s = shellStore.getState();
+  return [
+    ...(["shaded", "wireframe"] as const).map((style) => ({
+      id: style,
+      label: style === "shaded" ? "Shaded" : "Wireframe",
+      checked: s.styles[drawing] === style,
+      onSelect: () => {
+        s.setStyle(drawing, style);
+      },
+    })),
+    { id: "detail", label: "Detail", later: "B2" },
+  ];
+}
+
+const labelSettings = () => {
+  shellStore.setState({ focusRequest: ANNOTATION_SETTINGS });
+};
+const unitSettings = () => {
+  shellStore.getState().runScreenAction("settings.units");
+};
+
+export function Foot({ sizes }: { sizes: FrameSizes }) {
+  const state = useShell((s) => s);
+  const labels = useAnnotations((a) => a.on);
+  const scale = useSyncExternalStore(scaleBus.subscribe, scaleBus.get);
+  const units = useUnits();
+  const drawing = useDrawing();
+  const s = shellStore.getState();
+  const setLabels = () => {
+    useAnnotations.getState().choose({ on: !labels });
+  };
+  const unitWords =
+    units === null ? null : `${lengthName(units.length)}, ${areaName(units.system).toLowerCase()}`;
+  const zoom = (factor: number) => () => {
+    if (drawing !== null) s.zoomView(drawing, factor);
+  };
+  const fit = () => {
+    if (drawing !== null) s.fitView(drawing);
+  };
+  const zoomCell = drawing !== null && (
+    <div className="foot-cell" role="group" aria-label="Zoom">
+      <IconButton icon="minus" size="sm" label="Zoom out" onClick={zoom(1 / CLOSER)} />
+      <span className="foot-reading" data-plan-scale>
+        {drawing === "3d" ? "3D" : scale === null ? "–" : formatScale(scale)}
+      </span>
+      <IconButton icon="plus" size="sm" label="Zoom in" onClick={zoom(CLOSER)} />
+      <PlainButton className="foot-button" aria-label="Fit" onClick={fit}>
+        Fit
+      </PlainButton>
+    </div>
+  );
+  const list: MenuItem[] = [
+    {
+      id: "snap",
+      label: "Snap",
+      hint: state.snap ? "on" : "off",
+      onSelect: () => {
+        s.setSnap(!state.snap);
+      },
+    },
+    { id: "labels", label: "Labels", hint: labels ? "on" : "off", onSelect: setLabels },
+    { id: "label-settings", label: "What the labels show", onSelect: labelSettings },
+    ...(drawing === null
+      ? []
+      : styleItems(drawing).map((x, i) => (i === 0 ? { ...x, heading: "Drawn as" } : x))),
+    ...(sizes.phone && drawing !== null
+      ? [
+          { id: "in", label: "Zoom in", heading: "Zoom", onSelect: zoom(CLOSER) },
+          { id: "out", label: "Zoom out", onSelect: zoom(1 / CLOSER) },
+          { id: "fit", label: "Fit", onSelect: fit },
+        ]
+      : []),
+    ...(unitWords === null
+      ? []
+      : [
+          {
+            id: "units",
+            label: "Units",
+            hint: unitWords,
+            separatorBefore: true,
+            onSelect: unitSettings,
+          },
+        ]),
+  ];
+  return (
+    <footer className="foot" data-bar="status">
+      {sizes.phone && (
+        <Drop
+          label="Panels"
+          items={[
+            ...panelBoxes().map((b) => ({
+              id: b.id,
+              label: b.word,
+              checked: b.open(state),
+              ...(b.control === undefined ? {} : { control: b.control }),
+              onSelect: () => {
+                b.press(shellStore.getState());
+              },
+            })),
+            {
+              id: "ai",
+              label: "Arcazar AI",
+              checked: s.isLit("ai"),
+              onSelect: () => {
+                s.runScreenAction("panel.ai");
+              },
+            },
+          ]}
+          button={(open, onClick) => (
+            <PlainButton className="foot-button" aria-expanded={open} onClick={onClick}>
+              <Icon name="layers" />
+              Panels
+            </PlainButton>
+          )}
+        />
+      )}
+      {sizes.phone && <SaveState />}
+      <Figures sizes={sizes} />
+      <Level sizes={sizes} all={chosenView(state) === "3d"} />
+      <span className="foot-gap" />
+      {sizes.short ? (
+        <>
+          {!sizes.phone && zoomCell}
+          <Drop
+            label="Drawing"
+            items={list}
+            button={(open, onClick) => (
+              <span data-open={open}>
+                <IconButton icon="props" label="Snap, labels, style and units" onClick={onClick} />
+              </span>
+            )}
+          />
+        </>
+      ) : (
+        <>
+          {drawing !== null && (
+            <Drop
+              label="Drawn as"
+              items={styleItems(drawing)}
+              button={(open, onClick) => (
+                <PlainButton
+                  className="foot-button"
+                  aria-label={`Drawn as: ${state.styles[drawing]}`}
+                  aria-expanded={open}
+                  onClick={onClick}
+                >
+                  {state.styles[drawing] === "shaded" ? "Shaded" : "Wireframe"}
+                  <Icon name="expand" size="sm" />
+                </PlainButton>
+              )}
+            />
+          )}
+          <SwitchButton
+            icon="snap"
+            word="Snap"
+            on={state.snap}
+            onClick={() => {
+              s.setSnap(!state.snap);
+            }}
+          />
+          <span className="foot-cell">
+            <SwitchButton
+              icon="text"
+              word="Labels"
+              on={labels}
+              control="view.annotations.show-annotations"
+              onClick={setLabels}
+            />
+            <IconButton
+              icon="settings"
+              size="sm"
+              label="What the labels show"
+              control="view.annotations.annotation-settings"
+              onClick={labelSettings}
+            />
+          </span>
+          {zoomCell}
+          {unitWords !== null && (
+            <PlainButton
+              className="foot-button"
+              aria-label={`Units: ${unitWords}. Change them`}
+              onClick={unitSettings}
+            >
+              {unitWords}
+            </PlainButton>
+          )}
+        </>
+      )}
+    </footer>
+  );
+}

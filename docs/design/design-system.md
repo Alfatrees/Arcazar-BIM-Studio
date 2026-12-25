@@ -89,7 +89,7 @@ Our own components, in `apps/web/src/design/`. No component kit is used. The gal
 
 ## 5. The new screen (D-196)
 
-Chosen by the owner on 2026-12-25, approved as prototype C2 with changes (D-198), and not built yet. These rules hold for every screen of the new layout; sections 1 to 4 hold for the present screen until the new one becomes the standard. Where section 5 says nothing, sections 1 to 4 hold for both. The drawing is prototype C2 in the owner's review folder; where these rules differ from it, they win.
+Chosen by the owner on 2026-12-25, approved as prototype C2 with changes (D-198). It is being built behind the switch "New screen" in the settings (B0.24, points 9 to 15). These rules hold for every screen of the new layout; sections 1 to 4 hold for the present screen until the new one becomes the standard. Where section 5 says nothing, sections 1 to 4 hold for both. The drawing is prototype C2 in the owner's review folder; where these rules differ from it, they win.
 
 1. **One accent, pink:** `#ea6a9f` in dark, `#b3245f` in light. It marks what is chosen, on or in hand, and nothing else. A broken rule is orange-red with a sign and words. Pink never means wrong, and orange-red never means chosen.
 2. **States, always in this way.**
@@ -117,3 +117,15 @@ Chosen by the owner on 2026-12-25, approved as prototype C2 with changes (D-198)
 13. **A choice of one from many is one drop-down** whose button names the choice, as with the views. Long groups open a list of their own.
 14. **Every setting** has a plain name, one line that says what it does, its present value and a way back. No setting is vague, and none is without effect.
 15. **The chat never pretends.** It says whether an AI can answer, in one of the states of B0.24 section 2. With nothing connected, one line on its upper edge invites until it is answered; afterwards a quiet sign stays. The line belongs to the chat's edge: it is no panel, opens nothing and moves nothing. The drawing and every tool work without an AI, and the words say so.
+
+**Its parts,** each in one place, for every panel and list that is still to come:
+
+| Part | File | What it is |
+| --- | --- | --- |
+| Tool with its word, box at the left edge, switch that says "on", heading that opens | `apps/web/src/design/boxes.tsx` | The states of rule 2, in `apps/web/src/design/new-look.css` |
+| List beside its button | `apps/web/src/shell/frame/Drop.tsx`, `apps/web/src/design/Placed.tsx` | Below its button or above it, always inside the window; entries may stand under headings |
+| Row of tools, and what fits in it | `apps/web/src/shell/frame/ToolsRow.tsx`, `apps/web/src/shell/fit.ts` | Planned tools give way first: a small sign, then behind the arrow of the group; a working tool last |
+| Sizes of the frame | `apps/web/src/shell/frame/measure.ts` | Below 700 px the form for a phone; below 1000 px, or 1300 px on touch, the foot keeps the rest in one list |
+| Small box of the 3D view | `apps/web/src/viewport3d/ViewBox.tsx` | 42 by 44 px |
+
+The words shown on hover stay inside the window, and beside an entry of a list, so that they never cover the next one.

@@ -52,6 +52,7 @@ import {
 } from "./batches.js";
 import { KIND_TOKEN, tokenColour, tokenNumber } from "./sceneData.js";
 import { NoGraphics } from "./NoGraphics.js";
+import { ViewBox } from "./ViewBox.js";
 import { ViewCube } from "./ViewCube.js";
 import { addHook } from "../state/pageLink.js";
 import "./view3d.css";
@@ -73,6 +74,7 @@ export function View3D() {
   const snapshot = useSnapshot();
   const style = useShell((s) => s.styles["3d"]);
   const theme = useShell((s) => s.theme);
+  const newScreen = useShell((s) => s.newScreen);
   const selection = useShell((s) => s.selection);
   const layers = useShell((s) => s.layers);
   const fitCount = useShell((s) => s.fits["3d"]);
@@ -292,6 +294,15 @@ export function View3D() {
     const room = roomBesideCube(root.current);
     setOrbit((o) => frame(o, [b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, b.max.z], FOV, room));
   }, []);
+  // The new screen's foot comes closer or goes further (B0.24 R16).
+  const asked = useShell((s) => s.zooms["3d"]);
+  const zoomed = useRef(asked.count);
+  useEffect(() => {
+    if (zoomed.current === asked.count) return;
+    zoomed.current = asked.count;
+    setOrbit((o) => dolly(o, 1 / asked.factor));
+  }, [asked]);
+
   const fits = useRef(fitCount);
   useEffect(() => {
     if (fits.current === fitCount) return;
@@ -394,6 +405,9 @@ export function View3D() {
     e.preventDefault();
   };
 
+  const look = (azimuth: number, elevation: number) => {
+    setOrbit((o) => ({ ...o, azimuth, elevation }));
+  };
   const shown =
     snapshot === null
       ? []
@@ -435,13 +449,11 @@ export function View3D() {
     >
       <canvas ref={canvas} className="view3d-canvas" />
       {noGraphics && <NoGraphics what="3D view" />}
-      <ViewCube
-        orbit={orbit}
-        centre={centre}
-        onChoose={(azimuth, elevation) => {
-          setOrbit((o) => ({ ...o, azimuth, elevation }));
-        }}
-      />
+      {newScreen ? (
+        <ViewBox orbit={orbit} centre={centre} onChoose={look} />
+      ) : (
+        <ViewCube orbit={orbit} centre={centre} onChoose={look} />
+      )}
       <div
         className="view3d-modes"
         role="group"
@@ -477,7 +489,7 @@ export function View3D() {
  * above its foot, whichever is larger, over the half-height. 1 when there is no cube.
  */
 function roomBesideCube(el: HTMLElement | null): number {
-  const cube = el?.querySelector(".view-cube");
+  const cube = el?.querySelector(".view-cube, .view-box");
   if (el === null || cube === null || cube === undefined) return 1;
   const w = el.getBoundingClientRect();
   const c = cube.getBoundingClientRect();

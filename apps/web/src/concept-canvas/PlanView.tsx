@@ -478,6 +478,7 @@ export function PlanView() {
   // The plot opens fitted, when there is no map to follow. A project that opens with objects
   // and no plot opens fitted to its objects, clear of the panels (B0.18 R50, note N1).
   const opened = useRef(false);
+  const windowWidth = cam.current.width;
   useEffect(() => {
     if (fitted.current || following || cam.current.width <= 1 || snapshot === null) return;
     const opening = !opened.current;
@@ -487,7 +488,18 @@ export function PlanView() {
       fitted.current = true;
       fitView();
     }
-  }, [snapshot, following, fitView, bounds]);
+    // `windowWidth`: a plan shown again has its model before it knows its size.
+  }, [snapshot, following, fitView, bounds, windowWidth]);
+
+  // The new screen's foot comes closer or goes further, about the middle (B0.24 R16).
+  const asked = useShell((s) => s.zooms.plan);
+  const zoomed = useRef(asked.count);
+  useEffect(() => {
+    if (zoomed.current === asked.count) return;
+    zoomed.current = asked.count;
+    const { width, height } = cam.current;
+    zoom([width / 2, height / 2], asked.factor);
+  }, [asked, zoom]);
 
   const fits = useRef(fitCount);
   useEffect(() => {
@@ -498,7 +510,6 @@ export function PlanView() {
 
   // A plan still as it was fitted is fitted again when its window changes size, as from one
   // window to two: else the plot slides behind a panel (D-171). One a person moved stays.
-  const windowWidth = cam.current.width;
   useEffect(() => {
     const was = lastFit.current;
     const now = cam.current;

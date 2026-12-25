@@ -1,12 +1,20 @@
 /**
  * The workspace (D-040): top bar, ribbon, windows, docked panels and status bar, in three
  * screen states: open, collapsed (F4) and view only (Esc leaves it). F2 opens the command line.
+ * With the new screen on (B0.24) another frame stands around the same windows and panels.
  */
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
+import { Button } from "../design/controls.js";
 import { TooltipLayer } from "../design/Tooltip.js";
 import type { ActionLog } from "../panels/CommandLine.js";
 import { control } from "./commands.js";
 import { Docks } from "./Docks.js";
+import { Cue } from "./frame/Cue.js";
+import { Foot } from "./frame/Foot.js";
+import { useFrameSizes } from "./frame/measure.js";
+import { Rail } from "./frame/Rail.js";
+import { ToolsRow } from "./frame/ToolsRow.js";
+import { TopRow } from "./frame/TopRow.js";
 import { HISTORY, historyKey, typing } from "./keys.js";
 import { Ribbon } from "./Ribbon.js";
 import { ShellStatusBar } from "./ShellStatusBar.js";
@@ -26,6 +34,8 @@ interface WorkspaceProps {
 
 export function Workspace({ slots, actionLog, onSettings, panels }: WorkspaceProps) {
   const screen = useShell((s) => s.screen);
+  const newScreen = useShell((s) => s.newScreen);
+  const sizes = useFrameSizes();
   const statusBar = useShell((s) => s.showStatusBar);
   useLayoutEffect(() => {
     const measure = () => {
@@ -58,6 +68,40 @@ export function Workspace({ slots, actionLog, onSettings, panels }: WorkspacePro
     };
   }, []);
   const framed = screen !== "viewOnly";
+  if (newScreen) {
+    return (
+      <div
+        className={`workspace new-frame${statusBar && framed ? "" : " no-status"}`}
+        data-screen={screen}
+        data-shell-ready
+      >
+        {framed && <TopRow sizes={sizes} onSettings={onSettings} />}
+        {screen === "open" && <ToolsRow sizes={sizes} />}
+        {framed && !sizes.phone && <Rail />}
+        <WindowHost slots={slots} />
+        {framed && (
+          <Docks actionLog={actionLog} cue={<Cue />}>
+            {panels}
+          </Docks>
+        )}
+        {framed && statusBar && <Foot sizes={sizes} />}
+        {!framed && (
+          <span className="show-tools">
+            <Button
+              tone="chip"
+              label="Show the tools"
+              onClick={() => {
+                shellStore.getState().setScreen("open");
+              }}
+            >
+              Show the tools
+            </Button>
+          </span>
+        )}
+        <TooltipLayer />
+      </div>
+    );
+  }
   return (
     <div
       className={`workspace${statusBar && framed ? "" : " no-status"}`}

@@ -147,7 +147,9 @@
   border-radius: var(--radius-md);
   font-size: var(--font-xs);
   font-weight: var(--weight-medium);
-  line-height: 1;
+  line-height: 1.05;
+  text-align: center;
+  white-space: pre;
 }
 .tool-box:not([aria-disabled="true"]):hover {
   background: var(--chip);
@@ -155,8 +157,16 @@
 .tool-box:not([aria-disabled="true"]):active {
   background: var(--press);
 }
-.tool-box[aria-pressed="true"],
-.tool-box[aria-pressed="true"]:hover {
+.tool-box.is-lit[aria-pressed="true"],
+.tool-box.is-lit[aria-pressed="true"]:hover {
+  background: var(--sel-soft);
+  color: var(--sel-text);
+}
+.tool-box[aria-expanded="true"] {
+  background: var(--press);
+}
+.tool-box:not(.is-lit)[aria-pressed="true"],
+.tool-box:not(.is-lit)[aria-pressed="true"]:hover {
   background: var(--sel);
   color: var(--sel-ink);
   font-weight: var(--weight-strong);

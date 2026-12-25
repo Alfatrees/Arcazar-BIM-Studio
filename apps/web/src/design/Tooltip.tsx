@@ -2,7 +2,7 @@
  * Tooltip on hover and on focus. One tooltip shows at a time, drawn in a layer above the screen.
  * A control gets the behaviour by spreading `tooltip(text)` onto its element.
  */
-import { useEffect, type FocusEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, type FocusEvent, type MouseEvent } from "react";
 import { create } from "zustand";
 
 interface TooltipState {
@@ -106,9 +106,29 @@ export function TooltipLayer() {
       window.removeEventListener("pointercancel", up, true);
     };
   }, [hide]);
+  // Inside the window: over a control at the foot, and beside an entry of a list, so that the
+  // next entry stays in sight (B0.24).
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (el === null || anchor === null) return;
+    const r = anchor.getBoundingClientRect();
+    const { offsetWidth: w, offsetHeight: h } = el;
+    const style = getComputedStyle(el);
+    const outer = h + Number.parseFloat(style.marginTop) + Number.parseFloat(style.marginBottom);
+    const list = anchor.closest(".placed")?.getBoundingClientRect();
+    if (list !== undefined) {
+      const right = list.right + w <= window.innerWidth;
+      el.style.left = `${String(Math.max(0, right ? list.right : list.left - w))}px`;
+      el.style.top = `${String(r.top)}px`;
+      return;
+    }
+    el.style.left = `${String(Math.max(0, Math.min(left, window.innerWidth - w)))}px`;
+    el.style.top = `${String(top + outer > window.innerHeight ? r.top - outer : top)}px`;
+  }, [text, anchor, left, top]);
   if (text === null) return null;
   return (
-    <div role="tooltip" id="tooltip" className="tooltip" style={{ left, top }}>
+    <div ref={box} role="tooltip" id="tooltip" className="tooltip" style={{ left, top }}>
       {text}
     </div>
   );
