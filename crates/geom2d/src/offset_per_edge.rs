@@ -27,6 +27,9 @@ use crate::validate;
 /// giant arc (radius thousands of kilometres) from asking for gigabytes (D-029).
 pub const MAX_PIECES: usize = 100_000;
 
+/// The cosine of 15°: a curve drawn as straight sides turns by less from one to the next.
+const GENTLE: f64 = 0.966;
+
 /// The most times the pinches of a setback's result are opened.
 const MAX_OPENINGS: u32 = 12;
 
@@ -405,8 +408,8 @@ fn strips(p: &[Point2], d: &[f64], edge: &[usize]) -> Vec<Ring> {
         }
         // At each end of the edge, the strip runs on to the neighbour's line.
         let e = (s + len) % n;
-        out.extend(beyond(p, &t, edge, s, left(t[s]), d[s], false));
-        out.extend(beyond(p, &t, edge, e, left(t[(e + n - 1) % n]), d[s], true));
+        out.extend(beyond(p, &t, edge, s, d[s], false));
+        out.extend(beyond(p, &t, edge, e, d[s], true));
     }
     out
 }
@@ -417,68 +420,99 @@ fn strips(p: &[Point2], d: &[f64], edge: &[usize]) -> Vec<Ring> {
 /// setback; but the positive fill keeps that land when the neighbour has a smaller setback
 /// and the corner is not square (B0.6 reference site 3, backlog 119).
 ///
-/// `normal` is the inward normal at `corner`, `dist` the setback; `forward` looks past the
-/// edge's end, else past its start. The outline is followed while it rises. It is followed
-/// round outward corners, along an arc and past corners nearly in line, but not round an
-/// inward corner: there the cut stops, so it never reaches land past a short neighbour.
-/// Where the edge and its neighbour are nearly in line the moved line steps square instead
-/// (`moved_loop`), and nothing is cut. The triangles only grow as the setback grows.
+/// `forward` looks past the edge's end at `corner`, else past its start. The outline is
+/// followed while it rises and lies beyond the corner: at an acute corner it runs back over the
+/// edge, where the edge's own strip is, and is left there. It is followed round outward corners,
+/// along an arc and past corners nearly in line, but not round an inward corner: there the cut
+/// stops, so it never reaches land past a short neighbour. What lies between the stop and the
+/// end of the moved edge could be kept or cut: the smaller land is taken, and the cut runs
+/// straight from the followed point furthest out.
+///
+/// Where the neighbour is nearly in line with the edge the moved line steps square instead
+/// (`moved_loop`), and nothing is cut. The rounding of a corner is followed all the same: an
+/// arc tangent to a straight edge, or a curve drawn as straight sides, which is a run nearly in
+/// line no longer than the setback that leaves the line by a turn of [`GENTLE`] at most. The
+/// triangles only grow as the setback grows.
 fn beyond(
     p: &[Point2],
     t: &[Point2],
     edge: &[usize],
     corner: usize,
-    normal: Point2,
     dist: f64,
     forward: bool,
 ) -> Vec<Ring> {
     let n = p.len();
     let c = p[corner];
+    let before = (corner + n - 1) % n;
+    // The edge's own piece, its inward normal and its direction out past the corner.
+    let (mut last, mut i) = if forward {
+        (before, corner)
+    } else {
+        (corner, before)
+    };
+    let own_arc = edge[last] == edge[(last + 1) % n] || edge[last] == edge[(last + n - 1) % n];
+    let normal = left(t[last]);
+    let ahead = scale(t[last], if forward { 1.0 } else { -1.0 });
+    let out_by = |q: Point2| dot(sub(q, c), ahead);
     let mut out = Vec::new();
     let mut push = |q: Point2, r: Point2| {
         out.push(ccw(vec![[c.x, c.y], [q.x, q.y], [r.x, r.y]]));
     };
-    let mut from = c;
-    // The piece before, and the first piece past the corner.
-    let (mut last, mut i) = ((corner + n - 1) % n, corner);
-    if !forward {
-        std::mem::swap(&mut last, &mut i);
-    }
-    loop {
-        let (turn, in_line) = (cross(t[last], t[i]), dot(t[last], t[i]) > 0.999);
+    let (mut from, mut furthest) = (c, c);
+    let (mut reached, mut turned, mut flat) = (false, false, 0.0);
+    while !reached {
         let (turn, away, end, next) = if forward {
-            (turn, t[i], p[(i + 1) % n], (i + 1) % n)
+            (cross(t[last], t[i]), t[i], p[(i + 1) % n], (i + 1) % n)
         } else {
-            (-turn, scale(t[i], -1.0), p[i], (i + n - 1) % n)
+            let back = scale(t[i], -1.0);
+            (cross(t[i], t[last]), back, p[i], (i + n - 1) % n)
         };
-        let first = from == c;
-        let stops = if first {
-            in_line
-        } else {
-            turn <= 0.0 && !in_line && edge[i] != edge[last]
-        };
+        let inward = turn <= 0.0 && dot(t[last], t[i]) <= 0.999 && edge[i] != edge[last];
         let rise = dot(away, normal);
-        if rise <= 0.0 || stops {
+        if rise <= 0.0 || (from != c && inward) {
             break;
         }
-        let run = (dist - dot(sub(from, c), normal)) / rise;
-        let reached = run <= norm(sub(end, from));
+        let length = norm(sub(end, from));
+        let was_turned = turned;
+        turned |= dot(away, ahead) <= 0.999;
+        let straight = edge[i] != edge[(i + 1) % n] && edge[i] != edge[(i + n - 1) % n];
+        if flat > 0.0 && !was_turned && dot(t[last], t[i]) < GENTLE {
+            return Vec::new();
+        }
+        if !turned && straight {
+            flat += length;
+            if flat > dist || own_arc {
+                return Vec::new();
+            }
+        }
+        let mut run = (dist - dot(sub(from, c), normal)) / rise;
+        // Where the outline comes back over the edge's end.
+        let over = dot(away, ahead);
+        if over < 0.0 {
+            run = run.min(out_by(from) / -over);
+        }
+        reached = run <= length;
         let q = if reached {
             add(from, scale(away, run))
         } else {
             end
         };
-        if !first {
+        if from != c {
             push(from, q);
         }
         from = q;
-        if reached {
-            break;
+        if out_by(q) > out_by(furthest) {
+            furthest = q;
         }
         (last, i) = (i, next);
     }
-    if from != c {
-        push(add(c, scale(normal, dist)), from);
+    if from == c || !(turned || reached) {
+        return Vec::new();
+    }
+    let b = add(c, scale(normal, dist));
+    push(b, from);
+    if !reached {
+        push(b, furthest);
     }
     out
 }

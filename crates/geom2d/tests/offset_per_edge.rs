@@ -518,16 +518,27 @@ impl Side {
     fn inside(&self, q: Point2, d: f64) -> f64 {
         let over = |p: Point2, t: Point2| t.x * (q.y - p.y) - t.y * (q.x - p.x);
         let lines = over(self.start, self.dirs[0]).min(over(self.end, self.dirs[1])) - d;
+        lines.min(self.inside_circle(q, d))
+    }
+
+    /// As [`Self::inside`], for an arc tangent to its neighbours: the smaller circle alone.
+    fn inside_rounded(&self, q: Point2, d: f64) -> f64 {
         match self.circle {
-            Some((c, r)) => {
-                let ahead = |t: Point2| t.x * (q.x - c.x) + t.y * (q.y - c.y);
-                if ahead(self.dirs[0]) > 0.0 && ahead(self.dirs[1]) < 0.0 {
-                    lines.min(r - d - (q.x - c.x).hypot(q.y - c.y))
-                } else {
-                    lines
-                }
-            }
-            None => lines,
+            Some(_) => self.inside_circle(q, d),
+            None => self.inside(q, d),
+        }
+    }
+
+    /// How far `q` lies inside an arc's smaller circle; infinite outside the arc's two radii.
+    fn inside_circle(&self, q: Point2, d: f64) -> f64 {
+        let Some((c, r)) = self.circle else {
+            return f64::INFINITY;
+        };
+        let ahead = |t: Point2| t.x * (q.x - c.x) + t.y * (q.y - c.y);
+        if ahead(self.dirs[0]) > 0.0 && ahead(self.dirs[1]) < 0.0 {
+            r - d - (q.x - c.x).hypot(q.y - c.y)
+        } else {
+            f64::INFINITY
         }
     }
 }
@@ -623,9 +634,9 @@ fn offset_per_edge_on_convex_plots_agrees_with_a_slow_reference() {
     );
 }
 
-/// Asserts that no point of `out` tried, on a grid or in the middle of its edges, lies less
-/// than an edge's setback from that edge, square to it on its inner side. Arcs are flattened at 1e-4 m, so a
-/// point is given 1e-3 m.
+/// Asserts that no point of `out` tried, on a grid or in the middle of its edges, lies less than an
+/// edge's setback from that edge, square to it on its inner side. Arcs are flattened at 1e-4 m, so
+/// a point is given 1e-3 m.
 fn assert_clear(what: &str, region: &geom2d::Region, d: &[f64], out: &geom2d::Shape) {
     let Some(b) = geom2d::bounds(out) else {
         return;
@@ -688,4 +699,255 @@ fn offset_per_edge_keeps_nothing_within_the_setback_of_its_own_edge() {
             assert_clear(&format!("seed {seed}, case {case}"), &region, &d, &out);
         }
     }
+}
+
+fn set_back(region: &geom2d::Region, d: &[f64]) -> geom2d::Shape {
+    geom2d::offset_per_edge(region, d).expect("a setback")
+}
+
+/// The plot 20 × 15 from the origin whose south-west corner is rounded at `radius`, by an arc
+/// tangent to the south side and the west side: edges south, east, north, west, arc.
+fn rounded_plot(radius: f64) -> geom2d::Region {
+    geom2d::Region::new(
+        geom2d::Outline::new(vec![
+            geom2d::Vertex::line(radius, 0.0),
+            geom2d::Vertex::line(20.0, 0.0),
+            geom2d::Vertex::line(20.0, 15.0),
+            geom2d::Vertex::line(0.0, 15.0),
+            geom2d::Vertex::new(0.0, radius, 22.5_f64.to_radians().tan()),
+        ]),
+        vec![],
+    )
+}
+
+#[test]
+fn offset_per_edge_a_rounded_corner_is_cut_as_the_square_one_is() {
+    // Review of backlog 119 (2026-12-25). By hand the moved south line meets the west line, or
+    // the west side's own moved line, above the rounding, so only the rectangle is left:
+    // 20 × 12 = 240; (20 − 1.5) × 12 = 222; (20 − 3) × (15 − 5) = 170; (20 − 6) × (15 − 9) = 84.
+    for (radius, d, want) in [
+        (1.5, [3.0, 0.0, 0.0, 0.0, 0.0], 240.0),
+        (3.0, [3.0, 0.0, 0.0, 0.0, 0.0], 240.0),
+        (1.5, [3.0, 0.0, 0.0, 1.5, 0.0], 222.0),
+        (3.0, [3.0, 1.5, 2.0, 1.5, 1.5], 170.0),
+        (6.0, [6.0, 3.0, 3.0, 3.0, 3.0], 84.0),
+    ] {
+        let region = rounded_plot(radius);
+        let out = set_back(&region, &d);
+        close(
+            &format!("radius {radius}, {d:?}"),
+            want,
+            geom2d::area(&out),
+            1e-3,
+        );
+        assert_eq!(out.regions().len(), 1, "radius {radius}, {d:?}");
+        assert_clear(&format!("radius {radius}"), &region, &d, &out);
+    }
+}
+
+#[test]
+fn offset_per_edge_a_corner_rounded_by_short_straight_sides_is_cut_too() {
+    // The same corner, of 1.5 m radius, drawn as 4, 18 and 60 straight sides: 240 m² again.
+    // The first sides are nearly in line with the south side (2.5° for 18) but far shorter
+    // than the setback, so they belong to the corner.
+    for sides in [4, 18, 60] {
+        let mut v = vec![(1.5, 0.0), (20.0, 0.0), (20.0, 15.0), (0.0, 15.0)];
+        v.extend((0..sides).map(|k| {
+            let a = std::f64::consts::FRAC_PI_2 * f64::from(k) / f64::from(sides);
+            (1.5 - 1.5 * a.cos(), 1.5 - 1.5 * a.sin())
+        }));
+        let region = plot_of(&v);
+        let mut d = vec![0.0; v.len()];
+        d[0] = 3.0;
+        let out = set_back(&region, &d);
+        close(&format!("{sides} sides"), 240.0, geom2d::area(&out), AREA);
+    }
+}
+
+#[test]
+fn offset_per_edge_a_side_nearly_in_line_keeps_its_own_setback() {
+    // D-029: where two sides are nearly in line the moved line steps square between them. The
+    // south side bends 1° at (20, 0), with 3 m before the bend and none after it. By hand the
+    // plot loses the strip 20 × 3 = 60 m² alone, however short the side after the bend is: it
+    // ends at a true corner, so it is a side and not the rounding of one.
+    for length in [20.0, 3.5, 1.0] {
+        let end = 20.0 + length;
+        let rise = length * 1.0_f64.to_radians().tan();
+        let region = plot_of(&[
+            (0.0, 0.0),
+            (20.0, 0.0),
+            (end, rise),
+            (end, 15.0),
+            (0.0, 15.0),
+        ]);
+        let out = set_back(&region, &[3.0, 0.0, 0.0, 0.0, 0.0]);
+        let plot = region.outer().signed_area();
+        close(
+            &format!("{length} m after a bend of 1°"),
+            plot - 60.0,
+            geom2d::area(&out),
+            AREA,
+        );
+    }
+}
+
+#[test]
+fn offset_per_edge_an_acute_corner_cuts_nothing_beside_the_edge() {
+    // Review of backlog 119: the outline past an acute corner runs back over the edge, and the
+    // cut followed it far to the other side (135.095 m²). Setback 6 on (12,8)-(10,8) only. By
+    // hand: the plot is 140 m² (twice it by the shoelace: 14 + 30 + 16 + 70 + 150 = 280); the
+    // strip is x 10 to 12, y 2 to 8, and the plot
+    // holds of it what lies over the side from (9,3.5) to (12,8), y = 3.5 + 1.5 (x − 9):
+    // ∫ (4.5 − 1.5 (x − 9)) dx from 10 to 12 = 9 − 6 = 3 m².
+    let region = plot_of(&[
+        (0.0, 0.0),
+        (4.0, 0.0),
+        (9.0, 3.5),
+        (12.0, 8.0),
+        (10.0, 8.0),
+        (10.0, 15.0),
+        (0.0, 15.0),
+    ]);
+    let out = set_back(&region, &[0.0, 0.0, 0.0, 6.0, 0.0, 0.0, 0.0]);
+    let plot = region.outer().signed_area();
+    close("acute corner", plot - 3.0, geom2d::area(&out), AREA);
+    close("acute corner, in full", 137.0, geom2d::area(&out), AREA);
+}
+
+#[test]
+fn offset_per_edge_a_cut_that_stops_at_an_inward_corner_takes_the_smaller_land() {
+    // Review of backlog 119. The outline past (0,0) goes out to (−2,0.5), back to (−1,1.5) and
+    // there turns inward. Setback 3 on the south side. The cut takes the strip 20 × 3 = 60, the
+    // land (0,0) (−2,0.5) (−1,1.5) (0,3) of 2.75 m², and what lies under the line from (−2,0.5)
+    // to (0,3) above y = 1.5: the triangle (−1.2,1.5) (−1,1.5) (0,3), 0.15 m².
+    let region = plot_of(&[
+        (0.0, 0.0),
+        (20.0, 0.0),
+        (20.0, 15.0),
+        (-10.0, 15.0),
+        (-10.0, 1.5),
+        (-1.0, 1.5),
+        (-2.0, 0.5),
+    ]);
+    let out = set_back(&region, &[3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+    let plot = region.outer().signed_area();
+    close("inward stop", plot - 62.9, geom2d::area(&out), AREA);
+    // The review's own plot: 29.317 m² before backlog 119's repair, 29.981 after it.
+    let mut v: Vec<geom2d::Vertex> = [
+        (16.103, 2.952),
+        (10.37, 1.957),
+        (-11.21, -3.429),
+        (-0.931, -8.373),
+        (13.926, -7.434),
+        (18.173, -5.168),
+        (12.778, -3.186),
+    ]
+    .iter()
+    .map(|&(x, y)| geom2d::Vertex::line(x, y))
+    .collect();
+    v[5].bulge = 0.41829;
+    let region = geom2d::Region::new(geom2d::Outline::new(v), vec![]);
+    let out = set_back(&region, &[0.0, 7.691, 2.3288, 0.0, 0.0, 0.0, 6.7569]);
+    assert!(geom2d::area(&out) <= 29.3175, "{} m²", geom2d::area(&out));
+}
+
+#[test]
+fn offset_per_edge_on_rounded_convex_plots_agrees_with_a_slow_reference() {
+    // As the slow reference above, on convex plots with corners rounded by tangent arcs. A
+    // point is kept when it lies inside the moved line of every straight side, and, between the
+    // two radii of a rounding, inside its smaller circle: along its tangents a rounding is in
+    // line with its sides, so its moved line steps square there and reaches no further.
+    let seed = geom2d::testkit::seed(
+        "offset_per_edge_on_rounded_convex_plots_agrees_with_a_slow_reference",
+        0xB02_6219,
+    );
+    let mut rng = geom2d::testkit::Rng::new(seed);
+    let (mut plots, mut cut, mut kept) = (0, 0, 0);
+    for case in 0..400 {
+        let (a, b) = (rng.range(8.0, 30.0), rng.range(8.0, 30.0));
+        let mut at: Vec<f64> = (0..rng.int(3, 7))
+            .map(|_| rng.range(0.0, std::f64::consts::TAU))
+            .collect();
+        at.sort_by(f64::total_cmp);
+        let n = at.len();
+        let p: Vec<Point2> = at
+            .iter()
+            .map(|t| Point2::new(a * t.cos(), b * t.sin()))
+            .collect();
+        let gap = |i: usize| {
+            let (p, q) = (p[i % n], p[(i + 1) % n]);
+            (q.x - p.x, q.y - p.y, (q.x - p.x).hypot(q.y - p.y))
+        };
+        let (mut v, mut d, mut sharp) = (Vec::new(), Vec::new(), false);
+        for (i, corner) in p.iter().enumerate() {
+            let ((ux, uy, ul), (wx, wy, wl)) = (gap(i + n - 1), gap(i));
+            let turn = (ux * wy - uy * wx).atan2(ux * wx + uy * wy);
+            sharp |= turn < 0.1 || ul.min(wl) < 0.5;
+            let side = if rng.chance(0.5) {
+                0.0
+            } else {
+                rng.range(0.5, 6.0)
+            };
+            if rng.chance(0.7) {
+                let back = rng.range(0.1, 0.4) * ul.min(wl);
+                let radius = back / (turn / 2.0).tan();
+                v.push(geom2d::Vertex::new(
+                    corner.x - back * ux / ul,
+                    corner.y - back * uy / ul,
+                    (turn / 4.0).tan(),
+                ));
+                d.push(if rng.chance(0.5) {
+                    0.0
+                } else {
+                    rng.range(0.1, 0.9) * radius.min(6.0)
+                });
+                v.push(geom2d::Vertex::line(
+                    corner.x + back * wx / wl,
+                    corner.y + back * wy / wl,
+                ));
+            } else {
+                v.push(geom2d::Vertex::line(corner.x, corner.y));
+            }
+            d.push(side);
+        }
+        let region = geom2d::Region::new(geom2d::Outline::new(v), vec![]);
+        let Ok(plot) = geom2d::Shape::from_region(region.clone()) else {
+            continue;
+        };
+        if sharp {
+            continue;
+        }
+        plots += 1;
+        let sides: Vec<Side> = region.outer().edges().map(|e| Side::new(&e)).collect();
+        let out = set_back(&region, &d);
+        assert_clear(&format!("seed {seed}, case {case}"), &region, &d, &out);
+        let box_ = geom2d::bounds(&plot).expect("bounds");
+        for k in 0..1600 {
+            let (i, j) = (f64::from(k % 40) + 0.5, f64::from(k / 40) + 0.5);
+            let q = Point2::new(
+                box_.min.x + (box_.max.x - box_.min.x) * i / 40.0,
+                box_.min.y + (box_.max.y - box_.min.y) * j / 40.0,
+            );
+            let deep = sides
+                .iter()
+                .zip(&d)
+                .map(|(s, d)| s.inside_rounded(q, *d))
+                .fold(f64::INFINITY, f64::min);
+            let within = |s| geom2d::contains_point(s, q) == geom2d::Containment::Inside;
+            if !within(&plot) || deep.abs() < 1e-3 {
+                continue;
+            }
+            assert_eq!(
+                within(&out),
+                deep > 0.0,
+                "seed {seed}, case {case}: {q:?} is {deep} m inside the moved lines\n\
+                 {region:?}\n{d:?}"
+            );
+            if deep > 0.0 { kept += 1 } else { cut += 1 }
+        }
+    }
+    assert!(
+        plots >= 150 && cut > 40_000 && kept > 20_000,
+        "seed {seed}: {plots} plots, {cut} points cut, {kept} kept"
+    );
 }
