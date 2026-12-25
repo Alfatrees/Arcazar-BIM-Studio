@@ -34,7 +34,7 @@ import {
   showProperties,
   useTool,
 } from "../canvas.js";
-import { linkReady, newPerson, signInByScreen } from "../session.js";
+import { inStep, linkReady, newPerson, signInByScreen } from "../session.js";
 import { keepInside } from "../site.js";
 import { bothWindows, SCREENS } from "../workspace.js";
 
@@ -516,6 +516,7 @@ test("a project is created with its units in one request (B0.26)", async ({ page
       sent.push(new URL(r.url()).pathname);
   });
   await newProject(page, "In one step", "Imperial");
+  await inStep(page);
   await expect.poll(() => unitSystemProperty(page)).toBe("imperial");
   expect(sent.filter((path) => !path.endsWith("/handshake"))).toEqual(["/api/v1/projects"]);
 });
