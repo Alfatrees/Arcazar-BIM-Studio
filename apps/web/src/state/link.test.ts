@@ -795,6 +795,16 @@ describe("the state link after the B0.5 review", () => {
     expect(left.left).toBe(false);
   });
 
+  test("B0.26: a change asked for just before leaving is taken, and sent", async () => {
+    const server = new StandInServer();
+    const l = link(server, memoryQueue());
+    await l.start();
+    const applying = l.apply(table[0] as RawCommand);
+    expect(await l.leave()).toEqual({ left: true });
+    await applying;
+    expect(server.entries.length).toBe(1);
+  });
+
   test("finding 7: a project that cannot be opened says so, and opens on retry", async () => {
     const server = new StandInServer();
     server.badStateOnce = true;

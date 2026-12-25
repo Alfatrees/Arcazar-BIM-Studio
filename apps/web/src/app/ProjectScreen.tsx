@@ -43,7 +43,7 @@ import { openIdbQueue } from "../state/idbQueue.js";
 import { ProjectLink } from "../state/link.js";
 import { ServerError, type Me, type ServerClient } from "../state/server.js";
 import { CoreWorker } from "../state/worker/client.js";
-import { READY } from "../shell/store.js";
+import { afterHold, READY } from "../shell/store.js";
 import { shellStore } from "../shell/useShell.js";
 import { Workspace } from "../shell/Workspace.js";
 import { View3D } from "../viewport3d/View3D.js";
@@ -91,6 +91,9 @@ async function whoAmI(server: ServerClient, session: Session): Promise<Me> {
 
 const failure = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/** A change of this project waits for the drag whose own change is on its way (B0.26). */
+const inTurn = <T,>(change: () => Promise<T>) => afterHold(shellStore, change);
+
 export function ProjectScreen(props: ProjectScreenProps) {
   const { project, server, session, go, reopen, onSignedOut, onSettings } = props;
   const [screen, setScreen] = useState<Screen>({ state: "opening" });
@@ -106,7 +109,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
       person: who,
       governing: () => server.governing(project),
       govern: async (choice) => {
-        await server.govern(project, choice);
+        await inTurn(() => server.govern(project, choice));
         await check?.();
       },
       byeLaws: () => server.byeLaws(),
@@ -114,12 +117,14 @@ export function ProjectScreen(props: ProjectScreenProps) {
       store: (sheet) => server.storeRuleSheet(sheet),
       version: async (sheet, version) => (await server.ruleSheetVersion(sheet, version)).sheet,
       attach: async (sheet, version, update, authority) => {
-        await server.attachRuleSheet(project, {
-          sheet,
-          version,
-          update,
-          ...(authority === undefined ? {} : { authority }),
-        });
+        await inTurn(() =>
+          server.attachRuleSheet(project, {
+            sheet,
+            version,
+            update,
+            ...(authority === undefined ? {} : { authority }),
+          }),
+        );
         await check?.();
       },
       research: (ask) => server.research(project, ask),
@@ -166,7 +171,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
     () => ({
       rows: (needsInput) => server.elements(project, needsInput),
       edit: async (lines) => {
-        const answer = await server.editElements(project, lines);
+        const answer = await inTurn(() => server.editElements(project, lines));
         await check?.();
         return answer;
       },
@@ -192,7 +197,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
         reopen();
       },
       keep: async (repair) => {
-        await server.onRepair(project, repair, "keep");
+        await inTurn(() => server.onRepair(project, repair, "keep"));
         if (opens) await check?.();
         else reopen();
       },
@@ -295,7 +300,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
         // The moment leaving the project begins, for B0.5's V15 (D-125 item 5), on the clock of
         // `Date.now()`.
         performance.mark("arcazar.leave", { detail: { project, at: Date.now() } });
-        void opened.leave().then(({ left, message }) => {
+        void inTurn(() => opened.leave()).then(({ left, message }) => {
           if (left) go(path);
           else if (message !== undefined) s().setStatus(message);
         });
@@ -317,9 +322,9 @@ export function ProjectScreen(props: ProjectScreenProps) {
       disposeLog = log.dispose;
       setPageLink({
         project,
-        apply: (command) => opened.apply(command),
-        undo: () => opened.undo(),
-        redo: () => opened.redo(),
+        apply: (command) => inTurn(() => opened.apply(command)),
+        undo: () => inTurn(() => opened.undo()),
+        redo: () => inTurn(() => opened.redo()),
         query: (name, args) => opened.query(name, args),
         stateHash: () => opened.stateHash(),
         worker: () => opened.held(),
@@ -358,7 +363,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
       const model: ModelTools = {
         view,
         apply: (command) =>
-          noted(opened.apply(command)).then((done) => {
+          noted(inTurn(() => opened.apply(command))).then((done) => {
             if (refusal !== null && refusal !== "" && s().status.includes(refusal)) {
               s().setStatus(READY);
             }
@@ -370,10 +375,11 @@ export function ProjectScreen(props: ProjectScreenProps) {
         readTable: (bytes, request) => worker.readTable(bytes, request),
         writeTable: (request) => noted(worker.writeTable(request)),
       };
+      const plot = linkedPlotCore(opened, worker);
       setScreen({
         state: "open",
         log,
-        plot: linkedPlotCore(opened, worker),
+        plot: { ...plot, apply: (name, args) => inTurn(() => plot.apply(name, args)) },
         model,
         check: () => opened.check(),
       });

@@ -332,11 +332,13 @@ export class ProjectLink {
   }
 
   private async change(change: Pick<NewChange, "op" | "command">): Promise<ApplyAnswer> {
+    // Asked when the change is made, not when its turn comes: one made before leaving is taken.
+    const leaving = this.leaving;
     const answer = await this.inOrder(async () => {
       if (!this.current.opened) {
         throw new CoreRefusal("InvalidArgument", "The project is still opening.");
       }
-      if (this.leaving || this.closed) {
+      if (leaving || this.closed) {
         throw new CoreRefusal("InvalidArgument", "The project is being closed.");
       }
       const time = this.o.now();
