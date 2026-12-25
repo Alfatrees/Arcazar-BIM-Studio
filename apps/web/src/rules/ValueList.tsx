@@ -147,6 +147,18 @@ function Value({ row, table }: { row: ValueRow; table: GoverningRule[] }) {
             <dd>{row.read}</dd>
             <dt>Read again by</dt>
             <dd>{row.recheck}</dd>
+            {row.reviewed !== null && (
+              <>
+                <dt>Reviewed</dt>
+                <dd data-reviewed>{row.reviewed}</dd>
+              </>
+            )}
+            {row.note !== null && (
+              <>
+                <dt>Note</dt>
+                <dd data-note>{row.note}</dd>
+              </>
+            )}
             {row.confirmed !== null && (
               <>
                 <dt>Confirmed by</dt>
@@ -173,7 +185,7 @@ function Value({ row, table }: { row: ValueRow; table: GoverningRule[] }) {
             />
           ) : (
             <div className="actions">
-              {row.marked && (
+              {row.confirmable && (
                 <Button tone="accent" onClick={confirm}>
                   Confirm as read in the source
                 </Button>

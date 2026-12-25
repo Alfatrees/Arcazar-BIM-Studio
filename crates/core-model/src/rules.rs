@@ -353,8 +353,8 @@ fn no_confirmation_from_agent(sheet: &Sheet, author: &Author) -> Result<(), Mode
 }
 
 /// A value someone has checked, or claims to have: any status but `unverified`, an
-/// assurance above A1 (A2 is a person's check), or a confirmer named. The one test of both
-/// agent gates: what an agent may not bring in, it may not drop.
+/// assurance above A1 (A2 is a person's check), or a confirmer named. An agent may not bring
+/// one in, and may drop only what the second reading checked (`keeps_a_persons_work`).
 fn checked(v: &core_rules::Value) -> bool {
     v.status != Status::Unverified
         || v.assurance > core_rules::Assurance::A1
@@ -538,7 +538,8 @@ pub(crate) fn plan_confirm(
     let (mut r, mut at) = attached(m)?;
     let i = value_index(&at.sheet, &a.key)?;
     let v = &mut at.sheet.values[i];
-    if v.status == Status::Verified {
+    // Claude's second reading is no person's check, so a person may still make theirs (B0.26).
+    if v.status == Status::Verified && !v.is_second_reading() {
         return Err(nothing(format!(
             "{} is verified already: it needs no confirmation",
             a.key
@@ -707,11 +708,17 @@ pub(crate) fn plan_govern(m: &Model, a: &Govern, author: &Author) -> Result<Chan
 }
 
 /// An update or a detach drops the project's corrections and confirmations: a person's
-/// work, so only a person drops it. Any value not `unverified` counts, also one that arrived so with the
-/// sheet: the record does not tell the two apart, so this errs towards keeping it.
+/// work, so only a person drops it. A value that arrived checked with the sheet counts too, since
+/// the record does not tell the two apart, but not one that names Claude's second reading
+/// (B0.26): that is no person's work.
 fn keeps_a_persons_work(at: &Attached, author: &Author, what: &str) -> Result<(), ModelError> {
     if author.agent_run.is_some()
-        && (!at.corrections.is_empty() || at.sheet.values.iter().any(checked))
+        && (!at.corrections.is_empty()
+            || at
+                .sheet
+                .values
+                .iter()
+                .any(|v| checked(v) && !v.is_second_reading()))
     {
         return Err(coded(
             ErrorCode::InvalidArgument,

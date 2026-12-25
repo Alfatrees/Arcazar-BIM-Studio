@@ -42,7 +42,7 @@ function Sheet({ sheet }: { sheet: ByeLawSheet }) {
             relying on it.
           </p>
         )}
-        <RuleRows rules={sheet.rules} />
+        <RuleRows rules={sheet.rules} values={sheet.values} />
       </section>
       <section className="settings-card" aria-labelledby="h-sources">
         <h2 id="h-sources">Orders and sources</h2>

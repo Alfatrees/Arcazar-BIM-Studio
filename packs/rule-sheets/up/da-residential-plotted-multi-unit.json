@@ -2,7 +2,7 @@
  "format": 1,
  "header": {
   "id": "IN-UP-DA-2025-residential-plotted-multi-unit",
-  "version": "3",
+  "version": "4",
   "country": "IN",
   "state": "Uttar Pradesh",
   "regulatory_family": "IN-UP:DA-2025",
@@ -49,6 +49,7 @@
    }
   ],
   "corrects": [
+   "Version 3 did not say which values a second reading of the bye-law agrees with. Claude made both readings; no person has checked them.",
    "Version 2 gave figures without saying whether the use is permitted on the plot and road.",
    "It gave no floor area for a plot below 35 m².",
    "It allowed 17.5 m of height on plots below 300 m², where the limit is 15 m.",
@@ -165,10 +166,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 150
+   "value": 150,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "road.min_width",
@@ -182,7 +185,8 @@
    "status": "unverified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 9
+   "value": 9,
+   "note": "Not verified. In a built-up area one clause asks 9 m for multi-units, the zoning table 4 m; the sheet keeps 9 m."
   },
   {
    "key": "coverage.max",
@@ -193,10 +197,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": "after_setbacks"
+   "value": "after_setbacks",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "far.base",
@@ -260,7 +266,8 @@
      "value": 1.25
     }
    ],
-   "method": "telescopic"
+   "method": "telescopic",
+   "note": "Not verified. For plot from 300 to below 500 m²; plot from 500 to below 1200 m²; plot from 1200 m²: From 300 m² the bye-laws do not say clearly whether the ratio is worked through every slice of the plot or from one row below only. Both readings agree on the other rows."
   },
   {
    "key": "far.max",
@@ -323,7 +330,8 @@
      "quote_sha256": "63ea218edf7bdcc23f03b1870b6fbb45d4511aa251f4f54d2683dc11d297e1bf",
      "value": 2.5
     }
-   ]
+   ],
+   "note": "Not verified. The tables print this ratio, but the words of clause 9.2.3 Note-3 hold a plotted house to 2.0."
   },
   {
    "key": "height.max",
@@ -358,7 +366,8 @@
      "condition": "four storeys at most, with stilts",
      "value": 17.5
     }
-   ]
+   ],
+   "note": "Not verified. For plot below 300 m²: For a plot under 300 m² one clause allows a multi-unit house 15 m and others 17.5 m; the sheet keeps the careful 15 m. Both readings agree on the other rows."
   },
   {
    "key": "setback.front",
@@ -422,7 +431,7 @@
      "value": 6
     }
    ],
-   "note": "The table's rows are headed row-housing, semi-detached, detached; each row is taken by its plot-area band."
+   "note": "The table's rows are headed row-housing, semi-detached, detached; each row is taken by its plot-area band. Not verified. The figure is clear for plots in layouts outside built-up areas, but the bye-laws do not say that it binds an old plot in a built-up area."
   },
   {
    "key": "setback.rear",
@@ -486,7 +495,7 @@
      "value": 6
     }
    ],
-   "note": "The table's rows are headed row-housing, semi-detached, detached; each row is taken by its plot-area band."
+   "note": "The table's rows are headed row-housing, semi-detached, detached; each row is taken by its plot-area band. Not verified. The figure is clear for plots in layouts outside built-up areas, but the bye-laws do not say that it binds an old plot in a built-up area."
   },
   {
    "key": "setback.side_1",
@@ -550,7 +559,7 @@
      "value": 1.5
     }
    ],
-   "note": "The table's rows are headed row-housing, semi-detached, detached; each row is taken by its plot-area band."
+   "note": "The table's rows are headed row-housing, semi-detached, detached; each row is taken by its plot-area band. Not verified. The figure is clear for plots in layouts outside built-up areas, but the bye-laws do not say that it binds an old plot in a built-up area."
   },
   {
    "key": "setback.side_2",
@@ -614,7 +623,7 @@
      "value": 1.5
     }
    ],
-   "note": "The table's rows are headed row-housing, semi-detached, detached; each row is taken by its plot-area band."
+   "note": "The table's rows are headed row-housing, semi-detached, detached; each row is taken by its plot-area band. Not verified. The figure is clear for plots in layouts outside built-up areas, but the bye-laws do not say that it binds an old plot in a built-up area."
   },
   {
    "key": "plot.max_area",
@@ -628,7 +637,8 @@
    "status": "unverified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": "no_restriction"
+   "value": "no_restriction",
+   "note": "Not verified. The bye-laws print no largest plot for this use; \"no restriction\" is a conclusion from that silence."
   },
   {
    "key": "far.purchasable.factor",
@@ -639,11 +649,13 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": 0.4,
-   "note": "Factor P for Residential (Plotted); the charge is C = Le × Rc × P (§ 9.2.5)."
+   "note": "Factor P for Residential (Plotted); the charge is C = Le × Rc × P (§ 9.2.5).",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "far.purchasable.share",
@@ -658,7 +670,7 @@
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": "no_restriction",
-   "note": "The table prints no premium rate for Residential (Plotted): P is the only one."
+   "note": "The table prints no premium rate for Residential (Plotted): P is the only one. Not verified. The bye-laws print only a dash here, and the second reader has not read it as \"no limit\"."
   },
   {
    "key": "far.purchasable.min_road",
@@ -672,7 +684,8 @@
    "status": "unverified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 9
+   "value": 9,
+   "note": "Not verified. One clause asks this road width before floor area can be bought, another clause allows it on a narrower road."
   },
   {
    "key": "setback.second_road",
@@ -687,7 +700,7 @@
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": "front",
-   "note": "For new layouts. In a layout already approved that prescribes no setback, the note allows a side of 1.5 m on a corner plot up to 500 m², and the side of the table above that. The sheet keeps the front's, the larger."
+   "note": "For new layouts. In a layout already approved that prescribes no setback, the note allows a side of 1.5 m on a corner plot up to 500 m², and the side of the table above that. The sheet keeps the front's, the larger. Not verified. On a corner plot the side equals the front in a new layout but may be smaller in an old one, and \"new\" is not defined."
   },
   {
    "key": "high_rise.threshold",
@@ -707,7 +720,7 @@
     "value": 24,
     "clause": "Part F, 2.39 (High Rise Building: 24 m or above, irrespective of occupancy); guidance only, Part F says it is for guidance and referral"
    },
-   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1."
+   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1. Not verified. The definition prints two limits, 15 m without stilts and 17.5 m with stilts, and the second reader has not read this value."
   },
   {
    "key": "room.min.single_room.area",
@@ -718,10 +731,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 9.5
+   "value": 9.5,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.single_room.width",
@@ -732,10 +747,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.4
+   "value": 2.4,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.single_room.height",
@@ -746,10 +763,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.75
+   "value": 2.75,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.ews_lig_multipurpose_room.area",
@@ -760,10 +779,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 12.5
+   "value": 12.5,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.ews_lig_multipurpose_room.width",
@@ -774,10 +795,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.4
+   "value": 2.4,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.ews_lig_multipurpose_room.height",
@@ -788,10 +811,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.75
+   "value": 2.75,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.habitable_main.area",
@@ -802,10 +827,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 9.5
+   "value": 9.5,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.habitable_main.width",
@@ -816,10 +843,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.4
+   "value": 2.4,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.habitable_main.height",
@@ -830,10 +859,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.75
+   "value": 2.75,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.habitable_other.area",
@@ -844,10 +875,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 7.5
+   "value": 7.5,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.habitable_other.width",
@@ -858,10 +891,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.1
+   "value": 2.1,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.habitable_other.height",
@@ -872,10 +907,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.75
+   "value": 2.75,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.ews_lig_first_room.area",
@@ -886,10 +923,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 9
+   "value": 9,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.ews_lig_first_room.width",
@@ -900,10 +939,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.4
+   "value": 2.4,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.ews_lig_first_room.height",
@@ -914,10 +955,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.75
+   "value": 2.75,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.ews_lig_second_room.area",
@@ -928,10 +971,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 6.5
+   "value": 6.5,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.ews_lig_second_room.width",
@@ -942,10 +987,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.1
+   "value": 2.1,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.ews_lig_second_room.height",
@@ -956,10 +1003,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.75
+   "value": 2.75,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.hostel_single_bedded_room.area",
@@ -970,10 +1019,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 7.5
+   "value": 7.5,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.hostel_single_bedded_room.width",
@@ -984,10 +1035,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.4
+   "value": 2.4,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.hostel_single_bedded_room.height",
@@ -998,10 +1051,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.75
+   "value": 2.75,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.hostel_double_bedded_room.area",
@@ -1012,10 +1067,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 12.5
+   "value": 12.5,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.hostel_double_bedded_room.width",
@@ -1026,10 +1083,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 3
+   "value": 3,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.hostel_double_bedded_room.height",
@@ -1040,10 +1099,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.75
+   "value": 2.75,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.kitchen_dining.area",
@@ -1054,10 +1115,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 7.5
+   "value": 7.5,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.kitchen_dining.width",
@@ -1068,10 +1131,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.1
+   "value": 2.1,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.kitchen_dining.height",
@@ -1082,10 +1147,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.75
+   "value": 2.75,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.kitchen.area",
@@ -1099,7 +1166,8 @@
    "status": "unverified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 5
+   "value": 5,
+   "note": "Not verified. The table asks 5.0 m² for a kitchen without dining and 4.5 m² for one without a store; a kitchen with neither fits both lines."
   },
   {
    "key": "room.min.kitchen.width",
@@ -1110,10 +1178,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 1.8
+   "value": 1.8,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.kitchen.height",
@@ -1124,10 +1194,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.75
+   "value": 2.75,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.kitchen_without_separate_store.area",
@@ -1141,7 +1213,8 @@
    "status": "unverified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 4.5
+   "value": 4.5,
+   "note": "Not verified. The table asks 5.0 m² for a kitchen without dining and 4.5 m² for one without a store; a kitchen with neither fits both lines."
   },
   {
    "key": "room.min.kitchen_without_separate_store.width",
@@ -1152,10 +1225,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 1.8
+   "value": 1.8,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.kitchen_without_separate_store.height",
@@ -1166,10 +1241,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.75
+   "value": 2.75,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.kitchen_ews_lig.area",
@@ -1180,10 +1257,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 3.3
+   "value": 3.3,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.kitchen_ews_lig.width",
@@ -1194,10 +1273,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 1.8
+   "value": 1.8,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.kitchen_ews_lig.height",
@@ -1208,10 +1289,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.75
+   "value": 2.75,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.pantry.area",
@@ -1222,10 +1305,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 3
+   "value": 3,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.pantry.width",
@@ -1236,10 +1321,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 1.4
+   "value": 1.4,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.pantry.height",
@@ -1250,10 +1337,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.4
+   "value": 2.4,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.bathroom.area",
@@ -1264,10 +1353,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 1.5
+   "value": 1.5,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.bathroom.width",
@@ -1278,10 +1369,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 1
+   "value": 1,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.wc.area",
@@ -1292,10 +1385,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 1.1
+   "value": 1.1,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.wc.width",
@@ -1306,10 +1401,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 0.9
+   "value": 0.9,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.bathroom.height",
@@ -1320,10 +1417,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.2
+   "value": 2.2,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.wc.height",
@@ -1334,10 +1433,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.2
+   "value": 2.2,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.bath_wc.height",
@@ -1348,10 +1449,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.2
+   "value": 2.2,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.bath_wc.area",
@@ -1362,10 +1465,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 2.8
+   "value": 2.8,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "room.min.bath_wc.width",
@@ -1376,10 +1481,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 1.2
+   "value": 1.2,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   }
  ]
 }
