@@ -8,12 +8,10 @@ import { FormRow, Notice, TextInput } from "../design/parts.js";
 import { useEffect, useState } from "react";
 import type { Session } from "../auth/signIn.js";
 import { Button, Brand } from "../design/controls.js";
-import { systemOf, UnitSystemFields } from "../plot-entry/unitSystem.js";
+import { UnitSystemFields } from "../plot-entry/unitSystem.js";
 import { openByeLaws } from "../rules/byeLawsPage.js";
 import { ServerError, type ProjectRecord, type ServerClient } from "../state/server.js";
 import type { ShownLength } from "../state/units.js";
-
-const clientId = () => crypto.randomUUID().replaceAll("-", "");
 
 /** A project's number as people read it: P- and at least four digits, P-0001 (B0.13 R26). */
 function projectNumber(n: number): string {
@@ -49,40 +47,8 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
   const create = async () => {
     setError(null);
     try {
-      const made = await server.createProject(name.trim());
-      // The chosen units, with the core's default number format, and the unit system question
-      // answered (D-090 item 3): two ordinary commands in the project's history.
-      await server.command(
-        made.id,
-        {
-          name: "project.set_info",
-          version: 1,
-          args: {
-            name: made.name,
-            units,
-            number_format: { decimals: 2, grouping: "international" },
-          },
-        },
-        clientId(),
-      );
-      await server.command(
-        made.id,
-        {
-          name: "object.set_properties",
-          version: 1,
-          args: {
-            lines: [
-              {
-                element: "project",
-                property: "arc.project.unit_system",
-                value: systemOf(units),
-                seen_at: 0,
-              },
-            ],
-          },
-        },
-        clientId(),
-      );
+      // The server stores the units as the project's first commands, or makes no project (B0.26).
+      const made = await server.createProject(name.trim(), units);
       // Creating a project opens it (B0.18 R18).
       open(made.id);
     } catch (e) {

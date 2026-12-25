@@ -14,6 +14,7 @@ import type {
   SheetChange,
   Value,
 } from "./generated/core-api.js";
+import type { ShownLength } from "./units.js";
 
 /** The core's error codes: the server answers a change the core refuses with one of them. A
  * record, so the type check fails if the core gains a code and this list does not. */
@@ -608,8 +609,10 @@ export class ServerClient implements ProjectServer {
     return (await this.call<{ projects: ProjectRecord[] }>("GET", "/projects")).projects;
   }
 
-  async createProject(name: string): Promise<ProjectRecord> {
-    return (await this.call<{ project: ProjectRecord }>("POST", "/projects", { name })).project;
+  /** A new project, made with its units in one step (B0.26). */
+  async createProject(name: string, units: ShownLength): Promise<ProjectRecord> {
+    return (await this.call<{ project: ProjectRecord }>("POST", "/projects", { name, units }))
+      .project;
   }
 
   /** The project's record, asked for when it is opened: its current option is read afresh. */

@@ -708,6 +708,66 @@ def test_v20_0016_on_existing_data(pg_cluster, tmp_path):
     assert marks == [{"changes": 2, "audited": 0, "audited_whole": 0}]
 
 
+def test_b026_0017_on_existing_data(pg_cluster, tmp_path):
+    """B0.26 (backlog 55): 0017 on a database holding an unused approval. The approval stays, tied
+    to no state, which the server reads as stale; the state of one given later cannot be
+    changed."""
+    from api.migrate import migrate_sync
+
+    files = _files()
+    _copy([f for f in files if f.name < "0017"], tmp_path / "before")
+    _copy([f for f in files if f.name < "0018"], tmp_path / "all")
+    name = new_database(pg_cluster, migrate=False)
+    owner, admin = pg_cluster.dsn(name, "arcazar_owner"), pg_cluster.dsn(name)
+    migrate_sync(owner, tmp_path / "before")
+    account, project, option = (
+        run_sql(admin, "SELECT gen_random_uuid()::text AS u")[0]["u"] for _ in range(3)
+    )
+    where = (account, project, option)
+    run_sql(
+        admin,
+        "INSERT INTO app.projects (account_id, project_id, name, current_option)"
+        " VALUES ($1::uuid, $2::uuid, 'P', $3::uuid) RETURNING 1",
+        *where,
+    )
+    run_sql(
+        admin,
+        "INSERT INTO app.options (account_id, project_id, option_id, name)"
+        " VALUES ($1::uuid, $2::uuid, $3::uuid, 'Main') RETURNING 1",
+        *where,
+    )
+
+    def give(column: str = "", value: str = "") -> str:
+        given: str = run_sql(
+            admin,
+            f"INSERT INTO app.approvals (approval_id, account_id, project_id, option_id{column},"
+            f" action, person, made_by) VALUES (gen_random_uuid(), $1::uuid, $2::uuid, $3::uuid"
+            f"{value}, 'register.rebuild', $1::uuid, 'person') RETURNING approval_id::text AS id",
+            *where,
+        )[0]["id"]
+        return given
+
+    old = give()
+    everything = "SELECT to_jsonb(r) - 'given_at' AS r FROM app.approvals AS r"
+    before = run_sql(admin, everything)
+    assert migrate_sync(owner, tmp_path / "all") == ["0017_approval_state.sql"]
+    assert run_sql(admin, everything) == before
+    assert run_sql(admin, "SELECT approval_id::text AS id, given_at FROM app.approvals") == [
+        {"id": old, "given_at": None}
+    ]
+    new = give(", given_at", ", 3")
+    with pytest.raises(asyncpg.InsufficientPrivilegeError, match="server.approvals.once"):
+        run_sql(
+            admin,
+            "UPDATE app.approvals SET given_at = 4, used_at = now()"
+            " WHERE approval_id = $1::uuid RETURNING 1",
+            new,
+        )
+    # An old one can still be marked used (the upgrade's, whose preview is its state).
+    used = "UPDATE app.approvals SET used_at = now() WHERE approval_id = $1::uuid RETURNING 1"
+    assert len(run_sql(admin, used, old)) == 1
+
+
 def test_b09_a_change_is_stored_when_counting_it_fails(pg_cluster):
     """The count of changes never stops a save, and several changes of one save count once."""
     name = new_database(pg_cluster)

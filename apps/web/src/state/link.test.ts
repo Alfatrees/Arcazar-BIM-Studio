@@ -69,8 +69,8 @@ class StandInServer implements ProjectServer {
   /** The engine this server reports; the page's is refused when they differ. */
   engine: string | null = null;
 
-  constructor() {
-    this.model = core.openProject(JSON.stringify({ project: PROJECT, option: OPTION }));
+  constructor(private readonly option = OPTION) {
+    this.model = core.openProject(JSON.stringify({ project: PROJECT, option }));
     this.saved = (JSON.parse(this.model.saveState()) as { ok: unknown }).ok;
   }
 
@@ -88,7 +88,7 @@ class StandInServer implements ProjectServer {
     if (client !== undefined) this.clients.set(answer.ok.entry.sequence, client);
     return {
       sequence: answer.ok.entry.sequence,
-      option: OPTION,
+      option: this.option,
       entry: answer.ok.entry,
       state_hash: this.model.stateHash(),
       ...(client === undefined ? {} : { client }),
@@ -146,7 +146,7 @@ class StandInServer implements ProjectServer {
     const bad = this.badStateOnce;
     this.badStateOnce = false;
     return Promise.resolve({
-      option: OPTION,
+      option: this.option,
       sequence: this.entries.length,
       saved_sequence: 0,
       saved_state: bad ? { not: "a saved state" } : this.saved,
@@ -795,6 +795,16 @@ describe("the state link after the B0.5 review", () => {
     expect(left.left).toBe(false);
   });
 
+  test("B0.26: a change asked for just before leaving is taken, and sent", async () => {
+    const server = new StandInServer();
+    const l = link(server, memoryQueue());
+    await l.start();
+    const applying = l.apply(table[0] as RawCommand);
+    expect(await l.leave()).toEqual({ left: true });
+    await applying;
+    expect(server.entries.length).toBe(1);
+  });
+
   test("finding 7: a project that cannot be opened says so, and opens on retry", async () => {
     const server = new StandInServer();
     server.badStateOnce = true;
@@ -838,6 +848,161 @@ describe("the state link after the B0.5 review", () => {
     expect(second.status().message ?? "").not.toMatch(/changed the model first/i);
     expect(await second.stateHash()).toBe(server.model.stateHash());
     expect(await queue.list(ACCOUNT, PROJECT)).toEqual([]);
+  });
+});
+
+describe("the state link and changes through the server's other routes (B0.26)", () => {
+  const other = "0193c000000070008000000000000009";
+  const applied = (server: StandInServer) => server.entries.map((e) => e.command?.name);
+  const names = (from: number, to: number) => table.slice(from, to).map((c) => c.name);
+
+  test("a change through another route waits until the changes made before it are stored", async () => {
+    const server = new StandInServer();
+    const l = link(server, memoryQueue());
+    await l.start();
+    server.failNext = new ServerError(0, "no_connection", "No connection to the server.");
+    const drag = l.apply(table[0] as RawCommand);
+    await l.through(() => {
+      server.agent(table[1] as RawCommand);
+      return Promise.resolve();
+    });
+    await drag;
+    expect(applied(server)).toEqual(names(0, 2));
+  });
+
+  test("a change made while the other route answers is stored after it, not lost", async () => {
+    const server = new StandInServer();
+    const l = link(server, memoryQueue(), { lock: memoryLocks(), pollMs: 60_000 });
+    await l.start();
+    await l.apply(table[0] as RawCommand);
+    await l.through(async () => {
+      server.agent(table[1] as RawCommand);
+      await l.apply({
+        name: "project.set_info",
+        version: 1,
+        args: {
+          name: "Meanwhile",
+          units: "m",
+          number_format: { decimals: 2, grouping: "international" },
+        },
+      });
+      await sleep(30);
+    });
+    await l.settled();
+    expect(applied(server).at(-1)).toBe("project.set_info");
+    // Made on the state that holds the other route's change, the second.
+    expect(server.bases.at(-1)?.sequence).toBe(2);
+    expect(await l.stateHash()).toBe(server.model.stateHash());
+  });
+
+  test("past the limit it is not sent, and the person is told; the change is kept", async () => {
+    const server = new StandInServer();
+    const queue = memoryQueue();
+    const l = link(server, queue, { leaveWaitMs: 50 });
+    await l.start();
+    server.down = true;
+    await l.apply(table[0] as RawCommand);
+    let called = false;
+    await expect(
+      l.through(() => {
+        called = true;
+        return Promise.resolve();
+      }),
+    ).rejects.toThrow(/still being saved.*not sent/i);
+    expect(called).toBe(false);
+    expect(await queue.list(ACCOUNT, PROJECT)).toHaveLength(1);
+  });
+
+  test("a change queued on one option waits for it, and is never replayed on another", async () => {
+    const first = new StandInServer();
+    const queue = memoryQueue();
+    const l = link(first, queue);
+    await l.start();
+    first.down = true;
+    await l.apply(table[0] as RawCommand);
+    await l.close();
+
+    // The project opens on another option: nothing of the first is applied, sent or lost.
+    const second = new StandInServer(other);
+    const said: (string | null)[] = [];
+    const m = link(second, queue);
+    m.subscribe(() => said.push(m.status().message));
+    const untouched = second.model.stateHash();
+    await m.start();
+    await m.settled();
+    expect(await m.stateHash()).toBe(untouched);
+    expect(second.entries).toEqual([]);
+    expect(said.join()).toMatch(/1 change made on another option is kept on this computer/);
+    expect(await queue.list(ACCOUNT, PROJECT)).toHaveLength(1);
+    // This option's own changes are sent past it, and leaving is not refused for it.
+    await m.apply(table[0] as RawCommand);
+    await m.settled();
+    expect(applied(second)).toEqual(names(0, 1));
+    expect(await m.leave()).toEqual({ left: true });
+
+    // Open on the first option again: now it is sent.
+    first.down = false;
+    const back = link(first, queue);
+    await back.start();
+    await back.settled();
+    expect(applied(first)).toEqual(names(0, 1));
+    expect(await queue.list(ACCOUNT, PROJECT)).toEqual([]);
+  });
+
+  test("changes of an option that is left for an earlier design go to the new one", async () => {
+    const queue = memoryQueue();
+    const first = new StandInServer();
+    const l = link(first, queue);
+    await l.start();
+    first.down = true;
+    await l.apply(table[0] as RawCommand);
+    await l.close();
+    await queue.release(ACCOUNT, PROJECT, other);
+    expect((await queue.list(ACCOUNT, PROJECT))[0]?.option).toBe(OPTION);
+    await queue.release(ACCOUNT, PROJECT, OPTION);
+    const second = new StandInServer(other);
+    const m = link(second, queue);
+    await m.start();
+    await m.settled();
+    expect(applied(second)).toEqual(names(0, 1));
+    expect(await queue.list(ACCOUNT, PROJECT)).toEqual([]);
+  });
+
+  test("a change through another route is not sent once the link is closed", async () => {
+    const l = link(new StandInServer(), memoryQueue(), { lock: memoryLocks() });
+    await l.start();
+    let called = false;
+    let release: () => void = () => undefined;
+    const first = l.through(() => new Promise<void>((resolve) => (release = resolve)));
+    await sleep(20);
+    const second = l.through(() => {
+      called = true;
+      return Promise.resolve();
+    });
+    const refused = expect(second).rejects.toThrow(/not sent/i);
+    await sleep(20);
+    await l.close();
+    release();
+    await first;
+    await refused;
+    expect(called).toBe(false);
+  });
+
+  test("a change queued by an earlier version, which named no option, is sent as before", async () => {
+    const server = new StandInServer();
+    const queue = memoryQueue();
+    await queue.add({
+      account: ACCOUNT,
+      project: PROJECT,
+      op: "apply",
+      command: table[0],
+      client: "a".repeat(32),
+      time: 1,
+    });
+    const l = link(server, queue);
+    await l.start();
+    await l.settled();
+    expect(applied(server)).toEqual(names(0, 1));
   });
 });
 

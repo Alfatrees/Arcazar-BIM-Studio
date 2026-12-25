@@ -47,6 +47,7 @@ async def approve(
             row["option_id"],
             account.user,
             body.action,
+            row["last_sequence"],
             body.object,
         )
     return {"approval": {"id": approval}}

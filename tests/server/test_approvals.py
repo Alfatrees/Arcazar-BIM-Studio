@@ -144,6 +144,37 @@ def test_v16_wrong_records_are_refused_and_the_table_is_unchanged(two, server_en
     assert {r["id"].replace("-", "") for r in unused} == {of_q, of_second}
 
 
+def test_b026_an_approval_holds_only_for_the_state_it_was_given_for(two, server_env):
+    """Backlog 55: a change of the option after the approval makes it stale: the rebuild is
+    refused, the table and the record stay as they are, and a new approval is needed. A change
+    of another option does not touch it, and no time limit does."""
+    a, p, first, second = two["a"], two["p"], two["first"], two["second"]
+    approval = approve(a, p, first)
+    a.ok("POST", f"/projects/{p}/commands", json={"command": zone(ident()), "option": first})
+    before = _table(server_env, p)
+    refused = _rebuild(a, p, first, approval)
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["error"]["code"] == "server.approvals.stale"
+    assert "Approve it again" in refused.json()["error"]["message"]
+    assert _table(server_env, p) == before
+    assert server_env.admin(
+        "SELECT used_at IS NULL AS unused FROM app.approvals WHERE approval_id = $1::uuid",
+        approval,
+    ) == [{"unused": True}]
+
+    again = approve(a, p, first)
+    a.ok("POST", f"/projects/{p}/commands", json={"command": zone(ident()), "option": second})
+    server_env.admin(  # past the guard, which lets nobody change when it was given
+        "ALTER TABLE app.approvals DISABLE TRIGGER approval_guard;"
+        " UPDATE app.approvals SET created_at = now() - interval '400 days';"
+        " ALTER TABLE app.approvals ENABLE TRIGGER approval_guard"
+    )
+    assert _rebuild(a, p, first, again).status_code == 200
+    # A used one says so, whatever the state is now.
+    used = _rebuild(a, p, first, again)
+    assert used.json()["error"]["code"] == "server.approvals.used"
+
+
 def test_v16_another_account_cannot_approve_or_use_an_approval(two, person, server_env):
     a, p, first = two["a"], two["p"], two["first"]
     b = person("approvals-b")
