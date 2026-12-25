@@ -466,7 +466,7 @@ async def _settle(
 
 
 async def run_usage(c: Conn, run: str) -> dict[str, Any]:
-    """A run's calls, tokens, cost and providers, with what is set aside for calls being made."""
+    """A run's calls, tokens, cost and which models worked, with what is set aside for calls being made."""
     row = await c.fetchrow(
         "SELECT count(*) AS calls, coalesce(sum(input_tokens + output_tokens), 0) AS tokens,"
         " coalesce(sum(cost_usd), 0) AS cost, array_agg(DISTINCT provider) AS providers"
@@ -478,7 +478,8 @@ async def run_usage(c: Conn, run: str) -> dict[str, Any]:
         "calls": int(row["calls"]),
         "tokens": int(row["tokens"]),
         "cost": row["cost"],
-        "providers": row["providers"] or [],
+        "test_model": "fake" in (row["providers"] or []),
+        "own_plan": "claude-code" in (row["providers"] or []),
     }
 
 
