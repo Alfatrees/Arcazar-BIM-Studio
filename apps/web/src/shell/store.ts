@@ -122,8 +122,9 @@ export function panelShown(
   s: Pick<ShellState, "panels" | "narrow" | "side" | "comparing" | "newScreen" | "shelf">,
   id: PanelId,
 ): boolean {
-  if (s.newScreen && id !== "left" && id !== "ai")
-    return s.shelf === SHELF_OF[id] && panelShown(s, "left");
+  // The chat of the new screen stands over the drawing, beside no panel.
+  if (s.newScreen && id === "ai") return s.panels.ai.open;
+  if (s.newScreen && id !== "left") return s.shelf === SHELF_OF[id] && panelShown(s, "left");
   const side = SIDE_OF[id];
   // The comparison of options stands in the place of the left side and the command line.
   if (s.comparing && side !== "right") return false;

@@ -159,6 +159,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
       write: (agent, body) => server.writeAgent(project, agent, body),
       log: (agent) => server.agentLog(project, agent),
       runs: () => server.agentRuns(project),
+      work: () => server.agentWork(project),
       run: (run) => server.agentRun(project, run),
       start: (request, tasks) => server.startAgents(project, request, tasks),
       stop: (run) => server.endAgents(project, run, "stop"),
@@ -410,6 +411,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
       });
     };
 
+    useAi.getState().opened(`${session.person}:${project}`);
     open().catch((e: unknown) => {
       if (!live) return;
       if (e instanceof ServerError && e.signedOut) onSignedOut();

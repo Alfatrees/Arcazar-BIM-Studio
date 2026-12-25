@@ -21,6 +21,8 @@ export interface AgentsServer {
   write(agent: string | null, body: AgentBody): Promise<AgentRecord>;
   log(agent: string): Promise<AgentCall[]>;
   runs(): Promise<AgentRun[]>;
+  /** The runs, also while Arcazar AI is switched off. */
+  work(): Promise<AgentRun[]>;
   run(run: string): Promise<AgentRun>;
   start(request: string, tasks: AgentTaskAsk[]): Promise<AgentRun>;
   stop(run: string): Promise<AgentRun>;

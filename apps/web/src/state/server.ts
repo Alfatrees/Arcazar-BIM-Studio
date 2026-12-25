@@ -396,6 +396,10 @@ export interface ElementLine {
 /** Which AI model the server has: none, the scripted test model, or a real one (B0.7). */
 export interface ModelInfo {
   kind: "none" | "test" | "own-plan" | "real";
+  /** Whether it can answer now, as far as the server knows; else a code, and when that ends. */
+  ready: boolean;
+  reason: string | null;
+  until: string | null;
   limits: {
     run_tokens: number;
     run_rupees: number;
@@ -518,6 +522,9 @@ export interface AgentRun {
   source: "panel" | "outside";
   /** A connection past its days: it opens nothing any more, and can still be ended. */
   expired?: boolean;
+  /** Of a connection: the assistant has called; it has no call left. */
+  used?: boolean;
+  used_up?: boolean;
   summary: string | null;
   /** What came of the work, counted by the server and not told by an agent. */
   headline?: string | null;
@@ -873,6 +880,11 @@ export class ServerClient implements ProjectServer {
 
   async agentRuns(project: string): Promise<AgentRun[]> {
     return (await this.call<{ runs: AgentRun[] }>("GET", `/projects/${project}/agent-runs`)).runs;
+  }
+
+  /** The same list, which is read also while Arcazar AI is switched off (B0.24 R40). */
+  async agentWork(project: string): Promise<AgentRun[]> {
+    return (await this.call<{ runs: AgentRun[] }>("GET", `/projects/${project}/agent-work`)).runs;
   }
 
   async agentRun(project: string, run: string): Promise<AgentRun> {

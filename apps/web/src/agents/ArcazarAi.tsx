@@ -21,7 +21,9 @@ const OFF = "agents.runtime.switched_off";
 export function ArcazarAi() {
   if (planted("web.chat.panel")) throw new Error("A fault planted by a test.");
   const server = useAgentsServer();
-  const tab = useAi((s) => s.tab);
+  const chosen = useAi((s) => s.tab);
+  // The new screen's chat has views of its own.
+  const tab = chosen === "team" || chosen === "log" ? chosen : "work";
   const [model, setModel] = useState<ModelInfo | null>(null);
   const [off, setOff] = useState(isOff("web.chat"));
   const [note, setNote] = useState<string | null>(null);

@@ -4,10 +4,12 @@
  * With the new screen on (B0.24) another frame stands around the same windows and panels.
  */
 import { useEffect, useLayoutEffect, type CSSProperties, type ReactNode } from "react";
+import { Chat } from "../agents/Chat.js";
 import { SheetData } from "../annotations/SheetData.js";
 import { Button } from "../design/controls.js";
 import { TooltipLayer } from "../design/Tooltip.js";
 import type { ActionLog } from "../panels/CommandLine.js";
+import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { Parameters } from "../panels/parameters/Parameters.js";
 import { PlanningData } from "../planning/PlanningData.js";
 import { control } from "./commands.js";
@@ -83,6 +85,7 @@ export function Workspace({ slots, actionLog, onSettings, panels }: WorkspacePro
         data-screen={screen}
         data-phone={sizes.phone}
         data-chosen={parameters > 0}
+        data-covered={parameters > 0 || shelf > 0}
         style={
           {
             "--shelf": `${String(shelf)}px`,
@@ -99,7 +102,19 @@ export function Workspace({ slots, actionLog, onSettings, panels }: WorkspacePro
         <SheetData />
         {framed && <Shelf actionLog={actionLog} site={panels} />}
         {framed && <Parameters />}
-        {framed && <Docks actionLog={actionLog} cue={<Cue />} />}
+        {framed && <Docks actionLog={actionLog} />}
+        {framed && (
+          <div className="foot-stack">
+            <Cue />
+            <PanelBoundary
+              code="web.chat.panel_failed"
+              message="The chat stopped working."
+              showError
+            >
+              <Chat sizes={sizes} onSettings={onSettings} />
+            </PanelBoundary>
+          </div>
+        )}
         {framed && statusBar && <Foot sizes={sizes} />}
         {!framed && (
           <span className="show-tools">

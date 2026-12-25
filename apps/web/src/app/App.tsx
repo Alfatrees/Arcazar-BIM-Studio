@@ -6,6 +6,7 @@
 import { Notice } from "../design/parts.js";
 import { Button } from "../design/controls.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useInvitation } from "../agents/store.js";
 import { useAnnotations, useSheetChoice } from "../annotations/store.js";
 import { chosenSignIn, SESSION_CHANNEL, SessionKeeper, type Session } from "../auth/signIn.js";
 import { ServerClient } from "../state/server.js";
@@ -61,6 +62,7 @@ export function App() {
     if (session === null) return;
     useAnnotations.getState().signedIn(session.person);
     useSheetChoice.getState().signedIn(session.person);
+    useInvitation.getState().signedIn(session.person);
   }, [session]);
   useEffect(() => {
     if (asking) {

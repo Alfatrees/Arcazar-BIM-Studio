@@ -47,6 +47,8 @@ that tool's `parameters` exactly. The results come with the next message. Use on
 # paid by the plan; only a new start clears it. `_limited`: when the plan's limit ends.
 _paid = threading.Event()
 _limited = 0.0
+# The last call found that the program is not signed in; the next answer clears it.
+_signed_out = threading.Event()
 _running: set[subprocess.Popen[str]] = set()
 
 
@@ -84,6 +86,26 @@ def plan_limit(resets: float | None) -> gateway.GatewayError:
         f"Your Claude plan has reached its limit.{at} What was done is kept: start the run again"
         " then.",
     )
+
+
+def signed_out() -> gateway.GatewayError:
+    return gateway.GatewayError(
+        "server.gateway.signed_out",
+        "Claude Code is not signed in on this computer. Sign in there, then ask again.",
+    )
+
+
+def not_ready(settings: Settings) -> tuple[str | None, float | None]:
+    """See `gateway.not_ready`. Being signed out is known only after a call failed for it."""
+    if _paid.is_set():
+        return "server.gateway.paid_usage", None
+    if time.time() < _limited:
+        return "server.gateway.plan_limit", _limited
+    if _found(settings.claude_program[0]) is None:
+        return "server.gateway.program_missing", None
+    if _signed_out.is_set():
+        return "server.gateway.signed_out", None
+    return None, None
 
 
 def _hold(resets: Any) -> gateway.GatewayError:
@@ -295,6 +317,7 @@ def _read(events: Iterator[dict[str, Any]]) -> dict[str, Any]:
             if info.get("isUsingOverage") is not False or info.get("rateLimitType") == "overage":
                 raise _stop_paying()
             by_plan = True
+            _signed_out.clear()  # the provider answered for the plan, whatever comes of the call
             if info.get("status") == "rejected":
                 limit = _hold(info.get("resetsAt"))
         elif kind == "result":
@@ -303,6 +326,9 @@ def _read(events: Iterator[dict[str, Any]]) -> dict[str, Any]:
                 raise limit
             if begun and e.get("is_error") and not used.get("output_tokens"):
                 # Nothing was answered, as when the network is down: there is nothing to pay.
+                if "/login" in str(e.get("result", "")):
+                    _signed_out.set()
+                    raise signed_out()
                 raise gateway.ProviderDown("Claude Code did not reach the model")
             if not begun or not by_plan:
                 raise _stop_paying()

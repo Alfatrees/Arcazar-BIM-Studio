@@ -66,6 +66,22 @@ describe.each(["light", "dark"])("the new screen's colours, %s", (theme) => {
   test.each(SIGNS)("%s on %s can be seen, 3 to 1", (ink, on) => {
     expect(contrast(of(ink), of(on))).toBeGreaterThanOrEqual(3);
   });
+  test("the chat's text can be read over anything that lies behind it (R30)", () => {
+    const at = css.indexOf(`[data-look="new"][data-theme="${theme}"] {`);
+    const [r, g, b, cover] = (/--chat-glass: rgba\(([^)]+)\)/.exec(css.slice(at))?.[1] ?? "")
+      .split(",")
+      .map(Number) as [number, number, number, number];
+    for (const behind of [0, 255]) {
+      const on = `#${[r, g, b]
+        .map((v) => Math.round(v * cover + behind * (1 - cover)))
+        .map((v) => v.toString(16).padStart(2, "0"))
+        .join("")}`;
+      for (const ink of ["text", "muted"])
+        expect(contrast(of(ink), on), `${ink} on ${on}`).toBeGreaterThanOrEqual(4.5);
+      for (const ink of ["sel", "focus"])
+        expect(contrast(of(ink), on), `${ink} on ${on}`).toBeGreaterThanOrEqual(3);
+    }
+  });
   test("one accent, pink, and it is the owner's", () => {
     expect(of("sel")).toBe(theme === "light" ? "#b3245f" : "#ea6a9f");
   });

@@ -82,7 +82,13 @@ function Once({ made, onDone }: { made: Connected; onDone: () => void }) {
   );
 }
 
-export function Connections({ onFault }: { onFault: (e: unknown) => void }) {
+interface Props {
+  onFault: (e: unknown) => void;
+  /** Without its own heading, where the words around it say what it is. */
+  bare?: boolean;
+}
+
+export function Connections({ onFault, bare = false }: Props) {
   const server = useAgentsServer();
   const [open, setOpen] = useState<AgentRun[]>([]);
   const [naming, setNaming] = useState(false);
@@ -99,11 +105,15 @@ export function Connections({ onFault }: { onFault: (e: unknown) => void }) {
   if (server === null) return null;
   return (
     <>
-      <h2>Your own assistants</h2>
-      <p className="ai-quiet">
-        Connect Claude, Codex or another assistant you already use. It works on an option of its
-        own, and you decide whether to keep it.
-      </p>
+      {!bare && (
+        <>
+          <h2>Your own assistants</h2>
+          <p className="ai-quiet">
+            Connect Claude, Codex or another assistant you already use. It works on an option of its
+            own, and you decide whether to keep it.
+          </p>
+        </>
+      )}
       {open.length > 0 && (
         <ul className="list" aria-label="Your own assistants">
           {open.map((r) => (
@@ -112,7 +122,9 @@ export function Connections({ onFault }: { onFault: (e: unknown) => void }) {
               <span className="ai-quiet">
                 {r.expired === true
                   ? "Its 30 days are over. End it to see what it made."
-                  : `Connected ${when(r.created_at)}`}
+                  : r.used_up === true
+                    ? "Its calls are used up. End it to see what it made."
+                    : `Connected ${when(r.created_at)}${r.used === true ? "" : ", waits for its first call"}`}
               </span>
               <Button
                 label={`End ${r.request}`}

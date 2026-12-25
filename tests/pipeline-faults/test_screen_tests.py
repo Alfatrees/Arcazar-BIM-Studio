@@ -186,6 +186,7 @@ NOT_TRYOUT = tuple(
         "new-panels",
         "new-parameters",
         "new-labels",
+        "new-chat",
     )
 )
 
@@ -208,6 +209,10 @@ _PLANTED = (
     "server's tests plant them (`POST /dev/planted`): no screen makes a fault."
 )
 _MEASURE = "A measurement test (a file that is not a try-out path, R32)"
+_AI_STATE = (
+    "A state of the AI that no screen can make (B0.24 V23): what the server has set up for the "
+    "account, or the answer of a stand-in for the owner's own plan, which no test uses"
+)
 ALLOW: tuple[Exempt, ...] = (
     # Files that are not try-out paths (R32): measurements, planted faults, control coverage, the
     # link and the cache. A test of these files whose only reach is the storage clear of
@@ -415,6 +420,52 @@ ALLOW: tuple[Exempt, ...] = (
         "at ${String(size.width)} px › the drawing with its text, light and dark",
         f"{_MEASURE}: screenshots of a scene given exactly.",
         only=("link.apply",),
+    ),
+    Exempt(
+        "new-chat.spec.ts",
+        "at ${String(width)} by ${String(height)} › V23: each state has its words, and nothing moves",
+        f"{_AI_STATE}.",
+        only=(
+            "request",
+            "route.own-path",
+            "request POST /dev/no-model",
+            "request POST /dev/modules-off",
+        ),
+        count=6,
+    ),
+    Exempt(
+        "new-chat.spec.ts",
+        "V23: nothing connected: the line finds tools, and what was typed waits",
+        f"{_AI_STATE}. The assistant's first call comes from another program, as in B0.7 R22, and "
+        "nobody waits for the 30 days of a connection to pass.",
+        only=(
+            "request",
+            "route.own-path",
+            "request POST /dev/no-model",
+            "request POST /api/v1/mcp",
+        ),
+        count=4,
+    ),
+    Exempt(
+        "new-chat.spec.ts",
+        "V23: Not now holds after a reload and in a second project",
+        f"{_AI_STATE}.",
+        only=("request POST /dev/no-model",),
+        count=1,
+    ),
+    Exempt(
+        "new-chat.spec.ts",
+        "V23: a refusal shows the state at once, and the words stay",
+        f"{_AI_STATE}; the refusal is the event under test.",
+        only=("request", "route.own-path"),
+        count=6,
+    ),
+    Exempt(
+        "new-chat.spec.ts",
+        "V23: switched off, and out of reach: what was made is read, stopped and discarded",
+        f"{_AI_STATE}.",
+        only=("request POST /dev/modules-off",),
+        count=1,
     ),
     Exempt(
         "smooth.spec.ts",

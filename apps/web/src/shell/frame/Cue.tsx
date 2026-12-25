@@ -8,14 +8,22 @@ import { StatusMessage } from "../../design/StatusBar.js";
 import { READY } from "../store.js";
 import { shellStore, useShell } from "../useShell.js";
 
+/** Whether the tool in hand, unfinished work or a message has something to say. */
+export function useCueSpeaks(): boolean {
+  const status = useShell((s) => s.status);
+  const selection = useShell((s) => s.selection);
+  const busy = useShell(
+    (s) => s.activeTool !== null || Object.keys(s.works).length > 0 || s.queue.length > 0,
+  );
+  return busy || !(status === READY || status === `Selected ${selection ?? ""}.`);
+}
+
 export function Cue() {
   const status = useShell((s) => s.status);
   const activeTool = useShell((s) => s.activeTool);
-  const selection = useShell((s) => s.selection);
   const unfinished = useShell((s) => Object.keys(s.works).length > 0);
   const queued = useShell((s) => s.queue.length > 0);
-  const plain = status === READY || status === `Selected ${selection ?? ""}.`;
-  const quiet = plain && activeTool === null && !unfinished && !queued;
+  const quiet = !useCueSpeaks();
   const s = shellStore.getState();
   return (
     <div className={`cue${quiet ? " is-quiet" : ""}`} data-cue>

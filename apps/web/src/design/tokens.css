@@ -123,6 +123,13 @@
   --radius-panel: 10px;
   --radius-round: 999px;
   --blur: blur(8px);
+  --chat-blur: blur(8px);
+  --chat-width: 560px;
+  /* The height of one line of the text it stands in. */
+  --one-line: 1lh;
+  /* How far the chat grows: its field (B0.24 R30), and the talk above it. */
+  --chat-field-most: 40vh;
+  --chat-talk-most: 50vh;
   --later-opacity: 0.4;
 
   /* Motion */
@@ -366,6 +373,7 @@
   --raised: #edeaeb;
   --press: rgba(28, 26, 27, 0.11);
   --warn-soft: #fbe6df;
+  --chat-glass: rgba(255, 255, 255, 0.86);
 }
 
 [data-look="new"][data-theme="dark"] {
@@ -413,4 +421,5 @@
   --raised: #343031;
   --press: rgba(255, 255, 255, 0.12);
   --warn-soft: #4a2016;
+  --chat-glass: rgba(35, 32, 33, 0.86);
 }

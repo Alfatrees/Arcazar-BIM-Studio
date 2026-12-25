@@ -335,3 +335,35 @@ def test_v3_it_works_on_this_computer_only():
                 "ARCAZAR_AI": "claude-code",
             }
         )
+
+
+def test_b024_v23_why_the_model_cannot_answer_now(plan, monkeypatch):
+    """R36: the reason codes, the highest first, without asking the provider anything."""
+    claude_code._signed_out.clear()
+    now = plan.settings
+    assert gateway.not_ready(now) == (None, None)
+    assert gateway.not_ready(replace(now, ai_provider="")) == ("server.gateway.key_missing", None)
+    gone = replace(now, claude_program=("no-such-program-here",))
+    assert gateway.not_ready(gone) == ("server.gateway.program_missing", None)
+    # Signed out is known only once a call found it, and an answer clears it.
+    out = {"type": "result", "is_error": True, "result": "Not logged in · Please run /login"}
+    assert refusal(plan, INIT, out).code == "server.gateway.signed_out"
+    assert gateway.not_ready(now) == ("server.gateway.signed_out", None)
+    plan.ask(INIT, limits(), RESULT)
+    assert gateway.not_ready(now) == (None, None)
+    # So does any word of the provider for the plan, whatever comes of the call.
+    refusal(plan, INIT, out)
+    with pytest.raises(gateway.Declined):
+        plan.ask(INIT, limits(), {**RESULT, "stop_reason": "refusal"})
+    assert gateway.not_ready(now) == (None, None)
+    # A network that is down is no state: the next call may do.
+    with pytest.raises(gateway.ProviderDown):
+        plan.ask(INIT, {"type": "result", "is_error": True, "result": "Connection error"})
+    assert gateway.not_ready(now) == (None, None)
+    ends = time.time() + 600
+    monkeypatch.setattr(claude_code, "_limited", ends)
+    assert gateway.not_ready(now) == ("server.gateway.plan_limit", ends)
+    monkeypatch.setattr(claude_code, "_limited", time.time() - 1)
+    assert gateway.not_ready(now) == (None, None)
+    claude_code._paid.set()
+    assert gateway.not_ready(now) == ("server.gateway.paid_usage", None)

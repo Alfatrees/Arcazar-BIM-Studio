@@ -507,3 +507,21 @@ def test_b025_r10_an_assistant_is_told_how_to_work_with_tools_that_exist():
         INSTRUCTIONS.index(n) for n in ("rules_permissible", "massing_apply", "option_check")
     )
     assert read < change < check
+
+
+def test_b024_v23_a_connection_says_whether_it_was_used_and_used_up(agents, monkeypatch):
+    path = f"/projects/{agents.project}/agent-work"
+    mine = Assistant(agents)
+
+    def now():
+        run = next(r for r in agents.a.ok("GET", path)["runs"] if r["id"] == mine.run)
+        assert {k: agents.shown(mine.run)[k] for k in ("used", "used_up")} == {
+            k: run[k] for k in ("used", "used_up")
+        }
+        return run["used"], run["used_up"]
+
+    assert now() == (False, False)
+    mine.use(("site", {}))
+    assert now() == (True, False)
+    monkeypatch.setattr("api.agents.connections.CALLS", 1)
+    assert now() == (True, True)

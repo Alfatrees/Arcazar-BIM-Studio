@@ -14,6 +14,9 @@ import { useShell } from "../shell/useShell.js";
 import { inShort, isBusy, RUN_STATE, taskWords, UNSAVED } from "./words.js";
 import { Said } from "./Said.js";
 
+const NOT_SENT =
+  "Stop could not be sent: the server cannot be reached. The agents may still be at work.";
+
 /** Another option is opened only when the server holds every change made on this one. */
 function useSaved(onFault: (e: unknown) => void) {
   const unsent = useShell((s) => s.link.unsent);
@@ -56,9 +59,11 @@ interface Props {
   run: AgentRun;
   onRun: (run: AgentRun) => void;
   onFault: (e: unknown) => void;
+  /** Arcazar AI is switched off: what was made is read, stopped or discarded, not kept. */
+  off?: boolean;
 }
 
-export function RunView({ run, onRun, onFault }: Props) {
+export function RunView({ run, onRun, onFault, off = false }: Props) {
   const server = useAgentsServer();
   const saved = useSaved(onFault);
   /** A Keep, or a Discard (no task), the server asks about once more, with its reasons. */
@@ -113,7 +118,7 @@ export function RunView({ run, onRun, onFault }: Props) {
     : tasks.filter((t) => !offered(t) && (t.number > 0 || t.state === "failed"));
   const waiting = run.state === "waiting";
   const onKeep =
-    waiting && !keeping
+    waiting && !keeping && !off
       ? (n: number) => {
           keep(n, false);
         }
@@ -125,7 +130,13 @@ export function RunView({ run, onRun, onFault }: Props) {
         {busy && (
           <Button
             onClick={() => {
-              server.stop(run.id).then(onRun).catch(onFault);
+              server
+                .stop(run.id)
+                .then(onRun)
+                .catch((e: unknown) => {
+                  const unsent = e instanceof ServerError && e.status === 0;
+                  onFault(unsent ? new Error(NOT_SENT) : e);
+                });
             }}
           >
             Stop
@@ -242,7 +253,12 @@ export function RunView({ run, onRun, onFault }: Props) {
           </div>
         </Question>
       )}
-      {run.can_go_back === true && <GoBack run={run} onFault={onFault} />}
+      {off && waiting && (
+        <p className="ai-quiet">
+          An option can be kept again when Arcazar AI is switched on. You can discard them now.
+        </p>
+      )}
+      {!off && run.can_go_back === true && <GoBack run={run} onFault={onFault} />}
       {waiting && (
         <Button
           onClick={() => {
