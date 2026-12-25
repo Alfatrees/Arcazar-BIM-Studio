@@ -84,8 +84,9 @@ TOOLS: tuple[Tool, ...] = (
     Tool(
         "elements.set",
         "Set property values, as one change. Each line names the element, the property, the "
-        "value in SI units, and the element's changed_at as read from elements.find. Your "
-        "values are marked proposed until a person confirms them; a refused line refuses all.",
+        "value in SI units (arc.grid.rotation in radians) and the element's changed_at as read "
+        "from elements.find. Your values are marked proposed until a person "
+        "confirms them; a refused line refuses all.",
         _Set.model_json_schema(),
         "PATCH",
         "/elements",

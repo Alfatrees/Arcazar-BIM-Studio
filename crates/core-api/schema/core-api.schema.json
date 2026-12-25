@@ -6745,7 +6745,7 @@
           "type": "integer"
         },
         "value": {
-          "description": "The new value in SI units; `null` clears it."
+          "description": "The new value in SI units; `null` clears it. `arc.grid.rotation` is in radians, though\nits unit reads `deg`: a quarter turn is 1.5707963267948966."
         }
       },
       "required": [

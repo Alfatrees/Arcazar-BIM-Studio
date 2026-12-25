@@ -92,6 +92,40 @@ fn plain(n: f64) -> String {
     t.strip_suffix(".0").map_or(t.clone(), str::to_string)
 }
 
+/// The turn of a grid: stored in radians, though every catalogue gives its unit as `deg`. It
+/// is shown and typed in degrees by its identifier, so that a project pinned to an older
+/// catalogue reads right too (B0.26 R2).
+const GRID_TURN: &str = "arc.grid.rotation";
+
+/// Degrees within half a turn: over -180, up to 180.
+fn half_turn(degrees: f64) -> f64 {
+    degrees - 360.0 * ((degrees - 180.0) / 360.0).ceil()
+}
+
+/// A stored number of property `id` in the unit it is shown in: a grid's turn in degrees, to
+/// a millionth, which hides the noise of the conversion; any other as it is.
+fn in_shown_unit(id: &str, x: f64) -> f64 {
+    if id == GRID_TURN {
+        half_turn((x.to_degrees() * 1e6).round() / 1e6)
+    } else {
+        x
+    }
+}
+
+/// The value `now` of property `id` in a message: a grid's turn in degrees, text without
+/// quotes, `empty` for none, any other as stored.
+pub(crate) fn in_words(id: &str, now: &Value) -> String {
+    match now {
+        Value::Null => "empty".to_string(),
+        Value::String(s) => s.clone(),
+        Value::Number(n) if id == GRID_TURN => n.as_f64().map_or_else(
+            || n.to_string(),
+            |x| format!("{} deg", plain(in_shown_unit(id, x))),
+        ),
+        other => other.to_string(),
+    }
+}
+
 /// A stored value as text. Lengths are shown as in a field being edited (one digit more,
 /// D-090 item 2); areas to 0.01 of their unit.
 fn text_of(def: &PropertyDef, v: &Value, u: &UnitChoice) -> String {
@@ -99,7 +133,7 @@ fn text_of(def: &PropertyDef, v: &Value, u: &UnitChoice) -> String {
         Value::Null => String::new(),
         Value::Bool(b) => if *b { "Yes" } else { "No" }.to_string(),
         Value::Number(n) => {
-            let x = n.as_f64().unwrap_or(f64::NAN);
+            let x = in_shown_unit(&def.id, n.as_f64().unwrap_or(f64::NAN));
             match quantity(def.unit.as_deref()) {
                 Some(Quantity::Length) => show(x, Quantity::Length, Context::Field, u),
                 Some(q) => show(x, q, Context::Drawing, u),
@@ -208,7 +242,8 @@ fn number(text: &str, label: &str) -> Result<f64, ModelError> {
 }
 
 /// Reads the text a person typed for property `def` into the value a command carries, in SI.
-/// Empty text clears the value. A length or an area is read in the project's units.
+/// Empty text clears the value. A length or an area is read in the project's units; any other
+/// number with or without the unit it is shown with; a grid's turn in degrees.
 ///
 /// # Errors
 ///
@@ -239,7 +274,20 @@ pub(crate) fn read(def: &PropertyDef, text: &str, u: &UnitChoice) -> Result<Valu
                 )
                 .with_module_code(e.code)
             }),
-            None => number(t, label).map(|x| json!(x)),
+            None => {
+                let unit = def.unit.as_deref().unwrap_or("");
+                let bare = t.strip_suffix(unit).unwrap_or(t);
+                let bare = match unit {
+                    "deg" => bare.strip_suffix('°').unwrap_or(bare),
+                    _ => bare,
+                };
+                let x = number(bare.trim_end(), label)?;
+                Ok(json!(if def.id == GRID_TURN {
+                    half_turn(x).to_radians()
+                } else {
+                    x
+                }))
+            }
         },
         "number_list" => t
             .split(';')

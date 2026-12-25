@@ -31,7 +31,8 @@ pub struct PropertyLine {
     pub element: String,
     /// The property, such as `arc.fire_rating` or `prj.fire_zone`.
     pub property: String,
-    /// The new value in SI units; `null` clears it.
+    /// The new value in SI units; `null` clears it. `arc.grid.rotation` is in radians, though
+    /// its unit reads `deg`: a quarter turn is 1.5707963267948966.
     pub value: Value,
     /// The history position at which the caller read the value (D-088 item 5).
     pub seen_at: u64,
@@ -176,22 +177,13 @@ fn unknown_element(name: &str) -> ModelError {
     )
 }
 
-/// A value as a person reads it in a message: text without quotes, `empty` for none.
-fn shown(v: &Value) -> String {
-    match v {
-        Value::Null => "empty".to_string(),
-        Value::String(s) => s.clone(),
-        other => other.to_string(),
-    }
-}
-
 /// `core.model.stale_value` for line `n`.
 pub(crate) fn stale(n: usize, property: &str, now: &Value) -> ModelError {
     on_line(n)(bad(
         "core.model.stale_value",
         format!(
             "{property} was changed since you read it; it is now {}.",
-            shown(now)
+            crate::answer::in_words(property, now)
         ),
     ))
 }
