@@ -1,0 +1,21 @@
+{
+  "$defs": {
+    "SetDrawingScale": {
+      "additionalProperties": false,
+      "properties": {
+        "scale": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/SetDrawingScale"
+  }
+}

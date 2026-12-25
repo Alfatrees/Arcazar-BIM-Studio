@@ -10,9 +10,11 @@ use serde::{Deserialize, Serialize};
 
 mod annotate;
 mod place;
+mod sheet;
 
 pub use annotate::{Annotated, AnnotatedItem, AnnotatedKey, AnnotatedLabel, Place, annotate};
 pub use place::label_box;
+pub use sheet::{Lettered, SheetItem, SheetLabel, Type, letter};
 
 /// The line data's format version.
 pub const FORMAT: u32 = 2;

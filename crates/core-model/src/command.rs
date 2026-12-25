@@ -40,6 +40,15 @@ pub struct SetStage {
     pub stage: String,
 }
 
+/// `project.set_drawing_scale`: the scale the text on the drawing is written for (B0.24 R26).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SetDrawingScale {
+    /// 100 for 1:100, from 10 to 50,000; none: the proposed one.
+    pub scale: Option<u32>,
+}
+
 /// `project.upgrade_catalogue`: records an approved catalogue upgrade in the history
 /// (B0.14, D-135). Only the server sends it, after a person's approval of the preview. The
 /// project keeps it whole as its last upgrade ([`crate::ProjectInfo::upgrade`]). The core
@@ -410,6 +419,8 @@ pub enum Command {
     SetInfo(SetInfo),
     /// `project.set_stage`.
     SetStage(SetStage),
+    /// `project.set_drawing_scale`.
+    SetDrawingScale(SetDrawingScale),
     /// `project.upgrade_catalogue`.
     UpgradeCatalogue(UpgradeCatalogue),
     /// `space.link`.
@@ -1164,6 +1175,23 @@ impl Command {
                 }
                 let after = ProjectInfo {
                     stage: a.stage.clone(),
+                    ..m.project.clone()
+                };
+                Ok(Change::project(m.project.clone(), after))
+            }
+            Self::SetDrawingScale(a) => {
+                if author.agent_run.is_some() {
+                    return Err(ModelError::new(
+                        crate::ErrorCode::InvalidArgument,
+                        "a person chooses the drawing scale",
+                    )
+                    .with_module_code("core.model.scale_needs_a_person"));
+                }
+                if a.scale.is_some_and(|s| !(10..=50_000).contains(&s)) {
+                    return Err(invalid("a drawing scale is from 1:10 to 1:50,000"));
+                }
+                let after = ProjectInfo {
+                    drawing_scale: a.scale,
                     ..m.project.clone()
                 };
                 Ok(Change::project(m.project.clone(), after))

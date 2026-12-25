@@ -6597,6 +6597,15 @@
           },
           "type": "array"
         },
+        "drawing_scale": {
+          "description": "The scale its text and symbols are drawn for: 100 for 1:100 (B0.24 R26). None: the one\n[`crate::Model::drawing_scale`] proposes. Not written when none, so older state hashes stay.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "name": {
           "description": "Name.",
           "type": "string"
@@ -8789,6 +8798,22 @@
       ],
       "type": "object"
     },
+    "SetDrawingScale": {
+      "additionalProperties": false,
+      "description": "`project.set_drawing_scale`: the scale the text on the drawing is written for (B0.24 R26).",
+      "properties": {
+        "scale": {
+          "description": "100 for 1:100, from 10 to 50,000; none: the proposed one.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "SetEdge": {
       "additionalProperties": false,
       "description": "`site.set_edge`.",
@@ -9139,6 +9164,35 @@
       },
       "type": "object"
     },
+    "SheetBubble": {
+      "description": "The place of a grid line's bubble.",
+      "properties": {
+        "at": {
+          "description": "Its middle, m.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "grid": {
+          "$ref": "#/$defs/Id",
+          "description": "The grid."
+        },
+        "label": {
+          "description": "The line's label.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "grid",
+        "label",
+        "at"
+      ],
+      "type": "object"
+    },
     "SheetChange": {
       "description": "One value another version of the sheet changes (`rules.update_preview`), line by line, so a\nchange in one row of a table is seen (B0.20 R9).",
       "properties": {
@@ -9187,6 +9241,257 @@
       "required": [
         "id",
         "version"
+      ],
+      "type": "object"
+    },
+    "SheetText": {
+      "description": "`annotations.sheet`'s answer.",
+      "properties": {
+        "bubble_radius": {
+          "description": "The radius of a bubble, m.",
+          "format": "double",
+          "type": "number"
+        },
+        "bubbles": {
+          "description": "The bubbles of the grids.",
+          "items": {
+            "$ref": "#/$defs/SheetBubble"
+          },
+          "type": "array"
+        },
+        "height": {
+          "description": "The height of capitals on the site as asked for, m. A label with little room is lower.",
+          "format": "double",
+          "type": "number"
+        },
+        "labels": {
+          "description": "The labels; those with a number are the key's lines.",
+          "items": {
+            "$ref": "#/$defs/SheetTextLabel"
+          },
+          "type": "array"
+        },
+        "left_out": {
+          "description": "Items with no room even for a number.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "proposed": {
+          "description": "Whether the scale is only proposed, from the size of the plot.",
+          "type": "boolean"
+        },
+        "scale": {
+          "description": "The drawing scale: 100 for 1:100.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unmeasured_figures": {
+          "description": "The lines `figure_widths` did not give.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "unmeasured_names": {
+          "description": "The words `name_widths` did not give. While there are any, or any in\n`unmeasured_figures`, no label is placed: measure them and ask again.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "scale",
+        "proposed",
+        "height",
+        "unmeasured_names",
+        "unmeasured_figures",
+        "labels",
+        "left_out",
+        "bubbles",
+        "bubble_radius"
+      ],
+      "type": "object"
+    },
+    "SheetTextArgs": {
+      "additionalProperties": false,
+      "description": "`annotations.sheet`'s arguments.",
+      "properties": {
+        "figure_widths": {
+          "additionalProperties": {
+            "format": "double",
+            "type": "number"
+          },
+          "description": "The width of each line of figures as drawn, for capitals 1 high.",
+          "type": "object"
+        },
+        "grids": {
+          "description": "The grids drawn, whose bubbles no label covers.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "items": {
+          "description": "The elements and rooms to label.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "name_widths": {
+          "additionalProperties": {
+            "format": "double",
+            "type": "number"
+          },
+          "description": "The width of each word of a name as drawn, for capitals 1 high.",
+          "type": "object"
+        },
+        "show": {
+          "$ref": "#/$defs/SheetTextShown",
+          "description": "Which texts are wanted."
+        },
+        "text_mm": {
+          "description": "The height of capitals on the sheet, mm: 2.5, 3.5, 5 or 7.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "text_mm",
+        "name_widths",
+        "figure_widths",
+        "items",
+        "grids",
+        "show"
+      ],
+      "type": "object"
+    },
+    "SheetTextLabel": {
+      "description": "A text of the drawing.",
+      "properties": {
+        "angle": {
+          "description": "The way its lines run, degrees counter-clockwise from the site's x axis.",
+          "format": "double",
+          "type": "number"
+        },
+        "at": {
+          "description": "Its middle on the site, m.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "figures": {
+          "description": "The lines of its figures. A side's stand on the line of its name.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "height": {
+          "description": "The height of its capitals, m.",
+          "format": "double",
+          "type": "number"
+        },
+        "item": {
+          "description": "Whose it is: an element's or a room's identity, `plot`, `envelope`, `far`, `coverage`,\n`plot.edge.<n>` or `setback.<n>`.",
+          "type": "string"
+        },
+        "marker": {
+          "description": "The number drawn in its place, when it had no room.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The lines of its name, in capitals; the whole name for one that stands as a number.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "size": {
+          "description": "Its box along its lines and across them, m.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "item",
+        "name",
+        "figures",
+        "at",
+        "size",
+        "height",
+        "angle"
+      ],
+      "type": "object"
+    },
+    "SheetTextShown": {
+      "additionalProperties": false,
+      "description": "Which texts a person wants.",
+      "properties": {
+        "areas": {
+          "description": "The areas of elements and rooms.",
+          "type": "boolean"
+        },
+        "envelope": {
+          "description": "The envelope's area.",
+          "type": "boolean"
+        },
+        "heights": {
+          "description": "The heights of elements.",
+          "type": "boolean"
+        },
+        "names": {
+          "description": "The names of elements and rooms.",
+          "type": "boolean"
+        },
+        "plot": {
+          "description": "The plot's area.",
+          "type": "boolean"
+        },
+        "ratios": {
+          "description": "The floor area ratio and the ground coverage.",
+          "type": "boolean"
+        },
+        "setbacks": {
+          "description": "The setback of each side.",
+          "type": "boolean"
+        },
+        "sides": {
+          "description": "The sides of the plot: number, front, length.",
+          "type": "boolean"
+        },
+        "sizes": {
+          "description": "The width and depth of rooms; the area of a room that is no rectangle.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "names",
+        "sizes",
+        "areas",
+        "heights",
+        "sides",
+        "plot",
+        "envelope",
+        "setbacks",
+        "ratios"
       ],
       "type": "object"
     },
@@ -11507,6 +11812,9 @@
     "programme.set": {
       "$ref": "#/$defs/ProgrammeSet"
     },
+    "project.set_drawing_scale": {
+      "$ref": "#/$defs/SetDrawingScale"
+    },
     "project.set_info": {
       "$ref": "#/$defs/SetInfo"
     },
@@ -11684,6 +11992,7 @@
     "rules.governing",
     "rules.table",
     "annotations.plan",
+    "annotations.sheet",
     "massing.propose",
     "massing.met",
     "massing.look"
@@ -11958,6 +12267,12 @@
     },
     "SheetChange": {
       "$ref": "#/$defs/SheetChange"
+    },
+    "SheetText": {
+      "$ref": "#/$defs/SheetText"
+    },
+    "SheetTextArgs": {
+      "$ref": "#/$defs/SheetTextArgs"
     },
     "ShowAnswer": {
       "$ref": "#/$defs/ShowAnswer"

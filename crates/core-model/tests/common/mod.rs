@@ -195,7 +195,7 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
     let movable: Vec<String> = blocks.iter().chain(sketches.iter()).cloned().collect();
     loop {
         let (x, y) = (r3(rng.range(-5.0, 35.0)), r3(rng.range(-5.0, 45.0)));
-        let c = match rng.int(0, 31) {
+        let c = match rng.int(0, 32) {
             0 | 1 => {
                 let mut parents = vec!["site".to_string(), "site".to_string()];
                 parents.extend(blocks.iter().cloned());
@@ -605,6 +605,10 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
             // The rule commands of B0.6, on the synthetic sheet TEST-C (one unverified value,
             // so a confirmation has something to confirm).
             31 => rules_command(rng, s, n),
+            // A person's choice, refused to an agent's run (B0.24 R26).
+            32 => {
+                json!({"name": "project.set_drawing_scale", "version": 1, "args": {"scale": rng.int(1, 50) * 100}})
+            }
             _ => {
                 json!({"name": "site.set_edge", "version": 1, "args": {"index": rng.int(0, 3), "role": "side", "road_width": r3(rng.range(6.0, 20.0))}})
             }

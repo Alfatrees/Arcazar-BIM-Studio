@@ -68,6 +68,9 @@ pub fn schema() -> Result<String, String> {
     // B0.21: the plan's labels.
     add::<crate::annotations::PlanLabelsArgs>(&mut g, &mut shapes);
     add::<crate::annotations::PlanLabels>(&mut g, &mut shapes);
+    // B0.24: the text of the drawing.
+    add::<crate::annotations_sheet::SheetTextArgs>(&mut g, &mut shapes);
+    add::<crate::annotations_sheet::SheetText>(&mut g, &mut shapes);
     // B0.7: the massing proposed.
     add::<crate::massing::MassingArgs>(&mut g, &mut shapes);
     add::<crate::massing::MassingAnswer>(&mut g, &mut shapes);

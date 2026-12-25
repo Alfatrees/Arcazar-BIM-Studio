@@ -1664,6 +1664,7 @@ class ProjectInfo(TypedDict):
     """The project's own parameters."""
 
     adjacency: NotRequired[list[PairRule]]
+    drawing_scale: NotRequired[int | None]
     name: str
     number_format: NumberFormat
     programme: NotRequired[Programme | None]
@@ -2209,6 +2210,12 @@ class SectionError(TypedDict):
     message: str
 
 
+class SetDrawingScale(TypedDict):
+    """`project.set_drawing_scale`: the scale the text on the drawing is written for (B0.24 R26)."""
+
+    scale: NotRequired[int | None]
+
+
 class SetEdge(TypedDict):
     """`site.set_edge`."""
 
@@ -2304,6 +2311,14 @@ class SheetArgs(TypedDict):
     site: NotRequired[Site | None]
 
 
+class SheetBubble(TypedDict):
+    """The place of a grid line's bubble."""
+
+    at: list[float]
+    grid: Id
+    label: str
+
+
 class SheetChange(TypedDict):
     """One value another version of the sheet changes (`rules.update_preview`), line by line, so a change in one row of a table is seen (B0.20 R9)."""
 
@@ -2318,6 +2333,58 @@ class SheetRef(TypedDict):
 
     id: str
     version: str
+
+
+class SheetText(TypedDict):
+    """`annotations.sheet`'s answer."""
+
+    bubble_radius: float
+    bubbles: list[SheetBubble]
+    height: float
+    labels: list[SheetTextLabel]
+    left_out: int
+    proposed: bool
+    scale: int
+    unmeasured_figures: list[str]
+    unmeasured_names: list[str]
+
+
+class SheetTextArgs(TypedDict):
+    """`annotations.sheet`'s arguments."""
+
+    figure_widths: dict[str, float]
+    grids: list[Id]
+    items: list[Id]
+    name_widths: dict[str, float]
+    show: SheetTextShown
+    text_mm: float
+
+
+class SheetTextLabel(TypedDict):
+    """A text of the drawing."""
+
+    angle: float
+    at: list[float]
+    figures: list[str]
+    height: float
+    item: str
+    marker: NotRequired[int | None]
+    name: list[str]
+    size: list[float]
+
+
+class SheetTextShown(TypedDict):
+    """Which texts a person wants."""
+
+    areas: bool
+    envelope: bool
+    heights: bool
+    names: bool
+    plot: bool
+    ratios: bool
+    setbacks: bool
+    sides: bool
+    sizes: bool
 
 
 class ShowAnswer(TypedDict):
@@ -2931,6 +2998,7 @@ CommandArgs = TypedDict(
         "object.set_properties": "SetProperties",
         "object.transform": "Transform",
         "programme.set": "ProgrammeSet",
+        "project.set_drawing_scale": "SetDrawingScale",
         "project.set_info": "SetInfo",
         "project.set_stage": "SetStage",
         "project.upgrade_catalogue": "UpgradeCatalogue",
@@ -2974,6 +3042,7 @@ type CommandName = Literal[
     "object.set_properties",
     "object.transform",
     "programme.set",
+    "project.set_drawing_scale",
     "project.set_info",
     "project.set_stage",
     "project.upgrade_catalogue",

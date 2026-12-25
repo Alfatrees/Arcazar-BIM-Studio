@@ -13,6 +13,7 @@ use crate::id::ObjectId;
 pub const COMMANDS: &[&str] = &[
     "project.set_info",
     "project.set_stage",
+    "project.set_drawing_scale",
     "project.upgrade_catalogue",
     "site.set_location",
     "site.set_plot",
@@ -63,6 +64,7 @@ pub const COMMANDS: &[&str] = &[
 /// a confirmation of a value as seen).
 pub const REBASABLE: &[&str] = &[
     "project.set_stage",
+    "project.set_drawing_scale",
     "site.set_edge",
     "zone.add",
     "block.add",
@@ -201,6 +203,7 @@ impl Registry {
         let cmd = match n {
             "project.set_info" => Command::SetInfo(set_info(n, &a)?),
             "project.set_stage" => Command::SetStage(args(n, &a)?),
+            "project.set_drawing_scale" => Command::SetDrawingScale(args(n, &a)?),
             "project.upgrade_catalogue" => Command::UpgradeCatalogue(args(n, &a)?),
             "space.link" => Command::SpaceLink(args(n, &a)?),
             "site.set_location" => Command::SetLocation(args(n, &a)?),
@@ -286,6 +289,10 @@ pub fn argument_schemas(
     [
         ("project.set_info", g.subschema_for::<c::SetInfo>()),
         ("project.set_stage", g.subschema_for::<c::SetStage>()),
+        (
+            "project.set_drawing_scale",
+            g.subschema_for::<c::SetDrawingScale>(),
+        ),
         (
             "project.upgrade_catalogue",
             g.subschema_for::<c::UpgradeCatalogue>(),

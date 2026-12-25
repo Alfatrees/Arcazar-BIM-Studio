@@ -34,6 +34,7 @@ COMMANDS: dict[str, str] = {
     "programme.set": PARAMETER,
     "project.set_info": PERSON,
     "project.set_stage": PERSON,
+    "project.set_drawing_scale": PERSON,
     "project.upgrade_catalogue": PERSON,
     "property.confirm": PERSON,
     "property.define": PARAMETER,
@@ -126,6 +127,7 @@ QUESTIONS: dict[str, tuple[str, str | None, str]] = {
     "rules.governing": (PARAMETER, "IdArgs", "Which bye-law governs `site` or an object."),
     "rules.table": (PARAMETER, None, "The bye-law's values in words."),
     "annotations.plan": (SCREEN, "PlanLabelsArgs", ""),
+    "annotations.sheet": (SCREEN, "SheetTextArgs", ""),
     "massing.propose": (
         PARAMETER,
         "MassingArgs",

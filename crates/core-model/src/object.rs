@@ -160,6 +160,10 @@ pub struct ProjectInfo {
     /// only by `project.set_stage`. Not written at `P0`, so older state hashes stay.
     #[serde(default = "first_stage", skip_serializing_if = "is_first_stage")]
     pub stage: String,
+    /// The scale its text and symbols are drawn for: 100 for 1:100 (B0.24 R26). None: the one
+    /// [`crate::Model::drawing_scale`] proposes. Not written when none, so older state hashes stay.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drawing_scale: Option<u32>,
     /// The project's last approved catalogue upgrade, as `project.upgrade_catalogue` carried
     /// it: the catalogue version its layers record, the layer versions and the preview
     /// (D-135); none before any. Not written when none, so older state hashes stay.
@@ -196,6 +200,7 @@ impl Default for ProjectInfo {
             programme: None,
             adjacency: Vec::new(),
             stage: first_stage(),
+            drawing_scale: None,
             upgrade: None,
             rules: None,
         }

@@ -1121,6 +1121,7 @@ export type ProgrammeTable = { rows: Table; settings: Table };
 /** The project's own parameters. */
 export type ProjectInfo = {
   adjacency?: PairRule[];
+  drawing_scale?: number | null;
   name: string;
   number_format: NumberFormat;
   programme?: Programme | null;
@@ -1491,6 +1492,9 @@ export type ScriptStep = { command: RawCommand; op: "apply" } | { op: "undo" } |
 /** Why a section could not be prepared. */
 export type SectionError = { code: string; message: string };
 
+/** `project.set_drawing_scale`: the scale the text on the drawing is written for (B0.24 R26). */
+export type SetDrawingScale = { scale?: number | null };
+
 /** `site.set_edge`. */
 export type SetEdge = { index: number; road_width?: number | null; role: Role };
 
@@ -1541,6 +1545,9 @@ export type SheetArgs = {
   site?: Site | null;
 };
 
+/** The place of a grid line's bubble. */
+export type SheetBubble = { at: [number, number]; grid: Id; label: string };
+
 /** One value another version of the sheet changes (`rules.update_preview`), line by line, so a change in one row of a table is seen (B0.20 R9). */
 export type SheetChange = {
   also?: string[];
@@ -1551,6 +1558,54 @@ export type SheetChange = {
 
 /** The rule sheet a figure came from. */
 export type SheetRef = { id: string; version: string };
+
+/** `annotations.sheet`'s answer. */
+export type SheetText = {
+  bubble_radius: number;
+  bubbles: SheetBubble[];
+  height: number;
+  labels: SheetTextLabel[];
+  left_out: number;
+  proposed: boolean;
+  scale: number;
+  unmeasured_figures: string[];
+  unmeasured_names: string[];
+};
+
+/** `annotations.sheet`'s arguments. */
+export type SheetTextArgs = {
+  figure_widths: Record<string, number>;
+  grids: Id[];
+  items: Id[];
+  name_widths: Record<string, number>;
+  show: SheetTextShown;
+  text_mm: number;
+};
+
+/** A text of the drawing. */
+export type SheetTextLabel = {
+  angle: number;
+  at: [number, number];
+  figures: string[];
+  height: number;
+  item: string;
+  marker?: number | null;
+  name: string[];
+  size: [number, number];
+};
+
+/** Which texts a person wants. */
+export type SheetTextShown = {
+  areas: boolean;
+  envelope: boolean;
+  heights: boolean;
+  names: boolean;
+  plot: boolean;
+  ratios: boolean;
+  setbacks: boolean;
+  sides: boolean;
+  sizes: boolean;
+};
 
 /** The answer to `show`: each value as text, in the order asked. */
 export type ShowAnswer = { texts: string[] };
@@ -1948,6 +2003,7 @@ export interface CommandArgs {
   "object.set_properties": SetProperties;
   "object.transform": Transform;
   "programme.set": ProgrammeSet;
+  "project.set_drawing_scale": SetDrawingScale;
   "project.set_info": SetInfo;
   "project.set_stage": SetStage;
   "project.upgrade_catalogue": UpgradeCatalogue;
@@ -2030,6 +2086,7 @@ export type QueryName =
   | "rules.governing"
   | "rules.table"
   | "annotations.plan"
+  | "annotations.sheet"
   | "massing.propose"
   | "massing.met"
   | "massing.look";

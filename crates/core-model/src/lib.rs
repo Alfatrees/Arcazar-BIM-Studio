@@ -31,6 +31,7 @@ pub mod programme;
 mod property;
 mod registry;
 pub mod rules;
+mod scale;
 #[cfg(feature = "schema")]
 pub mod schema;
 mod session;
@@ -56,8 +57,8 @@ pub use id::{
 pub use layout::{GridSet, SpaceInfo, SpacePlace, SpaceReshape};
 pub use object::{
     Body, BoxShape, EntryMethod, Footprint, Given, GivenBy, Location, Model, Object, Parent, Plot,
-    PlotClosing, PlotEntry, ProjectDef, ProjectInfo, PropRecord, Props, SiteInfo, SketchShape,
-    SourceUnits, Units, VertexArr,
+    PlotClosing, PlotEntry, ProjectDef, ProjectInfo, PropRecord, Props, Role, SiteInfo,
+    SketchShape, SourceUnits, Units, VertexArr,
 };
 pub use property::{
     Confirm, ConfirmLine, Define, LineSource, PropertyLine, PropertyReading, Retire, SetProperties,
