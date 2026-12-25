@@ -2,7 +2,7 @@
  "format": 1,
  "header": {
   "id": "IN-UP-DA-2025-commercial-other",
-  "version": "3",
+  "version": "4",
   "country": "IN",
   "state": "Uttar Pradesh",
   "regulatory_family": "IN-UP:DA-2025",
@@ -49,6 +49,7 @@
    }
   ],
   "corrects": [
+   "Version 3 did not say which values a second reading of the bye-law agrees with. Claude made both readings; no person has checked them.",
    "Version 2 gave figures without saying whether the use is permitted on the plot and road.",
    "From 15 m of height it could take the smaller of two setbacks, so the buildable area could be too large.",
    "It gave no rear or side setback on plots below 300 m².",
@@ -114,10 +115,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": "no_restriction"
+   "value": "no_restriction",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "road.min_width",
@@ -144,7 +147,8 @@
      "quote_sha256": "c3fad5631f7206f1d04b62cbde45f83b8fd50fc807ade30b637817a415de2bb9",
      "value": 12
     }
-   ]
+   ],
+   "note": "Not verified. For built-up area: In a built-up area one clause asks 9 m at any size, another 12 m above 300 m². Both readings agree on the other rows."
   },
   {
    "key": "coverage.max",
@@ -153,7 +157,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -171,7 +175,9 @@
      "quote_sha256": "f56c2f5c5086b6f3675c96a34b99cc87fedcf46d3c9f7776be169027293c4f7f",
      "value": "after_setbacks"
     }
-   ]
+   ],
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "far.base",
@@ -180,7 +186,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -261,7 +267,9 @@
      "quote_sha256": "b305a6483a6934fb0b63f17fdac0a6e6ba127a7ada7a4a21b49cb428cbfc05d5",
      "value": 1.75
     }
-   ]
+   ],
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "far.max",
@@ -270,7 +278,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -351,7 +359,9 @@
      "quote_sha256": "b305a6483a6934fb0b63f17fdac0a6e6ba127a7ada7a4a21b49cb428cbfc05d5",
      "value": "no_restriction"
     }
-   ]
+   ],
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "setback.front",
@@ -360,7 +370,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-22",
    "recheck_due": "2027-06-22",
    "rows": [
@@ -500,7 +510,9 @@
      "value": 15
     }
    ],
-   "method": "largest"
+   "method": "largest",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "setback.rear",
@@ -651,7 +663,8 @@
      "value": 12
     }
    ],
-   "method": "largest"
+   "method": "largest",
+   "note": "Not verified. For plot below 100 m²; plot from 100 to below 300 m²: The table prints a dash for plots under 300 m²; the bye-laws do not say that this means zero. Both readings agree on the other rows."
   },
   {
    "key": "setback.side_1",
@@ -802,7 +815,8 @@
      "value": 12
     }
    ],
-   "method": "largest"
+   "method": "largest",
+   "note": "Not verified. For plot below 100 m²; plot from 100 to below 300 m²: The table prints a dash for plots under 300 m²; the bye-laws do not say that this means zero. Both readings agree on the other rows."
   },
   {
    "key": "setback.side_2",
@@ -953,7 +967,8 @@
      "value": 12
     }
    ],
-   "method": "largest"
+   "method": "largest",
+   "note": "Not verified. For plot below 100 m²; plot from 100 to below 300 m²: The table prints a dash for plots under 300 m²; the bye-laws do not say that this means zero. Both readings agree on the other rows."
   },
   {
    "key": "plot.max_area",
@@ -967,7 +982,8 @@
    "status": "unverified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": "no_restriction"
+   "value": "no_restriction",
+   "note": "Not verified. The bye-laws print no largest plot for this use; \"no restriction\" is a conclusion from that silence."
   },
   {
    "key": "far.purchasable.factor",
@@ -978,11 +994,13 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": 0.5,
-   "note": "Factor P for Commercial; the charge is C = Le × Rc × P (§ 9.2.5)."
+   "note": "Factor P for Commercial; the charge is C = Le × Rc × P (§ 9.2.5).",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "far.purchasable.share",
@@ -991,7 +1009,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -1035,7 +1053,9 @@
      "quote_sha256": "e4fe0a8c82606f467f91d2b9b347bad36e56d25390277f71c1a9571fe40564ac",
      "value": 1.0
     }
-   ]
+   ],
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "far.purchasable.min_road",
@@ -1049,7 +1069,8 @@
    "status": "unverified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 12
+   "value": 12,
+   "note": "Not verified. One clause asks this road width before floor area can be bought, another clause allows it on a narrower road."
   },
   {
    "key": "setback.second_road",
@@ -1064,7 +1085,7 @@
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": "front",
-   "note": "For new layouts. In a layout already approved that prescribes no setback, the note allows a side of 1.5 m on a corner plot up to 500 m², and the side of the table above that. The sheet keeps the front's, the larger."
+   "note": "For new layouts. In a layout already approved that prescribes no setback, the note allows a side of 1.5 m on a corner plot up to 500 m², and the side of the table above that. The sheet keeps the front's, the larger. Not verified. On a corner plot the side equals the front in a new layout but may be smaller in an old one, and \"new\" is not defined."
   },
   {
    "key": "high_rise.threshold",
@@ -1084,7 +1105,7 @@
     "value": 24,
     "clause": "Part F, 2.39 (High Rise Building: 24 m or above, irrespective of occupancy); guidance only, Part F says it is for guidance and referral"
    },
-   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1."
+   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1. Not verified. The definition prints two limits, 15 m without stilts and 17.5 m with stilts, and the second reader has not read this value."
   }
  ]
 }

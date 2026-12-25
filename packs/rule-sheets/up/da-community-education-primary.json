@@ -2,7 +2,7 @@
  "format": 1,
  "header": {
   "id": "IN-UP-DA-2025-community-education-primary",
-  "version": "3",
+  "version": "4",
   "country": "IN",
   "state": "Uttar Pradesh",
   "regulatory_family": "IN-UP:DA-2025",
@@ -49,6 +49,7 @@
    }
   ],
   "corrects": [
+   "Version 3 did not say which values a second reading of the bye-law agrees with. Claude made both readings; no person has checked them.",
    "Version 2 gave figures without saying whether the use is permitted on the plot and road.",
    "From 15 m of height it could take the smaller of two setbacks, so the buildable area could be too large."
   ],
@@ -103,10 +104,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 1000
+   "value": 1000,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "road.min_width",
@@ -133,7 +136,8 @@
      "quote_sha256": "df2aeafc894719130d8ac1f1a7e7182352784e964b22b4c7b238dc9f779d357e",
      "value": 12
     }
-   ]
+   ],
+   "note": "Not verified. For non-built-up area: Outside built-up areas one clause asks 12 m, the zoning table 9 m; the sheet keeps 12 m. Both readings agree on the other rows."
   },
   {
    "key": "coverage.max",
@@ -142,7 +146,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -160,7 +164,9 @@
      "quote_sha256": "4d494bb1148a174ccace8a1f082ee011b81278f37173d441f15df3c34703b177",
      "value": "after_setbacks"
     }
-   ]
+   ],
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "far.base",
@@ -169,7 +175,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -261,7 +267,9 @@
      "quote_sha256": "f7dc359926a068516b868ceb2ffe07b4564eb2c8017e8b55e7dbfc21ac0cb297",
      "value": 1.2
     }
-   ]
+   ],
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "far.max",
@@ -362,7 +370,8 @@
      "quote_sha256": "f7dc359926a068516b868ceb2ffe07b4564eb2c8017e8b55e7dbfc21ac0cb297",
      "value": 3.6
     }
-   ]
+   ],
+   "note": "Not verified. For road below 12 m, non-built-up area: The table prints 1.40, but its own parts add up to 1.60; the sheet keeps the lower. Both readings agree on the other rows."
   },
   {
    "key": "height.max",
@@ -373,10 +382,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": "no_restriction"
+   "value": "no_restriction",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "setback.front",
@@ -385,7 +396,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -520,7 +531,9 @@
      "value": 15
     }
    ],
-   "method": "largest"
+   "method": "largest",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "setback.rear",
@@ -529,7 +542,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -664,7 +677,9 @@
      "value": 12
     }
    ],
-   "method": "largest"
+   "method": "largest",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "setback.side_1",
@@ -673,7 +688,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -808,7 +823,9 @@
      "value": 12
     }
    ],
-   "method": "largest"
+   "method": "largest",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "setback.side_2",
@@ -817,7 +834,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -942,7 +959,9 @@
      "value": 12
     }
    ],
-   "method": "largest"
+   "method": "largest",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "plot.max_area",
@@ -956,7 +975,8 @@
    "status": "unverified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": "no_restriction"
+   "value": "no_restriction",
+   "note": "Not verified. The bye-laws print no largest plot for this use; \"no restriction\" is a conclusion from that silence."
   },
   {
    "key": "high_rise.threshold",
@@ -976,7 +996,7 @@
     "value": 24,
     "clause": "Part F, 2.39 (High Rise Building: 24 m or above, irrespective of occupancy); guidance only, Part F says it is for guidance and referral"
    },
-   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1."
+   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1. Not verified. The definition prints two limits, 15 m without stilts and 17.5 m with stilts, and the second reader has not read this value."
   }
  ]
 }

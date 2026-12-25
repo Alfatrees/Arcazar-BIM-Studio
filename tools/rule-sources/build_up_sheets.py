@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the Uttar Pradesh 2025 rule sheets from the checked extract (B0.6 module B, D-147).
 
-    build_up_sheets.py [--extract FILE] [--pages FILE] [--pdf FILE]
+    build_up_sheets.py [--extract FILE] [--pages FILE] [--pdf FILE] [--review FILE]
 
 Reads the structured extract of the UP Development Authority Building Construction and
 Development Byelaws 2025 (kept outside the repository with the archived PDF and its page text,
@@ -14,6 +14,10 @@ D-111) and writes:
 Every quotation is found on its stated page of the archived text before it is written, or the
 script stops. The mapping follows the decisions in the B0.6 log's session note of 2026-12-20
 (items 2 to 10). The independent check is `rule_sources.py` (`just rule-sources`).
+
+The status of each value comes from the second reading (B0.26 R6, R7), whose list
+`data/packs/review/verified-list.json` is kept with the archive: `review` holds every case of
+every value against it.
 """
 
 import argparse
@@ -46,6 +50,10 @@ QUOTE: dict[str, str] = WORDING["quotes"]
 AMENDED = "2026-12-22"
 AMENDED_RECHECK = "2027-06-22"
 AMENDMENT, NOTIFICATION, CLARIFICATION = "S2", "S3", "S4"
+
+# The second reading (B0.26). The words name Claude, so that nobody takes it for a person's check.
+REVIEWED, REVIEWER = "2026-12-25", "Claude, second reading"
+CASE = ("plot_area", "road_width", "height", "area_class", "condition")
 ORDERS = [
     {
         "id": AMENDMENT,
@@ -217,6 +225,17 @@ UNCLEAR_TO = {
 }
 # Points a later order settled, each with a note of its own in `amend`.
 SETTLED = {4, 18, 19}
+# The road the ratio table prints beside a ratio, which version 3 left out (B0.26): use type ->
+# area class or none -> least road.
+RATIO_ROAD: dict[str, dict[str | None, int]] = {
+    "agriculture-dairy-farm": {None: 7},
+    "agriculture-farmhouse": {None: 7},
+    "commercial-lpg-gas-godown": {None: 18},
+    "commercial-petrol-pump-with-service": {"built_up": 12, "non_built_up": 24},
+    "commercial-petrol-pump-without-service": {"built_up": 12, "non_built_up": 18},
+    "recreational-amusement-park": {None: 12},
+    "recreational-stadium": {None: 12},
+}
 # 1: the § 9.2.3 table's printed MFAR column, on every sheet with purchasable FAR.
 # 16: which table governs exactly 15 m, on every sheet that takes the § 3.2.4.9 rows.
 
@@ -657,6 +676,25 @@ def amend(b: Builder, cid: str, by_key: dict[str, list[J]], extract: J, h: J) ->
                 "text": "Amendment I/1150135/2025: outside built-up areas every residential plot within a layout takes the setbacks of this table, whether or not its layout prescribes others.",
             }
         )
+    for area_class, least in RATIO_ROAD.get(cid, {}).items():
+        for e in by_key["far.base"] + by_key.get("far.max", []):
+            if e["when"]["area_class"] == area_class:
+                e["when"] = {**e["when"], "road_width_m": [least, None]}
+                # The amendment lowered this row's road from 24 m to 18 m, not its figure.
+                if least == 18 and cid == "commercial-petrol-pump-without-service":
+                    e["amended_by"] = AMENDMENT
+    if cid == "community-auditorium":
+        for e in by_key["coverage.max"] + by_key["far.base"] + by_key["far.max"]:
+            if e["when"]["area_class"] == "built_up":
+                e["when"] = {**e["when"], "plot_area_m2": [None, 40000]}
+            else:
+                e["when"] = {**e["when"], "plot_area_m2": [40000, None]}
+                e["requires"] = "only with at least 4000 seats"
+    if cid == "transport-multi-level-parking":
+        # Its own setbacks up to 15 m, held as every use's own table is: see `build_sheet`.
+        [own] = by_key.pop("setback.all_sides")
+        for key in SETBACKS:
+            by_key[key] = [{**own, "key": key}]
     if cid in OTHER_COMMUNITY:
         h["not_expressed"].append(
             {
@@ -667,8 +705,32 @@ def amend(b: Builder, cid: str, by_key: dict[str, list[J]], extract: J, h: J) ->
 
 
 def corrects(cid: str) -> list[str]:
-    """What version 2 had wrong for this use, told to the projects that keep it (B0.22 R11)."""
+    """What versions 3 and 2 had wrong for this use, told to the projects that keep them
+    (B0.22 R11, B0.26)."""
     out = [
+        "Version 3 did not say which values a second reading of the bye-law agrees with. Claude made both readings; no person has checked them."
+    ]
+    if cid == "residential-affordable-group-housing":
+        out.append(
+            "Version 3 let 20 % of the base floor area be bought at the lower rate on a road below 12 m. The bye-law prints 10 %, so the charge could be too low."
+        )
+    if cid == "community-auditorium":
+        out.append(
+            "Version 3 gave the coverage and the floor area ratio for a site of any size. The bye-law prints them only for a built-up site under 4 hectares, and for a site outside built-up areas of 4 hectares or more with at least 4000 seats."
+        )
+    if cid == "transport-multi-level-parking":
+        out.append(
+            "Version 3 gave no setback for a parking building up to 15 m high. It is 3 m on every side."
+        )
+    if roads := RATIO_ROAD.get(cid):
+        listed = " and ".join(
+            f"{least} m" + (f" in {area.replace('_', '-')} areas" if area else "")
+            for area, least in roads.items()
+        )
+        out.append(
+            f"Version 3 gave the floor area ratio on a road of any width. The bye-law prints it for a road of at least {listed}."
+        )
+    out += [
         "Version 2 gave figures without saying whether the use is permitted on the plot and road."
     ]
     if cid in PLOTTED:
@@ -975,7 +1037,7 @@ def build_sheet(b: Builder, cat: J, extract: J, report: list[str]) -> J:
         "format": 1,
         "header": {
             "id": f"IN-UP-DA-2025-{cid}",
-            "version": "3",
+            "version": "4",
             "country": "IN",
             "state": "Uttar Pradesh",
             "regulatory_family": "IN-UP:DA-2025",
@@ -1115,6 +1177,11 @@ def add_purchasable(b: Builder, cid: str, sheet: J, extract: J) -> None:
         for r in pf["computation_table"]:
             part = int(re.sub(r"\D", "", r["pfar"].split("%")[0])) / 100
             cite = b.cite(r["quote"], "9.2.3", r["pdf_page"])
+            if cid == "residential-affordable-group-housing" and r["road_width_m"][0] is None:
+                # The chapter prints 0.20 on a base of 2.00, and it goes before the general
+                # table (§ 9.2.3 Note-1). Outside built-up areas nothing can be bought there.
+                cite, part = b.cite(QUOTE["affordable_share"], "4.4.3(iii)"), 0.1
+                share["clause"] = "4.4.3(iii); 9.2.3"
             share["rows"].append({"road_width": r["road_width_m"], **cite, "value": part})
         sheet["values"].append(share)
     else:
@@ -1251,6 +1318,8 @@ def add_notes(cat: J, extract: J, sheet: J) -> None:
             continue  # deleted by the amendment of 21 November 2025
         if n["clause"] == "3.2.4.9" and cid not in PLOTTED:
             continue  # applied; the sheet's own note on § 3.2.4.9 says how
+        if n["clause"] == "3.2.2.6 rows 2(a)/2(b)":
+            continue  # applied: the rows carry the site's size and the seats
         h["not_expressed"].append({"clause": n["clause"], "text": not_checked(n)})
     for i, u in enumerate(extract["unclear"]):
         targets = UNCLEAR_TO.get(i, set())
@@ -1264,13 +1333,99 @@ def add_notes(cat: J, extract: J, sheet: J) -> None:
             h["instrument_notes"].append({"clause": u["clause"], "text": plain(u["issue"])})
 
 
+def case_of(row: J) -> str:
+    """The case of a row, or of a value without rows, as one text to look it up by."""
+    return json.dumps({k: row[k] for k in CASE if row.get(k) is not None}, sort_keys=True)
+
+
+def case_words(case: J) -> str:
+    """A case in plain words. "Up to 2000" is held as below 2000.01 (`UP_TO_2000`)."""
+    parts = []
+    for k, label, unit in (
+        ("plot_area", "plot", "m²"),
+        ("road_width", "road", "m"),
+        ("height", "building height", "m"),
+    ):
+        if k not in case:
+            continue
+        lo, hi = (None if x is None else (int(x), x > int(x) and k == "plot_area") for x in case[k])
+        low = "" if lo is None else f"above {lo[0]}" if lo[1] else f"from {lo[0]}"
+        high = "" if hi is None else f"up to {hi[0]}" if hi[1] else f"below {hi[0]}"
+        parts.append(f"{label} {' to '.join(p for p in (low, high) if p)} {unit}")
+    if "area_class" in case:
+        parts.append(case["area_class"].replace("_", "-") + " area")
+    return ", ".join(parts) or "every site"
+
+
+def changed_case(e: J) -> tuple[str, str]:
+    """The case of an entry of the second reading's list as this version holds it, and why it is
+    open. A row this version corrected was not read again in its new form, so it stays open."""
+    case, c = dict(e["case"] or {}), e["change"]
+    if c is None or c["field"] == "rows":
+        return case_of(case), e["reason"]
+    if c["field"] == "area_class":
+        # Not split: the figure is one for both areas, and a status is held by value, so a split
+        # would only ask every plot for its area before it could show a setback.
+        return case_of(case), e["reason"]
+    if c["field"] in ("road_width", "plot_area"):
+        case[c["field"]] = c["to"]
+    elif c["field"] == "plot_area and condition":
+        case |= c["to"]
+    elif c["field"] != "value":
+        sys.exit(f"{e['sheet']} {e['key']}: a change of {c['field']} is not one the builder knows")
+    return case_of(case), "Corrected in version 4; the corrected form has not been read again."
+
+
+def review(sheet: J, entries: list[J]) -> None:
+    """Marks a value `verified` when the second reading's list says so of every one of its cases,
+    else leaves it `unverified` with the list's reasons (B0.26 R6, R7). The format holds a status
+    by value, not by case. Every case must be on the list once, and the list may name no other."""
+    cid = sheet["header"]["use_type"]
+    listed: dict[str, dict[str, str]] = {}
+    for e in entries:
+        case, reason = changed_case(e)
+        cases = listed.setdefault(e["key"], {})
+        if case in cases:
+            sys.exit(f"{cid} {e['key']}: {case} is on the second reading's list twice")
+        cases[case] = "" if e["status"] == "verified" else reason
+        if e["change"] and e["change"]["field"] == "rows":
+            # The row the list adds: both readings and the text give it.
+            cases[case_of({})] = ""
+    for v in sheet["values"]:
+        cases = listed.pop(v["key"], {})
+        rows = v.get("rows", [{}])
+        if sorted(cases) != sorted(case_of(r) for r in rows):
+            sys.exit(f"{cid} {v['key']}: its cases are not those of the second reading's list")
+        if not any(cases.values()):
+            v |= {"status": "verified", "confirmed_by": REVIEWER, "confirmed_on": REVIEWED}
+            continue
+        why: dict[str, list[str]] = {}
+        for r in rows:
+            if reason := cases[case_of(r)]:
+                why.setdefault(reason, []).append(case_words(r))
+        agreed = sum(not reason for reason in cases.values())
+        said = [
+            reason if len(why) == 1 and not agreed else f"For {'; '.join(at)}: {reason}"
+            for reason, at in why.items()
+        ]
+        if agreed:
+            said.append("Both readings agree on the other rows.")
+        v["note"] = " ".join([*([v["note"]] if "note" in v else []), "Not verified.", *said])
+    if listed:
+        sys.exit(f"{cid}: the second reading's list has values the sheet does not: {[*listed]}")
+
+
 def main() -> int:
     cast(Any, sys.stdout).reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--extract", default=str(DATA / "extract" / "up2025-extract.json"))
     ap.add_argument("--pages", default=str(DATA / "sources" / "up-da-bye-laws-2025.pages.txt"))
     ap.add_argument("--pdf", default=str(DATA / "sources" / "up-da-bye-laws-2025.pdf"))
+    ap.add_argument("--review", default=str(DATA / "review" / "verified-list.json"))
     a = ap.parse_args()
+    read_again: dict[str, list[J]] = {}
+    for e in json.loads(Path(a.review).read_text(encoding="utf-8")):
+        read_again.setdefault(e["sheet"], []).append(e)
     extract = json.loads(Path(a.extract).read_text(encoding="utf-8"))
     b = Builder(Pages(Path(a.pages)))
     for o in ORDERS:
@@ -1300,6 +1455,7 @@ def main() -> int:
         b.quotes = {}
         sheet = build_sheet(b, cat, extract, report)
         name = f"da-{cat['id']}"
+        review(sheet, read_again.pop(name, []))
         (OUT / f"{name}.json").write_text(
             json.dumps(sheet, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n"
         )
@@ -1307,6 +1463,8 @@ def main() -> int:
             json.dumps(b.quotes, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
         )
         n += 1
+    if read_again:
+        sys.exit(f"the second reading's list names sheets not built: {sorted(read_again)}")
     print(f"{n} sheets written to {OUT.relative_to(ROOT)}")
     for r in report:
         print("  " + r)

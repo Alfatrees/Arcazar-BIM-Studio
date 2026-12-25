@@ -2,7 +2,7 @@
  "format": 1,
  "header": {
   "id": "IN-UP-DA-2025-industrial-msme",
-  "version": "3",
+  "version": "4",
   "country": "IN",
   "state": "Uttar Pradesh",
   "regulatory_family": "IN-UP:DA-2025",
@@ -49,6 +49,7 @@
    }
   ],
   "corrects": [
+   "Version 3 did not say which values a second reading of the bye-law agrees with. Claude made both readings; no person has checked them.",
    "Version 2 gave figures without saying whether the use is permitted on the plot and road.",
    "From 15 m of height it could take the smaller of two setbacks, so the buildable area could be too large.",
    "It charged all extra floor area at the lower rate, premium floor area included."
@@ -104,10 +105,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": "no_restriction"
+   "value": "no_restriction",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "road.min_width",
@@ -116,7 +119,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -141,7 +144,9 @@
      "quote_sha256": "29323804002af4ba6486029778455659cbe945b0162056c19ba36aa053f3a634",
      "value": 9
     }
-   ]
+   ],
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "far.base",
@@ -150,7 +155,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -194,7 +199,9 @@
      "quote_sha256": "d8cb2dac029c129af4a94126a53639a7ec576d5176d78f6ab6bd5b09d4201819",
      "value": 3
     }
-   ]
+   ],
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "far.max",
@@ -203,7 +210,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -247,7 +254,9 @@
      "quote_sha256": "d8cb2dac029c129af4a94126a53639a7ec576d5176d78f6ab6bd5b09d4201819",
      "value": "no_restriction"
     }
-   ]
+   ],
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "coverage.max",
@@ -258,10 +267,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": "after_setbacks"
+   "value": "after_setbacks",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "height.max",
@@ -272,10 +283,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": "no_restriction"
+   "value": "no_restriction",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "setback.front",
@@ -284,7 +297,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -439,7 +452,9 @@
      "value": 15
     }
    ],
-   "method": "largest"
+   "method": "largest",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "setback.rear",
@@ -448,7 +463,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -603,7 +618,9 @@
      "value": 12
     }
    ],
-   "method": "largest"
+   "method": "largest",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "setback.side_1",
@@ -612,7 +629,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -767,7 +784,9 @@
      "value": 12
     }
    ],
-   "method": "largest"
+   "method": "largest",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "setback.side_2",
@@ -776,7 +795,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -931,7 +950,9 @@
      "value": 12
     }
    ],
-   "method": "largest"
+   "method": "largest",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "plot.max_area",
@@ -945,7 +966,8 @@
    "status": "unverified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": "no_restriction"
+   "value": "no_restriction",
+   "note": "Not verified. The bye-laws print no largest plot for this use; \"no restriction\" is a conclusion from that silence."
   },
   {
    "key": "far.purchasable.factor",
@@ -956,11 +978,13 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": 0.4,
-   "note": "Factor P for Industrial; the charge is C = Le × Rc × P (§ 9.2.5)."
+   "note": "Factor P for Industrial; the charge is C = Le × Rc × P (§ 9.2.5).",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "far.purchasable.share",
@@ -1013,7 +1037,8 @@
      "quote_sha256": "e4fe0a8c82606f467f91d2b9b347bad36e56d25390277f71c1a9571fe40564ac",
      "value": 1.0
     }
-   ]
+   ],
+   "note": "Not verified. For road below 12 m: The general table lets 20 % be bought on a road below 12 m, but the table of this use lets nothing be bought there; it has no effect, because buying starts at 12 m. Both readings agree on the other rows."
   },
   {
    "key": "far.purchasable.min_road",
@@ -1024,10 +1049,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
-   "value": 12
+   "value": 12,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
   },
   {
    "key": "high_rise.threshold",
@@ -1047,7 +1074,7 @@
     "value": 24,
     "clause": "Part F, 2.39 (High Rise Building: 24 m or above, irrespective of occupancy); guidance only, Part F says it is for guidance and referral"
    },
-   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1."
+   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1. Not verified. The definition prints two limits, 15 m without stilts and 17.5 m with stilts, and the second reader has not read this value."
   }
  ]
 }

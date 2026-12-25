@@ -8,7 +8,7 @@
 
 mod common;
 use common::*;
-use core_rules::{Amount, AreaClass, Assurance, Role, Site, Status};
+use core_rules::{Amount, AreaClass, Assurance, Role, Site};
 
 fn at(w: f64, d: f64, road: Option<f64>, class: Option<AreaClass>, height: Option<f64>) -> Site {
     let mut s = rect(w, d, road);
@@ -79,12 +79,7 @@ fn up_sheets_provenance_on_every_value() {
                 "{name} {}: no person has checked it",
                 v.key
             );
-            assert_eq!(
-                v.status,
-                Status::Unverified,
-                "{name} {}: R21, until the owner's check",
-                v.key
-            );
+            // Its status is held against the list of the second reading: `second_reading.rs`.
             assert!(
                 is_date(&v.read) && is_date(&v.recheck_due),
                 "{name} {}",
@@ -346,7 +341,8 @@ fn up_sheets_room_minimums_on_residential_sheets() {
         ] {
             let m = core_rules::room_minimum(&sheet, id);
             assert_eq!((m.area, m.width), (Some(area), Some(width)), "{s} {id}");
-            assert!(m.trace.unverified, "{s} {id}");
+            // The two areas the bye-law prints for a kitchen without dining stay open (B0.26).
+            assert_eq!(m.trace.unverified, id == "kitchen", "{s} {id}");
         }
     }
     // Not on a commercial sheet: no rule found.
@@ -602,11 +598,14 @@ fn b020_v3_other_community_uses_have_no_low_setback_and_the_sheet_says_why() {
 }
 
 #[test]
-fn b020_v1_every_sheet_is_version_3_and_names_its_orders() {
+fn b020_v1_every_sheet_is_version_4_and_names_its_orders() {
     for (name, text) in up_files() {
         let h = core_rules::load(&text).unwrap().header;
-        assert_eq!(h.version, "3", "{name}");
-        assert!(!h.corrects.is_empty(), "{name}: what version 2 had wrong");
+        assert_eq!(h.version, "4", "{name}");
+        assert!(
+            !h.corrects.is_empty(),
+            "{name}: what older versions had wrong"
+        );
         let orders: Vec<_> = h
             .sources
             .iter()
