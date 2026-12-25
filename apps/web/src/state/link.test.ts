@@ -949,6 +949,45 @@ describe("the state link and changes through the server's other routes (B0.26)",
     expect(await queue.list(ACCOUNT, PROJECT)).toEqual([]);
   });
 
+  test("changes of an option that is left for an earlier design go to the new one", async () => {
+    const queue = memoryQueue();
+    const first = new StandInServer();
+    const l = link(first, queue);
+    await l.start();
+    first.down = true;
+    await l.apply(table[0] as RawCommand);
+    await l.close();
+    await queue.release(ACCOUNT, PROJECT, other);
+    expect((await queue.list(ACCOUNT, PROJECT))[0]?.option).toBe(OPTION);
+    await queue.release(ACCOUNT, PROJECT, OPTION);
+    const second = new StandInServer(other);
+    const m = link(second, queue);
+    await m.start();
+    await m.settled();
+    expect(applied(second)).toEqual(names(0, 1));
+    expect(await queue.list(ACCOUNT, PROJECT)).toEqual([]);
+  });
+
+  test("a change through another route is not sent once the link is closed", async () => {
+    const l = link(new StandInServer(), memoryQueue(), { lock: memoryLocks() });
+    await l.start();
+    let called = false;
+    let release: () => void = () => undefined;
+    const first = l.through(() => new Promise<void>((resolve) => (release = resolve)));
+    await sleep(20);
+    const second = l.through(() => {
+      called = true;
+      return Promise.resolve();
+    });
+    const refused = expect(second).rejects.toThrow(/not sent/i);
+    await sleep(20);
+    await l.close();
+    release();
+    await first;
+    await refused;
+    expect(called).toBe(false);
+  });
+
   test("a change queued by an earlier version, which named no option, is sent as before", async () => {
     const server = new StandInServer();
     const queue = memoryQueue();

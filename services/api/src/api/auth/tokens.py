@@ -87,6 +87,7 @@ class JwksKeys:
             jwt.PyJWKClientConnectionError,
             OSError,  # a reset connection, which PyJWT does not wrap
             json.JSONDecodeError,  # an answer that is no key set, such as a gateway's page
+            jwt.PyJWKSetError,  # or JSON that holds no key
         ):
             raise KeysUnavailable("the sign-in service's keys could not be fetched") from None
 

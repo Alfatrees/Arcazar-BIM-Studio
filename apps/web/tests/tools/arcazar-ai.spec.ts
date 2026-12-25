@@ -7,14 +7,14 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import {
-  apply,
   ask,
   blockOnScreen,
+  clickAt,
   drag,
-  levelsOf,
   openPrepared,
   property,
   screenOf,
+  selected,
   useTool,
 } from "../canvas.js";
 import { attachSheet } from "../rule-sheet.js";
@@ -107,23 +107,19 @@ test("a room dragged just before Keep stays moved on its own option (B0.26)", as
   await panel(page).getByRole("button", { name: "Make the options" }).click();
   await expect(run(page)).toHaveAttribute("data-state", "waiting", { timeout: 120_000 });
   const block = await blockOnScreen(page, [15, 20], 1);
-  const room = "0193d000000070008000000000000026";
-  await apply(page, {
-    name: "space.place",
-    version: 1,
-    args: {
-      id: room,
-      level: (await levelsOf(page, block))[0]?.id,
-      type: "living_room",
-      name: "Lounge",
-      outline: [
-        [12, 17, 0],
-        [16, 17, 0],
-        [16, 20, 0],
-        [12, 20, 0],
-      ],
-    },
-  });
+  // Drawn as a person draws it: the Room tool, two corners.
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Architecture", exact: true }).click();
+  await page
+    .locator('[data-bar="tools"] [data-control="architecture.build.rooms-and-areas"]')
+    .click();
+  await page
+    .locator("[data-plan] .plan-options")
+    .getByLabel("Shape")
+    .selectOption({ label: "Rectangle" });
+  await clickAt(page, [12, 17]);
+  await clickAt(page, [16, 20]);
+  const room = await selected(page, block);
   await inStep(page);
   const west = async () => {
     const at = await ask<{ outline?: number[][] }>(page, "space", { id: room });
@@ -132,17 +128,17 @@ test("a room dragged just before Keep stays moved on its own option (B0.26)", as
   expect(await west()).toBeCloseTo(12, 3);
 
   await useTool(page, "Select");
-  await page.evaluate(() => {
-    sessionStorage.setItem("arcazar.plant", "web.planning.snap_slow");
-  });
   await drag(page, await screenOf(page, [13, 17.6]), await screenOf(page, [14, 17.6]));
-  await cards(page)
-    .first()
-    .getByRole("button", { name: /^Keep / })
-    .click();
   const confirm = panel(page).getByRole("button", { name: "Keep it all the same" });
   const back = panel(page).getByRole("button", { name: "Go back to the earlier option" });
-  await expect(confirm.or(back)).toBeVisible({ timeout: 30_000 });
+  // Pressed at once, Keep may say that the drag is still being saved: then it is pressed again.
+  await expect(async () => {
+    await cards(page)
+      .first()
+      .getByRole("button", { name: /^Keep / })
+      .click({ timeout: 2000 });
+    await expect(confirm.or(back)).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 30_000 });
   if (await confirm.isVisible()) await confirm.click();
   await back.click({ timeout: 30_000 });
   await expect(run(page)).toHaveAttribute("data-state", "waiting", { timeout: 30_000 });

@@ -257,7 +257,8 @@ def test_b026_a_key_service_that_cannot_be_reached_is_said_so_and_not_signed_out
             self.send_response(200)
             if fault:
                 self.end_headers()
-                self.wfile.write(b"<html>Down for maintenance</html>")
+                html = b"<html>Down for maintenance</html>"
+                self.wfile.write(b'{"keys": []}' if fault == "no key" else html)
                 return
             self.end_headers()
             self.wfile.write(published)
@@ -282,7 +283,7 @@ def test_b026_a_key_service_that_cannot_be_reached_is_said_so_and_not_signed_out
         serving = threading.Thread(target=service.serve_forever, daemon=True)
         serving.start()
         try:
-            for fault in ("reset", "a page that is no key set"):
+            for fault in ("reset", "a page that is no key set", "no key"):
                 broken = me(client, token)
                 assert broken.status_code == 503, (fault, broken.text)
                 assert broken.json()["error"]["code"] == "server.accounts.keys_unavailable"

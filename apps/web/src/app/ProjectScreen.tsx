@@ -208,9 +208,15 @@ export function ProjectScreen(props: ProjectScreenProps) {
       dismiss: (issue, reason) => server.onIssue(project, issue, "dismiss", { reason }),
       reopen: (issue) => server.onIssue(project, issue, "reopen"),
       openEarlier: async (issue) => {
-        // A design that does not open can store nothing more; what is unsent stays kept for it.
         const call = () => server.onIssue(project, issue, "open-earlier");
-        await (opens ? through(call) : call());
+        if (opens) await through(call);
+        else {
+          // A design that does not open can store nothing more: what is unsent goes to the new one.
+          const { option } = (await server.issue(project, issue)).issue;
+          const { account } = await whoAmI(server, session);
+          if (option !== null) await (await openIdbQueue()).release(account, project, option);
+          await call();
+        }
         reopen();
       },
       keep: async (repair) => {
@@ -222,7 +228,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
       refuse: (repair) => server.onRepair(project, repair, "refuse"),
       runOf: (sequence) => server.runOf(project, sequence),
     }),
-    [server, project, check, through, reopen, opens],
+    [server, session, project, check, through, reopen, opens],
   );
   const reportFault = useCallback(
     (module: string, code: string) => server.reportFault(project, module, code),

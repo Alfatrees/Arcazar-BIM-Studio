@@ -126,6 +126,8 @@ export class ProjectLink {
   private sending: QueuedChange | null = null;
   /** The last message said that a change was kept after the server did not take it. */
   private kept = false;
+  /** The person was told, since the project was opened, of changes kept for another option. */
+  private saidKept = false;
   /** The client ids of the commands applied here since the model was last opened, by their
    * sequence in the worker: an undo names one of these by its client id, since its sequence
    * on the server is not known until it is stored. */
@@ -274,9 +276,16 @@ export class ProjectLink {
    * until it answers, and what is made meanwhile is then put on top of the server's new state,
    * so neither is lost (B0.26). */
   async through<T>(call: () => Promise<T>): Promise<T> {
+    const ready = async () => {
+      // Closed: the page may be open on another option by now, and this was not meant for it.
+      if (this.closed || (await this.inOrder(() => this.waiting())).length > 0) {
+        throw new Error(NOT_SENT);
+      }
+    };
     await this.sent();
+    await ready(); // before the lock, which a send without an answer may hold for long
     return this.o.lock(this.sendLock(), async () => {
-      if ((await this.inOrder(() => this.waiting())).length > 0) throw new Error(NOT_SENT);
+      await ready();
       try {
         return await call();
       } finally {
@@ -522,7 +531,8 @@ export class ProjectLink {
   private async sayKept(): Promise<void> {
     const kept = await this.o.queue.list(this.o.account, this.o.project);
     const n = kept.filter((c) => this.ofAnother(c)).length;
-    if (n === 0) return;
+    if (n === 0 || this.saidKept) return;
+    this.saidKept = true;
     await this.countUnsent();
     this.update({
       message:

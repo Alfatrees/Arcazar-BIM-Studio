@@ -19,7 +19,6 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { Entry, SpaceInfo } from "../../src/state/generated/core-api.js";
 import {
   annotate,
-  apply,
   ask,
   blockOnScreen,
   clickAt,
@@ -778,17 +777,12 @@ test("a room's typed name is kept when another room or a grid is pressed (B0.26)
   const { block } = await roomsOnLevel1(page);
   const first = await rectangle(page, [0, 0], [4, 3], block);
   const second = await rectangle(page, [10, 0], [14, 3], first);
-  await apply(page, {
-    name: "grid.set",
-    version: 1,
-    args: {
-      id: "0193d000000070008000000000000abc",
-      block,
-      origin: [0, 10],
-      across: [4, 4],
-      along: [5],
-    },
-  });
+  await architecture(page, "architecture.datum.grid", "Datum");
+  await options(page).getByLabel("Bays across").fill("4, 4");
+  await options(page).getByLabel("Bays along").fill("5");
+  const names = await commandNames(page);
+  await clickAt(page, [0, 5]);
+  await expect.poll(() => commandNames(page)).toEqual([...names, "grid.set"]);
   await useTool(page, "Select");
   await clickAt(page, [1, 0.5]);
   await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(first);
@@ -809,9 +803,9 @@ test("a room's typed name is kept when another room or a grid is pressed (B0.26)
 });
 
 /**
- * B0.26, backlog 70: while the core is asked where a dragged room snaps (planted slow, 1.5 s),
- * a rename, a command of the page's link and the project's form all wait and are not refused:
- * the drag's own change is stored first, then theirs.
+ * B0.26, backlog 70: a rename and the project's form, used at once after a room is dragged, are
+ * not refused: the drag's own change is stored first, then theirs. That a change waits however
+ * long the core takes to answer is tested without the screen, in `src/shell/store.test.ts`.
  */
 test("other commands wait for a dragged room's own change (B0.26)", async ({ page }) => {
   const { block } = await roomsOnLevel1(page);
@@ -819,32 +813,13 @@ test("other commands wait for a dragged room's own change (B0.26)", async ({ pag
   await useTool(page, "Select");
   await showProperties(page);
   await expect(property(page, "Name")).toBeVisible();
-  await page.evaluate(() => {
-    sessionStorage.setItem("arcazar.plant", "web.planning.snap_slow");
-  });
   let before = await commandNames(page);
   await drag(page, await screenOf(page, [1, 0.5]), await screenOf(page, [2, 0.5]));
   await property(page, "Name").fill("Study");
   await property(page, "Name").press("Enter");
-  await page.evaluate(() => {
-    void window.arcazar?.apply({
-      name: "project.set_info",
-      version: 1,
-      args: {
-        name: "Renamed",
-        units: "m",
-        number_format: { decimals: 2, grouping: "international" },
-      },
-    });
-  });
-  // The rename reads the name's position before it is sent, so either of the two may be asked first.
-  await expect.poll(async () => (await commandNames(page)).length).toBe(before.length + 3);
-  const after = await commandNames(page);
-  expect(after.slice(0, before.length + 1)).toEqual([...before, "space.reshape"]);
-  expect(after.slice(before.length + 1).sort()).toEqual([
-    "object.set_properties",
-    "project.set_info",
-  ]);
+  await expect
+    .poll(() => commandNames(page))
+    .toEqual([...before, "space.reshape", "object.set_properties"]);
   expect((await space(page, room)).name).toBe("Study");
   await drawn(page);
 
@@ -860,9 +835,6 @@ test("other commands wait for a dragged room's own change (B0.26)", async ({ pag
   await expect
     .poll(() => commandNames(page))
     .toEqual([...before, "space.reshape", "project.set_info"]);
-  await page.evaluate(() => {
-    sessionStorage.removeItem("arcazar.plant");
-  });
   await inStep(page);
 });
 
@@ -887,9 +859,6 @@ test("an Elements edit after a drag waits until the drag is stored (B0.26)", asy
     await new Promise((done) => setTimeout(done, 500));
     await route.continue();
   });
-  await page.evaluate(() => {
-    sessionStorage.setItem("arcazar.plant", "web.planning.snap_slow");
-  });
   const before = await commandNames(page);
   await drag(page, await screenOf(page, [3, 2]), await screenOf(page, [4, 2]));
   await width.fill("41");
@@ -897,9 +866,6 @@ test("an Elements edit after a drag waits until the drag is stored (B0.26)", asy
   await expect
     .poll(() => commandNames(page), { timeout: 15_000 })
     .toEqual([...before, "space.reshape", "object.set_properties"]);
-  await page.evaluate(() => {
-    sessionStorage.removeItem("arcazar.plant");
-  });
   await inStep(page);
   const [west] = await across(page, room);
   expect(Math.abs(west - 1)).toBeLessThan(LENGTH);
