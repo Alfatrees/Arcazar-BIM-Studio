@@ -77,7 +77,7 @@ fn b026_a_value_is_verified_only_as_the_second_reading_lists_it() {
     let mut list = stored_list();
     assert_eq!(
         list.len(),
-        624,
+        609,
         "the values both readings and the text agree on"
     );
     for (name, text) in up_files() {
@@ -200,6 +200,31 @@ fn b026_a_road_of_exactly_12_m_in_two_columns_is_never_verified() {
         let site = at(30.0, 40.0, 12.0, BuiltUp, Some(10.0));
         assert_eq!(figure(s, &site, "far.max"), Some(Amount::Number(shipped)));
     }
+    // The share to be bought at the lower rate: § 9.2.3 (page 119) prints 20 % for "Up to 12m"
+    // and 50 % for ">=12 to <24m". Only the tables of group housing (pages 85 and 89) end the
+    // lower column below 12 m.
+    let mut open = 0;
+    for (name, text) in up_files() {
+        let sheet = core_rules::load(&text).unwrap();
+        let Some(v) = sheet
+            .values
+            .iter()
+            .find(|v| v.key == "far.purchasable.share" && v.rows.is_some())
+        else {
+            continue;
+        };
+        let note = v.note.as_deref().unwrap_or("");
+        if name.contains("group-housing") {
+            assert!(!note.contains("exactly 12 m"), "{name}");
+            continue;
+        }
+        assert_eq!(v.status, Status::Unverified, "{name}");
+        for said in ["exactly 12 m", "50 %", "20 %", "PDF page 119"] {
+            assert!(note.contains(said), "{name}: {said}");
+        }
+        open += 1;
+    }
+    assert_eq!(open, 25, "20 commercial uses, 4 industrial, mixed use");
 }
 
 #[test]

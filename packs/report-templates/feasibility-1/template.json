@@ -5,7 +5,7 @@
   "title": "Feasibility study",
   "author_line": "Prepared by {name} with Arcazar BIM Studio",
   "date_line": "{date}",
-  "notice": "This feasibility study is prepared from the project model and the rule values shown. It is not a sanction drawing and does not replace the development authority's approval. Values marked unverified have not been checked against the bye-law by a person. A value without that mark may have been reviewed only by Claude: section 3 says how many. The legal boundary of the plot is that of the title document or the survey.",
+  "notice": "This feasibility study is prepared from the project model and the rule values shown. It is not a sanction drawing and does not replace the development authority's approval. Values marked unverified have not been checked against the bye-law by a person. A value without that mark may have been reviewed only by Claude: section 3 says how many, if any. The legal boundary of the plot is that of the title document or the survey.",
   "unverified_banner": "Some values in this report are unverified: no person has checked them against the bye-law.",
   "unverified_mark": "unverified",
   "page_label": "Sheet {page} of {pages}",

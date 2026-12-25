@@ -882,7 +882,7 @@
      "value": 1.0
     }
    ],
-   "note": "Not verified. For road from 12 to below 24 m: At a road of exactly 12 m one clause lets floor area be bought and another does not. Both readings agree on the other rows."
+   "note": "Not verified. For road from 12 to below 24 m: On a road of exactly 12 m two rows of § 9.2.3 hold (PDF page 119): 50 % (\"≥12\") and 20 % (\"Up to 12m\"), and § 5.1.4 (PDF page 91) lets nothing be bought \"Upto 12m\". The sheet holds 50 %. Both readings agree on the other rows."
   },
   {
    "key": "far.purchasable.min_road",

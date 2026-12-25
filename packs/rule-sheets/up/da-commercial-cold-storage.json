@@ -843,7 +843,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "verified",
+   "status": "unverified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -888,8 +888,7 @@
      "value": 1.0
     }
    ],
-   "confirmed_by": "Claude, second reading",
-   "confirmed_on": "2026-12-25"
+   "note": "Not verified. For road from 12 to below 24 m: On a road of exactly 12 m two rows of § 9.2.3 hold (PDF page 119): 50 % (\"≥12\") and 20 % (\"Up to 12m\"). The sheet holds 50 %. Both readings agree on the other rows."
   },
   {
    "key": "far.purchasable.min_road",
