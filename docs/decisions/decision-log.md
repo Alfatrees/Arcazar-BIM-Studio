@@ -3922,3 +3922,17 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 11. **The eleven promised tools without a grey place** (B0.24 R34) join the list, by his rule that planned tools are always in sight.
 **Alternatives considered.** Changing the prototype first: he asked to go on with the build. Grey entries for elevations and sections until B3: he asked that the buttons are not there for their own sake. All of it in B0.27: too large to check as one.
 **Consequences.** Specifications B0.24, B0.26, B0.27, B0.28, B0.29; `docs/design/design-system.md` section 5; plan 08 § 8.7, plan 09, plan 12; `docs/phases/B0.md`. Table 9.9, `commands.ts` and its list of phases change together in B0.24 points 10 and 15 (the planned phase), and again when each is built. No test is changed by this record.
+
+## D-199: What the chat shows when no AI is connected
+
+**Date.** 2026-12-25. **Package.** B0.24, B0.29. **Decided** by Prakash: the plan must hold the state in which no key, no connection and no AI service is there, and a person who signs in for the first time and comes to the project is told of it quietly, at the edge of the chat, and can connect a key or a subscription they have. The details (items 2 to 6) by Claude.
+**Context.** Prototype C2 always has an AI that answers. The present screen has one sentence for this case, inside an open panel, and none when the panel is closed.
+**Decision.**
+1. **The chat has a named state for every case:** switched off, looking, no answer, needs attention, ready, your assistant only, not connected. The table stands in section 2 of B0.24.
+2. **The invitation is one line on the upper edge of the folded chat,** with Connect and Not now. It stays until one of the two is pressed; then a quiet sign stays. It is not a window over the drawing, so design rule 6 (nothing opens by itself, nothing moves) holds.
+3. **Two ways to connect, told apart honestly.** With a key the agents answer in the chat, and it costs by use. With a subscription the person's own assistant works on the project from its own window, and its proposals come into the application; until go-live only an assistant on the same computer can reach it (D-170), and only Claude Code has been tried. A subscription does not answer inside the chat: its provider does not allow that (plan 08 § 8.7). The one exception stays the owner's own plan on his own computer (D-192).
+4. **A tool server (MCP) of others is not offered as an AI:** it brings tools, not thought. It stands in the settings (B0.29).
+5. **Nothing else waits for an AI:** the chat's line finds tools without one (values by typing stay in B1.14), and what was typed is kept and never sent by itself.
+6. **B0.24 point 14 builds the states** that do not need a key, with a small addition to the server, which today cannot say why no AI answers; B0.29 adds those of keys and caps, and the three steps to add a key. No paid call, a test included, is made before the cap is confirmed.
+**Alternatives considered.** A window at the first sign-in: it stands in the way of a person who wants to draw. Hiding the chat until something is connected: nobody would learn that it exists. Leaving all of it to B0.29: the new chat would be tried without knowing what it may say.
+**Consequences.** B0.24 R36 to R40 and V23; B0.29 R19 to R21 and V11; `docs/design/design-system.md` section 5; plan 09. No test is changed by this record.
