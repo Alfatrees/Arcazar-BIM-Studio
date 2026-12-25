@@ -5,7 +5,7 @@ type: status
 phase: B0
 status: living
 owner: Prakash
-updated: 2026-12-24
+updated: 2026-12-25
 summary: "Ideas and later work for phase B0, numbered; moved out of the status file (B0.6a). Read when planning a package."
 ---
 # Backlog: phase B0
@@ -25,12 +25,12 @@ Every number of the lists below stands here once: done, closed with its reason, 
 | B1.3 Rule sheets | 109, 111, 125, 128b, 132b | The rule language and its sheets |
 | B1.4 Figure stamps | 88, 93, 101, 108, 133a, 133b, 133d, 138b | Every figure with its right unit. 88 comes first: a turned grid reads in the wrong unit |
 | B1.5 Stale marking | 42, 43, 44, 98, 99, 100, 102, 107, 130a, 138c | What the model and the server remember of a change |
-| B1.6 Layout solver | 51, 64, 90, 91 | Rooms over one another, walls and grids |
-| B1.8 Concept canvas | 65, 66, 67, 70, 71, 72, 73, 77, 78, 92, 96, 112, 113, 128e, 139c, 139d | Drawing by hand on the plan |
+| B1.6 Layout solver | 51, 64, 90, 91, 140a, 140i | Rooms over one another, walls and grids |
+| B1.8 Concept canvas | 65, 66, 67, 70, 71, 72, 73, 77, 78, 92, 96, 112, 113, 128e, 139c, 139d, 142 | Drawing by hand on the plan |
 | B1.10 Drawing set | 122, 135a, 137c | The words and labels of what is printed |
 | B1.11 Approvals | 54, 55 | Who approved what, and for how long |
-| B1.13 Agent pipeline | 27, 47, 110, 136 | The agents' own work |
-| B1.14 Interface | 34, 39, 40, 46, 49, 50, 68, 79, 81, 82, 87, 126b, 126c, 128c, 129, 131b, 131d, 132a, 133c, 135b, 137a | Screens and their words |
+| B1.13 Agent pipeline | 27, 47, 110, 136, 140b, 140c, 140d, 140e, 140f, 140g, 140h, 140j | The agents' own work |
+| B1.14 Interface | 34, 39, 40, 46, 49, 50, 68, 79, 81, 82, 87, 126b, 126c, 128c, 129, 131b, 131d, 132a, 133c, 135b, 137a, 141 | Screens and their words |
 | B1.18 Work without a connection | 21 | The same subject |
 | B1.20 Go-live | 1, 2, 3, 4, 5, 6, 7, 8, 14, 15, 17, 19, 20, 31, 33, 35, 37, 38, 41, 45, 53, 56, 57, 58, 59, 60, 69, 74, 76, 86, 97, 104, 120, 127, 128a, 130b, 138a, 139a, 139b | The pipeline, the server and what a public product needs. 139a before 23 March 2027 |
 | B2 and later | 10, 11, 12, 24, 25, 26, 28, 30, 52, 63, 83, 103, 128d, 134 | B2.2: 30. B2.3: 10, 11, 12, 28. B2.6: 63. B2.9: 52, 83, 103, 134. B3.2: 26. B3.3: 24, 25. B6.1: 128d |
@@ -195,3 +195,7 @@ Every number of the lists below stands here once: done, closed with its reason, 
 - **138.** **2026-12-24, from B0.9's try-out and reviews.** (a) Go-live: a worker that is started only when it is woken (Cloud Run) does not look for due audits by itself, so audits after a save need a scheduler there. (b) The figures in what an issue found have no unit beside them ("built up area 900"). (c) A project that was damaged keeps the unsent changes of the browser, which go to the option that opens next: each waiting change should carry its option (the same as (a) of B0.7's close review).
 
 - **139.** **2026-12-24, from B0.17's rehearsal (D-190).** (a) The library that reads the report's letters, `ttf-parser`, is no longer looked after: change to its successor before 23 March 2027. (b) The check for an open licence in a project's files with no named maker (FF-08). (c) A Box with floors that is still a sketch: "Promote to, Element" is easy to miss. (d) A click on an edge's number swallows the placing of a Box.
+
+- **140.** **2026-12-25, from the runs of the agent team (B0.25).** (a) All storeys of a design have one size, so a house comes out larger than its programme: storeys of different sizes. (b) No agent can read the report it made. (c) The width of a road that a person assumed is not said to be assumed. (d) An agent sees the first twelve of the entries that are missing or not checked, and the bye-law table is cut short. (e) `option.check` lists nothing as not checked where the rules name parking, basement, distance between buildings and fire safety. (f) Stand-in sizes, such as 27 m² for a garden, count as if the client had asked for them. (g) A run often asks for an object with the id "site" first and is refused. (h) Notes at a row that help nobody: "No count was given", "The storey stands beside these words". (i) A new design beside what stands on the plot. (j) A condition of a bye-law that says "conform" removes a whole summary.
+- **141.** **2026-12-25, from the study of the screen (B0.24).** (a) "Over the limit" stands beside a bar that is 43 % full. (b) The command line shows names of the code, such as `rules.attach`. (c) New, Open and Recent only open the Projects menu. (d) "Home theatres" are entered as stores.
+- **142.** **2026-12-25, from the repairs by hand (B0.26).** A corner of a free sketch shape, with Snap off, still bends its side by a shake of 2 px. Keep, take back and the repair of an issue do not all wait in one place for a drag.
