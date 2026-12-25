@@ -47,6 +47,15 @@ export async function openIdbQueue(): Promise<ChangeQueue> {
       if (found !== undefined) await tx.store.put({ ...found, sentAfter: after });
       await tx.done;
     },
+    async release(account, project, option) {
+      const tx = db.transaction("changes", "readwrite");
+      for (const change of await tx.store.index("project").getAll([account, project])) {
+        if (change.option !== option) continue;
+        delete change.option;
+        await tx.store.put(change);
+      }
+      await tx.done;
+    },
     async purge(account, project) {
       const found = await keys(account, project);
       const tx = db.transaction("changes", "readwrite");

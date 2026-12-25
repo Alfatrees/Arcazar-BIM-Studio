@@ -17,6 +17,9 @@ class NewProject(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1, max_length=200)
     location_summary: str = Field(default="", max_length=500)
+    # The unit lengths are shown in, one of those the page offers: the project's first commands
+    # store it, in the transaction that makes the project (B0.26). None stores no choice.
+    units: Literal["m", "cm", "mm", "ft_in"] | None = None
 
 
 class ProjectChange(BaseModel):
@@ -43,9 +46,11 @@ async def create_project(request: Request, account: Signed, body: NewProject) ->
         svc.storage,
         svc.settings,
         account.account,
+        account.user,
         body.name,
         body.location_summary,
         svc.standard,
+        body.units,
     )
     return {"project": project}
 

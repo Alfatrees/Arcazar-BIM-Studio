@@ -720,7 +720,7 @@ export function PlanView() {
         setRoomStart((now) => now ?? start);
       };
       setRoomStart(null);
-      roomCommand(tools, id, start, at).then(
+      roomCommand(tools, id, start, at, snapOn).then(
         (c) =>
           run(c, () => {
             choose(id);
@@ -770,7 +770,7 @@ export function PlanView() {
       return;
     }
     if (units !== null)
-      gridCommand(tools, newId(), hit, snapped(at), units).then((c) => run(c), failed);
+      gridCommand(tools, newId(), hit, snapped(at), units, snapOn).then((c) => run(c), failed);
   };
 
   const worldAt = (e: { clientX: number; clientY: number }): Point => {

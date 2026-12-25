@@ -27,10 +27,12 @@ import { useModelTools } from "../state/modelContext.js";
 import { formatQuantity, useUnits } from "../state/units.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import {
+  DRAG_PX,
   draggedOutline,
   nudge,
   reshapeCommand,
   roomHandles,
+  steadied,
   type Point,
   type Vertex,
 } from "./rooms.js";
@@ -47,9 +49,6 @@ import {
 import { carried, shownRooms, usePlanning, type Carry, type SpaceRow } from "./store.js";
 import { placeDragged } from "./tools.js";
 import "./planning.css";
-
-/** Pixels a press must travel before it is a drag rather than a click. */
-const DRAG_PX = 3;
 
 /** The middle of a room's extent on the screen, where its name and area are placed. */
 function middle(points: Point[]): Point {
@@ -77,6 +76,13 @@ function waiting(): boolean {
   if (s.held === null) return false;
   s.setStatus(`Wait: ${s.held.why}.`);
   return true;
+}
+
+/** Selects on a press. The field being typed in is left first, so that what was typed is stored:
+ * the choice takes the field off the screen before the press itself would leave it (B0.26). */
+function select(id: string) {
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  shellStore.getState().select(id);
 }
 
 export function PlanningLayer({
@@ -191,12 +197,12 @@ export function PlanningLayer({
   const pickGrid = (e: PointerEvent, id: string) => {
     if (e.button !== 0) return;
     e.stopPropagation();
-    shellStore.getState().select(id);
+    select(id);
     shellStore.getState().setStatus("Selected the grid: it shows in Properties.");
   };
   const pick = (r: { id: string; name: string }) => {
     if (selection === r.id) return;
-    shellStore.getState().select(r.id);
+    select(r.id);
     shellStore
       .getState()
       .setStatus(
@@ -227,11 +233,13 @@ export function PlanningLayer({
   };
   const travel = (d: RoomDrag, e: PointerEvent): Vertex[] | null => {
     const at = local(e);
-    if (!d.moved && Math.hypot(at[0] - d.start[0], at[1] - d.start[1]) < DRAG_PX) return null;
+    const px: Point = [at[0] - d.start[0], at[1] - d.start[1]];
+    if (!d.moved && Math.hypot(...px) < DRAG_PX) return null;
     d.moved = true;
     if (ws === undefined) return null;
     const to = ws(at);
-    return draggedOutline(d.outline, d.handle, [to[0] - d.from[0], to[1] - d.from[1]]);
+    const by = steadied(d.outline, d.handle, [to[0] - d.from[0], to[1] - d.from[1]], px);
+    return by[0] === 0 && by[1] === 0 ? d.outline : draggedOutline(d.outline, d.handle, by);
   };
   const move = (e: PointerEvent) => {
     const d = drag.current;
@@ -247,6 +255,11 @@ export function PlanningLayer({
     drag.current = null;
     const outline = d.moved ? travel(d, e) : null;
     if (outline === null) return;
+    if (outline === d.outline) {
+      // Dropped where it was: nothing changed.
+      setPreview(null);
+      return;
+    }
     if (tools === null || d.level === null || !shellStore.getState().snap) {
       reshape(d.room, outline);
       return;
