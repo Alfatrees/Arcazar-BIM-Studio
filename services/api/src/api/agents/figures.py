@@ -58,7 +58,6 @@ _NUMBER = re.compile(r"(?<!\d)(?<!\d[.,])\d[\d,]*(?:\.\d+)?")
 _POWER = re.compile(r"(?<![A-Za-z])([cdkm]?m)([23])(?!\w)")
 _LABEL = re.compile(r"(?<![A-Za-z0-9])[A-Z]\d{1,2}(?!\w)")
 # A clause may be named by its number.
-_CLAUSE_NUMBER = re.compile(r"\d{1,2}(?:\.\d{1,2}){1,5}(?:\([a-z0-9]{1,4}\))*")
 _LONG_CLAUSE = re.compile(r"(?<![\d.])\d{1,2}(?:\.\d{1,2}){2,5}(?![\d.]*\d)")
 _CLAUSE = re.compile(r"(?:clause|table|rule|part|section|chapter)s? ?$", re.IGNORECASE)
 _POINTER = re.compile(r"\{(task \d+|[a-z_]+(?:\.[a-z_]+)*) ([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)\}")
@@ -163,10 +162,11 @@ def _numbers(
 
 
 def _clauses(node: Any) -> set[str]:
-    """Every clause a result names, as it is written."""
+    """Every clause a result names, as it is written: also in a condition or a note."""
     if isinstance(node, dict):
-        mine = node.get("clause")
-        own = set(_LONG_CLAUSE.findall(mine)) if isinstance(mine, str) else set()
+        said = [node.get("clause"), node.get("condition")]
+        said += node["notes"] if isinstance(node.get("notes"), list) else []
+        own = {c for s in said if isinstance(s, str) for c in _LONG_CLAUSE.findall(s)}
         return own.union(*(_clauses(v) for v in node.values()))
     if isinstance(node, list):
         return set().union(*(_clauses(v) for v in node))
@@ -297,14 +297,21 @@ def _at(node: Any, way: str) -> tuple[int | float | None, str | None]:
     return node, kind_of(names, holder)
 
 
-def _clause_at(node: Any, way: str) -> str | None:
-    """The number of a clause, which an answer gives as words."""
+# The sentences of the core and of a bye-law that may be quoted, by the field they stand in.
+_SENTENCE = re.compile(r"(?:.+\.)?(?:clause|condition|notes\.\d{1,2})")
+
+
+def _quoted(node: Any, way: str) -> str | None:
+    """A clause, a condition or a note, which an answer gives as words. Never a name or a text
+    that a person or an agent wrote."""
+    if not _SENTENCE.fullmatch(way):
+        return None
     for name in way.split("."):
         if isinstance(node, list) and name.isdigit() and int(name) < len(node):
             node = node[int(name)]
         else:
             node = node.get(name) if isinstance(node, dict) else None
-    return node if isinstance(node, str) and _CLAUSE_NUMBER.fullmatch(node) else None
+    return node.rstrip(".") if isinstance(node, str) and 0 < len(node) <= 400 else None
 
 
 async def written_out(model: Model, text: str, answers: dict[str, Any]) -> tuple[str, list[str]]:
@@ -316,8 +323,8 @@ async def written_out(model: Model, text: str, answers: dict[str, Any]) -> tuple
     values: list[Any] = [v for v, _ in found]
     kinds = [None if k in _COUNTED else k for _, k in found]
     for i, (tool, way) in enumerate(ways):
-        if way.endswith(".clause"):
-            values[i] = _clause_at(answers.get(tool), way)
+        if value := _quoted(answers.get(tool), way):
+            values[i] = value
     missing = [
         f"{t} {w}" if _NAMES.fullmatch(f"{t} {w}") else "something in braces"
         for (t, w), v in zip(ways, values, strict=True)

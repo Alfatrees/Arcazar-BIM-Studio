@@ -217,7 +217,8 @@ async def words(
         f"The summary says {w}, which no answer of the core gives"
         for w in wrong_figures(summary, sources)
     ]
-    if found := _VERDICT.search(summary):
+    # Also in what it quotes.
+    if found := _VERDICT.search(summary) or _VERDICT.search(said):
         faults.append(f'{NO_VERDICT}. Leave out "{found.group()}"')
     return (None if faults else said), faults
 

@@ -5,6 +5,7 @@
   "tools": [
     "rules.permissible",
     "programme.totals",
+    "programme.comparison",
     "massing.propose",
     "massing.apply",
     "massing.met",

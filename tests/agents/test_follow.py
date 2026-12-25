@@ -45,7 +45,8 @@ def test_a_massing_follows_the_programme_and_the_advice_follows_the_massing(agen
             "massing-designer": [says(call("programme.totals")), *massing(1, 2, share=0.3)],
             "rule-adviser": [
                 says(call("option.check"), call("children", id="site")),
-                finish("Nothing is broken: height is {option.check used.height}."),
+                # Words that cannot be shown: they say nothing against the house.
+                finish("It would hold 9,999 people."),
             ],
             "ready-to-submit": [says(call("submission.check")), finish("Look at the list.")],
         }
@@ -194,9 +195,11 @@ class Core:
         return {"texts": [f"<{v['value']}>" for v in wanted["values"]]}
 
 
+LIMIT = {"clause": "3.2.2.1", "value": 2, "condition": "three storeys at most (4.1.1)."}
 ANSWERS = {
     "rules.results": {
-        "check": {"far": {"used": 480.0, "trace": {"used": [{"clause": "3.2.2.1", "value": 2}]}}}
+        "check": {"far": {"used": 480.0, "trace": {"used": [LIMIT], "notes": ["It complies."]}}},
+        "name": "Approved for all",
     }
 }
 
@@ -211,19 +214,30 @@ def test_a_clause_may_be_pointed_to_and_named_bare():
     )
     assert (said, faults) == ("Clause 3.2.2.1: <480.0>.", [])
     assert words("Floor area (3.2.2.1) is kept.")[1] == []
+    # Also one that only a condition names.
+    assert words("At most so many storeys (4.1.1).")[1] == []
     # A clause no answer names is still a figure nobody can vouch for.
     assert words("Floor area (3.2.9.1) is kept.")[1] != []
 
 
 def test_a_pointer_that_names_nothing_is_named_so_that_it_can_be_put_right():
-    _, faults = words("It is {rules.results check.far.trace.used.0.condition}.")
+    _, faults = words("It is {rules.results check.far.trace.used.4.condition}.")
     assert faults == [
-        "The summary points to rules.results check.far.trace.used.0.condition,"
+        "The summary points to rules.results check.far.trace.used.4.condition,"
         " which no answer holds"
     ]
     # What may be a figure or a claim is never repeated.
     assert "something in braces" in words("It is {option.check 9999}.")[1][0]
     assert "something in braces" in words("It {is approved}.")[1][0]
+
+
+def test_a_condition_may_be_quoted_and_a_name_or_a_verdict_may_not():
+    said, faults = words("On this: {rules.results check.far.trace.used.0.condition}.")
+    assert (said, faults) == ("On this: three storeys at most (4.1.1).", [])
+    assert words("It is {rules.results name}.")[0] is None
+    # A quoted sentence that judges is no more shown than the agent's own.
+    said, faults = words("Note: {rules.results check.far.trace.notes.0}.")
+    assert said is None and faults[0].startswith(checks.NO_VERDICT)
 
 
 def test_only_the_age_and_not_the_joining_word_is_said():
