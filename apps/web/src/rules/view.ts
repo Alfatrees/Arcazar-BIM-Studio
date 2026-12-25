@@ -15,6 +15,7 @@ import type {
   Status,
   Trace,
 } from "../state/generated/core-api.js";
+import type { Reviewed } from "../state/server.js";
 
 /** How sure a value is, in the words of plan § 4.3 (the core's `Assurance`). */
 export const ASSURANCE: Record<Assurance, string> = {
@@ -30,6 +31,28 @@ export const STATUS: Record<Status, string> = {
   confirmed: "Confirmed",
   verified: "Verified",
 };
+
+/** Who the sheet names at a value Claude's second reading verified (the core's `SECOND_READING`). */
+const SECOND_READING = "Claude, second reading";
+
+/** A sheet's date in words: 2026-12-25 is "25 Dec 2026". */
+function day(iso: string): string {
+  const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+  const [year, month, date] = iso.split("-").map(Number);
+  return `${String(date)} ${months[(month ?? 0) - 1] ?? ""} ${String(year)}`;
+}
+
+/** That Claude and no person reviewed a value, or null when it was not so (B0.26). */
+export function secondReview(v: Reviewed): string | null {
+  return v.status === "verified" && v.confirmed_by === SECOND_READING && v.confirmed_on != null
+    ? `Second review by Claude, ${day(v.confirmed_on)}`
+    : null;
+}
+
+/** A value's status in a word or two; Claude's second reading is named, never only "Verified". */
+export function statusWords(v: Reviewed): string {
+  return secondReview(v) === null ? STATUS[v.status] : "Reviewed by Claude";
+}
 
 export const OUTCOME: Record<Outcome, string> = {
   pass: "Within the limit",
@@ -92,7 +115,10 @@ export interface ValueRow {
   source: { title: string; url: string } | null;
   read: string;
   recheck: string;
+  /** Said when Claude's second reading verified it: it is no person's check. */
+  reviewed: string | null;
   confirmed: string | null;
+  note: string | null;
   correction: Omit<Correction, "key" | "row" | "note"> | null;
 }
 
@@ -104,13 +130,14 @@ export function valueRows(rules: Rules): ValueRow[] {
   return attached.sheet.values.map((v) => {
     const source = sources.find((s) => s.id === v.source);
     const last = [...(attached.corrections ?? [])].reverse().find((c) => c.key === v.key);
+    const reviewed = secondReview(v);
     return {
       key: v.key,
       label: keyLabel(v.key),
       amount: v.value ?? null,
       rows: v.rows?.length ?? 0,
       unit: v.unit,
-      status: STATUS[v.status],
+      status: statusWords(v),
       marked: v.status === "unverified",
       assurance: ASSURANCE[v.assurance],
       clause: v.clause,
@@ -118,8 +145,12 @@ export function valueRows(rules: Rules): ValueRow[] {
       source: source === undefined ? null : { title: source.title, url: source.url },
       read: v.read,
       recheck: v.recheck_due,
+      reviewed,
       confirmed:
-        v.confirmed_by == null ? null : `${v.confirmed_by}, ${v.confirmed_on ?? "date not given"}`,
+        v.confirmed_by == null || reviewed !== null
+          ? null
+          : `${v.confirmed_by}, ${v.confirmed_on ?? "date not given"}`,
+      note: v.note ?? null,
       correction:
         last === undefined
           ? null

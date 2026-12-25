@@ -56,6 +56,45 @@ test("every value shows its status, assurance, clause, source and dates; unverif
   expect(ASSURANCE.A3).toBe("Checked against the text and tested on worked examples");
 });
 
+test("B0.26: a value the second reading verified says so, and never that a person checked it", () => {
+  const reading = {
+    status: "verified" as const,
+    confirmed_by: "Claude, second reading",
+    confirmed_on: "2026-12-25",
+  };
+  const office = {
+    ...sheet,
+    values: sheet.values.map((v) =>
+      v.key === "coverage.max"
+        ? { ...v, ...reading }
+        : v.key === "far.base"
+          ? { ...v, ...reading, confirmed_by: "A. Architect" }
+          : v.key === "setback.front"
+            ? { ...v, status: "unverified" as const, note: "Not verified. A test reason." }
+            : v,
+    ),
+  };
+  const rows = valueRows({ attached: { sheet: office, corrections: [] } });
+  const row = (key: string) => rows.find((r) => r.key === key);
+  expect(row("coverage.max")).toMatchObject({
+    status: "Reviewed by Claude",
+    marked: false,
+    reviewed: "Second review by Claude, 25 Dec 2026",
+    confirmed: null,
+    assurance: "Source and clause recorded, not yet checked by a person",
+  });
+  // A person's check still reads as before, and an open value says why it is open.
+  expect(row("far.base")).toMatchObject({
+    status: "Verified",
+    reviewed: null,
+    confirmed: "A. Architect, 2026-12-25",
+  });
+  expect(row("setback.front")).toMatchObject({
+    marked: true,
+    note: "Not verified. A test reason.",
+  });
+});
+
 test("a corrected value shows its old and new values; a confirmed one, by whom and when", () => {
   const confirmed = {
     ...sheet,
