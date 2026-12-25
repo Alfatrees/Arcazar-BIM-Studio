@@ -4,7 +4,7 @@ title: "Decision log"
 type: decision-log
 status: living
 owner: Prakash
-updated: 2026-12-24
+updated: 2026-12-25
 summary: "Decisions already taken, with reasons. A session does not reopen one: it follows it, or raises a new decision for the owner."
 read_when: "Before any design choice, and whenever a specification cites a decision."
 ---
@@ -3841,3 +3841,14 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 6. **A house is sized for the storey that needs the most.** Where a programme has no circulation, the designer allows about a third more for walls, stairs and passages, and says that this is its own starting value.
 **Alternatives considered.** One option on which all agents work in turn: two designs could no longer stand side by side. Showing unchecked words with a warning: a false figure would still be read as true.
 **Consequences.** `services/api/src/api/agents/`, `packs/skills/`; tests in `tests/agents/test_follow.py`; the log of B0.25 lists each fault with its test.
+
+## D-194: Rooms that overlap are a note, and an approval holds for the state it was given for
+
+**Date.** 2026-12-25. **Package.** B0.26. **Decided** by Claude under the authority of D-191.
+**Context.** Two choices were left open until they were built (specification B0.26, section 10). Two rooms of one storey could lie over one another and nobody said so. An approval for a rebuild held without end, also after the option had changed.
+**Decision.**
+1. **Two rooms of one storey that overlap by more than 0.01 m² are a note** that names both and the area. It stops nothing (D-100).
+2. **An approval holds for the state of the option it was given for,** and has no time limit. After any change of the option it is refused as out of date, and a person is asked again. Approvals not yet used from before this change count as out of date.
+3. **The turn of a grid is stored in radians, and shown and typed in degrees.** Stored projects are unchanged. The two tools that write the raw number say so.
+**Alternatives considered.** An approval that ends after some days: a change made in the first minute would still be let through. Refusing rooms that overlap: a sketch is often rough at first.
+**Consequences.** `crates/core-model/src/planning/checks.rs`; migration 0017; the log of B0.26.
