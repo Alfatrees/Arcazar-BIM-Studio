@@ -60,7 +60,7 @@ Seven phases. B0 to B5 build the web application. B6 takes it to mobile once the
 7. **Fixes to anything already built come before new parts** (D-104).
 8. **Every package that changes a screen carries a short try-out script**: five to ten steps, about ten minutes, written with its specification (D-107). Built and checked work waiting only for that try-out is "in review", not "done". The try-out may be run by Claude in a browser session of five to ten minutes, as a person would: only on-screen controls, every feature the package touches, and the layout, with each step's result, the numbers checked by hand calculation and screenshots of any fault in the package log. A package leaves "in review" when that try-out has passed: every step can be done, and no critical or high fault is open in its own scope. The owner may try any package at any time; what he finds is logged as a fault (D-121 item 1). There is no cap on the number of packages waiting for a try-out (O-13 answered, D-121 item 2). A package may start when every package it depends on is done, or in review and waiting only for the try-out, a go-live check, a key check or an owner check (D-107, D-114, D-145, D-148, D-153). Owner checks still hold back the phase gate (rule 14); go-live and key checks do not.
 9. **Re-plan at the end of each phase from measured speed** (D-039). No other calendar promise is made.
-10. **Work-package numbers.** B0.1 to B0.12 exist. B0.13 to B0.17 are fixed by D-104, B0.18 by D-120, B0.19 by D-152, B0.20 by D-156, B0.21 by D-156 and D-165, B0.22 and B0.23 by D-172, B0.24 to B0.26 by D-191, and B0.27 by D-197. A number is a name, not a place in the order: § 12.3 gives the order. Packages in B1 to B6 are a provisional list, given so that every improvement and every old roadmap item has a destination. `/phase-plan` writes each phase's specifications when the phase before passes its phase gate (rule 14), and may renumber, merge or split them then; none is dropped without the owner's decision. Each package has its own specification, built module by module, one pull request per module (D-066).
+10. **Work-package numbers.** B0.1 to B0.12 exist. B0.13 to B0.17 are fixed by D-104, B0.18 by D-120, B0.19 by D-152, B0.20 by D-156, B0.21 by D-156 and D-165, B0.22 and B0.23 by D-172, B0.24 to B0.26 by D-191, B0.27 by D-197, and B0.28 and B0.29 by D-198. A number is a name, not a place in the order: § 12.3 gives the order. Packages in B1 to B6 are a provisional list, given so that every improvement and every old roadmap item has a destination. `/phase-plan` writes each phase's specifications when the phase before passes its phase gate (rule 14), and may renumber, merge or split them then; none is dropped without the owner's decision. Each package has its own specification, built module by module, one pull request per module (D-066).
 11. **Non-code tracks** run beside the packages and are not packages: the field study, the portal spike, the lawyer's work, and the dated owner-input list (§ 12.12).
 12. **One person per account until B5.10** (D-006, D-110). Everything for several people in one office (office accounts, share links, comments and review by others, live co-editing) is the last group of B5, after the complete pipeline has worked with one account, tested hands-on on this computer over an extended period. The data already carries the account and the project on every record, so adding offices later needs no rebuild.
 13. **Skip and return holds always, from B0.** Any stage can stay empty; its status reads "not done", never "error"; assumptions made in its absence are marked.
@@ -70,7 +70,7 @@ Seven phases. B0 to B5 build the web application. B6 takes it to mobile once the
 
 | Stage | Packages | What exists at its end |
 | --- | --- | --- |
-| 1. Finish B0 | B0.23, B0.15, B0.9, B0.16 and B0.17 (built), then B0.24, B0.25 and B0.26 (D-191), and B0.27 (D-197) | The working slice of § 12.3 on a new screen, tried by real agents, and its exit test |
+| 1. Finish B0 | B0.23, B0.15, B0.9, B0.16 and B0.17 (built), then B0.24, B0.25 and B0.26 (D-191), B0.27 (D-197), and B0.28 and B0.29 (D-198) | The working slice of § 12.3 on a new screen, tried by real agents, and its exit test |
 | 2. Plan to model | B1.4, B1.5, B1.8 (levels), B2.2, B2.3, B2.9 (wall types, columns at grid crossings), B2.13, the B2.6 prototype, B1.14 (chat panel and typed commands) | Plans with walls, openings and slabs on several levels; the exact 3D raised from them; one plan sheet and one section sheet, to scale; every figure traced |
 | 3. First paid product | B1.1, B1.3, B1.6, B1.7, B1.9, B1.10, B1.11, B1.13, B1.19 (a short guided start), B1.20, B1.21 | The paid site and concept studio, on real plans and 3D; go-live |
 | 3b. Right after go-live | B1.2, B1.12, the rest of B1.14 (voice included), B1.17, B1.18, the rest of B1.19 | Sun and shadow, document intake, voice, boards, offline work, onboarding |
@@ -227,7 +227,7 @@ Every package appears once. Sizes are *estimates, not measurements*, from six da
 
 #### B0 Foundations and first working slice
 
-Built (B0.1 to B0.8, B0.10 to B0.14, B0.15, B0.18 to B0.23, B0.9, B0.16, B0.17) and to build (B0.24 to B0.27): see § 12.3. Deferred, with triggers (§ 12.8): a separate Rust authority service; leases; memory beyond full-text search; merged parallel work (B2 at the earliest); delegation grants (B4 at the earliest).
+Built (B0.1 to B0.8, B0.10 to B0.14, B0.15, B0.18 to B0.23, B0.9, B0.16, B0.17) and to build (B0.24, and B0.26 to B0.29): see § 12.3. Deferred, with triggers (§ 12.8): a separate Rust authority service; leases; memory beyond full-text search; merged parallel work (B2 at the earliest); delegation grants (B4 at the earliest).
 
 #### B1 Site and concept studio: first paid product
 
@@ -247,7 +247,7 @@ Deferred, with trigger: interface translation (the first paying office that asks
 | **B1.10** Preliminary design set | Scaled vector plans with cores and typical floors; site plan; FAR statement with any purchasable-FAR charge; approval-route note; the concept drawing set at design-track D3; the CoA stage and client approval record | `core.drawings`, `server.reports`, `web.reports` | B1.3, B1.9 | 4 to 8 | 2 to 3 hours: would the owner hand this set to a client? |
 | **B1.11** Approvals in three weights | Keep, Confirm, Issue (ADR-052); the proposal card; the approvals component draws the proposal from the sealed object; a signing component with its own key file, whose signature the authority verifies and cannot produce, and the control "Suggest or Propose" for each run (both moved from B0.7, D-179); CSP, Trusted Types, SRI, frame protection; stage gates with modes Off, Advisory, Required | `server.approvals`, `web.chat`, `web.shell` | B0.7 | 3 to 6 | 1 to 2 hours |
 | **B1.12** Document intake | PDF, Word and deed intake through the quarantined reader in a sandboxed parser; values beside source crops; hidden-text detection; zero invented rows | `server.files`, `agents.runtime`, `agents.profiles` | B0.7, B0.15 | 3 to 6 | 1 to 2 hours on the three briefs |
-| **B1.13** Agent form 2: the pipeline | The stage template and `advance()`; decision points; option branches in parallel; cost estimate on the plan card; the questions card and the life of a card; the caps, with pausing and raising; Pause, Redirect and Take over; recipes; hand back; Hindi and mixed input; clause lookup and full-text search as the agents' memory (moved from B0.7, D-179); the agent's visual self-check ("eyes") | `agents.runtime`, `agents.profiles`, `agents.evals`, `server.gateway`, `web.chat` | B1.11, B1.12, B1.7 | 6 to 12 | 3 to 4 hours: one full run from brief and plot to compared options |
+| **B1.13** Agent form 2: the pipeline | The stage template and `advance()`; decision points; option branches in parallel; cost estimate on the plan card; the questions card and the life of a card; the caps, with pausing and raising; Pause, Redirect and Take over; recipes; hand back; Hindi and mixed input; clause lookup and full-text search as the agents' memory (moved from B0.7, D-179); the agent's visual self-check ("eyes"); the adapters for OpenAI, Google and OpenRouter (D-198) | `agents.runtime`, `agents.profiles`, `agents.evals`, `server.gateway`, `web.chat` | B1.11, B1.12, B1.7 | 6 to 12 | 3 to 4 hours: one full run from brief and plot to compared options |
 | **B1.14** Interface additions | Impact popover; core fixes (ADR-062); command search and typed commands in the command line (D-045); sign-in for outside assistants of outside users (the tool server itself was built in B0.7, D-170; it stays off for outside users until one asks); chat and voice; history tab with restore; feet-and-inches entry in every field (typed plots have it since B0.23, D-176); published shortcuts; ground plane and grid; no-GPU page; a further layout change after that of B0.23, only if the owner decides for it after the field study (FO-8) | `web.shell`, `web.state`, `web.view3d`, `web.properties`, `web.voice` | Field study result for the layout part | 4 to 8 | 2 to 3 hours |
 | **B1.17** Boards | Live views or stale marked; option comparison; vector PDF for the client; AI impressions labelled as visualisations. Share links wait for B5.11 (D-110) | `web.reports`, `server.renders` | B1.7 | 4 to 8 | 2 hours, reading a board as a client would |
 | **B1.18** Offline work | Work without a connection and sync when back; a durable watermark; the pending queue is never cleared without the person's choice; the eight-hour test | `web.state`, `server.projects` | B0 exit | 3 to 5 | 1 hour |
@@ -340,7 +340,7 @@ Deferred beyond B6: construction tracking, energy and carbon analysis, automatic
 | **B6.2** Voice and the hands-free run | Voice-first use; a run followed and directed from a phone; review on site | `web.voice`, `agents.runtime` | B6.1 |
 | **B6.3** B6 exit | The exit test | All | All above |
 
-**Count of work packages.** B0: 27 (24 built, 3 to build). B1: 19. B2: 14. B3: 8. B4: 8. B5: 13. B6: 3. In all 92, of which 68 are to build. "Built" includes packages in review that wait only for go-live, a key or the owner's own check. B0.24, B0.26 and B0.27 are specified; the 65 packages of B1 to B6 are provisional (rule 10).
+**Count of work packages.** B0: 29 (24 built, 5 to build). B1: 19. B2: 14. B3: 8. B4: 8. B5: 13. B6: 3. In all 94, of which 70 are to build. "Built" includes packages in review that wait only for go-live, a key or the owner's own check. B0.24 and B0.26 to B0.29 are specified; the 65 packages of B1 to B6 are provisional (rule 10).
 
 ### Plan 12's own estimates
 
@@ -390,6 +390,8 @@ States on 24 December 2026. "In review" means everything that can be built and c
 | B0.25 | **Real agents** | The whole team on a real model, on the owner's own plan, with a real villa project (D-191) | Our own code | Each run is scored by a sheet written before it. | To build |
 | B0.26 | **Faults, rules and the exit test** | Known faults repaired by root cause; the Uttar Pradesh values reviewed again; the exit test of B0 (D-191) | Our own code | Two readings and the official text agree before a value is verified. | To build |
 | B0.27 | **The new features of the new screen** | Plot sides with letters, a new side from a bend of 5 degrees, a workspace for each agent, the bye-law questions as a form, sizes typed on the model, proposals as ghosts (D-197) | Our own code | The front is marked by a person and every other side worked out by the core. | To build, after B0.24 |
+| B0.28 | **Views and layers** | Elevations, sections, a plan for each level, four windows, settings of a view, states of layers (D-198); from B2 and B3, at the depth of today's model | Our own code | Every length in a view equals the plan's. | To build, after B0.27 |
+| B0.29 | **Settings, and all of Arcazar AI in them** | Keys, models, caps, permissions, tool servers (MCP), privacy, history and log (D-198) | Our own code; the `mcp` library | No key in the clear anywhere; not one call beyond a cap. | To build, after B0.28 |
 
 B0.10 to B0.12 were added at the owner's direction (D-074, D-075). The web application already has a core worker with its own protocol; B0.14 changes `web.state` rather than rebuilding it (D-112).
 
@@ -404,7 +406,7 @@ B0.10 to B0.12 were added at the owner's direction (D-074, D-075). The web appli
 | Pause, Redirect and Take over | B1.13 | Stop |
 | Clause lookup and full-text search as memory; the agent's own look at a picture | B1.13 | The core's own questions (`massing.look`) |
 | Chat threads; attached files; voice | B1.14 (chat); B1.12 (files); the rest of B1.14, after go-live (voice) | One request at a time, typed |
-| Adapters for real models (Anthropic, OpenAI, Google, OpenRouter) | B0.7 itself, with its key checks | The test model, or the person's own assistant |
+| Adapters for real models (Anthropic, OpenAI, Google, OpenRouter) | Anthropic in B0.29 (D-198), the others in B1.13; each with its key check | The test model, or the person's own assistant |
 | A test of a run that crosses an update of the server (FF-19) | B1.20 | A restart at every step is tested (V4 of B0.7) |
 | Rule results and rule values as edges of the design graph (IMP-092) | B1.4 | Each result's trace names the rules it used |
 
@@ -444,7 +446,7 @@ Beside the packages, the small-plot check of B0.22 is shown to five architects.
 ```text
 B0.13 ─▶ B0.18 ─▶ B0.14 ─▶ B0.6 ─▶ B0.8 ─▶ B0.19 ─▶ B0.20 ─▶ B0.21 ─▶ B0.7 (built) ─▶ B0.22 ─▶ B0.7 (repaired)
       ─▶ B0.23 ─▶ B0.15 (built) ─▶ B0.9 (built) ─▶ B0.16 (built) ─▶ B0.17 (built)
-      ─▶ B0.24 prototypes ─▶ B0.25 ─▶ B0.26 faults and rules ─▶ B0.24 build, after the choice ─▶ B0.27 ─▶ exit test
+      ─▶ B0.24 prototypes ─▶ B0.25 ─▶ B0.26 faults and rules ─▶ B0.24 build, after the choice ─▶ B0.27 ─▶ B0.28 ─▶ B0.29 ─▶ exit test
 ```
 
 > **Phase exit.** On this computer (D-061): find a real site on the map, trace or enter its plot, confirm the authority that governs it, get the buildable envelope and permissible area, fit a programme and plan rooms, place and stretch elements with live FAR and coverage, see the massing in 3D and export the feasibility report, both by hand and through the agent team, with the self-audit catching planted faults and no project able to read another. The full steps are in `docs/phases/B0.md`.

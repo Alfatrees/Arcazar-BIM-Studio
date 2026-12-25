@@ -3903,3 +3903,22 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 8. **An answer in the form is the user's word, not a verified value.** It never turns a value into "verified" (D-195 item 2), and an agent may not give one.
 **Alternatives considered.** All in B0.24: its checks could no longer show that nothing else changed. A test that plants data in the storage: it could pass while the screen is broken.
 **Consequences.** Specification `docs/specs/B0/B0.27-new-screen-features.md`; plan 12 § 12.3; `docs/phases/B0.md`; the exit test of B0.26 waits for B0.27 as well.
+
+## D-198: The owner approved prototype C2, with changes
+
+**Date.** 2026-12-25. **Package.** B0.24, B0.28 (new), B0.29 (new). **Decided** by Prakash (items 1 to 8), after trying C2; how the work is divided, and items 9 to 11, by Claude.
+**Context.** B0.24 R22 held the build until he had approved C2.
+**Decision.**
+1. **C2 is approved and the build (B0.24 step 3) may begin.** With it stand the choices named to him beforehand: light first, Geist, 82% of the page for the model with the tools row and 89% without, tools found in the chat's line before B2, planned tools as signs without words where room is short, ten new signs.
+2. **Text on the drawing belongs to the property.** It has a drawing scale and a height in metres, and grows and shrinks with the building. It does not depend on the zoom or the screen. This changes D-196 item 8, by which text kept its height on the screen. The setting Small, Normal, Large (D-165 item 3) chooses the sheet height. On the new screen labels are on at first, as in C2; the present screen keeps D-165. What is a control keeps its size.
+3. **The letter of a plot side lies along its side,** as its length does.
+4. **The chat grows upwards** from the second line on, shows all that is typed, and is translucent with its text clear. Attach, voice and settings stand at the right, also when it is folded; open, its buttons stand at the top right. "Settings of the chat" is now "AI settings".
+5. **The settings of the AI cover all of it:** keys, models, spending, agents, permissions, tool servers (MCP), outside assistants and more. The list is in B0.29.
+6. **One drop-down holds all views:** plans, elevations, sections, 3D, plan and 3D, and four windows with plan, elevation, section and 3D. Elevations and sections have a list of their own. One is chosen at a time.
+7. **The panels at the left are as thorough:** no button stands there for its own sake.
+8. **The box that turns the 3D view** is at most half its size in C2, in the same style.
+9. **Two new packages.** B0.28: elevations, sections, a plan for each level, four windows, view settings and layers. They come forward from B2 and B3 at the depth of today's model; the finished drawing stays in B2.6 and B3. B0.29: the settings. The order is B0.24 step 3, B0.27, B0.28, B0.29, the exit test, B1.
+10. **Our agents may use tool servers of others** only as content, with every tool off at first, for one project, and never as the source of a figure. A key that costs money is used only after the person has confirmed a cap. This is an exception to plan 08 § 8.10, which allowed no outside tool server inside a run.
+11. **The eleven promised tools without a grey place** (B0.24 R34) join the list, by his rule that planned tools are always in sight.
+**Alternatives considered.** Changing the prototype first: he asked to go on with the build. Grey entries for elevations and sections until B3: he asked that the buttons are not there for their own sake. All of it in B0.27: too large to check as one.
+**Consequences.** Specifications B0.24, B0.26, B0.27, B0.28, B0.29; `docs/design/design-system.md` section 5; plan 08 § 8.7, plan 09, plan 12; `docs/phases/B0.md`. Table 9.9, `commands.ts` and its list of phases change together in B0.24 points 10 and 15 (the planned phase), and again when each is built. No test is changed by this record.
