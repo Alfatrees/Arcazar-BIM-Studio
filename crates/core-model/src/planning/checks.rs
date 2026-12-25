@@ -697,12 +697,19 @@ fn overlap(placed: &[Placed<'_>]) -> Result<Vec<Finding>, String> {
             if area <= OVERLAP {
                 continue;
             }
+            // Two rooms can meet in several places: the note points into the largest.
+            let largest = both
+                .regions()
+                .iter()
+                .filter_map(|r| geom2d::Shape::from_region(r.clone()).ok())
+                .max_by(|a, b| geom2d::area(a).total_cmp(&geom2d::area(b)));
+            let at = largest.and_then(|s| geom2d::centroid(&s));
             out.push(finding(
                 "overlap",
                 "core.planning.rooms_overlap",
                 Severity::Note,
                 vec![a.input.id.clone(), b.input.id.clone()],
-                geom2d::centroid(&both).map_or([0.0, 0.0], |c| [c.x, c.y]),
+                at.map_or([0.0, 0.0], |c| [c.x, c.y]),
                 format!(
                     "{} and {} overlap by {area:.2} m²",
                     a.input.name, b.input.name

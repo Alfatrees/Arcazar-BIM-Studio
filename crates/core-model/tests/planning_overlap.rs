@@ -72,6 +72,38 @@ fn two_rooms_that_overlap_are_a_note_naming_both() {
 }
 
 #[test]
+fn two_rooms_that_overlap_twice_are_told_at_the_larger_place() {
+    // The hall is x 0 to 10, y 0 to 2. The other room is a U whose legs, x 1 to 2 and x 6 to 9,
+    // reach down to y 1: they share 1 × 1 and 3 × 1, 4 m² in all. The larger is centred at
+    // (7.5, 1.5); the centre of both together, (6, 1.5), is on its edge and in neither leg.
+    let u = [
+        [1.0, 1.0],
+        [2.0, 1.0],
+        [2.0, 4.0],
+        [6.0, 4.0],
+        [6.0, 1.0],
+        [9.0, 1.0],
+        [9.0, 5.0],
+        [1.0, 5.0],
+    ];
+    let u = u.iter().map(|&[x, y]| [x, y, 0.0]).collect();
+    let f = overlaps(&level(
+        vec![
+            space("a", "Hall", rect(0.0, 0.0, 10.0, 2.0)),
+            space("b", "Lounge", u),
+        ],
+        vec![],
+    ));
+    assert_eq!(f.len(), 1, "{f:#?}");
+    assert_eq!(f[0].message, "Hall and Lounge overlap by 4.00 m²");
+    assert!(
+        (f[0].point[0] - 7.5).abs() < 1e-6 && (f[0].point[1] - 1.5).abs() < 1e-6,
+        "{:?}",
+        f[0].point
+    );
+}
+
+#[test]
 fn an_overlap_up_to_0_01_m2_or_on_another_level_is_no_finding() {
     let a = || space("a", "Bedroom 1", rect(0.0, 0.0, 4.0, 3.0));
     let beside = |by: f64| {
