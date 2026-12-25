@@ -33,3 +33,20 @@ export async function setRoles(
     await tools.apply({ name: "site.set_edge", version: 1, args: { index, role, road_width } });
   }
 }
+
+type Pixel = readonly [number, number];
+
+/** The side of the plot a press lies on, within `reach` pixels, or null (B0.24 point 12). The
+ * corners are where the plan draws them: this finds what was pointed at and measures nothing. */
+export function sideAt(corners: Pixel[], [x, y]: Pixel, reach: number): number | null {
+  let best: { side: number; away: number } | null = null;
+  corners.forEach(([ax, ay], side) => {
+    const [bx, by] = corners[(side + 1) % corners.length] ?? [ax, ay];
+    const [dx, dy] = [bx - ax, by - ay];
+    const long = dx * dx + dy * dy;
+    const t = long === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / long));
+    const away = Math.hypot(x - ax - t * dx, y - ay - t * dy);
+    if (away <= reach && (best === null || away < best.away)) best = { side, away };
+  });
+  return (best as { side: number } | null)?.side ?? null;
+}

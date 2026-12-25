@@ -123,7 +123,7 @@ Chosen by the owner on 2026-12-25, approved as prototype C2 with changes (D-198)
 | Part | File | What it is |
 | --- | --- | --- |
 | Tool with its word, box at the left edge, switch that says "on", heading that opens | `apps/web/src/design/boxes.tsx` | The states of rule 2, in `apps/web/src/design/new-look.css` |
-| One panel at the left edge, with its heading, its edge to pull and Escape | `apps/web/src/design/SidePanel.tsx` | Over the drawing, never beside it; on a phone over the lower part, as wide as the page |
+| One panel at the left edge, with its heading, its edge to pull and Escape | `apps/web/src/design/SidePanel.tsx` | Over the drawing, never beside it; on a phone over the lower part, as wide as the page. With `side="right"` it stands at the right edge: Parameters |
 | Row of something planned | `PlannedRow` in `apps/web/src/design/boxes.tsx` | Grey, with its phase at the right |
 | List beside its button | `apps/web/src/shell/frame/Drop.tsx`, `apps/web/src/design/Placed.tsx` | Below its button or above it, always inside the window; entries may stand under headings |
 | Row of tools, and what fits in it | `apps/web/src/shell/frame/ToolsRow.tsx`, `apps/web/src/shell/fit.ts` | Planned tools give way first: a small sign, then behind the arrow of the group; a working tool last |

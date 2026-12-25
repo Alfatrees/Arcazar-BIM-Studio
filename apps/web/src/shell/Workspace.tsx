@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, type CSSProperties, type ReactNode } from "
 import { Button } from "../design/controls.js";
 import { TooltipLayer } from "../design/Tooltip.js";
 import type { ActionLog } from "../panels/CommandLine.js";
+import { Parameters } from "../panels/parameters/Parameters.js";
 import { control } from "./commands.js";
 import { Docks } from "./Docks.js";
 import { Cue } from "./frame/Cue.js";
@@ -20,7 +21,7 @@ import { HISTORY, historyKey, typing } from "./keys.js";
 import { Ribbon } from "./Ribbon.js";
 import { ShellStatusBar } from "./ShellStatusBar.js";
 import { TopBar } from "./TopBar.js";
-import { BOTH_SIDES_FROM, docksShown, panelShown } from "./store.js";
+import { BOTH_SIDES_FROM, docksShown, parametersShown, shelfShown } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 import { WindowHost, type WindowSlots } from "./WindowHost.js";
 
@@ -38,7 +39,8 @@ export function Workspace({ slots, actionLog, onSettings, panels }: WorkspacePro
   const newScreen = useShell((s) => s.newScreen);
   const sizes = useFrameSizes();
   // What stands beside the open panel of the left edge keeps clear of it.
-  const shelf = useShell((s) => (docksShown(s) && panelShown(s, "left") ? s.panels.left.width : 0));
+  const shelf = useShell((s) => (docksShown(s) && shelfShown(s) ? s.panels.left.width : 0));
+  const parameters = useShell((s) => (docksShown(s) && parametersShown(s) ? s.parametersWidth : 0));
   const statusBar = useShell((s) => s.showStatusBar);
   useLayoutEffect(() => {
     const measure = () => {
@@ -77,7 +79,13 @@ export function Workspace({ slots, actionLog, onSettings, panels }: WorkspacePro
         className={`workspace new-frame${statusBar && framed ? "" : " no-status"}`}
         data-screen={screen}
         data-phone={sizes.phone}
-        style={{ "--shelf": `${String(shelf)}px` } as CSSProperties}
+        data-chosen={parameters > 0}
+        style={
+          {
+            "--shelf": `${String(shelf)}px`,
+            "--params": `${String(parameters)}px`,
+          } as CSSProperties
+        }
         data-shell-ready
       >
         {framed && <TopRow sizes={sizes} onSettings={onSettings} />}
@@ -85,6 +93,7 @@ export function Workspace({ slots, actionLog, onSettings, panels }: WorkspacePro
         {framed && !sizes.phone && <Rail />}
         <WindowHost slots={slots} />
         {framed && <Shelf actionLog={actionLog} site={panels} />}
+        {framed && <Parameters />}
         {framed && <Docks actionLog={actionLog} cue={<Cue />} />}
         {framed && statusBar && <Foot sizes={sizes} />}
         {!framed && (

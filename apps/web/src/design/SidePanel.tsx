@@ -7,6 +7,8 @@ import { IconButton } from "./controls.js";
 
 interface SidePanelProps {
   id: string;
+  /** The edge it stands at; the left one if not said. */
+  side?: "left" | "right";
   title: string;
   /** Put away, it keeps what is half typed in it. */
   open: boolean;
@@ -24,12 +26,14 @@ const KEY_STEP = 10;
 const TYPED = "input, textarea, select, [contenteditable]";
 
 export function SidePanel(p: SidePanelProps) {
+  // Pulled away from its own edge of the screen, it grows.
+  const out = p.side === "right" ? -1 : 1;
   const startDrag = (e: PointerEvent<HTMLDivElement>) => {
     const edge = e.currentTarget;
     const start = { x: e.clientX, width: p.width };
     edge.setPointerCapture(e.pointerId);
     const move = (m: globalThis.PointerEvent) => {
-      p.onWidth(start.width + m.clientX - start.x);
+      p.onWidth(start.width + out * (m.clientX - start.x));
     };
     const end = () => {
       edge.removeEventListener("pointermove", move);
@@ -47,7 +51,7 @@ export function SidePanel(p: SidePanelProps) {
   };
   return (
     <section
-      className="side-panel"
+      className={`side-panel${p.side === "right" ? " is-right" : ""}`}
       data-panel={p.id}
       aria-label={p.title}
       hidden={!p.open}
@@ -73,7 +77,7 @@ export function SidePanel(p: SidePanelProps) {
           const by = { ArrowRight: KEY_STEP, ArrowLeft: -KEY_STEP }[e.key];
           if (by === undefined) return;
           e.preventDefault();
-          p.onWidth(p.width + by);
+          p.onWidth(p.width + out * by);
         }}
       />
     </section>

@@ -11,23 +11,21 @@
  * is stored. A typed value the core refuses is said on its row, in plain words. B0.18 T22 (F25):
  * the site's coverage and floor area ratio are shown as Figures shows them, to two decimals.
  */
-import { Notice, Select } from "../design/parts.js";
 import { useEffect, useState } from "react";
-import { Button, Field } from "../design/controls.js";
-import { formatNumber } from "../format.js";
+import { PlainButton } from "../design/parts.js";
 import { planted } from "../panels/PanelBoundary.js";
-import { type ChoiceOption, choiceOptions, plainRefusal, stage } from "../panels/plain.js";
+import { plainRefusal, stage } from "../panels/plain.js";
 import type {
   ElementPropertiesAnswer,
   Row,
   ShownProperty,
-  SpaceTypeInfo,
   ValueAnswer,
 } from "../state/generated/core-api.js";
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
 import { type ProjectUnits, useUnits } from "../state/units.js";
 import { areaName, lengthName, SYSTEMS } from "../plot-entry/unitSystem.js";
-import { shellStore } from "../shell/useShell.js";
+import { shellStore, useShell } from "../shell/useShell.js";
+import { PropertyCell, readable, useSpaceTypes } from "./PropertyCell.js";
 import { useRegister } from "./registerContext.js";
 
 const tell = (e: unknown) => {
@@ -45,18 +43,15 @@ const UNIT_NAMES: Partial<Record<string, (u: ProjectUnits) => string>> = {
   "arc.project.plot_area_unit": (u) => areaName(u.system),
 };
 
-/** B0.18 T22 (F25): the site's ratios, shown by the shared function to two decimals as in
- * Figures, not as the core's full text ("0.08333333333333333"). Formatting only. */
-const RATIOS = new Set(["arc.site.ground_coverage", "arc.site.far_achieved"]);
-
 export function ElementsTable({ rows }: { rows: Row[] }) {
   if (planted("web.elements.table")) throw new Error("A fault planted by a test.");
   const tools = useModelTools();
   const register = useRegister();
   const revision = useSnapshot()?.revision;
   const units = useUnits();
+  const newScreen = useShell((s) => s.newScreen);
   const [shown, setShown] = useState<Record<string, ShownProperty[]>>({});
-  const [spaceTypes, setSpaceTypes] = useState<ChoiceOption[]>([]);
+  const spaceTypes = useSpaceTypes();
   // The core's refusal of a typed value, by element and property, until a value is taken.
   const [refused, setRefused] = useState<Record<string, string>>({});
   const elements = rows.map((r) => r.element).join(",");
@@ -80,17 +75,6 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
     };
   }, [tools, elements, revision]);
 
-  useEffect(() => {
-    if (tools === null) return;
-    let live = true;
-    tools.query<SpaceTypeInfo[]>("space_types", {}).then((all) => {
-      if (live) setSpaceTypes(all.map((t) => ({ value: t.type, label: t.label })));
-    }, tell);
-    return () => {
-      live = false;
-    };
-  }, [tools]);
-
   if (tools === null || register === null) return null;
   const say = (row: Row, property: string, words: string | null) => {
     const key = `${row.element} ${property}`;
@@ -98,13 +82,6 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
       const rest = Object.fromEntries(Object.entries(all).filter(([k]) => k !== key));
       return words === null ? rest : { ...rest, [key]: words };
     });
-  };
-  /** A cell's list: a choice's values, or the space-type library for a room's type; null for a
-   * cell that is typed. A stored value the list does not hold is kept, named by itself. */
-  const listOf = (p: ShownProperty): ChoiceOption[] | null => {
-    const list = choiceOptions(p) ?? (p.data_type === "space_type" ? spaceTypes : null);
-    if (list === null || p.text === "" || list.some((o) => o.value === p.text)) return list;
-    return [...list, { value: p.text, label: p.text }];
   };
   const kinds = [...new Set(rows.map((r) => r.kind))];
 
@@ -147,18 +124,28 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
               const open = new Set(r.missing.map((m) => m.property));
               const cells = (shown[r.element] ?? [])
                 .map((p) => {
-                  if (RATIOS.has(p.property) && p.text !== "")
-                    return { ...p, text: formatNumber(Number(p.text), 2) };
                   const name = r.element === "project" ? UNIT_NAMES[p.property] : undefined;
                   return name === undefined || units === null
-                    ? p
+                    ? readable(p)
                     : { ...p, text: name(units), computed: true };
                 })
                 .filter((p) => p.text !== "" || open.has(p.property));
               return (
                 <div key={r.element} className="elements-row" data-element-row={r.element}>
                   <div className="elements-row-head">
-                    <span className="elements-name">{r.name}</span>
+                    {newScreen && r.element !== "project" ? (
+                      <PlainButton
+                        className="link elements-name"
+                        aria-label={`Parameters of ${r.name}`}
+                        onClick={() => {
+                          shellStore.getState().choose(r.element, r.name);
+                        }}
+                      >
+                        {r.name}
+                      </PlainButton>
+                    ) : (
+                      <span className="elements-name">{r.name}</span>
+                    )}
                     <span>
                       {"Level "}
                       <span data-level-reached>{stage(r.reached_lod)}</span>
@@ -167,71 +154,20 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
                     </span>
                   </div>
                   {cells.map((p) => {
-                    const list = p.computed ? null : listOf(p);
-                    const why = refused[`${r.element} ${p.property}`];
                     return (
-                      <div key={p.property} className="elements-cell" data-cell={p.property}>
-                        {list !== null ? (
-                          // A choice is chosen from its list, by its names; the code is stored
-                          // (B0.18 R28, T22).
-                          <label className="field">
-                            <span className="field-label">{p.label}</span>
-                            <Select
-                              look="row"
-                              aria-label={`${r.name}: ${p.label}`}
-                              value={p.text}
-                              onChange={(e) => {
-                                const value = e.currentTarget.value;
-                                if (value !== "") send(r, p, value);
-                              }}
-                            >
-                              {/* Once a value is set, "not set" would do nothing: it is not offered. */}
-                              <option value="" disabled={p.text !== ""}>
-                                not set
-                              </option>
-                              {list.map((o) => (
-                                <option key={o.value} value={o.value}>
-                                  {o.label}
-                                </option>
-                              ))}
-                            </Select>
-                          </label>
-                        ) : (
-                          <Field
-                            label={p.label}
-                            name={`${r.name}: ${p.label}`}
-                            value={p.text}
-                            {...(p.computed
-                              ? {}
-                              : {
-                                  onCommit: (text: string) => {
-                                    send(r, p, text);
-                                  },
-                                })}
-                          />
-                        )}
-                        {why !== undefined && (
-                          <Notice role="alert" data-refusal={p.property}>
-                            {why}
-                          </Notice>
-                        )}
-                        {p.note != null && (
-                          <p className="panel-note" data-note={p.property}>
-                            {p.note}
-                          </p>
-                        )}
-                        {p.proposed && (
-                          <Button
-                            tone="accent"
-                            label={`Confirm ${r.name}: ${p.label}`}
-                            onClick={() => {
-                              confirm(r, p.property);
-                            }}
-                          >
-                            Confirm
-                          </Button>
-                        )}
-                      </div>
+                      <PropertyCell
+                        key={p.property}
+                        shown={p}
+                        name={`${r.name}: ${p.label}`}
+                        spaceTypes={spaceTypes}
+                        refused={refused[`${r.element} ${p.property}`]}
+                        onSend={(text) => {
+                          send(r, p, text);
+                        }}
+                        onConfirm={() => {
+                          confirm(r, p.property);
+                        }}
+                      />
                     );
                   })}
                 </div>
