@@ -237,7 +237,34 @@ export const ICONS = {
   location: "M10 18s-5.5-5.5-5.5-9.5a5.5 5.5 0 0111 0C15.5 12.5 10 18 10 18z",
   gates: "M3 17V5l7-2 7 2v12M3 10h14M10 3v14",
   agent: "M5 7h10v9H5zM10 7V4M8 11h.5M11.5 11h.5M3 10v3M17 10v3",
+
+  // The new screen (B0.24, prototype C2).
+  check: "M4 10.5l4 4 8-9",
+  warn: "M10 3l7.8 13.5H2.2zM10 8v4M10 13.9v.7",
+  stop: "M5.5 5.5h9v9h-9z",
+  back: "M12.5 4.5L7 10l5.5 5.5M7 10h10",
+  eyeOff: "M1.9 10S5 4.4 10 4.4 18.1 10 18.1 10 15 15.6 10 15.6 1.9 10 1.9 10zM4 16.5L16 3.5",
+  snap: "M5 3v7a5 5 0 0010 0V3M5 6h3.5M12 6h3M8.5 3v7a1.5 1.5 0 003 0V3M5 3h3.5M11.5 3H15",
+  busy: "M10 3.3a6.7 6.7 0 106.7 6.7",
+  library: "M4 3v14M7.5 3v14M11 3.5l4.5 13M3 17h14",
+  more: "M4 10h.1M10 10h.1M16 10h.1",
+  unverified:
+    "M10 2.5a7.5 7.5 0 110 15 7.5 7.5 0 010-15zM7.7 7.7a2.4 2.4 0 113.8 1.9c-1 .5-1.5 1.1-1.5 2M10 14.1v.7",
 } as const;
+
+/** The signs that only the new screen uses (B0.24): the present screen's gallery leaves them out. */
+export const NEW_SIGNS: readonly string[] = [
+  "check",
+  "warn",
+  "stop",
+  "back",
+  "eyeOff",
+  "snap",
+  "busy",
+  "library",
+  "more",
+  "unverified",
+];
 
 /** The name of an icon of our set. */
 export type IconName = keyof typeof ICONS;

@@ -62,6 +62,11 @@ export function greyed(label: string, phase: string | undefined, tip?: string) {
   return { ...tooltip(laterTip(label, phase)), "aria-disabled": true, "data-phase": phase };
 }
 
+/** The attributes of a control that works, but not at this moment: faded, with the reason. */
+export function blocked(label: string, why: string) {
+  return { ...tooltip(`${label}: ${why}`), "aria-disabled": true };
+}
+
 /** The layer the tooltip is drawn in. Place once per page. */
 export function TooltipLayer() {
   const { text, anchor, left, top, hide } = useTooltip();

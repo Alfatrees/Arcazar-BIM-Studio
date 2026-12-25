@@ -196,3 +196,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-196 | 2026-12-25 | The owner chose the new screen: desktop option C, with the cloud option C as its reference |  |
 | D-197 | 2026-12-25 | What is new on the new screen has a package of its own, B0.27 |  |
 | D-198 | 2026-12-25 | The owner approved prototype C2, with changes |  |
+| D-199 | 2026-12-25 | What the chat shows when no AI is connected |  |

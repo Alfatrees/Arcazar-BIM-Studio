@@ -7,6 +7,7 @@ import "@fontsource/geist-sans/500.css";
 import "@fontsource/geist-sans/600.css";
 import "./design/tokens.css";
 import "./design/components.css";
+import "./design/new-look.css";
 import "./shell/shell.css";
 import "./app/app.css";
 import { PlannedTools } from "./design/planned.js";

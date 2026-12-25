@@ -38,7 +38,7 @@ input {
 }
 
 :focus-visible {
-  outline: var(--focus-width) solid var(--sel);
+  outline: var(--focus-width) solid var(--focus);
   outline-offset: var(--space-1);
 }
 
@@ -452,7 +452,7 @@ textarea.input {
   cursor: pointer;
 }
 .file-button:focus-within {
-  outline: var(--focus-width) solid var(--sel);
+  outline: var(--focus-width) solid var(--focus);
   outline-offset: var(--space-1);
 }
 .file-input {

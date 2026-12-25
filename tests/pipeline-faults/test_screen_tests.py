@@ -180,6 +180,8 @@ NOT_TRYOUT = tuple(
         "pictures",
         # B0.9: faults planted in a throw-away database, and in the panel itself.
         "issues",
+        # B0.24: the new screen, measured on prepared models.
+        "new-look",
     )
 )
 

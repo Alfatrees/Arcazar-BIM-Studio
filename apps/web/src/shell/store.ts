@@ -17,6 +17,16 @@ import { SITE_TOOLS } from "../plot-entry/tools.js";
 import { isOff } from "./switches.js";
 
 export type Theme = "dark" | "light" | "wireframe";
+
+export const THEME_NAMES: Record<Theme, string> = {
+  dark: "Dark",
+  light: "Light",
+  wireframe: "Wireframe",
+};
+
+/** The themes of each screen: on the new one, wireframe is a way of drawing and not a theme. */
+export const themesOf = (newScreen: boolean): readonly Theme[] =>
+  newScreen ? ["light", "dark"] : ["dark", "light", "wireframe"];
 export type VisualStyle = "shaded" | "wireframe";
 export type WindowKind = "plan" | "3d";
 export type Density = "compact" | "comfortable";
@@ -131,6 +141,10 @@ export interface Editor {
 
 export interface ShellState {
   theme: Theme;
+  /** The new screen of B0.24, beside the present one until the owner has tried it (R23). */
+  newScreen: boolean;
+  /** The theme of the screen that is not in use: each keeps its own. */
+  otherTheme: Theme;
   styles: Record<WindowKind, VisualStyle>;
   density: Density;
   reducedMotion: boolean;
@@ -195,6 +209,8 @@ export interface ShellState {
   fits: Record<WindowKind, number>;
 
   setTheme: (theme: Theme) => void;
+  /** Goes to the new screen or back. The project is not touched: only what is drawn changes. */
+  setNewScreen: (on: boolean) => void;
   setStyle: (window: WindowKind, style: VisualStyle) => void;
   setDensity: (density: Density) => void;
   setReducedMotion: (on: boolean) => void;
@@ -382,6 +398,9 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
         };
         return {
           theme: "dark",
+          newScreen: false,
+          // The new screen opens light (D-196).
+          otherTheme: "light",
           styles: { plan: "shaded", "3d": "shaded" },
           density: "compact",
           reducedMotion: false,
@@ -429,6 +448,11 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
                 ? { theme, styles: { plan: "wireframe", "3d": "wireframe" } }
                 : { theme },
             );
+          },
+          setNewScreen: (newScreen) => {
+            const { theme, otherTheme } = get();
+            if (newScreen !== get().newScreen)
+              set({ newScreen, theme: otherTheme, otherTheme: theme });
           },
           setStyle: (window, style) => {
             if (window === "3d") threeDChosen();
@@ -863,6 +887,8 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
         storage: createJSONStorage(() => storage),
         partialize: (s) => ({
           theme: s.theme,
+          newScreen: s.newScreen,
+          otherTheme: s.otherTheme,
           styles: s.styles,
           density: s.density,
           reducedMotion: s.reducedMotion,

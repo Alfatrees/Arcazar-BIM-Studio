@@ -832,3 +832,23 @@ describe("one layout (B0.23 R13, R14, D-180)", () => {
     expect(createShellStore(storage).getState().plannedTools).toBe(true);
   });
 });
+
+describe("the new screen (B0.24, R23)", () => {
+  test("it is off at first, opens light, and each screen keeps its own theme", () => {
+    const storage = memoryStorage();
+    const store = createShellStore(storage);
+    expect(store.getState().newScreen).toBe(false);
+    store.getState().setTheme("wireframe");
+    store.getState().setNewScreen(true);
+    expect(store.getState().theme).toBe("light");
+    store.getState().setTheme("dark");
+    // Asked for twice, it changes nothing.
+    store.getState().setNewScreen(true);
+    const reloaded = createShellStore(storage);
+    expect(reloaded.getState()).toMatchObject({ newScreen: true, theme: "dark" });
+    reloaded.getState().setNewScreen(false);
+    expect(reloaded.getState().theme).toBe("wireframe");
+    reloaded.getState().setNewScreen(true);
+    expect(reloaded.getState().theme).toBe("dark");
+  });
+});

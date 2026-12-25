@@ -15,6 +15,7 @@ import { Button, Brand, SegmentedControl } from "../design/controls.js";
 import { useOnScreen } from "../design/planned.js";
 import { greyed, TooltipLayer } from "../design/Tooltip.js";
 import { controls, laterOf, type Control } from "./commands.js";
+import { THEME_NAMES, themesOf } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 
 type Section = "appearance" | "units" | "account" | "notifications" | "model" | "limits";
@@ -120,6 +121,7 @@ export function Settings({
 
 function Appearance() {
   const theme = useShell((s) => s.theme);
+  const newScreen = useShell((s) => s.newScreen);
   const density = useShell((s) => s.density);
   const reduced = useShell((s) => s.reducedMotion);
   const s = shellStore.getState();
@@ -133,12 +135,23 @@ function Appearance() {
           label="Theme"
           value={theme}
           onChange={s.setTheme}
-          segments={[
-            { value: "dark", label: "Dark" },
-            { value: "light", label: "Light" },
-            { value: "wireframe", label: "Wireframe" },
-          ]}
+          segments={themesOf(newScreen).map((value) => ({ value, label: THEME_NAMES[value] }))}
         />
+      </section>
+      <section className="settings-card" aria-labelledby="h-new-screen">
+        <h2 id="h-new-screen">New screen</h2>
+        <Checkbox
+          checked={newScreen}
+          onChange={(on) => {
+            s.setNewScreen(on);
+          }}
+        >
+          Use the new screen
+        </Checkbox>
+        <p>
+          It is still being built: its colours are here, the rest follows. Your projects stay as
+          they are, and you can come back at any time.
+        </p>
       </section>
       <section className="settings-card" aria-labelledby="h-density">
         <h2 id="h-density">Density</h2>

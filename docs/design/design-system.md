@@ -116,3 +116,4 @@ Chosen by the owner on 2026-12-25, approved as prototype C2 with changes (D-198)
 12. **The chat** grows upwards with what is typed, to 40% of the page, then scrolls inside. It is translucent; its text keeps 4.5 to 1 over any drawing. Its buttons stand at the right, and at the top right when it is open.
 13. **A choice of one from many is one drop-down** whose button names the choice, as with the views. Long groups open a list of their own.
 14. **Every setting** has a plain name, one line that says what it does, its present value and a way back. No setting is vague, and none is without effect.
+15. **The chat never pretends.** It says whether an AI can answer, in one of the states of B0.24 section 2. With nothing connected, one line on its upper edge invites until it is answered; afterwards a quiet sign stays. The line belongs to the chat's edge: it is no panel, opens nothing and moves nothing. The drawing and every tool work without an AI, and the words say so.
