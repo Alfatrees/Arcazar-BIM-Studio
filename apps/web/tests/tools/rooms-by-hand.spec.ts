@@ -691,3 +691,214 @@ test("F15: Escape twice drops the Room tool's first corner; an Undo keeps it", a
   await page.screenshot({ path: `${SCREENS}/b0-18-f15-pending-corner.png` });
   await inStep(page);
 });
+
+/** The Architecture tab's control `id`, from its bar or from its group's list. */
+async function architecture(page: Page, id: string, group: string): Promise<void> {
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Architecture", exact: true }).click();
+  const onBar = page.locator(`[data-bar="tools"] [data-control="${id}"]`);
+  if ((await onBar.count()) === 0) {
+    await page.getByRole("button", { name: `All ${group} tools` }).click();
+    await page.getByRole("dialog").locator(`[data-control="${id}"]`).click();
+  } else await onBar.click();
+}
+
+/** The corners of a room as the core holds them, in millimetres, in order round the room. */
+const millimetres = async (page: Page, id: string) =>
+  ((await space(page, id)).outline ?? []).map(([x, y]) => [
+    Math.round(x * 1000),
+    Math.round(y * 1000),
+  ]);
+
+/**
+ * B0.26, backlog 65: with the plan's Snap button off the Grid and Room tools put things where
+ * they are clicked. The V39 element runs from (-5, -5). A grid clicked at (-4.8, -4.8), 0.28 m
+ * from the corner (Snap would move it there, within 0.3 m): line 1 at x -4.8, line A at y -4.8.
+ * Its wall faces are 0.115 m inside its lines (half a 0.23 m wall): -4.685 and, with bays of 4
+ * and 5 m, -0.915 across and 0.085 along. A room clicked from (-4.6, -4.6) to (-1, 0) stands
+ * 0.085 m from each face, and stays as clicked.
+ */
+test("Snap off: a grid and a room land where they were clicked (B0.26)", async ({ page }) => {
+  const { block } = await roomsOnLevel1(page);
+  const snap = page
+    .getByRole("toolbar", { name: "Plan view controls" })
+    .getByRole("button", { name: "Snap" });
+  await snap.click();
+  await expect(snap).toHaveAttribute("aria-pressed", "false");
+  await architecture(page, "architecture.datum.grid", "Datum");
+  await options(page).getByLabel("Bays across").fill("4, 4");
+  await options(page).getByLabel("Bays along").fill("5");
+  let before = await commandNames(page);
+  await clickAt(page, [-4.8, -4.8]);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "grid.set"]);
+  const grid = (await ask<{ id: string; kind: string }[]>(page, "children", { id: block })).find(
+    (c) => c.kind === "grid",
+  );
+  const { lines } = await ask<{ lines: { label: string; start: [number, number] }[] }>(
+    page,
+    "grid",
+    { id: grid?.id },
+  );
+  expect(Math.abs((lines.find((l) => l.label === "1")?.start[0] ?? NaN) + 4.8)).toBeLessThan(
+    LENGTH,
+  );
+  expect(Math.abs((lines.find((l) => l.label === "A")?.start[1] ?? NaN) + 4.8)).toBeLessThan(
+    LENGTH,
+  );
+  await drawn(page);
+
+  await architecture(page, "architecture.build.rooms-and-areas", "Build");
+  before = await commandNames(page);
+  await clickAt(page, [-4.6, -4.6]);
+  await clickAt(page, [-1, 0]);
+  await expect.poll(() => commandNames(page)).toEqual([...before, "space.place"]);
+  const outline = (await space(page, await selected(page, block))).outline ?? [];
+  for (const [i, [x, y]] of (
+    [
+      [-4.6, -4.6],
+      [-1, -4.6],
+      [-1, 0],
+      [-4.6, 0],
+    ] as [number, number][]
+  ).entries()) {
+    expect(Math.abs((outline[i]?.[0] ?? NaN) - x), `corner ${String(i)} x`).toBeLessThan(LENGTH);
+    expect(Math.abs((outline[i]?.[1] ?? NaN) - y), `corner ${String(i)} y`).toBeLessThan(LENGTH);
+  }
+  await inStep(page);
+});
+
+/**
+ * B0.26, backlog 67: a name typed in Properties and left by a press straight on another room, or
+ * on a grid's bubble, is stored for the room it was typed for.
+ */
+test("a room's typed name is kept when another room or a grid is pressed (B0.26)", async ({
+  page,
+}) => {
+  const { block } = await roomsOnLevel1(page);
+  const first = await rectangle(page, [0, 0], [4, 3], block);
+  const second = await rectangle(page, [10, 0], [14, 3], first);
+  await architecture(page, "architecture.datum.grid", "Datum");
+  await options(page).getByLabel("Bays across").fill("4, 4");
+  await options(page).getByLabel("Bays along").fill("5");
+  const names = await commandNames(page);
+  await clickAt(page, [0, 5]);
+  await expect.poll(() => commandNames(page)).toEqual([...names, "grid.set"]);
+  await useTool(page, "Select");
+  await clickAt(page, [1, 0.5]);
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(first);
+  await showProperties(page);
+  await property(page, "Name").fill("Study");
+  await clickAt(page, [11, 0.5]);
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(second);
+  await expect.poll(async () => (await space(page, first)).name).toBe("Study");
+  const other = (await space(page, second)).name;
+  expect(other).not.toBe("Study");
+
+  await expect(property(page, "Name")).toHaveValue(other);
+  await property(page, "Name").fill("Store");
+  await page.locator("[data-plan] [data-grid-bubble]").first().click();
+  await expect.poll(async () => (await space(page, second)).name).toBe("Store");
+  expect((await space(page, first)).name).toBe("Study");
+  await inStep(page);
+});
+
+/**
+ * B0.26, backlog 70: a rename and the project's form, used at once after a room is dragged, are
+ * not refused: the drag's own change is stored first, then theirs. That a change waits however
+ * long the core takes to answer is tested without the screen, in `src/shell/store.test.ts`.
+ */
+test("other commands wait for a dragged room's own change (B0.26)", async ({ page }) => {
+  const { block } = await roomsOnLevel1(page);
+  const room = await rectangle(page, [0, 0], [4, 3], block);
+  await useTool(page, "Select");
+  await showProperties(page);
+  await expect(property(page, "Name")).toBeVisible();
+  let before = await commandNames(page);
+  await drag(page, await screenOf(page, [1, 0.5]), await screenOf(page, [2, 0.5]));
+  await property(page, "Name").fill("Study");
+  await property(page, "Name").press("Enter");
+  await expect
+    .poll(() => commandNames(page))
+    .toEqual([...before, "space.reshape", "object.set_properties"]);
+  expect((await space(page, room)).name).toBe("Study");
+  await drawn(page);
+
+  await page.getByRole("tab", { name: "Manage", exact: true }).click();
+  before = await commandNames(page);
+  await drag(page, await screenOf(page, [2, 0.5]), await screenOf(page, [3, 0.5]));
+  await page
+    .locator('[data-bar="tools"] [data-control="manage.manage.project-information-and-units"]')
+    .click();
+  const form = page.locator('[data-panel="site"]');
+  await form.getByLabel("Project name").fill("From the form");
+  await form.getByRole("button", { name: "Apply", exact: true }).click();
+  await expect
+    .poll(() => commandNames(page))
+    .toEqual([...before, "space.reshape", "project.set_info"]);
+  await inStep(page);
+});
+
+/**
+ * B0.26, review S1: the Elements table is saved through a route of its own. An edit there while a
+ * dragged room is on its way waits until the drag's change is stored (its request is held 0.5 s
+ * here), so neither is lost. The room, 12 by 9 m, is pressed well inside, clear of its grips.
+ */
+test("an Elements edit after a drag waits until the drag is stored (B0.26)", async ({ page }) => {
+  const { block } = await roomsOnLevel1(page);
+  const room = await rectangle(page, [0, 0], [12, 9], block);
+  await useTool(page, "Select");
+  await showProperties(page);
+  await inStep(page);
+  const panel = page.locator('[data-panel="properties"]');
+  await panel.getByRole("tab", { name: "Elements", exact: true }).click();
+  const width = panel
+    .locator(`[data-element-row="${block}"]`)
+    .getByLabel("Box: Width", { exact: true });
+  await expect(width).toBeVisible();
+  await page.route("**/commands", async (route) => {
+    await new Promise((done) => setTimeout(done, 500));
+    await route.continue();
+  });
+  const before = await commandNames(page);
+  await drag(page, await screenOf(page, [3, 2]), await screenOf(page, [4, 2]));
+  await width.fill("41");
+  await width.press("Enter");
+  await expect
+    .poll(() => commandNames(page), { timeout: 15_000 })
+    .toEqual([...before, "space.reshape", "object.set_properties"]);
+  await inStep(page);
+  const [west] = await across(page, room);
+  expect(Math.abs(west - 1)).toBeLessThan(LENGTH);
+});
+
+/**
+ * B0.26, backlog 71: a corner dragged along its side's line by a hand that shakes 2 px keeps the
+ * side straight. The rectangle (0, 0) to (4, 3): its corner (4, 3) dragged 1 m east and 2 px
+ * down lands at y 3 exactly; its corner (0, 0) dragged 2 px each way, a press of the hand and no
+ * drag along either side, changes nothing.
+ */
+test("a corner dragged along its side with a 2 px shake keeps the side straight (B0.26)", async ({
+  page,
+}) => {
+  const { block } = await roomsOnLevel1(page);
+  const room = await rectangle(page, [0, 0], [4, 3], block);
+  const start = await millimetres(page, room);
+  const [corner] = start.slice(2, 3);
+  await useTool(page, "Select");
+  const before = await commandNames(page);
+  const from = await screenOf(page, [4, 3]);
+  const to = await screenOf(page, [5, 3]);
+  await drag(page, from, { x: to.x, y: to.y + 2 });
+  await expect.poll(() => commandNames(page)).toEqual([...before, "space.reshape"]);
+  const after = await millimetres(page, room);
+  expect(after[2]?.[1]).toBe(corner?.[1]);
+  expect(Math.abs((after[2]?.[0] ?? NaN) - 5000)).toBeLessThanOrEqual(1);
+  expect(after.filter((_, i) => i !== 2)).toEqual(start.filter((_, i) => i !== 2));
+  await drawn(page);
+
+  const low = await screenOf(page, [0, 0]);
+  await drag(page, low, { x: low.x + 2.5, y: low.y + 2.5 });
+  expect(await commandNames(page)).toEqual([...before, "space.reshape"]);
+  expect(await millimetres(page, room)).toEqual(after);
+  await inStep(page);
+});

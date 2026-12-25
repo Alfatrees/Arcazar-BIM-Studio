@@ -24,7 +24,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from api.agents import connections, door, run_checks
 from api.agents import tokens as agent_tokens
 from api.agents.tool_server import ToolServer
-from api.auth.tokens import JwksKeys, KeySource, TokenError, Verifier
+from api.auth.tokens import JwksKeys, KeySource, KeysUnavailable, TokenError, Verifier
 from api.config import Settings
 from api.db import Database
 from api.errors import ApiError
@@ -163,6 +163,16 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
                 if request.url.path == MCP_PATH and agent_tokens.is_agents(token.strip()):
                     ended = connections.token_invalid()
                     answer = error_answer(401, ended.code, ended.message, request_id)
+                _log(request, answer.status_code, start)
+                return answer
+            except KeysUnavailable:
+                # Not "not signed in": the page keeps what is unsent and tries again (B0.26).
+                answer = error_answer(
+                    503,
+                    "server.accounts.keys_unavailable",
+                    "The sign-in service cannot be reached at the moment. Try again in a minute.",
+                    request_id,
+                )
                 _log(request, answer.status_code, start)
                 return answer
         return await _served(request, call_next, request_id, start)

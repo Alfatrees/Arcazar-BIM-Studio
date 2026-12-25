@@ -6,7 +6,17 @@
  * a 12 m road, in the Rules panel. TEST-A allows a floor area ratio of 1.5: 1.5 x 1,200 m2 = 1,800 m2.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { ask, blockOnScreen, openPrepared, property } from "../canvas.js";
+import {
+  ask,
+  blockOnScreen,
+  clickAt,
+  drag,
+  openPrepared,
+  property,
+  screenOf,
+  selected,
+  useTool,
+} from "../canvas.js";
 import { attachSheet } from "../rule-sheet.js";
 import { inStep } from "../session.js";
 import { SCREENS } from "../workspace.js";
@@ -81,6 +91,58 @@ test("V12: massing options are made side by side, compared, and one is kept", as
   await panel(page).getByRole("button", { name: "Discard all" }).click();
   await discard.getByRole("button", { name: "Discard all the same" }).click();
   await expect(run(page)).toHaveAttribute("data-state", "discarded");
+});
+
+/**
+ * B0.26, review S2: Keep opens another option. A room dragged just before is stored on the option
+ * it was dragged on first, and stands there when Keep is taken back. The room (12, 17) to (16, 20)
+ * is dragged 1 m east, so its west side ends at x 13.
+ */
+test("a room dragged just before Keep stays moved on its own option (B0.26)", async ({ page }) => {
+  test.setTimeout(180_000);
+  await openPrepared(page, "plot");
+  await attachSheet(page);
+  // The options are made on an empty site; the room is drawn while they wait.
+  await panel(page).getByRole("button", { name: "Massing options" }).click();
+  await panel(page).getByRole("button", { name: "Make the options" }).click();
+  await expect(run(page)).toHaveAttribute("data-state", "waiting", { timeout: 120_000 });
+  const block = await blockOnScreen(page, [15, 20], 1);
+  // Drawn as a person draws it: the Room tool, two corners.
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "Architecture", exact: true }).click();
+  await page
+    .locator('[data-bar="tools"] [data-control="architecture.build.rooms-and-areas"]')
+    .click();
+  await page
+    .locator("[data-plan] .plan-options")
+    .getByLabel("Shape")
+    .selectOption({ label: "Rectangle" });
+  await clickAt(page, [12, 17]);
+  await clickAt(page, [16, 20]);
+  const room = await selected(page, block);
+  await inStep(page);
+  const west = async () => {
+    const at = await ask<{ outline?: number[][] }>(page, "space", { id: room });
+    return Math.min(...(at.outline ?? []).map((v) => v[0] ?? NaN));
+  };
+  expect(await west()).toBeCloseTo(12, 3);
+
+  await useTool(page, "Select");
+  await drag(page, await screenOf(page, [13, 17.6]), await screenOf(page, [14, 17.6]));
+  const confirm = panel(page).getByRole("button", { name: "Keep it all the same" });
+  const back = panel(page).getByRole("button", { name: "Go back to the earlier option" });
+  // Pressed at once, Keep may say that the drag is still being saved: then it is pressed again.
+  await expect(async () => {
+    await cards(page)
+      .first()
+      .getByRole("button", { name: /^Keep / })
+      .click({ timeout: 2000 });
+    await expect(confirm.or(back)).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 30_000 });
+  if (await confirm.isVisible()) await confirm.click();
+  await back.click({ timeout: 30_000 });
+  await expect(run(page)).toHaveAttribute("data-state", "waiting", { timeout: 30_000 });
+  await expect.poll(() => west().catch(() => NaN), { timeout: 30_000 }).toBeCloseTo(13, 3);
 });
 
 test("a start that cannot work says at once what is missing", async ({ page }) => {

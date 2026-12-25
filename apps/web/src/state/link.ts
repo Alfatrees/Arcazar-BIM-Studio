@@ -47,6 +47,10 @@ export interface LinkStatus {
   reload: boolean;
 }
 
+/** What the person is told when a change through another route could not wait any longer. */
+const NOT_SENT =
+  "Your last change is still being saved, so this was not sent. Try again in a moment.";
+
 /** Runs `job` holding the lock `name`; one holder at a time across the browser's tabs. */
 export type Lock = <T>(name: string, job: () => Promise<T>) => Promise<T>;
 
@@ -73,7 +77,7 @@ export interface LinkOptions {
   backoff?: { firstMs: number; maxMs: number };
   /** How often to ask the server for changes by other authors, in milliseconds. */
   pollMs?: number;
-  /** How long `leave` waits for unsent changes to be confirmed, in milliseconds. */
+  /** How long `leave` and `through` wait for unsent changes to be confirmed, in milliseconds. */
   leaveWaitMs?: number;
   /** Calls back when the browser says the network has returned. Returns how to stop. */
   whenOnline?: (callback: () => void) => () => void;
@@ -106,6 +110,8 @@ export class ProjectLink {
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private stopOnline: (() => void) | null = null;
+  /** The option the model is open on; null until it was opened once. */
+  private option: string | null = null;
   private serverSequence = 0;
   /** The epoch of the model opened from the server: with `serverSequence`, the base each
    * command is sent on (B0.14 R29). */
@@ -120,6 +126,8 @@ export class ProjectLink {
   private sending: QueuedChange | null = null;
   /** The last message said that a change was kept after the server did not take it. */
   private kept = false;
+  /** The person was told, since the project was opened, of changes kept for another option. */
+  private saidKept = false;
   /** The client ids of the commands applied here since the model was last opened, by their
    * sequence in the worker: an undo names one of these by its client id, since its sequence
    * on the server is not known until it is stored. */
@@ -256,6 +264,52 @@ export class ProjectLink {
     });
   }
 
+  /** Waits a little until every change made before now is confirmed by the server. */
+  private async sent(): Promise<void> {
+    if ((await this.inOrder(() => this.waiting())).length === 0) return;
+    void this.flush();
+    await Promise.race([this.settled(), new Promise((r) => setTimeout(r, this.o.leaveWaitMs))]);
+  }
+
+  /** Runs `call`, a change of the project through another route of the server, once the changes
+   * made here before it are stored; refused if they are not in time. Nothing is sent from here
+   * until it answers, and what is made meanwhile is then put on top of the server's new state,
+   * so neither is lost (B0.26). */
+  async through<T>(call: () => Promise<T>): Promise<T> {
+    const ready = async () => {
+      // Closed: the page may be open on another option by now, and this was not meant for it.
+      if (this.closed || (await this.inOrder(() => this.waiting())).length > 0) {
+        throw new Error(NOT_SENT);
+      }
+    };
+    await this.sent();
+    await ready(); // before the lock, which a send without an answer may hold for long
+    return this.o.lock(this.sendLock(), async () => {
+      await ready();
+      try {
+        return await call();
+      } finally {
+        this.needsOpen = true;
+      }
+    });
+  }
+
+  /** The changes kept for the option the model is open on; every one until that is known. */
+  private async waiting(): Promise<QueuedChange[]> {
+    const kept = await this.o.queue.list(this.o.account, this.o.project);
+    return kept.filter((c) => !this.ofAnother(c));
+  }
+
+  /** Made on another option than the one open here: kept until that one is open again. */
+  private ofAnother(change: QueuedChange): boolean {
+    return this.option !== null && change.option !== undefined && change.option !== this.option;
+  }
+
+  /** One tab of the project sends at a time: the queue is shared by every tab. */
+  private sendLock(): string {
+    return `arcazar-send:${this.o.account}:${this.o.project}`;
+  }
+
   /** Leaves the project: takes no new change from now on, waits a little for unsent changes to
    * be confirmed; if they are, ends the worker. If not, stays open, takes changes again and
    * says why. The count is made after every change taken before it has reached the queue, so
@@ -265,14 +319,9 @@ export class ProjectLink {
   async leave(): Promise<{ left: boolean; message?: string }> {
     this.leaving = true;
     try {
-      const waiting = (await this.inOrder(() => this.o.queue.list(this.o.account, this.o.project)))
-        .length;
-      if (waiting > 0) {
-        void this.flush();
-        await Promise.race([this.settled(), new Promise((r) => setTimeout(r, this.o.leaveWaitMs))]);
-      }
+      await this.sent();
       const message = await this.inOrder(async () => {
-        const unsent = (await this.o.queue.list(this.o.account, this.o.project)).length;
+        const unsent = (await this.waiting()).length;
         if (unsent > 0) {
           return (
             `${plural(unsent, "change", "changes")} could not be sent to the server yet. ` +
@@ -325,18 +374,20 @@ export class ProjectLink {
   }
 
   private async countUnsent() {
-    const unsent = (await this.o.queue.list(this.o.account, this.o.project)).length;
+    const unsent = (await this.waiting()).length;
     if (this.closed) return;
     if (this.current.connection === "offline") this.update({ unsent, message: offline(unsent) });
     else this.update({ unsent });
   }
 
   private async change(change: Pick<NewChange, "op" | "command">): Promise<ApplyAnswer> {
+    // Asked when the change is made, not when its turn comes: one made before leaving is taken.
+    const leaving = this.leaving;
     const answer = await this.inOrder(async () => {
       if (!this.current.opened) {
         throw new CoreRefusal("InvalidArgument", "The project is still opening.");
       }
-      if (this.leaving || this.closed) {
+      if (leaving || this.closed) {
         throw new CoreRefusal("InvalidArgument", "The project is being closed.");
       }
       const time = this.o.now();
@@ -357,6 +408,7 @@ export class ProjectLink {
         client,
         account: this.o.account,
         project: this.o.project,
+        ...(this.option === null ? {} : { option: this.option }),
         time,
       });
       return made;
@@ -432,12 +484,14 @@ export class ProjectLink {
         saved_state: state.saved_state,
         entries: state.entries,
       });
+      this.option = state.option;
       this.serverEpoch = opened.epoch;
       this.serverSequence = state.sequence;
       this.serverHash = state.state_hash;
       // Opened again: every object may differ from what the screens hold.
       this.touched = null;
-      const waiting = await this.o.queue.list(this.o.account, this.o.project);
+      const waiting = await this.waiting();
+      await this.sayKept();
       await this.learnClients(waiting);
       if (this.isClosed()) return;
       this.localClients.clear();
@@ -473,17 +527,32 @@ export class ProjectLink {
     });
   }
 
-  /** The change at the head of the queue may have been stored by the server with its answer
-   * lost. It is the only one that can be: changes are sent one at a time. The server holds it
-   * if it holds an entry with its client id after the sequence it was sent after. */
+  /** Tells the person of changes kept for another option than the one opened. */
+  private async sayKept(): Promise<void> {
+    const kept = await this.o.queue.list(this.o.account, this.o.project);
+    const n = kept.filter((c) => this.ofAnother(c)).length;
+    if (n === 0 || this.saidKept) return;
+    this.saidKept = true;
+    await this.countUnsent();
+    this.update({
+      message:
+        `${plural(n, "change made on another option is", "changes made on another option are")} ` +
+        "kept on this computer and will be sent when that option is open again.",
+    });
+  }
+
+  /** The change at the head of an option's queue may have been stored by the server with its
+   * answer lost. It is the only one of its option that can be: changes are sent one at a time.
+   * The server holds it if it holds an entry with its client id after the sequence it was sent
+   * after; one of another option is not found here, and is kept. */
   private async dropIfStored(): Promise<void> {
-    const [head] = await this.o.queue.list(this.o.account, this.o.project);
-    if (head?.sentAfter === undefined) return;
-    const page = await this.o.server.stored(this.o.project, head.sentAfter);
-    const found = page.clients.find((c) => c.client === head.client);
-    if (found !== undefined) {
-      if (head.op === "apply") this.serverClients.set(found.sequence, head.client);
-      await this.o.queue.remove(head.key);
+    for (const sent of await this.waiting()) {
+      if (sent.sentAfter === undefined) continue;
+      const page = await this.o.server.stored(this.o.project, sent.sentAfter);
+      const found = page.clients.find((c) => c.client === sent.client);
+      if (found === undefined) continue;
+      if (sent.op === "apply") this.serverClients.set(found.sequence, sent.client);
+      await this.o.queue.remove(sent.key);
       await this.countUnsent();
     }
   }
@@ -517,8 +586,7 @@ export class ProjectLink {
     if (this.closed || this.current.connection === "signedOut") return;
     this.flushing = true;
     try {
-      // One tab of the project sends at a time: the queue is shared by every tab.
-      await this.o.lock(`arcazar-send:${this.o.account}:${this.o.project}`, async () => {
+      await this.o.lock(this.sendLock(), async () => {
         do {
           this.flushAgain = false;
           await this.flushOnce();
@@ -536,7 +604,7 @@ export class ProjectLink {
     if (this.needsOpen) await this.reopen();
     for (;;) {
       if (this.closed) return;
-      const [next] = await this.o.queue.list(this.o.account, this.o.project);
+      const [next] = await this.waiting();
       if (next === undefined) break;
       let confirmed: ServerChange;
       await this.o.queue.markSent(next.key, this.serverSequence);
@@ -593,7 +661,7 @@ export class ProjectLink {
     if (this.current.retrying) this.update({ retrying: false });
     this.attempt = 0;
     const local = await this.stateHash();
-    const empty = (await this.o.queue.list(this.o.account, this.o.project)).length === 0;
+    const empty = (await this.waiting()).length === 0;
     if (empty && this.serverHash !== null && local !== this.serverHash) await this.reopen();
   }
 

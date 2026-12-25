@@ -4,7 +4,14 @@
  */
 import { describe, expect, test } from "vitest";
 import type { Conflict } from "../state/generated/core-api.js";
-import { draggedOutline, nudge, reshapeCommand, roomHandles, type Vertex } from "./rooms.js";
+import {
+  draggedOutline,
+  nudge,
+  reshapeCommand,
+  roomHandles,
+  steadied,
+  type Vertex,
+} from "./rooms.js";
 import { carried, shownRooms, type GridRow, type LevelRow, type SpaceRow } from "./store.js";
 
 /** The V39 rectangle, (0, 0) to (4, 3), corners anticlockwise from the south-west. */
@@ -194,5 +201,23 @@ describe("a block's grid and rooms carried by its drag preview", () => {
     expect(c.spaces).toBe(spaces);
     expect(c.grids).toBe(grids);
     expect(c.conflicts).toBe(conflicts);
+  });
+});
+
+/** B0.26, backlog 71: the hand shakes by a pixel or two; a side dragged along its own line stays
+ * straight. RECT's corner 2, (4, 3), lines up with corner 1 across (x 4) and corner 3 along (y 3). */
+describe("a corner that lined up before the drag", () => {
+  test("keeps an axis whose travel is under 3 px, and takes a travel of 3 px or more", () => {
+    expect(steadied(RECT, "corner2", [1, 0.1], [20, 2])).toEqual([1, 0]);
+    expect(steadied(RECT, "corner2", [0.1, 1], [-2, 20])).toEqual([0, 1]);
+    expect(steadied(RECT, "corner2", [1, 0.15], [20, 3])).toEqual([1, 0.15]);
+  });
+
+  test("a corner that did not line up, a side and the whole room take the travel as it is", () => {
+    // Corner 1 moved to (5, 1): it shares neither x nor y with (0, 0) or (4, 3).
+    const askew = draggedOutline(RECT, "corner1", [1, 1]);
+    expect(steadied(askew, "corner1", [1, 0.1], [20, 2])).toEqual([1, 0.1]);
+    expect(steadied(RECT, "side1", [1, 0.1], [20, 2])).toEqual([1, 0.1]);
+    expect(steadied(RECT, "move", [1, 0.1], [20, 2])).toEqual([1, 0.1]);
   });
 });

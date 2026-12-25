@@ -44,6 +44,101 @@ def test_projects_bad_input_is_refused_with_the_error_shape(person):
     assert a("GET", "/projects/not-an-identity").status_code == 404
 
 
+def test_b026_a_project_is_made_with_its_units_in_one_call(person, server_env):
+    """Backlog 45: the units chosen for a new project are its first two commands, stored with it.
+    A feet-and-inches project is imperial, any other metric (D-090 item 3)."""
+    a = person("subject-a")
+    for units, system in (("ft_in", "imperial"), ("cm", "metric")):
+        p = a.ok("POST", "/projects", json={"name": "Villa", "units": units})["project"]["id"]
+        entries = a.ok("GET", f"/projects/{p}/history")["entries"]
+        assert [(e["sequence"], e["command"]["name"]) for e in entries] == [
+            (1, "project.set_info"),
+            (2, "object.set_properties"),
+        ]
+        assert entries[0]["command"]["args"]["units"] == units
+        (line,) = entries[1]["command"]["args"]["lines"]
+        assert (line["property"], line["value"]) == ("arc.project.unit_system", system)
+        # The author is the person who made it, and the project goes on from there.
+        assert entries[0]["author"]["person"] == a.ok("GET", "/me")["user"]
+        after = a.ok("POST", f"/projects/{p}/commands", json={"command": set_info("Villa 2")})
+        assert after["sequence"] == 3
+        assert after["state_hash"] == a.ok("GET", f"/projects/{p}/state")["state_hash"]
+
+
+def a_snapshot(file) -> bool:
+    return file.is_file() and "snapshots" in file.parts
+
+
+def test_b026_a_project_whose_units_are_not_stored_is_not_made(person, server_env, monkeypatch):
+    """Backlog 45: no project is left without its units, whether the core refuses the unit or
+    the server fails between the two commands (planted)."""
+    import api.projects
+
+    a = person("subject-a")
+    # Decimal feet ("ft") are the core's, but no unit of the page's: imperial is feet and inches.
+    for units in ("furlong", "ft"):
+        refused = a("POST", "/projects", json={"name": "Villa", "units": units})
+        assert refused.status_code == 422, refused.text
+    assert [f for f in server_env.storage.rglob("*") if a_snapshot(f)] == []
+
+    real, calls = api.projects.append, []
+
+    async def fails_at_the_second(*args, **named):
+        calls.append(args)
+        if len(calls) == 2:
+            raise RuntimeError("planted")
+        return await real(*args, **named)
+
+    monkeypatch.setattr(api.projects, "append", fails_at_the_second)
+    assert a("POST", "/projects", json={"name": "Villa", "units": "m"}).status_code == 500
+    assert len(calls) == 2
+    assert a.ok("GET", "/projects")["projects"] == []
+    for table in ("projects", "options", "commands", "snapshots", "elements"):
+        assert server_env.admin(f"SELECT count(*) AS n FROM app.{table}") == [{"n": 0}], table
+
+
+def test_b026_an_option_that_was_not_stored_leaves_nothing_in_memory(
+    person, server_env, monkeypatch
+):
+    """Backlog 60: the new option's record goes into the model it is branched from. When storing
+    the option fails (planted, after the core made it), the model kept in memory must not hold
+    it: the next change's model knows no option made from it."""
+    import asyncio
+
+    import api.history.changes as changes
+
+    a = person("subject-a")
+    p = create_project(a, "P")
+    path = f"/projects/{p}/commands"
+    main = a.ok("POST", path, json={"command": set_info("one")})["option"]
+    account = a.ok("GET", "/me")["account"]
+    models = a.client.app.state.services.models
+
+    def known(sequence: int) -> list[str] | None:
+        model = models.get((account, p, main), sequence)
+        if model is None:
+            return None
+        answer: Any = asyncio.run(model._query("options"))
+        return sorted(o["name"] for o in answer["branches"])
+
+    assert known(1) == []
+
+    async def fails(*_: Any, **__: Any) -> None:
+        raise RuntimeError("planted")
+
+    with monkeypatch.context() as planted:
+        planted.setattr(changes.register, "write_all", fails)
+        assert a("POST", f"/projects/{p}/options", json={"name": "Lost"}).status_code == 500
+    assert known(1) is None
+    a.ok("POST", path, json={"command": set_info("two")})
+    assert known(2) == []
+    assert len(a.ok("GET", f"/projects/{p}/options")["options"]) == 1
+
+    # Stored, the option is in the model, which is kept again once the change is committed.
+    a.ok("POST", f"/projects/{p}/options", json={"name": "Second"})
+    assert known(2) == ["Second"]
+
+
 def test_projects_delete_asks_for_the_name_and_removes_rows_and_files(person, server_env):
     import asyncio
 
@@ -85,7 +180,10 @@ def test_v13_each_project_gets_the_next_number_of_its_account(person, server_env
     """B0.13 V13 (R15): numbers count from 1 within each account, a deleted project's number is
     not given again, concurrent creations get different numbers, and the key stays the random
     identifier. Expected numbers: A's projects are its 1st, 2nd (deleted) and 3rd, so 1 and 3;
-    B's is its 1st, so 1; the 10 concurrent ones are A's 4th to 13th, so 4 to 13 in some order."""
+    B's is its 1st, so 1; the 10 concurrent ones are A's 4th to 13th, so 4 to 13 in some order.
+    A barrier sends the 10 at the same moment (B0.26), so the counter's row lock is what keeps
+    them apart."""
+    import threading
     from concurrent.futures import ThreadPoolExecutor
 
     a, b = person("subject-a"), person("subject-b")
@@ -98,13 +196,15 @@ def test_v13_each_project_gets_the_next_number_of_its_account(person, server_env
     a3 = a.ok("POST", "/projects", json={"name": "A three"})["project"]
     assert a3["project_number"] == 3
 
+    together = threading.Barrier(10, timeout=30)
+
+    def make(n: int) -> dict[str, Any]:
+        together.wait()
+        made: dict[str, Any] = a.ok("POST", "/projects", json={"name": f"A at once {n}"})["project"]
+        return made
+
     with ThreadPoolExecutor(10) as pool:
-        made = list(
-            pool.map(
-                lambda n: a.ok("POST", "/projects", json={"name": f"A at once {n}"})["project"],
-                range(10),
-            )
-        )
+        made = list(pool.map(make, range(10)))
     numbers = sorted(p["project_number"] for p in made)
     assert numbers == list(range(4, 14)), numbers
 
@@ -172,8 +272,10 @@ def test_v21_concurrent_applies_on_one_option_never_meet_in_the_core(
     """B0.13 V21 (R23): 20 applies sent at once on one option. The core never sees two calls on
     one model at once (the counter of every model's test double stays at most 1), and the final
     state hash equals the hash of the same 20 commands applied one by one, in the order the
-    server stored them, to a fresh model of the same project and option in the real core."""
+    server stored them, to a fresh model of the same project and option in the real core. A
+    barrier sends the 20 at the same moment (B0.26)."""
     import json
+    import threading
     from concurrent.futures import ThreadPoolExecutor
     from types import SimpleNamespace
 
@@ -195,15 +297,14 @@ def test_v21_concurrent_applies_on_one_option_never_meet_in_the_core(
     a = person("subject-a")
     project = create_project(a, "At once")
 
+    together = threading.Barrier(20, timeout=30)
+
+    def send(n: int) -> Any:
+        together.wait()
+        return a.ok("POST", f"/projects/{project}/commands", json={"command": set_info(f"n{n}")})
+
     with ThreadPoolExecutor(20) as pool:
-        answers = list(
-            pool.map(
-                lambda n: a.ok(
-                    "POST", f"/projects/{project}/commands", json={"command": set_info(f"n{n}")}
-                ),
-                range(20),
-            )
-        )
+        answers = list(pool.map(send, range(20)))
     assert sorted(x["sequence"] for x in answers) == list(range(1, 21))
     most = max(d.most for d in doubles)
     print(

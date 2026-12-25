@@ -161,24 +161,27 @@ export async function placeDragged(
   if (said !== null) shell.getState().setStatus(said);
 }
 
-/** `space.place`: a rectangle from corner `a` to corner `b` on the chosen level. */
+/** `space.place`: a rectangle from corner `a` to corner `b` on the chosen level; with the plan's
+ * Snap off (`snapOn` false), exactly between the clicked corners. */
 export async function roomCommand(
   tools: ModelTools,
   id: string,
   a: Point,
   b: Point,
+  snapOn: boolean,
 ): Promise<RawCommand> {
   const { choice } = usePlanning.getState();
   // The room lies above its lower edge and below its upper edge; each edge runs between the
   // clicked corners.
   const xs: [number, number] = [a[0], b[0]];
   const ys: [number, number] = [a[1], b[1]];
-  const edge = (inside: Inside, span: [number, number]): RoomEdge => ({ inside, span });
+  const edge = (axis: Axis2, at: number, inside: Inside, span: [number, number]) =>
+    snapOn ? snap(tools, choice.level, axis, at, { inside, span }) : at;
   const [x0, x1, y0, y1] = await Promise.all([
-    snap(tools, choice.level, "across", Math.min(...xs), edge("higher", ys)),
-    snap(tools, choice.level, "across", Math.max(...xs), edge("lower", ys)),
-    snap(tools, choice.level, "along", Math.min(...ys), edge("higher", xs)),
-    snap(tools, choice.level, "along", Math.max(...ys), edge("lower", xs)),
+    edge("across", Math.min(...xs), "higher", ys),
+    edge("across", Math.max(...xs), "lower", ys),
+    edge("along", Math.min(...ys), "higher", xs),
+    edge("along", Math.max(...ys), "lower", xs),
   ]);
   return {
     name: "space.place",
@@ -315,19 +318,24 @@ export function rewrittenBays(choice: ToolChoice, units: ProjectUnits): Partial<
 
 /** `grid.set` on a block from the clicked point, where the core's `grid.start` puts it: on the
  * block's corner or edge when the click is near one (B0.18 R7, R12), growing from there over the
- * block (B0.18 T22, fault F11); the block's grid is changed if it has one. The bay fields then
- * show the widths as the core read them. */
+ * block (B0.18 T22, fault F11); the block's grid is changed if it has one. With the plan's Snap
+ * off (`snapOn` false) it starts at the click itself, not where the core moved it. The bay fields
+ * then show the widths as the core read them. */
 export async function gridCommand(
   tools: ModelTools,
   id: string,
   block: string,
   at: Point,
   units: ProjectUnits,
+  snapOn: boolean,
 ): Promise<RawCommand> {
   const { choice, grids, choose } = usePlanning.getState();
   const across = bayValues("Bays across", "across", choice, units);
   const along = bayValues("Bays along", "along", choice, units);
   const start = await tools.query<GridStart>("grid.start", { block, at, across, along });
+  const origin: Point = snapOn
+    ? start.origin
+    : [start.origin[0] + (at[0] - start.at[0]), start.origin[1] + (at[1] - start.at[1])];
   choose({
     across: showBays(across, units),
     along: showBays(along, units),
@@ -340,7 +348,7 @@ export async function gridCommand(
     args: {
       id: grids.find((g) => g.block === block)?.id ?? id,
       block,
-      origin: start.origin,
+      origin,
       across,
       along,
     },

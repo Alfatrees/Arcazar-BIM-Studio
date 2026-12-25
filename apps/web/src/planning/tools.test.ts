@@ -3,12 +3,18 @@
  * `planning.snap_move`, with undo and redo held, and never waits for ever. The core is a fake
  * here: its answer is the snapped outline below, a refusal, or no answer at all.
  */
-import { describe, expect, test } from "vitest";
+import { readFile } from "node:fs/promises";
+import { beforeAll, describe, expect, test } from "vitest";
 import { createShellStore } from "../shell/store.js";
 import type { ModelTools } from "../state/modelContext.js";
+import { loadUnits } from "../state/units.js";
 import type { Vertex } from "./rooms.js";
 import { usePlanning } from "./store.js";
-import { placeDragged, roomCommand } from "./tools.js";
+import { gridCommand, placeDragged, roomCommand } from "./tools.js";
+
+beforeAll(async () => {
+  await loadUnits(await readFile(new URL("../wasm/core_wasm_bg.wasm", import.meta.url)));
+});
 
 function memoryStorage(): Storage {
   const m = new Map<string, string>();
@@ -143,8 +149,68 @@ describe("a room drawn right after a grid lands (B0.20 try-out)", () => {
         return Promise.resolve({ at: 7 });
       },
     } as unknown as ModelTools;
-    const c = await roomCommand(tools, "r", [5.05, 10.05], [12.95, 14.95]);
+    const c = await roomCommand(tools, "r", [5.05, 10.05], [12.95, 14.95], true);
     expect(asked).toEqual(["g", "g", "g", "g"]);
     expect((c.args as { outline: Vertex[] }).outline[0]).toEqual([7, 7, 0]);
+  });
+});
+
+/** B0.26, backlog 65: with the plan's Snap button off, a tool puts its corners where they were
+ * clicked. The fake core snaps every edge to 7, and every grid to the corner (10, 15). */
+describe("Snap off means no snap (B0.26)", () => {
+  test("a room's corners are the clicked ones: (5.05, 10.05) to (12.95, 14.95)", async () => {
+    usePlanning.setState({
+      levels: [{ id: "l", block: "b", label: "Box, Ground", elevation: 0 }],
+      grids: [],
+      choice: { ...usePlanning.getState().choice, level: "l", type: "living_room" },
+    });
+    const tools = {
+      query: (name: string) =>
+        Promise.resolve(name === "children" ? [{ id: "g", kind: "grid" }] : { at: 7 }),
+    } as unknown as ModelTools;
+    const c = await roomCommand(tools, "r", [12.95, 10.05], [5.05, 14.95], false);
+    expect((c.args as { outline: Vertex[] }).outline).toEqual([
+      [5.05, 10.05, 0],
+      [12.95, 10.05, 0],
+      [12.95, 14.95, 0],
+      [5.05, 14.95, 0],
+    ]);
+  });
+
+  test("a grid starts at the click, and still grows from it over the element", async () => {
+    // Bays 4 + 4 = 8 across and 5 along. The core moved the click (19.75, 15.25) onto the corner
+    // (20, 15), past the middle across, so the grid grows back: origin (20 - 8, 15) = (12, 15).
+    // From the click itself the origin is (19.75 - 8, 15.25) = (11.75, 15.25).
+    usePlanning.setState({
+      grids: [],
+      choice: {
+        ...usePlanning.getState().choice,
+        across: "4 m, 4 m",
+        along: "5 m",
+        bays: { across: null, along: null },
+      },
+    });
+    const tools = {
+      query: () => Promise.resolve({ at: [20, 15], to: "the corner", origin: [12, 15] }),
+    } as unknown as ModelTools;
+    const units = {
+      system: "metric",
+      length: "m",
+      choice: {
+        length: "m",
+        area: "m2",
+        plot_area: "m2",
+        inch_fraction: 8,
+        grouping: "international",
+      },
+    } as const;
+    const originWith = async (snap: boolean) =>
+      (
+        (await gridCommand(tools, "g", "b", [19.75, 15.25], units, snap)).args as {
+          origin: [number, number];
+        }
+      ).origin;
+    expect(await originWith(true)).toEqual([12, 15]);
+    expect(await originWith(false)).toEqual([11.75, 15.25]);
   });
 });

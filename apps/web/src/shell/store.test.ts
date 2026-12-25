@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { controls, laterOf } from "./commands.js";
-import { createShellStore, PANEL_LIMITS, panelShown, shownViews } from "./store.js";
+import { afterHold, createShellStore, PANEL_LIMITS, panelShown, shownViews } from "./store.js";
 
 /** A stand-in for the browser's local storage, kept between two stores to act as a reload. */
 function memoryStorage(): Storage {
@@ -447,6 +447,25 @@ describe("the open project (T9 to T12)", () => {
     });
     store.getState().release("plan");
     expect(store.getState().held).toBeNull();
+  });
+
+  test("a command waits while a drag's change is on its way, and goes after it (B0.26)", async () => {
+    const store = createShellStore(memoryStorage());
+    const sent: string[] = [];
+    const send = (name: string) =>
+      afterHold(store, () => {
+        sent.push(name);
+        return Promise.resolve(name);
+      });
+    store.getState().hold("plan", "the room is still being placed");
+    const waiting = [send("rename"), send("delete")];
+    await Promise.resolve();
+    expect(sent).toEqual([]);
+    // As the drag lands: it lets go, then sends its own change at once.
+    store.getState().release("plan");
+    const drag = send("drag");
+    expect(await Promise.all([...waiting, drag])).toEqual(["rename", "delete", "drag"]);
+    expect(sent).toEqual(["drag", "rename", "delete"]);
   });
 
   test("opening another project lets undo and redo go again (B0.18 T22)", () => {

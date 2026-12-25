@@ -60,6 +60,30 @@ export function draggedOutline(outline: Vertex[], handle: string, by: Point): Ve
   return outline;
 }
 
+/** Corners this near on an axis line up: the core's own length tolerance, metres. */
+const LINED_UP = 1e-6;
+/** Pixels a press must travel, on the whole or on one axis, before it counts. */
+export const DRAG_PX = 3;
+
+/**
+ * The travel `by` (metres) without the shake of the hand (B0.26): on an axis on which the held
+ * corner lined up with a neighbour before the drag, a travel under `DRAG_PX` pixels (`px`, the
+ * same travel on the screen) is dropped, so the side between them stays straight.
+ */
+export function steadied(outline: Vertex[], handle: string, by: Point, px: Point): Point {
+  if (!handle.startsWith("corner")) return by;
+  const n = outline.length;
+  const i = Number(handle.slice("corner".length));
+  const corner = outline[i];
+  const beside = [outline[(i + n - 1) % n], outline[(i + 1) % n]];
+  const along = (k: 0 | 1) =>
+    Math.abs(px[k]) < DRAG_PX &&
+    beside.some((v) => v && corner && Math.abs(v[k] - corner[k]) <= LINED_UP)
+      ? 0
+      : by[k];
+  return [along(0), along(1)];
+}
+
 /** One arrow key as a travel of `step` metres, the plan's own step as the sketch grips use;
  * null for any other key. */
 export function nudge(key: string, step: number): Point | null {
