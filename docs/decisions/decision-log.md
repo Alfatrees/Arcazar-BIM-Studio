@@ -3867,3 +3867,39 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 7. **A value reviewed by Claude is no person's work.** The panel, the bye-laws page and the report say so. A person may confirm it, and it is then their work. An agent may not.
 **Alternatives considered.** Counting a value as verified when most of its cases agree: one wrong case would be shown as sure. Leaving all unverified until a person has read them: the sure and the doubtful would look alike.
 **Consequences.** `packs/rule-sheets/up/`, `tools/rule-sources/`, `services/api/src/api/governing.py`. Tests that expected version 3 or the old parking rows follow the text; none was weakened (fresh review). Ten questions wait for the authority.
+
+## D-196: The owner chose the new screen: desktop option C, with the cloud option C as its reference
+
+**Date.** 2026-12-25. **Package.** B0.24. **Decided** by Prakash, who read the three prototypes and the cloud drawings, answered the open questions and approved the plan of the new screen. Items 9 to 11 are small choices that Claude took for him.
+**Context.** D-191 item 2 left the choice of the screen to the owner. The judge had advised B; the owner chose C.
+**Decision.**
+1. **Desktop option C leads:** its pink state colour, dark and light, chat, panels and fixed frame. The cloud option C (branch `claude/project-thread-0bg1dv`, commit `58d2f185`) is a reference for icons, options and detail. It is read and never merged.
+2. **The frame.** Row 1: brand, project with File, one tab for each discipline, and at the right undo, redo, Plan, 3D or Both, issues and settings. Row 2, the full width: Select, Move and Edit, then the tools of the chosen tab in named groups; one key folds it. Left: boxes that open panels. Right: Parameters, only while something is chosen. Foot: floor area ratio, coverage and height always in sight, levels, snap, labels, scale and units.
+3. **The tabs** are Site, Concept, Architecture, Structure, Mechanical, Electrical, Plumbing and Fire, Annotate, Analyze, Render, View, Manage. The three services stay apart. Home goes into Select, Move and Edit, and File into the project's menu; no tool is lost.
+4. **Tools not built yet are always visible,** grey and not selectable, with their phase on hover and on focus. Each becomes active when it is built. This ends the switch "Show planned tools" (D-172 item 6, D-176 item 6).
+5. **State is very obvious.** A tool in hand is a solid pink box; an open panel a soft pink box with a bright sign, the others faded; an open heading a filled bar that stays in sight, its content indented. Colour is never the only sign.
+6. **Pink is the one accent** and takes the place of green (D-040). Broken rules keep a colour of their own.
+7. **The open chat may cover part of the plan,** which stays still. It shows what is done, what is in work and what comes next.
+8. **The drawing area shows the dimmed reference grid,** in plan and 3D. It rescales with the zoom and says its spacing. Text on the drawing has the sheet heights 2.5, 3.5, 5 and 7 mm (after ISO 3098). A room shows its name in capitals and below it length × width, such as 5 m × 7 m; the core gives the sizes.
+9. **The signs are the application's own set** (`apps/web/src/design/icons.ts`), and the typeface stays Geist: both the application and the cloud drawings use it, and no licence is added.
+10. **The light theme opens first,** the dark one is one press away. The owner asked to "keep the screen light and professional"; this is Claude's reading of it, for him to confirm on the prototype.
+11. **The room left for the model** is measured with the tools row shown and folded: at least 80% and at least 85% of the page at 1440 × 900. The 85% of R3 was written for a screen without a second row; the owner has since asked for one. R3 and V3 of step 1 stay as they were passed.
+12. **The build** waits for his approval of prototype C2. It grows behind a switch "New screen" beside the present one, over the same model, commands and server.
+**Alternatives considered.** Building on B, the judge's advice: the owner prefers C. One tab for all services, as in the cloud drawing: refused by the owner. Hiding planned tools: refused by him.
+**Consequences.** Specification B0.24 (amended), `docs/design/design-system.md` section 5, plan 09, plan 12. The present screen and its tests stay in force until the new one becomes the standard; each test of the old layout is named to the owner before it changes. This answers FO-8.
+
+## D-197: What is new on the new screen has a package of its own, B0.27
+
+**Date.** 2026-12-25. **Package.** B0.27 (new). **Decided** by Prakash (items 1 to 7), in his answers to the open questions of D-195 and of the morning report of 25 December 2026; the numbering and item 8 by Claude.
+**Context.** B0.24 forbids new features. Several of the owner's wishes for the new screen are new features.
+**Decision.**
+1. **B0.27 follows B0.24 and comes before the exit test.** It holds the plot's sides, the 5 degree rule, the agents' workspaces, the bye-law form, sizes typed on the model and proposals drawn as ghosts.
+2. **Plot sides are named A, B, C, D and on,** on the plan and in the panel, with their lengths. The owner marks only the front. The core works out side and rear for the bye-laws, and a person can correct it.
+3. **A bend counts as a new side from 5 degrees,** measured over the whole bend. Below that it is one side with one setback. A person can split or join sides by hand. This answers backlog 144 (b) and replaces the limit of about 2.56 degrees (D-029).
+4. **Each agent has a proper workspace:** its instructions, the owner's own rules, tools, limits and versions, with "Try it" and "Back to original". Locked for everyone: the wall between projects, a person's approval before anything is kept, and figures only from the core.
+5. **The rule that no test writes to the browser's storage stays** (R32 of B0.18). The case of backlog 144 (d) is made honestly through the screen: cut the connection, make a change, open again.
+6. **The ten open bye-law questions become a form** that the user fills in. Nothing is sent to the authority. Each answer is kept with its source, its author and its date, and a value that rests on it says so.
+7. **Everything is in English.** Claude translates the Hindi order and marks the text as its own translation. The careful height of 15 m stands until the form's question on it is answered.
+8. **An answer in the form is the user's word, not a verified value.** It never turns a value into "verified" (D-195 item 2), and an agent may not give one.
+**Alternatives considered.** All in B0.24: its checks could no longer show that nothing else changed. A test that plants data in the storage: it could pass while the screen is broken.
+**Consequences.** Specification `docs/specs/B0/B0.27-new-screen-features.md`; plan 12 § 12.3; `docs/phases/B0.md`; the exit test of B0.26 waits for B0.27 as well.

@@ -4,7 +4,7 @@ title: "Design system of the web application"
 type: instructions
 status: living
 owner: Prakash
-updated: 2026-12-23
+updated: 2026-12-25
 summary: "Principles, tokens, components and rules of use for every screen of apps/web. Overrides the design skills."
 read_when: "Before writing or changing any screen of the web application."
 ---
@@ -86,3 +86,29 @@ Our own components, in `apps/web/src/design/`. No component kit is used. The gal
 8. Libraries sit behind our own modules: MapLibre only in `src/map/`, Three.js only in `src/viewport3d/` and `src/concept-canvas/`, idb only in `src/state/`. React may be imported anywhere. ESLint enforces this.
 9. No screen writes its own `<button>`, `<input>`, `<select>`, `<textarea>`, `<table>`, dialog or message: only `src/design/` does. ESLint enforces this (`apps/web/lint/parts.js`, B0.23 R11).
 10. On a touch screen everything that is pressed is at least 44 px on both sides (`--touch`). The sizes change in `tokens.css` alone.
+
+## 5. The new screen (D-196)
+
+Chosen by the owner on 2026-12-25 and not built yet. These rules hold for every screen of the new layout; sections 1 to 4 hold for the present screen until the new one becomes the standard. Where section 5 says nothing, sections 1 to 4 hold for both. The drawing is prototype C2 in the owner's review folder, once he has approved it.
+
+1. **One accent, pink:** `#ea6a9f` in dark, `#b3245f` in light. It marks what is chosen, on or in hand, and nothing else. A broken rule is orange-red with a sign and words. Pink never means wrong, and orange-red never means chosen.
+2. **States, always in this way.**
+
+| State | Look |
+| --- | --- |
+| Tool in hand | Solid pink box, its sign and word in the ink for pink |
+| Open panel | Soft pink box with a bright sign, and a bar at its edge; the other boxes slightly faded |
+| Chosen tab | Bright words on a soft pink ground, with a bar; the other tabs faded |
+| Open heading | A filled bar that stays in sight while its content scrolls; the content is indented |
+| Switched on (snap, labels) | Soft pink ground and the word "on" |
+| Planned | Grey, not selectable; its phase on hover and on focus |
+| Not possible now | Faded, with the reason on hover and on focus |
+
+3. **Colour is never the only sign:** each state also has a shape, a bar, a weight or a word. Contrast is measured, dark and light: 4.5 to 1 for text, 3 to 1 for signs and edges of controls. Planned tools reach 3 to 1, so that they can be read.
+4. **A planned tool is always in sight,** in its place in its group. It has `aria-disabled`, keeps its focus so that its phase can be read, and does nothing.
+5. **Four homes.** The two rows at the top do, the left panel knows, the right side shows the chosen thing, the chat talks. A new thing goes into one of them; no fifth is made.
+6. **Nothing opens by itself, and nothing moves.** One panel at a time at the left. An open panel, Parameters and the open chat lie over the drawing, which stays where it is.
+7. **A verdict always says "unverified"** while a value behind it is not verified, and never "complies".
+8. **On the drawing:** the dimmed reference grid, which changes its spacing with the zoom and says it; text at 2.5, 3.5, 5 or 7 mm on the sheet; a room's name in capitals and below it length × width; plot sides in square flags with a letter and a length, grid lines in round bubbles. A label with no room is left out and counted, never laid over another.
+9. **Signs are our own set** (`icons.ts`) and the typeface is Geist.
+10. **Light opens first;** dark is one press away.
