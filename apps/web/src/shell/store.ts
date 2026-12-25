@@ -11,7 +11,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import type { ScreenAction } from "./actions.js";
 import { control, laterOf, type Control } from "./commands.js";
 import type { LayerChoice, LayerScope } from "./layers.js";
-import { useAnnotations } from "../annotations/store.js";
+import { useAnnotations, useSheetChoice } from "../annotations/store.js";
 import { openByeLaws } from "../rules/byeLawsPage.js";
 import { SITE_TOOLS } from "../plot-entry/tools.js";
 import { isOff } from "./switches.js";
@@ -946,7 +946,9 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
                 if (!isOff("web.rules")) openByeLaws();
                 return;
               case "annotations.show":
-                useAnnotations.getState().choose({ on: !useAnnotations.getState().on });
+                if (s.newScreen)
+                  useSheetChoice.getState().choose({ on: !useSheetChoice.getState().on });
+                else useAnnotations.getState().choose({ on: !useAnnotations.getState().on });
                 return;
               case "figures.limits":
                 set({ figureLimits: !s.figureLimits });

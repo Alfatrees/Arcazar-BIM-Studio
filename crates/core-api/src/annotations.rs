@@ -117,6 +117,8 @@ pub(crate) struct Item {
     pub(crate) id: String,
     pub(crate) place: Place,
     pub(crate) outline: Vec<[f64; 2]>,
+    /// For a curved side: the line along its chord through its own middle, as long as the chord.
+    pub(crate) along: Option<[[f64; 2]; 2]>,
     pub(crate) name: Option<&'static str>,
     pub(crate) own_name: Option<String>,
     /// A line each on the sheet; one line, with commas, on the plan of the screen.
@@ -235,6 +237,7 @@ impl Reader<'_> {
             _ => return None,
         };
         Some(Item {
+            along: None,
             id: id.as_str().to_string(),
             place,
             outline,
@@ -268,6 +271,11 @@ impl Reader<'_> {
             if self.show.sides {
                 // A curve is named at its own middle, where it runs along its chord.
                 let mid = side.midpoint();
+                let half = [(w[0] - v[0]) / 2.0, (w[1] - v[1]) / 2.0];
+                let along = [
+                    [mid.x - half[0], mid.y - half[1]],
+                    [mid.x + half[0], mid.y + half[1]],
+                ];
                 sides.push(Item {
                     id: format!("plot.edge.{}", i + 1),
                     place: Place::Side { inward: *way },
@@ -278,6 +286,7 @@ impl Reader<'_> {
                     },
                     name: None,
                     own_name: None,
+                    along: side.is_arc().then_some(along),
                     figures: vec![self.text(side.length(), Quantity::Length)],
                 });
             }
@@ -294,6 +303,7 @@ impl Reader<'_> {
                     .map(|at| core_rules::edge_setback(&at.sheet, &r.site, &r.site.edges[i]));
                 let unverified = own.is_none_or(|o| o.trace.unverified);
                 strips.push(Item {
+                    along: None,
                     id: format!("setback.{}", i + 1),
                     place: Place::Inside,
                     outline: strip(&side, d, *way),
@@ -309,6 +319,7 @@ impl Reader<'_> {
             && let Some(o) = e.outlines.first().and_then(|o| flat(o))
         {
             sides.push(Item {
+                along: None,
                 id: "envelope".into(),
                 place: Place::Clear,
                 outline: o,
@@ -323,6 +334,7 @@ impl Reader<'_> {
         let area = self.value(model::SITE, "plot_area");
         let mut under = |id: &str, name, figure| {
             sides.push(Item {
+                along: None,
                 id: id.into(),
                 place: Place::Under,
                 outline: outline.clone(),

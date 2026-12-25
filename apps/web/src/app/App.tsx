@@ -6,7 +6,7 @@
 import { Notice } from "../design/parts.js";
 import { Button } from "../design/controls.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useAnnotations } from "../annotations/store.js";
+import { useAnnotations, useSheetChoice } from "../annotations/store.js";
 import { chosenSignIn, SESSION_CHANNEL, SessionKeeper, type Session } from "../auth/signIn.js";
 import { ServerClient } from "../state/server.js";
 import { ByeLaws } from "../rules/ByeLaws.js";
@@ -58,7 +58,9 @@ export function App() {
   };
   // Each person's own annotations (B0.21).
   useEffect(() => {
-    if (session !== null) useAnnotations.getState().signedIn(session.person);
+    if (session === null) return;
+    useAnnotations.getState().signedIn(session.person);
+    useSheetChoice.getState().signedIn(session.person);
   }, [session]);
   useEffect(() => {
     if (asking) {

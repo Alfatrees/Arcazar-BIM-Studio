@@ -368,6 +368,11 @@
   bottom: var(--space-7);
 }
 
+/* The key of the labels stands clear of the buttons beneath it (B0.24 R28). */
+.new-frame .view3d {
+  --key-lift: calc(var(--space-12) + var(--space-7));
+}
+
 /* The one panel at the left edge (R35) */
 .side-panel {
   position: absolute;

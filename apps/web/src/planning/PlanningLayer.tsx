@@ -20,7 +20,9 @@
  */
 import { PlainButton } from "../design/parts.js";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent, PointerEvent } from "react";
+import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
+import { useSheet } from "../annotations/sheetStore.js";
+import { useSheetChoice } from "../annotations/store.js";
 import { planted } from "../panels/PanelBoundary.js";
 import type { MeasureAnswer } from "../state/generated/core-api.js";
 import { useModelTools } from "../state/modelContext.js";
@@ -109,7 +111,7 @@ export function PlanningLayer({
   const tools = useModelTools();
   const levels = usePlanning((s) => s.levels);
   const spaces = usePlanning((s) => s.spaces);
-  const stored = usePlanning((s) => s.grids);
+  const read = usePlanning((s) => s.grids);
   const storedConflicts = usePlanning((s) => s.conflicts);
   const chosen = usePlanning((s) => s.choice.level);
   const selection = useShell((s) => s.selection);
@@ -117,9 +119,38 @@ export function PlanningLayer({
   const roomsOn = useShell((s) => !s.newScreen || layerShown(s.layers, "rooms"));
   const gridOn = useShell((s) => !s.newScreen || layerShown(s.layers, "grid"));
   const units = useUnits();
+  // The new screen's bubbles belong to the drawing: the core gives their place and their size
+  // for the drawing scale (B0.24 R26).
+  const newScreen = useShell((s) => s.newScreen);
+  const sheet = useSheet((s) => (newScreen ? s.answer : null));
+  const stored = useMemo(
+    () =>
+      sheet === null
+        ? read
+        : read.map((g) => ({
+            ...g,
+            lines: g.lines.map((l) => {
+              const at = sheet.bubbles.filter(
+                (b) => b.grid === g.id && b.axis === l.axis && b.label === l.label,
+              );
+              return at.length === 0
+                ? l
+                : { ...l, bubbles: at.map((b): Point => [b.at[0], b.at[1]]) };
+            }),
+          })),
+    [read, sheet],
+  );
+  const bubblePx =
+    sheet === null ? null : Math.abs(sp([sheet.bubble_radius, 0])[0] - sp([0, 0])[0]);
+  // The chosen room keeps its label on the drawing; what stands over it is its grip only.
+  const labelled = useSheetChoice((s) => s.on && s.shown.names) && newScreen;
   const layer = useRef<HTMLDivElement>(null);
   const drag = useRef<RoomDrag | null>(null);
   const [preview, setPreview] = useState<{ room: string; outline: Vertex[] } | null>(null);
+  const movingRoom = preview?.room ?? null;
+  useEffect(() => {
+    useSheet.setState({ moving: movingRoom });
+  }, [movingRoom]);
   // A drag's preview stays until the core's answer is read back.
   useEffect(() => {
     setPreview(null);
@@ -381,6 +412,14 @@ export function PlanningLayer({
                         key={i}
                         data-grid-bubble
                         className={`planning-bubble${editable ? " is-editable" : ""}`}
+                        {...(bubblePx === null
+                          ? {}
+                          : {
+                              style: {
+                                "--grid-bubble": `${String(bubblePx)}px`,
+                                "--bubble-text": `${String(bubblePx)}px`,
+                              } as CSSProperties,
+                            })}
                         {...(editable
                           ? {
                               onPointerDown: (e: PointerEvent<SVGGElement>) => {
@@ -423,7 +462,7 @@ export function PlanningLayer({
         return picked?.id === r.id ? (
           <PlainButton
             key={r.id}
-            className={`planning-label is-grip${outside ? " is-outside" : ""}`}
+            className={`planning-label is-grip${outside ? " is-outside" : ""}${labelled ? " is-quiet" : ""}`}
             data-space-label={r.id}
             aria-label={`Move ${r.name}: drag, or arrow keys`}
             style={{ left: x, top: y }}

@@ -1,7 +1,7 @@
 //! B0.24 point 13, `core.api`: the question `annotations.sheet` and the project's drawing scale
 //! (R26, R27, R29). The plot is 30 × 40 m; element A1 is 10 × 20 m about (15, 20), so its
-//! outline runs from (10, 10) to (20, 30). By hand: 40 m at 1:100 is 400 mm, under the 800 mm of
-//! the sheet, so 1:100 is proposed; text of 2.5 mm is 0.25 m high on the site.
+//! outline runs from (10, 10) to (20, 30). By hand: 40 m at 1:100 is 400 mm, all that
+//! the sheet has, so 1:100 is proposed; text of 2.5 mm is 0.25 m high on the site.
 
 use core_api::Project;
 use serde_json::{Value, json};
@@ -126,12 +126,12 @@ fn r26_the_scale_is_proposed_from_the_plot_until_a_person_chooses_one() {
     };
     let mut p = empty();
     assert_eq!(scale(&p), (json!(100), json!(true)), "without a plot");
-    // The longer side on paper: 80 m at 1:100 is 800 mm; 100 m is 500 mm at 1:200; 200 m is
-    // 400 mm at 1:500; 5 km is 1000 mm even at 1:5000, the last there is.
-    for (long, n) in [(80.0, 100), (100.0, 200), (200.0, 500), (5000.0, 5000)] {
+    // The longer side on paper: 40 m at 1:100 is 400 mm; 80 m is 400 mm at 1:200; 100 m is
+    // 200 mm at 1:500; 5 km is 1000 mm even at 1:5000, the last there is. The depth is 30 m.
+    for (long, n) in [(40.0, 100), (80.0, 200), (100.0, 500), (5000.0, 5000)] {
         plot(
             &mut p,
-            &[[0.0, 0.0], [long, 0.0], [long, 50.0], [0.0, 50.0]],
+            &[[0.0, 0.0], [long, 0.0], [long, 30.0], [0.0, 30.0]],
         );
         assert_eq!(scale(&p), (json!(n), json!(true)), "{long} m");
     }
@@ -242,6 +242,61 @@ fn r29_a_side_has_its_number_its_front_and_its_length_along_it_and_outside() {
 }
 
 #[test]
+fn r29_a_curved_side_is_named_along_its_chord_outside_its_curve() {
+    let mut p = house();
+    let sides = |n: usize| -> Vec<Value> {
+        (0..n)
+            .map(|_| json!({"role": "side", "road_width": null}))
+            .collect()
+    };
+    // The front bulges out by 0.3 × 15 = 4.5 m; then a round plot of 30 m across.
+    for (outline, front, out) in [
+        (
+            json!([
+                [0.0, 0.0, 0.3],
+                [30.0, 0.0, 0.0],
+                [30.0, 40.0, 0.0],
+                [0.0, 40.0, 0.0]
+            ]),
+            0.0,
+            -4.5,
+        ),
+        (json!([[0.0, 0.0, 1.0], [30.0, 0.0, 1.0]]), 0.0, -15.0),
+    ] {
+        let n = outline.as_array().unwrap().len();
+        apply(
+            &mut p,
+            "site.set_plot",
+            1,
+            json!({"outline": outline, "edges": sides(n)}),
+        );
+        let a = text(&p, args(2.5));
+        assert_eq!(a["left_out"], json!(0), "{a}");
+        let l = of(&a, "plot.edge.1");
+        assert_eq!(l["marker"], Value::Null);
+        near(&l["angle"], front);
+        near(&l["at"][0], 15.0);
+        assert!(l["at"][1].as_f64().unwrap() < out, "{l}");
+    }
+}
+
+#[test]
+fn one_word_without_width_does_not_take_the_other_labels() {
+    let mut p = house();
+    apply(
+        &mut p,
+        "object.set_parameter",
+        1,
+        json!({"id": A1, "name": "name", "value": "Tower \u{200b} one"}),
+    );
+    let mut a = args(2.5);
+    a["name_widths"]["\u{200b}"] = json!(0.0);
+    a["name_widths"]["TOWER"] = json!(1e308);
+    let a = text(&p, a);
+    assert_eq!(of(&a, "plot.edge.1")["figures"], json!(["30.00 m"]));
+}
+
+#[test]
 fn a_grids_bubbles_touch_the_ends_of_their_lines_and_no_label_covers_them() {
     let mut p = house();
     apply(
@@ -268,11 +323,12 @@ fn a_grids_bubbles_touch_the_ends_of_their_lines_and_no_label_covers_them() {
         let to = |e: &Value| (at(&b["at"], 0) - at(e, 0)).hypot(at(&b["at"], 1) - at(e, 1));
         assert!(ends.iter().any(|e| (to(e) - r).abs() < 1e-9), "{b}");
         for l in a["labels"].as_array().unwrap() {
-            if l["angle"] != json!(0.0) {
-                continue;
-            }
+            // An upright label's box is as wide as it is high.
+            let upright = l["angle"] == json!(90.0);
+            assert!(upright || l["angle"] == json!(0.0), "{l}");
             let clear = (0..2).any(|k| {
-                (at(&l["at"], k) - at(&b["at"], k)).abs() >= at(&l["size"], k) / 2.0 + r - 1e-6
+                let size = at(&l["size"], if upright { 1 - k } else { k });
+                (at(&l["at"], k) - at(&b["at"], k)).abs() >= size / 2.0 + r - 1e-6
             });
             assert!(clear, "{l} over {b}");
         }

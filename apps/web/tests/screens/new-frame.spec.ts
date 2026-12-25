@@ -351,6 +351,9 @@ test("the foot: figures of the core, snap, labels, zoom and fit", async ({ page 
   await foot.getByRole("button", { name: "Snap on" }).click();
   await expect(foot.getByRole("button", { name: "Snap off" })).toBeVisible();
   await foot.getByRole("button", { name: /^Labels (on|off)$/ }).click();
+  // Without its labels the drawing is less wide.
+  await expect(page.locator("[data-sheet-label]")).toHaveCount(0);
+  await foot.getByRole("button", { name: "Fit", exact: true }).click();
   const scale = foot.locator("[data-plan-scale]");
   const first = await scale.textContent();
   await foot.getByRole("button", { name: "Zoom in" }).click();

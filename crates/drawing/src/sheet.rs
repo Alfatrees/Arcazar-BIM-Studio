@@ -1,7 +1,7 @@
 //! Text that belongs to the drawing (B0.24 R26, R27, R29): it has a height on the sheet, so a
 //! place found for it holds at every zoom and on every screen. Millimetres on the sheet, y up.
-//! No label shares area with another, crosses a drawn line, or lies over an element that is not
-//! its own. One that does not fit its room is broken into lines, then written at the next
+//! No label shares area with another, crosses a line it is given, or lies over an element that is
+//! not its own. One that does not fit its room is broken into lines, then written at the next
 //! smaller height, then without its figures, and then becomes a number listed in the key.
 
 use geom2d::math;
@@ -22,6 +22,10 @@ const AWAY: u32 = 8;
 const PLACES: f64 = 1_500.0;
 /// A name is broken into at most so many lines.
 const LINES: usize = 4;
+/// A name of more words is written on one line: the ways to break it are too many to try.
+const WORDS: usize = 12;
+/// The most places tried to each side along an item.
+const STEPS: f64 = 40.0;
 /// Between the name and the figures on one line, in text heights.
 const APART: f64 = 0.9;
 
@@ -156,6 +160,30 @@ struct Near<'a> {
 }
 
 impl Near<'_> {
+    /// Of these, what is near a smaller region.
+    fn near(&self, region: Bx) -> Self {
+        Self {
+            lines: self
+                .lines
+                .iter()
+                .filter(|l| crosses(region, l[0], l[1]))
+                .copied()
+                .collect(),
+            solids: self
+                .solids
+                .iter()
+                .filter(|s| overlap(region, s.around))
+                .copied()
+                .collect(),
+            put: self
+                .put
+                .iter()
+                .filter(|q| overlap(region, q.around()))
+                .copied()
+                .collect(),
+        }
+    }
+
     /// True when `q` is clear of every label, line and element, but for the element `on`.
     fn clear(&self, q: &Quad, gap: f64, on_elements: bool, on: Option<&[[f64; 2]]>) -> bool {
         !self.put.iter().any(|o| q.meets(o))
@@ -237,11 +265,8 @@ fn blocks(item: &SheetItem, t: &Type<'_>) -> Vec<Block> {
     let names: Vec<Vec<String>> = if words.is_empty() {
         vec![Vec::new()]
     } else {
-        let most = if matches!(item.place, Place::Side { .. }) {
-            1
-        } else {
-            words.len().min(LINES)
-        };
+        let one = matches!(item.place, Place::Side { .. }) || words.len() > WORDS;
+        let most = if one { 1 } else { words.len().min(LINES) };
         (1..=most).map(|n| broken(&words, n, &wide)).collect()
     };
     let mut out = Vec::new();
@@ -287,7 +312,7 @@ fn boxed(w: f64, n: usize, height: f64) -> [f64; 2] {
 }
 
 /// The first clear place for a box of `size`, with text `height` high.
-fn find(sheet: &Sheet<'_>, item: &SheetItem, size: [f64; 2], height: f64) -> Option<Quad> {
+fn find(all: &Near<'_>, item: &SheetItem, size: [f64; 2], height: f64) -> Option<Quad> {
     let gap = GAP * height;
     let flat = |at: [f64; 2]| Quad {
         at,
@@ -296,25 +321,24 @@ fn find(sheet: &Sheet<'_>, item: &SheetItem, size: [f64; 2], height: f64) -> Opt
     };
     let b = bounds(&item.outline);
     match item.place {
-        Place::Side { inward } => along(sheet, item, inward, size, height),
-        Place::Inside | Place::Clear => within(sheet, item, size, gap, item.place == Place::Inside),
+        Place::Side { inward } => along(all, item, inward, size, height),
+        Place::Inside | Place::Clear => within(all, item, size, item.place == Place::Inside),
         Place::Below | Place::Under => {
             let reach = f64::max(b[1] - b[0], size[0]) / 2.0;
-            let region = [
-                b[0] - size[0] - reach,
-                b[1] + size[0] + reach,
-                b[2] - size[1] - 2.0 * gap - f64::from(AWAY) * height,
-                b[2],
-            ];
-            let near = sheet.near(region);
+            let side = reach + size[0] / 2.0 + gap;
+            let deep = 2.0 * gap + f64::from(AWAY) * height + size[1];
+            let middle = f64::midpoint(b[0], b[1]);
+            let near = all.near([middle - side, middle + side, b[2] - deep, b[2]]);
             let mut tries = Vec::new();
+            // A wide item is tried at wider steps, not at more of them.
+            let along = height.max(reach / STEPS);
             for down in 0..=AWAY {
                 let mut step = 0.0;
                 while step <= reach {
                     for side in [step, -step] {
                         tries.push((step + 2.0 * f64::from(down) * height, down, side));
                     }
-                    step += height;
+                    step += along;
                 }
             }
             // The nearest first; on a tie the higher, then the right.
@@ -323,7 +347,6 @@ fn find(sheet: &Sheet<'_>, item: &SheetItem, size: [f64; 2], height: f64) -> Opt
                     .then(a.1.cmp(&b.1))
                     .then(b.2.total_cmp(&a.2))
             });
-            let middle = f64::midpoint(b[0], b[1]);
             tries
                 .into_iter()
                 .map(|(_, down, side)| {
@@ -333,7 +356,7 @@ fn find(sheet: &Sheet<'_>, item: &SheetItem, size: [f64; 2], height: f64) -> Opt
                 .find(|q| near.clear(q, gap, false, None))
                 .or_else(|| {
                     (item.place == Place::Under)
-                        .then(|| within(sheet, item, size, gap, false))
+                        .then(|| within(all, item, size, false))
                         .flatten()
                 })
         }
@@ -341,13 +364,7 @@ fn find(sheet: &Sheet<'_>, item: &SheetItem, size: [f64; 2], height: f64) -> Opt
 }
 
 /// Inside the item's outline, as near its middle as is clear.
-fn within(
-    sheet: &Sheet<'_>,
-    item: &SheetItem,
-    size: [f64; 2],
-    gap: f64,
-    on_elements: bool,
-) -> Option<Quad> {
+fn within(near: &Near<'_>, item: &SheetItem, size: [f64; 2], on_elements: bool) -> Option<Quad> {
     let b = bounds(&item.outline);
     let half = [size[0] / 2.0, size[1] / 2.0];
     let region = [
@@ -359,7 +376,7 @@ fn within(
     if region[0] > region[1] || region[2] > region[3] {
         return None;
     }
-    let near = sheet.near([b[0] - gap, b[1] + gap, b[2] - gap, b[3] + gap]);
+    let near = near.near(b);
     let n = item.outline.len();
     let fits = |at: [f64; 2]| {
         let q = Quad {
@@ -374,6 +391,15 @@ fn within(
         .then_some(q)
     };
     let middle = [f64::midpoint(b[0], b[1]), f64::midpoint(b[2], b[3])];
+    // A long and thin area is searched about its middle, so the places stay as few there too.
+    let step = math::sqrt((region[1] - region[0]) * (region[3] - region[2]) / PLACES).max(1.0);
+    let far = step * PLACES / 2.0;
+    let region = [
+        region[0].max(middle[0] - far),
+        region[1].min(middle[0] + far),
+        region[2].max(middle[1] - far),
+        region[3].min(middle[1] + far),
+    ];
     fits(middle).or_else(|| {
         grid(region, middle, PLACES, true)
             .into_iter()
@@ -383,7 +409,7 @@ fn within(
 
 /// Along a side, on its outside: at its middle, or moved along it and away from it.
 fn along(
-    sheet: &Sheet<'_>,
+    near: &Near<'_>,
     item: &SheetItem,
     inward: [f64; 2],
     size: [f64; 2],
@@ -404,15 +430,8 @@ fn along(
     }
     let gap = GAP * height;
     let middle = [f64::midpoint(a[0], b[0]), f64::midpoint(a[1], b[1])];
-    let reach = long / 2.0 + size[0] + f64::from(AWAY) * height + size[1];
-    let near = sheet.near([
-        middle[0] - reach,
-        middle[0] + reach,
-        middle[1] - reach,
-        middle[1] + reach,
-    ]);
     let slack = ((long - size[0]) / 2.0).max(0.0);
-    let steps = (slack / height).min(40.0).floor();
+    let steps = (slack / height).min(STEPS).floor();
     for out in 0..=AWAY {
         let off = 1.01 * gap + size[1] / 2.0 + f64::from(out) * height;
         let mut step = 0.0;
@@ -438,9 +457,9 @@ fn along(
 }
 
 /// A number for the item: inside it, near it, or along it.
-fn numbered(sheet: &Sheet<'_>, item: &SheetItem, w: f64, height: f64) -> Option<Quad> {
+fn numbered(near: &Near<'_>, item: &SheetItem, w: f64, height: f64) -> Option<Quad> {
     let size = boxed(w, 1, height);
-    find(sheet, item, size, height).or_else(|| {
+    find(near, item, size, height).or_else(|| {
         // An element shut in by its neighbours carries its number itself.
         let b = bounds(&item.outline);
         let q = Quad {
@@ -448,7 +467,6 @@ fn numbered(sheet: &Sheet<'_>, item: &SheetItem, w: f64, height: f64) -> Option<
             half: [size[0] / 2.0, size[1] / 2.0],
             turn: [1.0, 0.0],
         };
-        let near = sheet.near(b);
         (item.place == Place::Below
             && inside(&item.outline, b, q.at)
             && near.clear(&q, 0.0, false, Some(&item.outline)))
@@ -497,13 +515,22 @@ pub fn letter(
         {
             continue;
         }
+        // What is near is looked up once: as far as the largest way to write it can reach.
+        let digits = (text.name)(&next.to_string());
+        let most = ways
+            .iter()
+            .map(|b| b.size)
+            .chain(text.heights.iter().map(|h| boxed(digits, 1, *h)))
+            .fold(0.0, |m, size| f64::max(m, size[0] + size[1]))
+            + text.heights.iter().copied().fold(0.0, f64::max) * f64::from(AWAY + 2);
+        let own = bounds(&i.outline);
+        let near = sheet.near([own[0] - most, own[1] + most, own[2] - most, own[3] + most]);
         let put = ways
             .into_iter()
-            .find_map(|b| find(&sheet, i, b.size, b.height).map(|q| (q, b, None)))
+            .find_map(|b| find(&near, i, b.size, b.height).map(|q| (q, b, None)))
             .or_else(|| {
-                let w = (text.name)(&next.to_string());
                 text.heights.iter().find_map(|h| {
-                    numbered(&sheet, i, w, *h).map(|q| {
+                    numbered(&near, i, digits, *h).map(|q| {
                         let b = Block {
                             name: i.name.iter().cloned().collect(),
                             figures: i.figures.clone(),
@@ -603,6 +630,65 @@ mod tests {
         assert_eq!((none.labels.len(), none.left_out), (0, 1));
     }
 
+    /// Every label is clear of every other, and of every line and element but its own.
+    fn sound(items: &[SheetItem], l: &Lettered) {
+        let of = |l: &SheetLabel| Quad {
+            at: l.at,
+            half: [l.size[0] / 2.0, l.size[1] / 2.0],
+            turn: [math::cos(l.angle), math::sin(l.angle)],
+        };
+        for (n, a) in l.labels.iter().enumerate() {
+            for b in &l.labels[n + 1..] {
+                assert!(!of(a).meets(&of(b)), "{} over {}", a.item, b.item);
+            }
+            for e in items.iter().filter(|e| e.place == Place::Below) {
+                for k in 0..e.outline.len() {
+                    let side = [e.outline[k], e.outline[(k + 1) % e.outline.len()]];
+                    assert!(!of(a).crossed(&side, 0.0), "{} on {}", a.item, e.id);
+                }
+                let over = inside(&e.outline, bounds(&e.outline), a.at);
+                assert!(!over || a.item == e.id, "{} over {}", a.item, e.id);
+            }
+        }
+    }
+
+    #[test]
+    fn numbers_of_shut_in_elements_never_meet() {
+        // Six elements narrower than a number, side by side, with a podium beneath them.
+        for gap in [0.0, 0.6, 3.0] {
+            let mut items: Vec<SheetItem> = (0..6)
+                .map(|k| {
+                    let x = f64::from(k) * (3.0 + gap);
+                    SheetItem {
+                        place: Place::Below,
+                        ..room(&format!("e{k}"), [x, x + 3.0, 0.0, 20.0], "TOWER", &[])
+                    }
+                })
+                .collect();
+            items.push(SheetItem {
+                place: Place::Below,
+                ..room("podium", [-40.0, 60.0, -40.0, 0.0], "PODIUM", &[])
+            });
+            sound(&items, &write(&items, &[], &[2.5]));
+        }
+    }
+
+    #[test]
+    fn a_very_long_name_and_a_very_wide_element_are_answered_at_once() {
+        let name = "WORD ".repeat(20_000);
+        let wide = SheetItem {
+            place: Place::Below,
+            ..room("wide", [0.0, 1e12, 0.0, 10.0], "HALL", &[])
+        };
+        let l = write(
+            &[room("long", [0.0, 50.0, 20.0, 70.0], &name, &[]), wide],
+            &[],
+            &[2.5],
+        );
+        assert_eq!(l.labels.len(), 2);
+        assert_eq!(l.labels[0].marker, Some(1));
+    }
+
     #[test]
     fn no_label_meets_another_or_a_line_on_a_full_sheet() {
         // 100 elements of 30 × 20 mm, 6 mm apart, each named below itself, at two heights.
@@ -636,6 +722,7 @@ mod tests {
             assert!(!a.crossed(&[[-10.0, 23.0], [400.0, 23.0]], 0.0), "{i}");
             assert!(quads[i + 1..].iter().all(|b| !a.meets(b)), "{i}");
         }
+        sound(&items, &l);
         let numbers: Vec<u32> = l.labels.iter().filter_map(|l| l.marker).collect();
         assert!(numbers.iter().zip(1..).all(|(a, b)| *a == b), "{numbers:?}");
     }
@@ -678,7 +765,13 @@ mod tests {
                 let side = math::atan2(q[1] - p[1], q[0] - p[0]);
                 assert!(math::sin(label.angle - side).abs() < 1e-9, "along its side");
                 assert!(math::cos(label.angle) > -1e-9, "not upside down");
-                assert!(!inside(&ring, bounds(&ring), label.at), "outside");
+                let q = Quad {
+                    at: label.at,
+                    half: [label.size[0] / 2.0, label.size[1] / 2.0],
+                    turn: [math::cos(label.angle), math::sin(label.angle)],
+                };
+                let within = |p| inside(&ring, bounds(&ring), p);
+                assert!(!q.corners().into_iter().any(within), "outside");
             }
         }
     }

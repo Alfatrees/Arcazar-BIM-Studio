@@ -9177,6 +9177,10 @@
           "minItems": 2,
           "type": "array"
         },
+        "axis": {
+          "$ref": "#/$defs/Axis2",
+          "description": "Which set of lines it belongs to: both may be numbered from 1."
+        },
         "grid": {
           "$ref": "#/$defs/Id",
           "description": "The grid."
@@ -9189,6 +9193,7 @@
       "required": [
         "grid",
         "label",
+        "axis",
         "at"
       ],
       "type": "object"

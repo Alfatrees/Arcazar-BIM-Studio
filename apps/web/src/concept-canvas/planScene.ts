@@ -35,7 +35,7 @@ import {
   positionsOf,
   type Batch,
 } from "../viewport3d/batches.js";
-import { AdaptiveResolution } from "../viewport3d/resolution.js";
+import { AdaptiveResolution, AtNextDrawing } from "../viewport3d/resolution.js";
 import { KIND_TOKEN, tokenColour, tokenNumber } from "../viewport3d/sceneData.js";
 import type { PlanCamera } from "./camera.js";
 import type { Affine } from "./gestures.js";
@@ -61,6 +61,7 @@ export class PlanScene {
   private snapshot: ModelSnapshot | null = null;
   private frame = 0;
   private readonly resolution: AdaptiveResolution;
+  private readonly ratio: AtNextDrawing;
   private wire = false;
   private previewed: string | null = null;
   private retired: Drawn[] = [];
@@ -68,7 +69,9 @@ export class PlanScene {
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, stencil: true });
-    this.resolution = new AdaptiveResolution(this.renderer, () => {
+    this.ratio = new AtNextDrawing(this.renderer);
+    this.resolution = new AdaptiveResolution(this.ratio, () => {
+      this.ratio.apply();
       this.renderer.render(this.scene, this.camera);
     });
     this.renderer.setClearAlpha(0);
@@ -239,6 +242,7 @@ export class PlanScene {
     this.frame = requestAnimationFrame((time) => {
       this.frame = 0;
       this.resolution.drawing();
+      this.ratio.apply();
       this.renderer.render(this.scene, this.camera);
       this.resolution.drawn(time);
       this.release();

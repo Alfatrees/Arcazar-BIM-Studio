@@ -4,10 +4,12 @@
  * With the new screen on (B0.24) another frame stands around the same windows and panels.
  */
 import { useEffect, useLayoutEffect, type CSSProperties, type ReactNode } from "react";
+import { SheetData } from "../annotations/SheetData.js";
 import { Button } from "../design/controls.js";
 import { TooltipLayer } from "../design/Tooltip.js";
 import type { ActionLog } from "../panels/CommandLine.js";
 import { Parameters } from "../panels/parameters/Parameters.js";
+import { PlanningData } from "../planning/PlanningData.js";
 import { control } from "./commands.js";
 import { Docks } from "./Docks.js";
 import { Cue } from "./frame/Cue.js";
@@ -22,6 +24,7 @@ import { Ribbon } from "./Ribbon.js";
 import { ShellStatusBar } from "./ShellStatusBar.js";
 import { TopBar } from "./TopBar.js";
 import { BOTH_SIDES_FROM, docksShown, parametersShown, shelfShown } from "./store.js";
+import { isOff } from "./switches.js";
 import { shellStore, useShell } from "./useShell.js";
 import { WindowHost, type WindowSlots } from "./WindowHost.js";
 
@@ -92,6 +95,8 @@ export function Workspace({ slots, actionLog, onSettings, panels }: WorkspacePro
         {screen === "open" && <ToolsRow sizes={sizes} />}
         {framed && !sizes.phone && <Rail />}
         <WindowHost slots={slots} />
+        {!isOff("web.planning") && <PlanningData />}
+        <SheetData />
         {framed && <Shelf actionLog={actionLog} site={panels} />}
         {framed && <Parameters />}
         {framed && <Docks actionLog={actionLog} cue={<Cue />} />}

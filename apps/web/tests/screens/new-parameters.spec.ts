@@ -265,6 +265,7 @@ test("fault 3: the rooms that go with a deleted element are named", async ({ pag
   ).toContainText(`its room: ${room}.`);
   await expect(panel(page)).toBeHidden();
   await undo(page);
+  await page.locator("[data-space]").first().waitFor();
   await clickAt(page, [11, 16.4]);
   await expect(title(page)).toHaveText(room);
 });

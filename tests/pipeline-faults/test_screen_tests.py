@@ -185,6 +185,7 @@ NOT_TRYOUT = tuple(
         "new-frame",
         "new-panels",
         "new-parameters",
+        "new-labels",
     )
 )
 
@@ -396,6 +397,24 @@ ALLOW: tuple[Exempt, ...] = (
         _PLANTED,
         only=("request POST /dev/planted",),
         count=1,
+    ),
+    Exempt(
+        "new-labels.spec.ts",
+        'V18: text grows with the building, ${String(area)} m² in ${feet ? "feet" : "metres"}',
+        f"{_MEASURE}: text is measured on plots of exactly 200 and 20,000 m², and in 3D in metres.",
+        only=("link.apply", "link.view3d.labels"),
+    ),
+    Exempt(
+        "new-labels.spec.ts",
+        "V19: the sides of a plot turned to 24 headings",
+        f"{_MEASURE}: the angle of text is measured on one plot turned 24 times.",
+        only=("link.apply",),
+    ),
+    Exempt(
+        "new-labels.spec.ts",
+        "at ${String(size.width)} px › the drawing with its text, light and dark",
+        f"{_MEASURE}: screenshots of a scene given exactly.",
+        only=("link.apply",),
     ),
     Exempt(
         "smooth.spec.ts",

@@ -5,8 +5,9 @@
  */
 import { useSyncExternalStore } from "react";
 import { ANNOTATION_SETTINGS } from "../../annotations/AnnotationSwitch.js";
-import { useAnnotations } from "../../annotations/store.js";
-import { scaleBus } from "../../concept-canvas/scaleBus.js";
+import { useSheet } from "../../annotations/sheetStore.js";
+import { useSheetChoice } from "../../annotations/store.js";
+import { gridBus, scaleBus } from "../../concept-canvas/scaleBus.js";
 import { SwitchButton } from "../../design/boxes.js";
 import { Icon, IconButton } from "../../design/controls.js";
 import type { MenuItem } from "../../design/Menu.js";
@@ -17,8 +18,8 @@ import { usePlanning } from "../../planning/store.js";
 import { showFigure } from "../../rules/shown.js";
 import { useShownResults } from "../../rules/store.js";
 import { limitRows } from "../../rules/view.js";
-import { useSnapshot } from "../../state/modelContext.js";
-import { useUnits } from "../../state/units.js";
+import { useModelTools, useSnapshot } from "../../state/modelContext.js";
+import { formatQuantity, useUnits, type ProjectUnits } from "../../state/units.js";
 import { shownViews, VIEWS, type WindowKind } from "../store.js";
 import { isOff } from "../switches.js";
 import { shellStore, useShell } from "../useShell.js";
@@ -28,6 +29,18 @@ import type { FrameSizes } from "./measure.js";
 import { isOpen, panelBoxes } from "./panels.js";
 import { SaveState } from "./TopRow.js";
 import { chosenView } from "./views.js";
+
+/** The scales offered for the drawing; the core takes any from 1:10 to 1:50,000. */
+const SCALES = [50, 100, 200, 500, 1000, 2000, 5000];
+
+/** The spacing of the reference grid in words: "1 m", "250 mm", "1′-0″". */
+function gridWords(step: number, units: ProjectUnits): string {
+  if (units.system === "imperial") return formatQuantity(step, "length", units);
+  return step >= 1 ? `${String(step)} m` : `${String(Math.round(step * 1000))} mm`;
+}
+
+/** Under this width the foot writes the units as signs. */
+const ROOMY = 1200;
 
 /** One press of the zoom buttons. */
 const CLOSER = 1.25;
@@ -171,16 +184,48 @@ const unitSettings = () => {
 
 export function Foot({ sizes }: { sizes: FrameSizes }) {
   const state = useShell((s) => s);
-  const labels = useAnnotations((a) => a.on);
+  const labels = useSheetChoice((a) => a.on);
+  const tools = useModelTools();
+  const sheet = useSheet((x) => x.answer);
   const scale = useSyncExternalStore(scaleBus.subscribe, scaleBus.get);
   const units = useUnits();
   const drawing = useDrawing();
+  const grids = gridBus[drawing === "3d" ? "3d" : "plan"];
+  const spacing = useSyncExternalStore(grids.subscribe, grids.get);
+  const reading = spacing === null || units === null ? null : `Grid ${gridWords(spacing, units)}`;
+  // The project's drawing scale: a change like any other, which the history keeps.
+  const setScale = (n: number | null) => () => {
+    tools
+      ?.apply({ name: "project.set_drawing_scale", version: 1, args: { scale: n } })
+      .catch((e: unknown) => {
+        shellStore.getState().setStatus(e instanceof Error ? e.message : String(e));
+      });
+  };
+  const scales: MenuItem[] =
+    sheet === null
+      ? []
+      : [
+          {
+            id: "proposed",
+            label: "From the size of the plot",
+            heading: "Drawing scale",
+            checked: sheet.proposed,
+            onSelect: setScale(null),
+          },
+          ...SCALES.map((n) => ({
+            id: `1:${String(n)}`,
+            label: formatScale(n),
+            checked: !sheet.proposed && sheet.scale === n,
+            onSelect: setScale(n),
+          })),
+        ];
   const s = shellStore.getState();
   const setLabels = () => {
-    useAnnotations.getState().choose({ on: !labels });
+    useSheetChoice.getState().choose({ on: !labels });
   };
   const unitWords =
     units === null ? null : `${lengthName(units.length)}, ${areaName(units.system).toLowerCase()}`;
+  const unitSigns = units?.system === "imperial" ? "ft, ft²" : `${units?.length ?? "m"}, m²`;
   const zoom = (factor: number) => () => {
     if (drawing !== null) s.zoomView(drawing, factor);
   };
@@ -194,6 +239,11 @@ export function Foot({ sizes }: { sizes: FrameSizes }) {
         {drawing === "3d" ? "3D" : scale === null ? "–" : formatScale(scale)}
       </span>
       <IconButton icon="plus" size="sm" label="Zoom in" onClick={zoom(CLOSER)} />
+      {reading !== null && !sizes.short && (
+        <span className="foot-reading" data-grid-reading role="note" aria-label={reading}>
+          {reading}
+        </span>
+      )}
       <PlainButton className="foot-button" aria-label="Fit" onClick={fit}>
         Fit
       </PlainButton>
@@ -203,13 +253,14 @@ export function Foot({ sizes }: { sizes: FrameSizes }) {
     {
       id: "snap",
       label: "Snap",
-      hint: state.snap ? "on" : "off",
+      hint: `${state.snap ? "on" : "off"}${reading === null ? "" : `, ${reading.toLowerCase()}`}`,
       onSelect: () => {
         s.setSnap(!state.snap);
       },
     },
     { id: "labels", label: "Labels", hint: labels ? "on" : "off", onSelect: setLabels },
     { id: "label-settings", label: "What the labels show", onSelect: labelSettings },
+    ...scales,
     ...(drawing === null
       ? []
       : styleItems(drawing).map((x, i) => (i === 0 ? { ...x, heading: "Drawn as" } : x))),
@@ -323,6 +374,24 @@ export function Foot({ sizes }: { sizes: FrameSizes }) {
               control="view.annotations.annotation-settings"
               onClick={labelSettings}
             />
+            {sheet !== null && (
+              <Drop
+                label="Drawing scale"
+                items={scales}
+                button={(open, onClick) => (
+                  <PlainButton
+                    className="foot-button"
+                    aria-label={`Drawing scale: ${formatScale(sheet.scale)}${sheet.proposed ? ", from the size of the plot" : ""}`}
+                    aria-expanded={open}
+                    data-drawing-scale
+                    onClick={onClick}
+                  >
+                    Sheet {formatScale(sheet.scale)}
+                    <Icon name="expand" size="sm" />
+                  </PlainButton>
+                )}
+              />
+            )}
           </span>
           {zoomCell}
           {unitWords !== null && (
@@ -331,7 +400,7 @@ export function Foot({ sizes }: { sizes: FrameSizes }) {
               aria-label={`Units: ${unitWords}. Change them`}
               onClick={unitSettings}
             >
-              {unitWords}
+              {sizes.width < ROOMY ? unitSigns : unitWords}
             </PlainButton>
           )}
         </>

@@ -19,7 +19,7 @@ import {
   type Control,
   type RibbonGroup,
 } from "./commands.js";
-import { useAnnotations } from "../annotations/store.js";
+import { useAnnotations, useSheetChoice } from "../annotations/store.js";
 import { layerShown } from "./layers.js";
 import { groupOff, tabsShown, toolOff } from "./switches.js";
 import { panelShown, type ShellState } from "./store.js";
@@ -48,7 +48,7 @@ export function isOn(c: Control, s: ShellState): boolean | undefined {
     case "panel.issues":
       return panelShown(s, "issues");
     case "annotations.show":
-      return useAnnotations.getState().on;
+      return (s.newScreen ? useSheetChoice : useAnnotations).getState().on;
     case "tools.planned":
       return s.plannedTools;
     case "windows.one":

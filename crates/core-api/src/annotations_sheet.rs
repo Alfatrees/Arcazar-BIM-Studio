@@ -14,8 +14,6 @@ use crate::annotations::{Item, PlanLabelsShown, Reader};
 const HEIGHTS_MM: [f64; 4] = [2.5, 3.5, 5.0, 7.0];
 /// The radius of a grid line's bubble, in text heights.
 const BUBBLE: f64 = 1.5;
-/// The widest a text may be said to be, in text heights.
-const MAX_WIDTH: f64 = 10_000.0;
 
 /// Which texts a person wants.
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -93,6 +91,8 @@ pub struct SheetBubble {
     pub grid: ObjectId,
     /// The line's label.
     pub label: String,
+    /// Which set of lines it belongs to: both may be numbered from 1.
+    pub axis: model::grid::Axis,
     /// Its middle, m.
     pub at: [f64; 2],
 }
@@ -145,6 +145,7 @@ fn bubbles(session: &Session, id: &ObjectId, radius: f64) -> Vec<SheetBubble> {
                     SheetBubble {
                         grid: id.clone(),
                         label: l.label.clone(),
+                        axis: l.axis,
                         at: [b[0] + k * out[0], b[1] + k * out[1]],
                     }
                 })
@@ -174,11 +175,14 @@ fn written(session: &Session, i: Item) -> SheetItem {
     SheetItem {
         id: i.id,
         place: i.place,
-        outline: i.outline,
+        outline: i.along.map_or(i.outline, |a| a.to_vec()),
         name,
         figures: i.figures,
     }
 }
+
+/// A text wider than this many text heights has room on no sheet: it counts as so wide.
+const WIDEST: f64 = 10_000.0;
 
 /// The text of the drawing.
 ///
@@ -186,7 +190,7 @@ fn written(session: &Session, i: Item) -> SheetItem {
 ///
 /// `core.api.bad_request` when the height is no height of a sheet or a width is not a size.
 pub(crate) fn sheet(session: &Session, args: &SheetTextArgs) -> Result<SheetText, ModelError> {
-    let wide = |w: &f64| w.is_finite() && *w > 0.0 && *w <= MAX_WIDTH;
+    let wide = |w: &f64| w.is_finite() && *w >= 0.0;
     let known = HEIGHTS_MM
         .iter()
         .position(|h| (h - args.text_mm).abs() < geom2d::tolerance::LENGTH);
@@ -194,7 +198,7 @@ pub(crate) fn sheet(session: &Session, args: &SheetTextArgs) -> Result<SheetText
     let Some(most) = known.filter(|_| widths.into_iter().all(wide)) else {
         return Err(ModelError::new(
             model::ErrorCode::InvalidArgument,
-            "annotations.sheet: the text height must be 2.5, 3.5, 5 or 7 mm, and text widths sizes greater than 0",
+            "annotations.sheet: the text height must be 2.5, 3.5, 5 or 7 mm, and text widths sizes of 0 or more",
         )
         .with_module_code(crate::BAD_REQUEST));
     };
@@ -285,14 +289,14 @@ pub(crate) fn sheet(session: &Session, args: &SheetTextArgs) -> Result<SheetText
     let of_digits = |w: &str| -> f64 {
         w.chars()
             .filter_map(|c| args.name_widths.get(c.to_string().as_str()))
-            .sum()
+            .sum::<f64>()
     };
     let text = Type {
         name: &|w| {
             let known = args.name_widths.get(w).copied();
-            known.unwrap_or_else(|| of_digits(w))
+            known.unwrap_or_else(|| of_digits(w)).min(WIDEST)
         },
-        figure: &|f| args.figure_widths.get(f).copied().unwrap_or(0.0),
+        figure: &|f| args.figure_widths.get(f).map_or(0.0, |w| w.min(WIDEST)),
         heights: &heights,
     };
     let made = letter(&items, &drawn, &taken, &text);

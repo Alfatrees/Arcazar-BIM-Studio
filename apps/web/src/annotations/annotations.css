@@ -45,6 +45,44 @@
 .annotation-number {
   font-weight: var(--weight-strong);
 }
+/* B0.24 point 13: the text of the drawing on the new screen. It has a height on the site; its
+   size here is the core's, seen through the plan's camera. */
+.sheet-text {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  /* As the letters are measured: the page sets its figures in columns, the drawing does not. */
+  font-variant-numeric: normal;
+  text-rendering: geometricPrecision;
+}
+.sheet-label text {
+  fill: var(--text);
+  stroke: var(--win);
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+/* A room is filled with its type's colour, light in every theme. */
+.sheet-label.is-room text {
+  fill: var(--on-room);
+  stroke: none;
+}
+.sheet-label .sheet-name {
+  font-weight: var(--weight-strong);
+}
+.sheet-label .sheet-figure {
+  font-weight: var(--weight-regular);
+}
+.sheet-box {
+  fill: none;
+}
+.sheet-frame {
+  fill: var(--win);
+  stroke: var(--text);
+  stroke-width: var(--hairline);
+  vector-effect: non-scaling-stroke;
+}
 /* The key: numbers that stand for labels with no room. Its place is kept clear of labels. */
 .annotation-key-place {
   position: absolute;

@@ -1546,7 +1546,7 @@ export type SheetArgs = {
 };
 
 /** The place of a grid line's bubble. */
-export type SheetBubble = { at: [number, number]; grid: Id; label: string };
+export type SheetBubble = { at: [number, number]; axis: Axis2; grid: Id; label: string };
 
 /** One value another version of the sheet changes (`rules.update_preview`), line by line, so a change in one row of a table is seen (B0.20 R9). */
 export type SheetChange = {

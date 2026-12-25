@@ -92,6 +92,7 @@ const QUERY_SET: Record<QueryName, true> = {
   "rules.governing": true,
   "rules.table": true,
   "annotations.plan": true,
+  "annotations.sheet": true,
   "massing.propose": true,
   "massing.met": true,
   "massing.look": true,

@@ -2315,6 +2315,7 @@ class SheetBubble(TypedDict):
     """The place of a grid line's bubble."""
 
     at: list[float]
+    axis: Axis2
     grid: Id
     label: str
 

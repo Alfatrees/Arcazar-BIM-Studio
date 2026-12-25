@@ -3,7 +3,7 @@
  * the groups of the open tab. What finds no room stands behind its group's arrow (`fit.ts`); a
  * planned tool is always in sight or one press away, grey, with its phase.
  */
-import { useAnnotations } from "../../annotations/store.js";
+import { useSheetChoice } from "../../annotations/store.js";
 import { ToolBox } from "../../design/boxes.js";
 import { IconButton } from "../../design/controls.js";
 import type { MenuItem } from "../../design/Menu.js";
@@ -83,7 +83,7 @@ const plannedList = (): MenuItem[] =>
 /** One tool with its word. */
 function Tool({ c, sizes }: { c: Control; sizes: FrameSizes }) {
   const state = useShell((s) => s);
-  useAnnotations((s) => s.on);
+  useSheetChoice((s) => s.on);
   const later = laterOf(c);
   const word = twoLines(SHORT[c.id] ?? c.label, sizes.small);
   if (c.id === PLANNED)

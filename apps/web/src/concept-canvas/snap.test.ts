@@ -72,6 +72,15 @@ describe("snap a point", () => {
     ]);
   });
 
+  test("a project in feet has a grid of feet and inches", () => {
+    // 12 px per metre: 2 feet are 7.3 px, 5 feet 18.3 px. 200 px per metre: 1 inch is 5.1 px.
+    expect(gridStep(12, true)).toBeCloseTo(5 * 0.3048, 9);
+    expect(gridStep(200, true)).toBeCloseTo(0.0762, 9);
+    expect(snapPoint([4.5, 3.1], { vertices: [], edges: [] }, 12, true, true).point).toEqual([
+      4.572, 3.048,
+    ]);
+  });
+
   test("not at all when snap is off", () => {
     expect(snapPoint([15.3, 19.6], F2, 12, false)).toEqual({ point: [15.3, 19.6], kind: "none" });
   });

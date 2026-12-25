@@ -25,7 +25,7 @@
 }
 .planning-bubble text {
   fill: var(--text);
-  font-size: var(--font-xs);
+  font-size: var(--bubble-text, var(--font-xs));
   font-weight: var(--weight-medium);
   text-anchor: middle;
   dominant-baseline: central;
@@ -148,6 +148,11 @@
 }
 .planning-label.is-grip:focus-visible {
   outline: var(--focus-width) solid var(--sel);
+}
+/* B0.24 R28: with the labels of the drawing on, the grip shows only for the keyboard. */
+.planning-label.is-grip.is-quiet:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
 }
 .planning-grip {
   pointer-events: auto;
