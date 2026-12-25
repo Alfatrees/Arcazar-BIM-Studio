@@ -437,6 +437,24 @@ test("B0.20 V6 and V9: from a new project to the envelope with no attach, then a
     "plot from 1,000 to below 3,000 m²",
   );
   await expect(front.locator('[data-rule="setback.front"]')).toContainText("I/1150135/2025");
+  // B0.26: who reviewed a value, and why one is still open, in the list and beside the rule.
+  const review = "Second review by Claude, 25 Dec 2026";
+  const governed = front.locator('[data-rule="setback.front"] [data-review]');
+  await expect(governed).toHaveText(/^Not verified\. /);
+  const coverage = panel(page).locator('[data-value="coverage.max"]');
+  await coverage.locator(".rules-value-head").click();
+  await expect(coverage.locator(".rules-status")).toHaveText("Reviewed by Claude");
+  await expect(coverage.locator("[data-reviewed]")).toHaveText(review);
+  // A person may still confirm it, and it is theirs then; undone, it is Claude's review again.
+  await coverage.getByRole("button", { name: "Confirm as read in the source" }).click();
+  await expect(coverage.locator(".rules-status")).toHaveText("Confirmed");
+  await expect(coverage.locator("[data-reviewed]")).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(coverage.locator(".rules-status")).toHaveText("Reviewed by Claude");
+  const least = panel(page).locator('[data-value="road.min_width"]');
+  await least.locator(".rules-value-head").click();
+  await expect(least.locator(".rules-status")).toHaveText("Unverified");
+  await expect(least.locator("[data-note]")).toHaveText(/^Not verified\. /);
   await page.screenshot({ path: "test-results/b020-v6-envelope.png" });
 
   // The library page, its own page: the state, the use, the values with clauses, the orders.
@@ -449,6 +467,10 @@ test("B0.20 V6 and V9: from a new project to the envelope with no attach, then a
   );
   await expect(database.locator('[data-rule="far.base"]')).toContainText(
     "amended by I/1368225/2026",
+  );
+  await expect(database.locator('[data-rule="coverage.max"] [data-review]')).toHaveText(review);
+  await expect(database.locator('[data-rule="road.min_width"] [data-review]')).toHaveText(
+    /^Not verified\. /,
   );
   await expect(
     database.getByRole("region", { name: "Orders and sources" }).getByRole("link").first(),

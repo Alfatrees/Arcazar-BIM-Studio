@@ -236,6 +236,88 @@ def test_review_a_correction_stays_with_another_authority_and_is_never_dropped_u
     assert look(a, project)["governing"]["confirmed"] == []
 
 
+def confirm(caller, project, key):
+    args = {"key": key, "name": "Asha", "date": "2026-12-25"}
+    command = {"name": "rules.confirm", "version": 1, "args": args}
+    caller.ok("POST", f"/projects/{project}/commands", json={"command": command})
+
+
+def test_b026_values_a_second_reading_verified_are_no_persons_work(person):
+    # The shipped sheet names "Claude, second reading" at its verified values: a change of use
+    # drops nothing of the project's and is not refused. One a person confirms is theirs.
+    a = person("govern-a")
+    project = project_at(a, LUCKNOW)
+    assert any(v["status"] == "verified" for v in OFFICE["values"])
+    choose(a, project)
+    assert look(a, project)["governing"]["confirmed"] == []
+    assert choose(a, project, use="commercial-retail-shop").status_code == 200
+    choose(a, project)
+    confirm(a, project, "road.min_width")
+    assert look(a, project)["governing"]["confirmed"] == ["road.min_width"]
+    message = refused(
+        choose(a, project, use="commercial-retail-shop"),
+        409,
+        "server.library.drops_confirmations",
+    )
+    assert message.startswith("Values confirmed or corrected in this project: 1.")
+    # Also a value that Claude verified: a person may still confirm it.
+    assert next(v for v in OFFICE["values"] if v["key"] == "far.base")["status"] == "verified"
+    confirm(a, project, "far.base")
+    assert look(a, project)["governing"]["confirmed"] == ["road.min_width", "far.base"]
+
+
+def test_b026_a_project_on_version_3_keeps_its_values_until_the_update_is_approved(person):
+    # Version 3 of affordable group housing: every value unverified, and a fifth of the base to
+    # be bought at the lower rate below 12 m, where version 4 reads the tenth of 4.4.3.
+    import core_py
+
+    a = person("govern-a")
+    project = project_at(a, LUCKNOW)
+    use = "residential-affordable-group-housing"
+    now = json.loads((PACK / "up" / f"da-{use}.json").read_text("utf-8"))
+    old = copy.deepcopy(now)
+    old["header"]["version"] = "3"
+    for v in old["values"]:
+        v["status"] = "unverified"
+        v.pop("confirmed_by", None)
+        v.pop("confirmed_on", None)
+    share = next(v for v in old["values"] if v["key"] == "far.purchasable.share")
+    share["rows"][0]["value"] = 0.2
+    command = {"name": "rules.attach", "version": 3, "args": {"sheet": old, "authority": LDA}}
+    a.ok("POST", f"/projects/{project}/commands", json={"command": command})
+
+    def kept():
+        state = a.ok("GET", f"/projects/{project}/state")
+        opened = {"project": project, "option": state["option"]}
+        opened |= {"saved_state": state["saved_state"], "entries": state["entries"]}
+        info = core_py.Project.open(json.dumps(opened)).query('{"name": "project"}')
+        found = json.loads(info)["ok"]["rules"]["attached"]["sheet"]
+        value = next(v for v in found["values"] if v["key"] == "far.purchasable.share")
+        verified = sum(v["status"] == "verified" for v in found["values"])
+        return found["header"]["version"], value["rows"][0]["value"], verified
+
+    assert kept() == ("3", 0.2, 0)
+    seen = look(a, project)
+    assert (seen["governing"]["version"], seen["update"]["version"]) == ("3", "4")
+    assert any("The bye-law prints 10 %" in c for c in seen["update"]["corrects"])
+    changes = {c["key"]: c for c in seen["update"]["changes"]}
+    [line] = changes["far.purchasable.share"]["lines"]
+    assert (line["applies_to"], line["before"], line["after"]) == (
+        "road below 12 m",
+        "20.0%",
+        "10.0%",
+    )
+    assert changes["coverage.max"]["also"] == ["its status"]
+    assert not any(c["loses_confirmation"] for c in changes.values())
+    # Looking moves nothing; approving does.
+    assert kept() == ("3", 0.2, 0)
+    done = choose(a, project, use=use, version="4", sequence=seen["sequence"])
+    assert done.status_code == 200, done.text
+    verified = sum(v["status"] == "verified" for v in now["values"])
+    assert kept() == ("4", 0.1, verified)
+    assert look(a, project)["update"] is None
+
+
 def test_review_another_sheet_for_the_same_use_never_takes_over_in_silence(person):
     a = person("govern-c")
     project = project_at(a, LUCKNOW)

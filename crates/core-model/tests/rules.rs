@@ -26,6 +26,7 @@ fn sheet(id: &str) -> Value {
     serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap()
 }
 
+/// A shipped sheet, with the values the second reading verified (B0.26).
 fn up_sheet() -> Value {
     let path = format!(
         "{}/../../packs/rule-sheets/up/da-residential-plotted-single-unit.json",
@@ -565,6 +566,18 @@ fn unverified(id: &str) -> Value {
     v
 }
 
+/// The shipped sheet as it stood before the second reading: every value unverified.
+fn up_unread() -> Value {
+    let mut v = up_sheet();
+    for x in v["values"].as_array_mut().unwrap() {
+        let x = x.as_object_mut().unwrap();
+        x["status"] = json!("unverified");
+        x.remove("confirmed_by");
+        x.remove("confirmed_on");
+    }
+    v
+}
+
 fn attach_up(sheet: &Value) -> Value {
     json!({"name": "rules.attach", "version": 1,
            "args": {"sheet": sheet, "authority": "Lucknow Development Authority"}})
@@ -577,7 +590,7 @@ fn review_an_agent_cannot_attach_or_update_a_sheet_marked_checked() {
     apply(&mut s, &plot_f2(), 1);
     let before = s.state_hash();
     let forge = |field: &str, to: Value| {
-        let mut v = up_sheet();
+        let mut v = up_unread();
         v["values"][0][field] = to;
         v
     };
@@ -588,6 +601,9 @@ fn review_an_agent_cannot_attach_or_update_a_sheet_marked_checked() {
         ("a confirmer", forge("confirmed_by", json!("A. Designer"))),
         ("assurance A2", forge("assurance", json!("A2"))),
         ("a test sheet", unverified("TEST-C")),
+        // Nor one that says a second reading verified its values: the core cannot tell it from
+        // a forged one (B0.26).
+        ("the second reading", up_sheet()),
     ] {
         let e = s
             .apply(raw(&attach_up(&forged)), &Context::new(agent(), 2))
@@ -600,10 +616,10 @@ fn review_an_agent_cannot_attach_or_update_a_sheet_marked_checked() {
         assert_eq!(s.state_hash(), before, "{what}");
     }
     // The sheet as research gives it, an agent may attach.
-    s.apply(raw(&attach_up(&up_sheet())), &Context::new(agent(), 3))
+    s.apply(raw(&attach_up(&up_unread())), &Context::new(agent(), 3))
         .unwrap();
     let mut v2 = forge("status", json!("confirmed"));
-    v2["header"]["version"] = json!("4");
+    v2["header"]["version"] = json!("99");
     let e = s
         .apply(
             raw(&json!({"name": "rules.update", "version": 1, "args": {"sheet": v2}})),
@@ -730,6 +746,62 @@ fn review_an_agent_cannot_update_or_detach_a_sheet_with_checked_values() {
         .expect_err("an agent does not drop verified values");
     assert_eq!(e.module_code, Some("core.model.rules_need_a_person"));
     assert_eq!(s.state_hash(), before);
+}
+
+#[test]
+fn b026_a_person_may_confirm_what_the_second_reading_verified() {
+    // Decided after the review of B0.26: Claude's reading is no person's check, so a person may
+    // still make theirs. It is then their work; an agent may not. Undo gives back Claude's.
+    let mut s = empty();
+    apply(&mut s, &plot_f2(), 1);
+    apply(&mut s, &attach_up(&up_sheet()), 2);
+    let key = "coverage.max";
+    let before = value_of(&s, key).clone();
+    assert!(before.is_second_reading());
+    let e = s
+        .apply(raw(&confirm(key)), &Context::new(agent(), 3))
+        .expect_err("an agent cannot confirm a value");
+    assert_eq!(e.module_code, Some("core.model.rules_need_a_person"));
+    apply(&mut s, &confirm(key), 4);
+    let now = value_of(&s, key);
+    assert_eq!(now.status, core_rules::Status::Confirmed);
+    assert!(!now.is_second_reading());
+    let detach = raw(&json!({"name": "rules.detach", "version": 1, "args": {}}));
+    let e = s
+        .apply(detach, &Context::new(agent(), 5))
+        .expect_err("the value is a person's work now");
+    assert_eq!(e.module_code, Some("core.model.rules_need_a_person"));
+    s.undo(&Context::new(author(), 6)).unwrap();
+    assert_eq!(value_of(&s, key), &before);
+}
+
+#[test]
+fn b026_values_verified_by_the_second_reading_are_no_persons_work() {
+    // The shipped sheet names "Claude, second reading": nobody confirmed anything in the project,
+    // so nothing of a person's is dropped when the sheet goes, and no confirmation is lost.
+    let detach = raw(&json!({"name": "rules.detach", "version": 1, "args": {}}));
+    let mut s = empty();
+    apply(&mut s, &plot_f2(), 1);
+    apply(&mut s, &attach_up(&up_sheet()), 2);
+    let mut newer = up_sheet();
+    newer["header"]["version"] = json!("99");
+    let newer = serde_json::from_value(newer).unwrap();
+    let lost = |s: &Session| -> Vec<String> {
+        let changes = rules::update_preview(s.model(), &newer).unwrap();
+        let mine = changes.into_iter().filter(|c| c.loses_confirmation);
+        mine.map(|c| c.key).collect()
+    };
+    assert_eq!(lost(&s), Vec::<String>::new());
+    // One value a person confirms is theirs, and stops the agent.
+    apply(&mut s, &confirm("setback.front"), 3);
+    assert_eq!(lost(&s), ["setback.front"]);
+    let e = s
+        .apply(detach.clone(), &Context::new(agent(), 4))
+        .expect_err("only a person drops a person's confirmation");
+    assert_eq!(e.module_code, Some("core.model.rules_need_a_person"));
+    s.undo(&Context::new(author(), 5)).unwrap();
+    s.apply(detach, &Context::new(agent(), 6))
+        .expect("a sheet nobody has worked on may go");
 }
 
 /// Review finding 7 of module J: a drag's transform with a number that is not finite is refused

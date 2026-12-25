@@ -12,6 +12,7 @@ import type {
   RawCommand,
   Row,
   SheetChange,
+  Value,
 } from "./generated/core-api.js";
 import type { ShownLength } from "./units.js";
 
@@ -310,10 +311,14 @@ export interface ByeLawState {
   sheets: { id: string; use: string; category: string; version: string; shipped: boolean }[];
 }
 
+/** A value of a sheet with who reviewed it, or in its note why it is still open. */
+export type Reviewed = Pick<Value, "key" | "status" | "confirmed_by" | "confirmed_on" | "note">;
+
 /** One sheet of the database, its values row by row in words. */
 export interface ByeLawSheet {
   header: Header;
   rules: GoverningRule[];
+  values: Reviewed[];
 }
 
 /** What a person asks research for (B0.6 module I). */

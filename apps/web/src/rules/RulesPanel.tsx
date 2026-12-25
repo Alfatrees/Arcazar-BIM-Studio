@@ -187,7 +187,11 @@ function Results() {
           The envelope is not drawn. {shown(because(results.check.envelope_reason).reason ?? "")}
         </p>
       )}
-      {conditions(envelope?.trace ?? NOTHING_USED, results.permissible.height.trace).map((c) => (
+      {conditions(
+        envelope?.trace ?? NOTHING_USED,
+        results.permissible.base_floor_area.trace,
+        results.permissible.height.trace,
+      ).map((c) => (
         <p key={c.text} className="panel-note" data-condition={c.clause}>
           On a condition: {shown(c.text)}. Clause {c.clause}.
         </p>

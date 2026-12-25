@@ -8,7 +8,7 @@
 
 mod common;
 use common::*;
-use core_rules::{Amount, AreaClass, Assurance, Role, Site, Status};
+use core_rules::{Amount, AreaClass, Assurance, Role, Site};
 
 fn at(w: f64, d: f64, road: Option<f64>, class: Option<AreaClass>, height: Option<f64>) -> Site {
     let mut s = rect(w, d, road);
@@ -79,12 +79,7 @@ fn up_sheets_provenance_on_every_value() {
                 "{name} {}: no person has checked it",
                 v.key
             );
-            assert_eq!(
-                v.status,
-                Status::Unverified,
-                "{name} {}: R21, until the owner's check",
-                v.key
-            );
+            // Its status is held against the list of the second reading: `second_reading.rs`.
             assert!(
                 is_date(&v.read) && is_date(&v.recheck_due),
                 "{name} {}",
@@ -346,7 +341,8 @@ fn up_sheets_room_minimums_on_residential_sheets() {
         ] {
             let m = core_rules::room_minimum(&sheet, id);
             assert_eq!((m.area, m.width), (Some(area), Some(width)), "{s} {id}");
-            assert!(m.trace.unverified, "{s} {id}");
+            // The two areas the bye-law prints for a kitchen without dining stay open (B0.26).
+            assert_eq!(m.trace.unverified, id == "kitchen", "{s} {id}");
         }
     }
     // Not on a commercial sheet: no rule found.
@@ -406,25 +402,24 @@ fn is_date(s: &str) -> bool {
 }
 
 #[test]
-fn up_sheets_review_commercial_units_24_to_45_built_up_not_expressed() {
+fn up_sheets_review_commercial_units_24_to_45_built_up_hold_the_careful_figure() {
     // Review finding 1: § 3.2.2.3 rows 4(a) and 4(c) print a maximum FAR of 5.00 for a built-up
-    // road from 24 to below 45 m; § 5.2.5 prints 5.25 for the same units. Neither is applied.
+    // road from 24 to below 45 m; § 5.2.5 prints 5.25 for the same units. The lower is applied, unverified, and both are
+    // named with their pages (the decision after the review of B0.26; before, neither was).
     for s in [
         "commercial-retail-shop",
         "commercial-convenience-shopping",
         "commercial-complex",
     ] {
         let site = at(20.0, 20.0, Some(24.0), BU, Some(10.0));
-        assert!(value(s, &site, "far.max").is_none(), "{s}");
+        assert_eq!(n(s, &site, "far.max"), 5.0, "{s}");
         let sheet = up(s);
-        assert!(
-            sheet
-                .header
-                .not_expressed
-                .iter()
-                .any(|x| x.text.contains("5.25") && x.text.contains("neither figure")),
-            "{s}: both figures named"
-        );
+        let max = sheet.values.iter().find(|v| v.key == "far.max").unwrap();
+        assert_eq!(max.status, core_rules::Status::Unverified, "{s}");
+        let note = max.note.as_deref().unwrap();
+        for said in ["5.00 (PDF page 53)", "5.25 (PDF page 93)"] {
+            assert!(note.contains(said), "{s}: {said}");
+        }
         // The other bands stay: built-up from 12 to below 24 m is 3.00 in both chapters.
         assert_eq!(
             n(s, &at(20.0, 20.0, Some(12.0), BU, Some(10.0)), "far.max"),
@@ -602,11 +597,14 @@ fn b020_v3_other_community_uses_have_no_low_setback_and_the_sheet_says_why() {
 }
 
 #[test]
-fn b020_v1_every_sheet_is_version_3_and_names_its_orders() {
+fn b020_v1_every_sheet_is_version_4_and_names_its_orders() {
     for (name, text) in up_files() {
         let h = core_rules::load(&text).unwrap().header;
-        assert_eq!(h.version, "3", "{name}");
-        assert!(!h.corrects.is_empty(), "{name}: what version 2 had wrong");
+        assert_eq!(h.version, "4", "{name}");
+        assert!(
+            !h.corrects.is_empty(),
+            "{name}: what older versions had wrong"
+        );
         let orders: Vec<_> = h
             .sources
             .iter()

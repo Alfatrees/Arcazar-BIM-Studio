@@ -260,8 +260,9 @@ def test_v15_every_figure_names_the_core_and_sheet_versions():
     m = report.manifest
     assert m["format"] == 1
     # D-160 item 2: the architect's report, version 2 (was 1). D-161 item 4: with rooms, 3.
+    # B0.26: who verified the values that are not marked, 7 (was 6).
     # D-173: with the permission and what is not checked, 5. D-183 item 23: with the programme, 6.
-    assert m["template"] == {"id": "feasibility-1", "version": "6"}
+    assert m["template"] == {"id": "feasibility-1", "version": "7"}
     for key in ("option", "sequence", "state_hash"):
         assert m[key] not in (None, ""), key
     for f in m["figures"]:

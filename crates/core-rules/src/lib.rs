@@ -19,7 +19,7 @@ pub mod site;
 pub use error::RuleError;
 pub use format::{
     Adoption, Amount, AreaClass, Assurance, FORMAT, Guidance, Header, Method, Note, Range, Row,
-    Sheet, Source, Status, Value,
+    SECOND_READING, Sheet, Source, Status, Value,
 };
 pub use results::{
     BlockCheck, Envelope, FarCheck, Figure, LimitCheck, Need, Obligation, ObligationKind, Outcome,
