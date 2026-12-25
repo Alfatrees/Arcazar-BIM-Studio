@@ -18,7 +18,7 @@ use crate::error::{ErrorCode, GeomError};
 use crate::flatten;
 use crate::lib_overlay::{self, Fill, Op, Ring};
 use crate::math::{add, cross, dot, norm, scale, sub};
-use crate::tolerance::{ANGLE, BOOLEAN_SAGITTA, MITRE_LIMIT};
+use crate::tolerance::{ANGLE, BOOLEAN_SAGITTA, LEVEL, MITRE_LIMIT};
 use crate::types::{Outline, Point2, Region, Shape, Vertex};
 use crate::validate;
 
@@ -29,6 +29,9 @@ pub const MAX_PIECES: usize = 100_000;
 
 /// The cosine of 15°: a curve drawn as straight sides turns by less from one to the next.
 const GENTLE: f64 = 0.966;
+
+/// The cosine of 2.56°: edges turning by less from one to the next are nearly in line.
+const IN_LINE: f64 = 0.999;
 
 /// The most times the pinches of a setback's result are opened.
 const MAX_OPENINGS: u32 = 12;
@@ -308,27 +311,31 @@ fn pt(q: [f64; 2]) -> Point2 {
 /// back within that tolerance, is removed. `None` when what is left has under three corners
 /// or its mean width, area over half its perimeter, is below that tolerance: a sliver.
 fn clean(mut r: Ring) -> Option<Ring> {
-    let mut changed = true;
-    while changed && r.len() >= 3 {
-        changed = false;
+    while r.len() >= 3 {
         let n = r.len();
+        // The mark that carries the least land goes first, or the result would depend on where
+        // the loop starts.
+        let mut least: Option<(f64, usize)> = None;
         for i in 0..n {
             let (p, v, q) = (pt(r[(i + n - 1) % n]), pt(r[i]), pt(r[(i + 1) % n]));
             let (a, b) = (sub(v, p), sub(q, v));
             let span = sub(q, p);
             // When the corners either side coincide, a fold back is a needle of no width.
             let off_line = if norm(span) > BOOLEAN_SAGITTA {
-                cross(span, sub(v, p)).abs() / norm(span)
+                cross(span, a).abs() / norm(span)
             } else {
                 0.0
             };
             let needle = dot(a, b) < 0.0 && off_line <= BOOLEAN_SAGITTA;
-            if norm(a) <= BOOLEAN_SAGITTA || needle {
-                r.remove(i);
-                changed = true;
-                break;
+            let land = cross(a, b).abs();
+            if (norm(a).min(norm(b)) <= BOOLEAN_SAGITTA || needle)
+                && least.is_none_or(|(l, _)| land < l)
+            {
+                least = Some((land, i));
             }
         }
+        let Some((_, i)) = least else { break };
+        r.remove(i);
     }
     let n = r.len();
     let perimeter: f64 = (0..n)
@@ -423,10 +430,17 @@ fn strips(p: &[Point2], d: &[f64], edge: &[usize]) -> Vec<Ring> {
 /// `forward` looks past the edge's end at `corner`, else past its start. The outline is
 /// followed while it rises and lies beyond the corner: at an acute corner it runs back over the
 /// edge, where the edge's own strip is, and is left there. It is followed round outward corners,
-/// along an arc and past corners nearly in line, but not round an inward corner: there the cut
+/// along an arc and past corners nearly in line, but not round an inward bend: there the cut
 /// stops, so it never reaches land past a short neighbour. What lies between the stop and the
 /// end of the moved edge could be kept or cut: the smaller land is taken, and the cut runs
 /// straight from the followed point furthest out.
+///
+/// An inward bend is measured from the steepest direction followed so far, not from the piece
+/// before: a curve, or a jog of short sides, bends back in steps too small to see one by one.
+/// It counts from [`IN_LINE`] on, as a corner does in `moved_loop`. A side level with the edge
+/// neither rises nor falls but for rounding, so the walk goes on along it until the outline has
+/// left the line ([`IN_LINE`]), and after that ends where it no longer rises by [`LEVEL`]: the
+/// result is the same on every heading.
 ///
 /// Where the neighbour is nearly in line with the edge the moved line steps square instead
 /// (`moved_loop`), and nothing is cut. The rounding of a corner is followed all the same: an
@@ -460,21 +474,26 @@ fn beyond(
     };
     let (mut from, mut furthest) = (c, c);
     let (mut reached, mut turned, mut flat) = (false, false, 0.0);
+    let mut steep = last;
     while !reached {
-        let (turn, away, end, next) = if forward {
-            (cross(t[last], t[i]), t[i], p[(i + 1) % n], (i + 1) % n)
+        let (bend, away, end, next) = if forward {
+            (cross(t[steep], t[i]), t[i], p[(i + 1) % n], (i + 1) % n)
         } else {
             let back = scale(t[i], -1.0);
-            (cross(t[i], t[last]), back, p[i], (i + n - 1) % n)
+            (cross(t[i], t[steep]), back, p[i], (i + n - 1) % n)
         };
-        let inward = turn <= 0.0 && dot(t[last], t[i]) <= 0.999 && edge[i] != edge[last];
+        let inward = bend <= 0.0 && dot(t[steep], t[i]) <= IN_LINE && edge[i] != edge[steep];
         let rise = dot(away, normal);
-        if rise <= 0.0 || (from != c && inward) {
+        let leaves = dot(away, ahead) <= IN_LINE;
+        if (turned && inward) || (rise <= LEVEL && (turned || leaves)) {
             break;
+        }
+        if bend > LEVEL {
+            steep = i;
         }
         let length = norm(sub(end, from));
         let was_turned = turned;
-        turned |= dot(away, ahead) <= 0.999;
+        turned |= leaves;
         let straight = edge[i] != edge[(i + 1) % n] && edge[i] != edge[(i + n - 1) % n];
         if flat > 0.0 && !was_turned && dot(t[last], t[i]) < GENTLE {
             return Vec::new();
@@ -485,10 +504,14 @@ fn beyond(
                 return Vec::new();
             }
         }
-        let mut run = (dist - dot(sub(from, c), normal)) / rise;
+        let mut run = if rise > LEVEL {
+            (dist - dot(sub(from, c), normal)) / rise
+        } else {
+            f64::INFINITY
+        };
         // Where the outline comes back over the edge's end.
         let over = dot(away, ahead);
-        if over < 0.0 {
+        if over < -LEVEL {
             run = run.min(out_by(from) / -over);
         }
         reached = run <= length;
@@ -547,7 +570,7 @@ fn moved_loop(p: &[Point2], d: &[f64]) -> Ring {
         let a = add(p[i], scale(left(ta), d[j]));
         let b = add(p[i], scale(left(tb), d[i]));
         let turn = cross(ta, tb);
-        let in_line = dot(ta, tb) > 0.999;
+        let in_line = dot(ta, tb) > IN_LINE;
         let meet = || add(a, scale(ta, cross(sub(b, a), tb) / turn));
         let mut push = |q: Point2| out.push([q.x, q.y]);
         if in_line && (d[i] != d[j] || turn.abs() <= ANGLE) {

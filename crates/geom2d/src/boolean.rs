@@ -47,7 +47,8 @@ pub(crate) fn assemble(shapes: Vec<Vec<Ring>>) -> Shape {
 }
 
 /// Closed loops, some counter-clockwise outer outlines and some clockwise holes, made into
-/// regions: each hole goes to the smallest outer outline it lies inside.
+/// regions: each hole goes to the smallest outer outline it lies inside. A hole can have every
+/// corner on that outline, so the middles of its edges are looked at after its corners.
 pub(crate) fn assemble_loops(outers: Vec<Outline>, holes: Vec<Outline>) -> Shape {
     let mut groups: Vec<(Outline, Vec<Outline>)> =
         outers.into_iter().map(|o| (o, Vec::new())).collect();
@@ -56,13 +57,13 @@ pub(crate) fn assemble_loops(outers: Vec<Outline>, holes: Vec<Outline>) -> Shape
             .filter(|&i| {
                 h.vertices()
                     .iter()
-                    .find_map(
-                        |v| match contain::locate_in_outline(&groups[i].0, v.point()) {
-                            Containment::Inside => Some(true),
-                            Containment::Outside => Some(false),
-                            Containment::Boundary => None,
-                        },
-                    )
+                    .map(|v| v.point())
+                    .chain(h.edges().map(|e| e.midpoint()))
+                    .find_map(|q| match contain::locate_in_outline(&groups[i].0, q) {
+                        Containment::Inside => Some(true),
+                        Containment::Outside => Some(false),
+                        Containment::Boundary => None,
+                    })
                     .unwrap_or(false)
             })
             .min_by(|&a, &b| {

@@ -951,3 +951,229 @@ fn offset_per_edge_on_rounded_convex_plots_agrees_with_a_slow_reference() {
         "seed {seed}: {plots} plots, {cut} points cut, {kept} kept"
     );
 }
+
+/// The same plot and setbacks turned by `turn` radians about the origin, drawn the other way
+/// round when `reversed`, and starting `shift` corners later.
+fn seen(
+    region: &geom2d::Region,
+    d: &[f64],
+    turn: f64,
+    reversed: bool,
+    shift: usize,
+) -> (geom2d::Region, Vec<f64>) {
+    let (v, n) = (region.outer().vertices(), d.len());
+    let (s, c) = turn.sin_cos();
+    let (mut out, mut dist) = (Vec::with_capacity(n), Vec::with_capacity(n));
+    for j in (0..n).map(|j| (j + shift) % n) {
+        // The corner, the edge that leaves it in this order, and that edge's direction.
+        let (at, edge, sign) = if reversed {
+            ((n - j) % n, n - 1 - j, -1.0)
+        } else {
+            (j, j, 1.0)
+        };
+        let (x, y) = (v[at].x, v[at].y);
+        out.push(geom2d::Vertex::new(
+            c * x - s * y,
+            s * x + c * y,
+            sign * v[edge].bulge,
+        ));
+        dist.push(d[edge]);
+    }
+    (geom2d::Region::new(geom2d::Outline::new(out), vec![]), dist)
+}
+
+/// The least and the greatest area over 24 headings, both windings and every start corner.
+fn areas_seen(region: &geom2d::Region, d: &[f64]) -> (f64, f64) {
+    let (mut least, mut most) = (f64::INFINITY, 0.0_f64);
+    for k in 0..24 {
+        for reversed in [false, true] {
+            for shift in 0..d.len() {
+                let turn = f64::from(k) * std::f64::consts::TAU / 24.0;
+                let (r, d) = seen(region, d, turn, reversed, shift);
+                let area = geom2d::area(&set_back(&r, &d));
+                (least, most) = (least.min(area), most.max(area));
+            }
+        }
+    }
+    (least, most)
+}
+
+#[test]
+fn offset_per_edge_a_rounding_after_a_short_level_side_is_cut_on_every_heading() {
+    // Second review (2026-12-25). The south-east corner of 20 × 15 is rounded at 1.5 m and the
+    // last 0.5 m of the south side is an edge of its own with no setback. By hand the moved line
+    // y = 3 meets the east side above the rounding: 20 × 12 = 240. The same with that short
+    // side falling, or the arc's end, by 4 mm.
+    for low in [0.0, -0.004] {
+        let bulge = 22.5_f64.to_radians().tan();
+        let region = geom2d::Region::new(
+            geom2d::Outline::new(vec![
+                geom2d::Vertex::line(0.0, 0.0),
+                geom2d::Vertex::line(18.0, 0.0),
+                geom2d::Vertex::new(18.5, low, bulge),
+                geom2d::Vertex::line(20.0, 1.5 + low),
+                geom2d::Vertex::line(20.0, 15.0),
+                geom2d::Vertex::line(0.0, 15.0),
+            ]),
+            vec![],
+        );
+        let (least, most) = areas_seen(&region, &[3.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+        close(&format!("least, {low}"), 240.0, least, 1e-5);
+        close(&format!("most, {low}"), 240.0, most, 1e-5);
+    }
+}
+
+#[test]
+fn offset_per_edge_a_jog_is_not_followed_past_its_inward_bend_on_any_heading() {
+    // Second review (2026-12-25). The south side, 20 m with a setback of 3, jogs up 0.586 m by
+    // two arcs of 1 m radius and 45°, then runs 40 m level, or rising 0.5°, with none.
+    // By hand, level: the plot is 61.4142 × 25 − 40 × 0.585786 − 1.414214 × 0.292893 (the two
+    // arcs' segments cancel) = 1511.510. The cut takes 20 × 3 = 60, and beyond the end up to
+    // the middle of the S the triangle (20,0) (20.7071,0.2929) (20,3), 1.0607, and the arc's
+    // segment (π/4 − sin 45°)/2 = 0.0391: 1450.410 is left. The S must turn back by more than
+    // 2.56° to count as an inward bend, so the cut takes up to 0.1 m² more.
+    // The jog is drawn as arcs, and as 40 straight sides turning by 2.25° each.
+    let (r2, bulge) = (
+        std::f64::consts::FRAC_1_SQRT_2,
+        11.25_f64.to_radians().tan(),
+    );
+    let (mx, my) = (20.0 + r2, 1.0 - r2);
+    let (ex, ey) = (20.0 + 2.0 * r2, 2.0 - 2.0 * r2);
+    for degrees in [0.0, 0.5_f64] {
+        let rise = 40.0 * degrees.to_radians().tan();
+        let far = [(ex + 40.0, ey + rise), (ex + 40.0, 25.0), (0.0, 25.0)];
+        let mut arcs = vec![
+            geom2d::Vertex::line(0.0, 0.0),
+            geom2d::Vertex::new(20.0, 0.0, bulge),
+            geom2d::Vertex::new(mx, my, -bulge),
+            geom2d::Vertex::line(ex, ey),
+        ];
+        let mut sides = vec![geom2d::Vertex::line(0.0, 0.0)];
+        let angle = |k: i32| (2.25 * f64::from(k)).to_radians();
+        sides.extend(
+            (0..20).map(|k| geom2d::Vertex::line(20.0 + angle(k).sin(), 1.0 - angle(k).cos())),
+        );
+        sides.extend(
+            (0..=20)
+                .rev()
+                .map(|k| geom2d::Vertex::line(ex - angle(k).sin(), ey - 1.0 + angle(k).cos())),
+        );
+        for v in [&mut arcs, &mut sides] {
+            v.extend(far.iter().map(|&(x, y)| geom2d::Vertex::line(x, y)));
+            let region = geom2d::Region::new(geom2d::Outline::new(v.clone()), vec![]);
+            let mut d = vec![0.0; v.len()];
+            d[0] = 3.0;
+            let (least, most) = areas_seen(&region, &d);
+            let what = format!("{} corners, {degrees}°: {least} to {most}", v.len());
+            let want = 1450.410 - 40.0 * rise / 2.0;
+            assert!(most - least < 1e-5, "{what}");
+            assert!(
+                least > want - 0.1 && most < want + 0.01,
+                "{what}, by hand {want}"
+            );
+        }
+    }
+}
+
+/// A plot of square and nearly square corners, with sides a hair off level: a south side in
+/// steps and jogs, where a rule decided by rounding would swing.
+fn stepped_plot(rng: &mut geom2d::testkit::Rng) -> geom2d::Region {
+    let (mut x, mut y) = (0.0, 0.0);
+    let mut v = vec![geom2d::Vertex::line(x, y)];
+    for _ in 0..rng.int(2, 6) {
+        let lean = if rng.chance(0.5) {
+            0.0
+        } else {
+            rng.range(-0.04, 0.04)
+        };
+        let run = rng.range(0.3, 8.0);
+        (x, y) = (x + run, y + run * lean);
+        v.push(geom2d::Vertex::line(x, y));
+        let up = rng.range(0.2, 2.0);
+        match rng.int(0, 3) {
+            0 => {
+                (x, y) = (x + up * lean, y + up);
+                v.push(geom2d::Vertex::line(x, y));
+            }
+            1 => {
+                // A quarter circle, tangent when the side is level.
+                v.last_mut().expect("a corner").bulge = 22.5_f64.to_radians().tan();
+                (x, y) = (x + up, y + up);
+                v.push(geom2d::Vertex::line(x, y));
+            }
+            2 => {
+                // An S of two arcs of 45°.
+                let b = 11.25_f64.to_radians().tan();
+                let (h, w) = (up * 0.292_893_218_8, up * std::f64::consts::FRAC_1_SQRT_2);
+                v.last_mut().expect("a corner").bulge = b;
+                v.push(geom2d::Vertex::new(x + w, y + h, -b));
+                (x, y) = (x + 2.0 * w, y + 2.0 * h);
+                v.push(geom2d::Vertex::line(x, y));
+            }
+            _ => {}
+        }
+    }
+    let (east, north) = (x + rng.range(1.0, 10.0), y + rng.range(6.0, 20.0));
+    v.push(geom2d::Vertex::line(east, y));
+    v.push(geom2d::Vertex::line(east, north));
+    v.push(geom2d::Vertex::line(0.0, north));
+    geom2d::Region::new(geom2d::Outline::new(v), vec![])
+}
+
+#[test]
+fn offset_per_edge_does_not_depend_on_heading_winding_or_start_corner() {
+    let seed = geom2d::testkit::seed(
+        "offset_per_edge_does_not_depend_on_heading_winding_or_start_corner",
+        0xB02_6225,
+    );
+    let mut rng = geom2d::testkit::Rng::new(seed);
+    let mut plots = [0; 3];
+    for case in 0..900 {
+        let kind = case % 3;
+        let region = match kind {
+            0 => Some(stepped_plot(&mut rng)),
+            _ => {
+                let arcs = if kind == 1 { 0 } else { rng.int(1, 3) };
+                random_plot(&mut rng, arcs).map(|(region, _, _)| region)
+            }
+        };
+        let Some((region, plot)) = region.and_then(|r| {
+            let s = geom2d::Shape::from_region(r.clone()).ok()?;
+            Some((r, s))
+        }) else {
+            continue;
+        };
+        let b = geom2d::bounds(&plot).expect("bounds");
+        let across = (b.max.x - b.min.x).min(b.max.y - b.min.y);
+        let d: Vec<f64> = (0..region.outer().len())
+            .map(|_| {
+                if rng.chance(0.4) {
+                    0.0
+                } else {
+                    rng.range(0.01, 0.3) * across
+                }
+            })
+            .collect();
+        let want = geom2d::area(&set_back(&region, &d));
+        plots[kind] += 1;
+        for _ in 0..4 {
+            let turn = if rng.chance(0.3) {
+                std::f64::consts::FRAC_PI_2
+            } else {
+                rng.range(0.0, std::f64::consts::TAU)
+            };
+            let (reversed, shift) = (rng.chance(0.5), rng.int(0, d.len() - 1));
+            let (r, e) = seen(&region, &d, turn, reversed, shift);
+            let got = geom2d::area(&set_back(&r, &e));
+            assert!(
+                (got - want).abs() <= 1e-6 * geom2d::area(&plot),
+                "seed {seed}, case {case}: {want} m² as drawn, {got} m² turned by {turn}, \
+                 reversed {reversed}, shifted {shift}\n{region:?}\n{d:?}"
+            );
+        }
+    }
+    assert!(
+        plots.iter().all(|k| *k >= 200),
+        "seed {seed}: {plots:?} plots"
+    );
+}
