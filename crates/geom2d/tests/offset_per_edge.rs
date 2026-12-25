@@ -1177,3 +1177,83 @@ fn offset_per_edge_does_not_depend_on_heading_winding_or_start_corner() {
         "seed {seed}: {plots:?} plots"
     );
 }
+
+/// The distance from `q` to the nearest point of a straight-sided outline.
+fn to_outline(region: &geom2d::Region, q: Point2) -> f64 {
+    region
+        .outer()
+        .edges()
+        .map(|e| {
+            let (tx, ty) = (e.end.x - e.start.x, e.end.y - e.start.y);
+            let (qx, qy) = (q.x - e.start.x, q.y - e.start.y);
+            let s = ((qx * tx + qy * ty) / (tx * tx + ty * ty)).clamp(0.0, 1.0);
+            (qx - s * tx).hypot(qy - s * ty)
+        })
+        .fold(f64::INFINITY, f64::min)
+}
+
+#[test]
+fn offset_per_edge_a_neighbour_falling_below_the_line_with_its_own_setback_is_left_to_it() {
+    // Pull request 244, crosscheck case 602: the side south of (-10.3,-12.3), and the one before
+    // it, which falls 0.6° below its line and then bends 6° away, both have the setback d. The
+    // land past the corner is the neighbour's to cut: the point below lies further than d from
+    // the whole outline, so every inward offset by d keeps it.
+    let d = 3.145_469_818_311_527_3;
+    let region = plot_of(&[
+        (-11.841_349_244_754_46, -7.614_373_543_263_868),
+        (-11.030_205_639_195_993, -10.527_097_727_813_947),
+        (-10.306_127_602_735_716, -12.346_654_183_512_03),
+        (-9.237_933_212_326_55, -15.115_556_898_994_669),
+        (5.0, -15.0),
+        (5.0, 2.0),
+        (-11.0, 2.0),
+    ]);
+    let q = Point2::new(-7.845, -10.0);
+    assert!(
+        to_outline(&region, q) > d + 1e-3,
+        "{}",
+        to_outline(&region, q)
+    );
+    let out = set_back(&region, &[d; 7]);
+    assert_eq!(geom2d::contains_point(&out, q), geom2d::Containment::Inside);
+}
+
+#[test]
+fn offset_per_edge_with_one_setback_all_round_is_the_uniform_mitre_offset() {
+    // D-029: with one distance on every edge the setback is the mitre offset inward, whose code
+    // shares only the overlay with it. Straight plots, jagged and stepped; within 1e-3 m², as
+    // the slow crosscheck with Clipper2 allows.
+    let seed = geom2d::testkit::seed(
+        "offset_per_edge_with_one_setback_all_round_is_the_uniform_mitre_offset",
+        0xB02_6302,
+    );
+    let mut rng = geom2d::testkit::Rng::new(seed);
+    let mut plots = 0;
+    for case in 0..3000 {
+        let region = if case % 2 == 0 {
+            let mut r = stepped_plot(&mut rng);
+            let v = r.outer().vertices().iter();
+            let v = v.map(|v| geom2d::Vertex::line(v.x, v.y)).collect();
+            r = geom2d::Region::new(geom2d::Outline::new(v), vec![]);
+            Some(r)
+        } else {
+            random_plot(&mut rng, 0).map(|(region, _, _)| region)
+        };
+        let Some(region) = region else { continue };
+        let Ok(plot) = geom2d::Shape::from_region(region.clone()) else {
+            continue;
+        };
+        let b = geom2d::bounds(&plot).expect("bounds");
+        let across = (b.max.x - b.min.x).min(b.max.y - b.min.y);
+        let d = rng.range(0.01, 0.3) * across;
+        let got = geom2d::area(&set_back(&region, &vec![d; region.outer().len()]));
+        let uniform = geom2d::offset(&plot, -d, geom2d::Join::Mitre).expect("an offset");
+        let want = geom2d::area(&uniform);
+        plots += 1;
+        assert!(
+            (got - want).abs() <= 1e-3,
+            "seed {seed}, case {case}, setback {d}: {got} m², uniform {want} m²\n{region:?}"
+        );
+    }
+    assert!(plots > 2000, "seed {seed}: {plots} plots");
+}

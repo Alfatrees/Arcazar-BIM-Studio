@@ -415,8 +415,8 @@ fn strips(p: &[Point2], d: &[f64], edge: &[usize]) -> Vec<Ring> {
         }
         // At each end of the edge, the strip runs on to the neighbour's line.
         let e = (s + len) % n;
-        out.extend(beyond(p, &t, edge, s, d[s], false));
-        out.extend(beyond(p, &t, edge, e, d[s], true));
+        out.extend(beyond(p, &t, edge, d, s, false));
+        out.extend(beyond(p, &t, edge, d, e, true));
     }
     out
 }
@@ -445,14 +445,16 @@ fn strips(p: &[Point2], d: &[f64], edge: &[usize]) -> Vec<Ring> {
 /// Where the neighbour is nearly in line with the edge the moved line steps square instead
 /// (`moved_loop`), and nothing is cut. The rounding of a corner is followed all the same: an
 /// arc tangent to a straight edge, or a curve drawn as straight sides, which is a run nearly in
-/// line no longer than the setback that leaves the line by a turn of [`GENTLE`] at most. The
-/// triangles only grow as the setback grows.
+/// line no longer than the setback that leaves the line by a turn of [`GENTLE`] at most. But
+/// where such a run falls below the edge's line with a setback as deep as the edge's, its own
+/// moved line bounds the land there, and what lies over it is not this edge's to cut (pull
+/// request 244). The triangles only grow as the setback grows.
 fn beyond(
     p: &[Point2],
     t: &[Point2],
     edge: &[usize],
+    d: &[f64],
     corner: usize,
-    dist: f64,
     forward: bool,
 ) -> Vec<Ring> {
     let n = p.len();
@@ -465,7 +467,7 @@ fn beyond(
         (corner, before)
     };
     let own_arc = edge[last] == edge[(last + 1) % n] || edge[last] == edge[(last + n - 1) % n];
-    let normal = left(t[last]);
+    let (dist, normal) = (d[last], left(t[last]));
     let ahead = scale(t[last], if forward { 1.0 } else { -1.0 });
     let out_by = |q: Point2| dot(sub(q, c), ahead);
     let mut out = Vec::new();
@@ -487,6 +489,9 @@ fn beyond(
         let leaves = dot(away, ahead) <= IN_LINE;
         if (turned && inward) || (rise <= LEVEL && (turned || leaves)) {
             break;
+        }
+        if !leaves && !turned && rise < -LEVEL && d[i] >= dist {
+            return Vec::new();
         }
         if bend > LEVEL {
             steep = i;
