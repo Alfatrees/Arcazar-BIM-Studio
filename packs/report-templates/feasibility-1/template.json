@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "feasibility-1",
-  "version": "6",
+  "version": "7",
   "title": "Feasibility study",
   "author_line": "Prepared by {name} with Arcazar BIM Studio",
   "date_line": "{date}",
@@ -60,6 +60,7 @@
     "rules.value.coverage.max.band.{n}": "Ground coverage, most",
     "rules.value.height.max.band.{n}": "Height, most",
     "rules.value.{key}": "{key}",
+    "rules.source.second_reading": "Who verified the values that are not marked",
     "rules.source.{key}.title": "Source {key}",
     "rules.source.{key}.url": "Address of source {key}",
     "envelope.area": "Buildable envelope",

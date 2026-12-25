@@ -332,7 +332,7 @@ fn b026_plot_e_irregular() {
         (0.0, 27.0),
     ];
     site.outline = corners.iter().map(|(x, y)| [*x, *y, 0.0]).collect();
-    let front = site.edges[0].clone();
+    let front = site.edges[0];
     let side = || edge(Role::Side, None);
     // The text has no rule for five sides: DE, which faces the front, is taken as the rear.
     site.edges = vec![front, side(), side(), edge(Role::Rear, None), side()];

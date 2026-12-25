@@ -447,6 +447,30 @@ fn section_3_lists_each_source_of_the_sheet_with_its_address() {
 }
 
 #[test]
+fn b026_section_3_says_who_verified_the_values_it_does_not_mark() {
+    // The shipped coverage of a plotted house is verified by Claude's second reading of
+    // 25 December 2026, so it carries no mark: the report says that no person checked it. A
+    // sheet without such a value says nothing of it.
+    let said = |r: &Value| {
+        let items = section(r, 3)["items"].as_array().unwrap();
+        let mut found = items
+            .iter()
+            .filter(|i| i["id"] == "rules.source.second_reading");
+        found
+            .next()
+            .map(|i| i["text"].as_str().unwrap().to_string())
+    };
+    let path = root().join("packs/rule-sheets/up/da-residential-plotted-single-unit.json");
+    let mut up: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    up["header"]["authority"] = json!("Lucknow Development Authority");
+    assert_eq!(
+        said(&report(&project(Some(up), true))).as_deref(),
+        Some("Second review by Claude, 25 Dec 2026; no person has checked them")
+    );
+    assert_eq!(said(&report(&project(Some(sheet("TEST-A")), true))), None);
+}
+
+#[test]
 fn review_d1_every_figure_has_its_own_identity_and_each_band_is_named() {
     // Review of module D1, finding 1: the UP plotted single-unit sheet works the base floor
     // area band by band, so its five `far.base` rows are all used. Each gets its own figure,

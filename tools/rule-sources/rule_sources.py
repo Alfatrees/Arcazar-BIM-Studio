@@ -84,7 +84,7 @@ def found_in(value: Any, key: str, unit: str, quote: str) -> bool:
     # over the other (B0.26).
     if key == "far.purchasable.share" and quote.startswith("Group Housing"):
         base, bought = (float(x) for x in re.findall(r"\d+\.\d+", quote)[:2])
-        return round(bought / base, 6) == value
+        return bool(round(bought / base, 6) == value)
     # A fraction of the plot printed as a percentage.
     return unit == "fraction" and round(value * 100, 6) in nums
 

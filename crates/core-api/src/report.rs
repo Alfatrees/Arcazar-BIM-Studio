@@ -454,6 +454,26 @@ fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
             core_rules::Amount::Word(w) => items.push(r.ruled_item(&id, words(w), &trace)),
         }
     }
+    // A verified value carries no mark, so the report says who verified it: nobody may take
+    // Claude's second reading for a person's check (B0.26).
+    let used: std::collections::BTreeSet<&str> = figures
+        .iter()
+        .flat_map(|f| &f.trace)
+        .chain(traces.iter().flat_map(|t| &t.used))
+        .chain(&permission.used)
+        .map(|u| u.key.as_str())
+        .collect();
+    let read = |v: &&core_rules::Value| v.is_second_reading() && used.contains(v.key.as_str());
+    let days = sheet.values.iter().filter(read);
+    if let Some(on) = days.filter_map(|v| v.confirmed_on.as_deref()).max() {
+        items.push(item(
+            "rules.source.second_reading",
+            format!(
+                "Second review by Claude, {}; no person has checked them",
+                day(on)
+            ),
+        ));
+    }
     // The sources the values rest on, each with its title and address, for links in the
     // documents (B0.20: no longer every source of the sheet).
     let cited: std::collections::BTreeSet<&str> = figures
@@ -478,6 +498,20 @@ fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
         ));
     }
     Ok(Filled { figures, items })
+}
+
+/// A date of a rule sheet in words: `2026-12-25` as `25 Dec 2026`; anything else as written.
+fn day(iso: &str) -> String {
+    const MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    let mut parts = iso.splitn(3, '-').map(str::parse::<usize>);
+    match (parts.next(), parts.next(), parts.next()) {
+        (Some(Ok(y)), Some(Ok(m @ 1..=12)), Some(Ok(d))) => {
+            format!("{d} {} {y}", MONTHS[m - 1])
+        }
+        _ => iso.to_string(),
+    }
 }
 
 fn number(f: &core_rules::Figure, what: &str) -> Result<Option<f64>, String> {
