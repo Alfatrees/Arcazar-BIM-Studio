@@ -1,5 +1,5 @@
-//! The adjacency score (R2) and the five layout checks (R8, R13): adjacency, circulation,
-//! wet stacking, minimums and daylight. Each check runs on its own; one that cannot run is a
+//! The adjacency score (R2) and the six layout checks (R8, R13): adjacency, circulation,
+//! wet stacking, minimums, daylight and overlap (B0.26). Each check runs on its own; one that cannot run is a
 //! single `core.planning.check_failed` finding and the others still report.
 
 use std::collections::{BTreeSet, VecDeque};
@@ -21,6 +21,9 @@ pub const DOOR_WIDTH: f64 = 0.9;
 /// it; an outside wall has its centre on the block's outline. The one value of the core:
 /// `core-api` gives it when a question names no wall.
 pub const WALL: f64 = 0.23;
+
+/// Two rooms of a level that share more floor than this are told so, m² (B0.26).
+const OVERLAP: f64 = 0.01;
 
 /// One relationship and the spaces it concerns.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -50,7 +53,7 @@ pub struct Score {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct Finding {
-    /// `adjacency`, `circulation`, `wet_stacking`, `minimums` or `daylight`.
+    /// `adjacency`, `circulation`, `wet_stacking`, `minimums`, `daylight` or `overlap`.
     pub check: String,
     /// Such as `core.planning.unreachable`, or `core.planning.check_failed`.
     pub code: String,
@@ -674,10 +677,53 @@ fn daylight(layout: &LayoutIn, placed: &[Placed<'_>]) -> Result<Vec<Finding>, St
         .collect())
 }
 
+/// Two rooms of the level that lie over one another: a note, which stops nothing (D-100).
+fn overlap(placed: &[Placed<'_>]) -> Result<Vec<Finding>, String> {
+    // Rooms whose boxes do not meet are passed over: a level of 200 rooms has 19,900 pairs.
+    let boxes: Vec<_> = placed.iter().map(|p| geom2d::bounds(&p.shape)).collect();
+    let apart = |i: usize, j: usize| {
+        boxes[i].zip(boxes[j]).is_none_or(|(a, b)| {
+            a.max.x <= b.min.x || b.max.x <= a.min.x || a.max.y <= b.min.y || b.max.y <= a.min.y
+        })
+    };
+    let mut out = Vec::new();
+    for (i, a) in placed.iter().enumerate() {
+        for (j, b) in placed.iter().enumerate().skip(i + 1) {
+            if apart(i, j) {
+                continue;
+            }
+            let both = geom2d::intersection(&a.shape, &b.shape).map_err(|e| e.message)?;
+            let area = geom2d::area(&both);
+            if area <= OVERLAP {
+                continue;
+            }
+            // Two rooms can meet in several places: the note points into the largest.
+            let largest = both
+                .regions()
+                .iter()
+                .filter_map(|r| geom2d::Shape::from_region(r.clone()).ok())
+                .max_by(|a, b| geom2d::area(a).total_cmp(&geom2d::area(b)));
+            let at = largest.and_then(|s| geom2d::centroid(&s));
+            out.push(finding(
+                "overlap",
+                "core.planning.rooms_overlap",
+                Severity::Note,
+                vec![a.input.id.clone(), b.input.id.clone()],
+                at.map_or([0.0, 0.0], |c| [c.x, c.y]),
+                format!(
+                    "{} and {} overlap by {area:.2} m²",
+                    a.input.name, b.input.name
+                ),
+            ));
+        }
+    }
+    Ok(out)
+}
+
 /// One check, run on its own: its findings, or why it could not run.
 type Run<'a> = Box<dyn Fn() -> Result<Vec<Finding>, String> + 'a>;
 
-/// `layout.check`: the five checks, each run on its own. A check that cannot run is one
+/// `layout.check`: the six checks, each run on its own. A check that cannot run is one
 /// `core.planning.check_failed` finding ("The circulation check could not run: …"); the
 /// others still report. Findings never stop an edit.
 ///
@@ -707,7 +753,7 @@ pub fn layout_check_with(
     from: &Minimums<'_>,
 ) -> Result<Vec<Finding>, ModelError> {
     let placed = place(c, &layout.spaces)?;
-    let runs: [(&str, &str, Run<'_>); 5] = [
+    let runs: [(&str, &str, Run<'_>); 6] = [
         (
             "adjacency",
             "adjacency",
@@ -749,6 +795,7 @@ pub fn layout_check_with(
             "daylight",
             Box::new(|| daylight(layout, &placed)),
         ),
+        ("overlap", "overlap", Box::new(|| overlap(&placed))),
     ];
     let mut out = Vec::new();
     for (check, words, run) in runs {

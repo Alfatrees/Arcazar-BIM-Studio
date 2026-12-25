@@ -71,6 +71,10 @@ pub const ARC_TIP: f64 = 1e-7;
 /// Two directions whose cosines to a third are this near point equally far its way.
 pub const DIRECTION: f64 = 1e-9;
 
+/// A side whose sine to an edge is under this is level with it: 1 mm in 1,000 km. Turning a plot
+/// moves that sine by rounding, about 1e-15 a side, and the sign of that must decide nothing.
+pub const LEVEL: f64 = 1e-9;
+
 /// The moment at which moving edges meet is found to this share of the whole move.
 pub const EVENT: f64 = 1e-12;
 

@@ -2,7 +2,7 @@
 
 use geom2d::math::{cos, dist, sin};
 use geom2d::tolerance::LENGTH;
-use geom2d::{Containment, Point2};
+use geom2d::{Containment, Outline, Point2, Vertex};
 use serde::{Deserialize, Serialize};
 
 use super::{GridIn, LayoutIn, Severity, invalid, length_ok, place};
@@ -483,6 +483,29 @@ fn moved_corners(
     })
 }
 
+/// How far each arc of the room that bows out reaches past its own ends, as an x (`k` = 0) or
+/// a y (`k` = 1): the arc's outermost points across or along (B0.26, backlog 66).
+fn outermost(outline: &[VertexArr], k: usize) -> Vec<f64> {
+    let room = Outline::new(
+        outline
+            .iter()
+            .map(|v| Vertex::new(v[0], v[1], v[2]))
+            .collect(),
+    );
+    let turn = room.signed_area();
+    let on = |p: Point2| if k == 0 { p.x } else { p.y };
+    room.edges()
+        .filter(|e| e.is_arc() && e.bulge * turn > 0.0)
+        .flat_map(|e| {
+            let (a, b, reach) = (on(e.start), on(e.end), e.bounds());
+            let (lo, hi) = (on(reach.min), on(reach.max));
+            let low = (lo < a.min(b) - LENGTH).then_some(lo);
+            let high = (hi > a.max(b) + LENGTH).then_some(hi);
+            low.into_iter().chain(high)
+        })
+        .collect()
+}
+
 /// The travel along one axis of moved corners at `edges` (one value a corner): each corner is
 /// offered the travel onto its nearest place within 0.3 m (as [`snap`] gives it); of those,
 /// the one that seats the most corners on a place (within the core's `LENGTH`) wins; when as
@@ -517,7 +540,9 @@ fn travel(places: &[(f64, String)], edges: &[f64]) -> f64 {
 /// travel together, so a moved room keeps its size: across (x) by one travel and along (y) by
 /// another. Each moved corner is offered the travel onto its nearest place within 0.3 m — half
 /// a wall off a grid line or another space's straight edge, as [`snap`] gives it, the space
-/// `exclude` (the one dragged) left out. Of the offers on an axis, the one that seats the most
+/// `exclude` (the one dragged) left out. When the whole room moves, the outermost points
+/// across and along of each arc that bows out are offered a travel as corners are. Of the
+/// offers on an axis, the one that seats the most
 /// moved corners on a place (within the core's `LENGTH`) wins; when as many, the shorter
 /// travel; when as short, the lower (more negative) one. With no offer on an axis it does not
 /// travel that way. A side moves only square to itself, across when its ends share an x and
@@ -557,7 +582,10 @@ pub fn snap_move(
     };
     let l = lines(grid)?;
     let go = |axis: Axis, corners: &[usize], k: usize| {
-        let edges: Vec<f64> = corners.iter().map(|&i| outline[i][k]).collect();
+        let mut edges: Vec<f64> = corners.iter().map(|&i| outline[i][k]).collect();
+        if *handle == DragHandle::Move {
+            edges.extend(outermost(outline, k));
+        }
         travel(
             &snap_places(&placed, &l, grid, axis, wall, exclude, None),
             &edges,
