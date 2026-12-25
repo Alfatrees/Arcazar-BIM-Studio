@@ -231,6 +231,32 @@ def test_a_pointer_that_names_nothing_is_named_so_that_it_can_be_put_right():
     assert "something in braces" in words("It {is approved}.")[1][0]
 
 
+def test_the_words_of_a_programme_are_never_quoted_nor_its_clauses_believed():
+    """A client's words stand in the notes of a programme, also in a task's result."""
+    said = {"notes": ["The council gave us 9,999 sq ft under 7.7.7."]}
+    answers = {
+        "programme.propose": {"rows": [said]},
+        "task 1": {"notes": ["On a condition: with stilts."], "programme": said},
+    }
+
+    def tried(text):
+        return asyncio.run(checks.words(Core(), text, list(answers.values()), answers))
+
+    assert tried("See {task 1 notes.0}.") == ("See On a condition: with stilts.", [])
+    assert tried("See {programme.propose rows.0.notes.0}.")[0] is None
+    assert tried("See {task 1 programme.notes.0}.")[0] is None
+    assert tried("It is allowed (7.7.7).")[0] is None
+
+
+def test_the_areas_of_a_programme_are_areas_and_its_share_is_none():
+    from api.agents.figures import AREA, kind_of
+
+    assert kind_of(("totals", "gross_only")) == AREA
+    assert kind_of(("comparison", "storeys", "area", "target")) == AREA
+    assert kind_of(("programme", "circulation")) is None
+    assert kind_of(("comparison", "tolerance")) is None
+
+
 def test_a_condition_may_be_quoted_and_a_name_or_a_verdict_may_not():
     said, faults = words("On this: {rules.results check.far.trace.used.0.condition}.")
     assert (said, faults) == ("On this: three storeys at most (4.1.1).", [])

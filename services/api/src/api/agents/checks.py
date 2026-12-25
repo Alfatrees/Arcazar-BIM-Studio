@@ -215,7 +215,7 @@ async def words(
     faults = [f"The summary points to {m}, which no answer holds" for m in missing]
     faults += [
         f"The summary says {w}, which no answer of the core gives"
-        for w in wrong_figures(summary, sources)
+        for w in wrong_figures(summary, sources, answers)
     ]
     # Also in what it quotes.
     if found := _VERDICT.search(summary) or _VERDICT.search(said):

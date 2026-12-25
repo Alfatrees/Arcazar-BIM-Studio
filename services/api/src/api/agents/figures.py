@@ -51,6 +51,12 @@ _KEYS = (
     (("plot.",), AREA),
 )
 _NAMED = ("value", "limit", "actual")
+# The areas of a programme: its totals, and what it asks for beside what is drawn. In a
+# programme itself `circulation` is a share.
+_AREAS = {
+    "totals": {"carpet", "outdoor", "gross_only", "excluded", "circulation", "gross"},
+    "comparison": {"target", "drawn", "difference"},
+}
 
 # A number wherever it stands, also stuck to a word: "approx.9999".
 _NUMBER = re.compile(r"(?<!\d)(?<!\d[.,])\d[\d,]*(?:\.\d+)?")
@@ -133,6 +139,8 @@ def kind_of(way: tuple[str, ...], holder: Any = None) -> str | None:
             if key.startswith("room."):
                 return AREA if key.endswith(".area") else LENGTH
             return next((kind for starts, kind in _KEYS if key.startswith(starts)), None)
+    if any(way[-1] in names for part, names in _AREAS.items() if part in way[:-1]):
+        return AREA
     if "shares" in way:
         return RATIO if way[-1] == "floor_area_ratio" else PERCENT
     for name in reversed(way):
@@ -162,11 +170,10 @@ def _numbers(
 
 
 def _clauses(node: Any) -> set[str]:
-    """Every clause a result names, as it is written: also in a condition or a note."""
+    """Every clause a result names, as it is written."""
     if isinstance(node, dict):
-        said = [node.get("clause"), node.get("condition")]
-        said += node["notes"] if isinstance(node.get("notes"), list) else []
-        own = {c for s in said if isinstance(s, str) for c in _LONG_CLAUSE.findall(s)}
+        mine = node.get("clause")
+        own = set(_LONG_CLAUSE.findall(mine)) if isinstance(mine, str) else set()
         return own.union(*(_clauses(v) for v in node.values()))
     if isinstance(node, list):
         return set().union(*(_clauses(v) for v in node))
@@ -224,15 +231,19 @@ def _written(text: str) -> list[tuple[Decimal, str, str, str]]:
     return found
 
 
-def wrong_figures(text: str, sources: list[Any]) -> list[str]:
+def wrong_figures(
+    text: str, sources: list[Any], answers: dict[str, Any] | None = None
+) -> list[str]:
     """The figures of `text` that are in none of the sources, to the decimals written. A share
-    may be written in per cent, and a length or an area in feet."""
+    may be written in per cent, and a length or an area in feet. A clause may also be one that a
+    sentence of the rules names, in `answers`."""
     known: Known = set()
     clauses: set[Decimal] = set()
     for source in sources:
         _numbers(source, known, clauses)
     # A number with two points or more can only be a clause's: "(3.2.2.1)".
     named = {c for source in sources for c in _clauses(source)}
+    named |= {c for s in _sentences(answers or {}) for c in _LONG_CLAUSE.findall(s)}
     text = _LONG_CLAUSE.sub(lambda m: " " if m.group() in named else m.group(), text)
     return [
         words
@@ -297,21 +308,61 @@ def _at(node: Any, way: str) -> tuple[int | float | None, str | None]:
     return node, kind_of(names, holder)
 
 
-# The sentences of the core and of a bye-law that may be quoted, by the field they stand in.
+# The answers whose sentences the core and the bye-law wrote, and the fields these stand in. The
+# notes of a programme may hold a client's own words: they are never quoted.
+_RULE_ANSWERS = ("rules.results", "rules.permissible", "option.check")
 _SENTENCE = re.compile(r"(?:.+\.)?(?:clause|condition|notes\.\d{1,2})")
+_TASK_NOTE = re.compile(r"notes\.\d{1,2}")
+_CLAUSE_NUMBER = re.compile(r"\d{1,2}(?:\.\d{1,2}){1,5}(?:\([a-z0-9]{1,4}\))*")
 
 
-def _quoted(node: Any, way: str) -> str | None:
-    """A clause, a condition or a note, which an answer gives as words. Never a name or a text
-    that a person or an agent wrote."""
-    if not _SENTENCE.fullmatch(way):
+def _sentences(answers: dict[str, Any]) -> list[str]:
+    """The conditions and notes of the rules in these answers."""
+
+    def within(node: Any) -> list[str]:
+        if isinstance(node, list):
+            return [s for v in node for s in within(v)]
+        if not isinstance(node, dict):
+            return []
+        notes = node.get("notes")
+        said = [node.get("condition"), *(notes if isinstance(notes, list) else [])]
+        return [s for s in said if isinstance(s, str)] + [
+            s for v in node.values() for s in within(v)
+        ]
+
+    return [
+        s
+        for tool, answer in answers.items()
+        for s in within(
+            answer
+            if tool in _RULE_ANSWERS
+            else {"notes": answer.get("notes")}
+            if tool.startswith("task ") and isinstance(answer, dict)
+            else None
+        )
+    ]
+
+
+def _quoted(tool: str, node: Any, way: str) -> str | None:
+    """A clause, a condition or a note of the rules, which an answer gives as words. Never a name
+    or a text that a person or an agent wrote: of any other answer, only a clause's number."""
+    whole = (
+        _SENTENCE.fullmatch(way)
+        if tool in _RULE_ANSWERS
+        else _TASK_NOTE.fullmatch(way)
+        if tool.startswith("task ")
+        else None
+    )
+    if not whole and way.rpartition(".")[2] != "clause":
         return None
     for name in way.split("."):
         if isinstance(node, list) and name.isdigit() and int(name) < len(node):
             node = node[int(name)]
         else:
             node = node.get(name) if isinstance(node, dict) else None
-    return node.rstrip(".") if isinstance(node, str) and 0 < len(node) <= 400 else None
+    if not isinstance(node, str) or not (whole or _CLAUSE_NUMBER.fullmatch(node)):
+        return None
+    return node.rstrip(".") if 0 < len(node) <= 400 else None
 
 
 async def written_out(model: Model, text: str, answers: dict[str, Any]) -> tuple[str, list[str]]:
@@ -323,7 +374,7 @@ async def written_out(model: Model, text: str, answers: dict[str, Any]) -> tuple
     values: list[Any] = [v for v, _ in found]
     kinds = [None if k in _COUNTED else k for _, k in found]
     for i, (tool, way) in enumerate(ways):
-        if value := _quoted(answers.get(tool), way):
+        if value := _quoted(tool, answers.get(tool), way):
             values[i] = value
     missing = [
         f"{t} {w}" if _NAMES.fullmatch(f"{t} {w}") else "something in braces"
