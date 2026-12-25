@@ -71,6 +71,7 @@ class Call:
         self.svc, self.who, self.step, self.number = svc, who, step, number
         self.task: dict[str, Any] = {}
         self.run: dict[str, Any] = {}
+        self.base = ""
         self.agent: profiles.Agent
         self.sequences: list[int] = []
         self.option: str | None = None
@@ -78,6 +79,7 @@ class Call:
     async def load(self, c: Conn) -> None:
         self.task, self.run = await team.task_and_run(c, self.who.task)
         self.agent = profiles.restored(json.loads(self.task["profile"]))
+        self.base = await team.base_of(c, self.task, self.run)
 
     @property
     def ended(self) -> bool:
@@ -85,8 +87,8 @@ class Call:
 
     @property
     def reads(self) -> str:
-        """The option the task reads: its own, or the one the run started from."""
-        return str(self.task["option_id"] or self.run["base_option"])
+        """The option the task reads: its own, or the one it starts from."""
+        return str(self.task["option_id"] or self.base)
 
     async def seen(self, c: Conn, epoch: int, sequence: int) -> None:
         await c.execute(
@@ -122,11 +124,11 @@ class Call:
         return answer
 
     async def own_option(self) -> str:
-        """The task's own option, made at its first change from the option the run started from,
+        """The task's own option, made at its first change from the option it starts from,
         which must still be as the agent read it."""
         if self.task["option_id"] is not None:
             return str(self.task["option_id"])
-        who, base = self.who, self.run["base_option"]
+        who, base = self.who, self.base
         new = _made_from(who.task, "option")
         async with self.svc.db.tx(who.account, who.project) as c:
             made = await c.fetchval(

@@ -51,6 +51,12 @@ _KEYS = (
     (("plot.",), AREA),
 )
 _NAMED = ("value", "limit", "actual")
+# The areas of a programme: its totals, and what it asks for beside what is drawn. In a
+# programme itself `circulation` is a share.
+_AREAS = {
+    "totals": {"carpet", "outdoor", "gross_only", "excluded", "circulation", "gross"},
+    "comparison": {"target", "drawn", "difference"},
+}
 
 # A number wherever it stands, also stuck to a word: "approx.9999".
 _NUMBER = re.compile(r"(?<!\d)(?<!\d[.,])\d[\d,]*(?:\.\d+)?")
@@ -58,11 +64,14 @@ _NUMBER = re.compile(r"(?<!\d)(?<!\d[.,])\d[\d,]*(?:\.\d+)?")
 _POWER = re.compile(r"(?<![A-Za-z])([cdkm]?m)([23])(?!\w)")
 _LABEL = re.compile(r"(?<![A-Za-z0-9])[A-Z]\d{1,2}(?!\w)")
 # A clause may be named by its number.
+_LONG_CLAUSE = re.compile(r"(?<![\d.])\d{1,2}(?:\.\d{1,2}){2,5}(?![\d.]*\d)")
 _CLAUSE = re.compile(r"(?:clause|table|rule|part|section|chapter)s? ?$", re.IGNORECASE)
 _POINTER = re.compile(r"\{(task \d+|[a-z_]+(?:\.[a-z_]+)*) ([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)\}")
 # Anything written like a pointer, also when it is none.
 _BRACES = re.compile(r"\{([^{}]*)\}?")
-_NAMES = re.compile(r"[a-z_]+(?:\.[a-z_]+)+(?: [a-z_.]+)?")
+# Names of tools and fields, and places in a list of at most two digits: never a figure.
+_FIELD = r"(?:[a-z_]+|\d{1,2})"
+_NAMES = re.compile(rf"(?:task \d|[a-z_]+(?:\.[a-z_]+)+)(?: [a-z_]+(?:\.{_FIELD})*)?")
 _FEET, _SQUARE_FEET = Decimal(1) / Decimal("0.3048"), Decimal(1) / Decimal("0.3048") ** 2
 
 
@@ -100,6 +109,8 @@ _CHANGE = re.compile(r"\b(?:remove|take off|take away|drop|add) ?$", re.IGNORECA
 _NAMED_BY = re.compile(r"\b(?:option|scheme|task|variant|massing|design) ?$", re.IGNORECASE)
 # A word after a bare number that is not the thing it counts.
 _JOINS = r"(?:of|to|by|or|and|is|are|was|on|in|at|with|from|for|than|over|under|against|per|as|but|which|that|the|above|below|out|high|wide|deep|long|total|floors?|ratio|times)\b"
+# A joining word that is no name of what a number counts.
+_SMALL = "of|to|by|or|and|is|are|was|on|in|at|with|from|for|than|per|as|but|which|that|the"
 _THING = re.compile(rf"[ -](?!{_JOINS})[a-z]{{3,}}", re.IGNORECASE)
 _COUNTED = (None, COUNT, FLOORS)
 # Numbers in words, with what each is worth.
@@ -130,6 +141,8 @@ def kind_of(way: tuple[str, ...], holder: Any = None) -> str | None:
             if key.startswith("room."):
                 return AREA if key.endswith(".area") else LENGTH
             return next((kind for starts, kind in _KEYS if key.startswith(starts)), None)
+    if any(way[-1] in names for part, names in _AREAS.items() if part in way[:-1]):
+        return AREA
     if "shares" in way:
         return RATIO if way[-1] == "floor_area_ratio" else PERCENT
     for name in reversed(way):
@@ -156,6 +169,17 @@ def _numbers(
             _numbers(value, found, clauses, way, holder)
     elif isinstance(node, int | float) and not isinstance(node, bool):
         found.add((Decimal(repr(node)), kind_of(way, holder)))
+
+
+def _clauses(node: Any) -> set[str]:
+    """Every clause a result names, as it is written."""
+    if isinstance(node, dict):
+        mine = node.get("clause")
+        own = set(_LONG_CLAUSE.findall(mine)) if isinstance(mine, str) else set()
+        return own.union(*(_clauses(v) for v in node.values()))
+    if isinstance(node, list):
+        return set().union(*(_clauses(v) for v in node))
+    return set()
 
 
 def _in_words(phrase: str) -> Decimal:
@@ -209,13 +233,20 @@ def _written(text: str) -> list[tuple[Decimal, str, str, str]]:
     return found
 
 
-def wrong_figures(text: str, sources: list[Any]) -> list[str]:
+def wrong_figures(
+    text: str, sources: list[Any], answers: dict[str, Any] | None = None
+) -> list[str]:
     """The figures of `text` that are in none of the sources, to the decimals written. A share
-    may be written in per cent, and a length or an area in feet."""
+    may be written in per cent, and a length or an area in feet. A clause may also be one that a
+    sentence of the rules names, in `answers`."""
     known: Known = set()
     clauses: set[Decimal] = set()
     for source in sources:
         _numbers(source, known, clauses)
+    # A number with two points or more can only be a clause's: "(3.2.2.1)".
+    named = {c for source in sources for c in _clauses(source)}
+    named |= {c for s in _sentences(answers or {}) for c in _LONG_CLAUSE.findall(s)}
+    text = _LONG_CLAUSE.sub(lambda m: "§" if m.group() in named else m.group(), text)
     return [
         words
         for value, words, before, after in _written(text)
@@ -279,13 +310,79 @@ def _at(node: Any, way: str) -> tuple[int | float | None, str | None]:
     return node, kind_of(names, holder)
 
 
+# The answers whose sentences the core and the bye-law wrote, and the fields these stand in. The
+# notes of a programme may hold a client's own words: they are never quoted.
+_RULE_ANSWERS = ("rules.results", "rules.permissible", "option.check")
+_SENTENCE = re.compile(r"(?:.+\.)?(?:clause|condition|notes\.\d{1,2})")
+# How a sheet names a clause: it begins with a number, "3.2.1 Note 2; 4.1.3".
+_A_CLAUSE = re.compile(r"\d.{0,79}")
+_TASK_NOTE = re.compile(r"notes\.\d{1,2}")
+_CLAUSE_NUMBER = re.compile(r"\d{1,2}(?:\.\d{1,2}){1,5}(?:\([a-z0-9]{1,4}\))*")
+
+
+def _sentences(answers: dict[str, Any]) -> list[str]:
+    """The conditions and notes of the rules in these answers."""
+
+    def within(node: Any) -> list[str]:
+        if isinstance(node, list):
+            return [s for v in node for s in within(v)]
+        if not isinstance(node, dict):
+            return []
+        notes = node.get("notes")
+        said = [node.get("condition"), *(notes if isinstance(notes, list) else [])]
+        return [s for s in said if isinstance(s, str)] + [
+            s for v in node.values() for s in within(v)
+        ]
+
+    return [
+        s
+        for tool, answer in answers.items()
+        for s in within(
+            answer
+            if tool in _RULE_ANSWERS
+            else {"notes": answer.get("notes")}
+            if tool.startswith("task ") and isinstance(answer, dict)
+            else None
+        )
+    ]
+
+
+def _quoted(tool: str, node: Any, way: str) -> str | None:
+    """A clause, a condition or a note of the rules, which an answer gives as words. Never a name
+    or a text that a person or an agent wrote: of any other answer, only a clause's number."""
+    whole = (
+        _SENTENCE.fullmatch(way)
+        if tool in _RULE_ANSWERS
+        else _TASK_NOTE.fullmatch(way)
+        if tool.startswith("task ")
+        else None
+    )
+    if not whole and way.rpartition(".")[2] != "clause":
+        return None
+    for name in way.split("."):
+        if isinstance(node, list) and name.isdigit() and int(name) < len(node):
+            node = node[int(name)]
+        else:
+            node = node.get(name) if isinstance(node, dict) else None
+    if not isinstance(node, str):
+        return None
+    if way.rpartition(".")[2] == "clause":
+        form = _A_CLAUSE if whole else _CLAUSE_NUMBER
+        return node if form.fullmatch(node) else None
+    return node.rstrip(".") if 0 < len(node) <= 400 else None
+
+
 async def written_out(model: Model, text: str, answers: dict[str, Any]) -> tuple[str, list[str]]:
     """The text with each pointer replaced by the figure it names, as the core writes it in the
     project's units; and the pointers that name nothing. `answers` holds the newest answer of
     each tool, and `task 1` for a task's figures."""
     ways = [(m.group(1), m.group(2)) for m in _POINTER.finditer(text)]
     found = [_at(answers.get(tool), way) for tool, way in ways]
-    values, kinds = [v for v, _ in found], [None if k in _COUNTED else k for _, k in found]
+    values: list[Any] = [v for v, _ in found]
+    kinds = [None if k in _COUNTED else k for _, k in found]
+    for i, (tool, way) in enumerate(ways):
+        if value := _quoted(tool, answers.get(tool), way):
+            values[i] = value
     missing = [
         f"{t} {w}" if _NAMES.fullmatch(f"{t} {w}") else "something in braces"
         for (t, w), v in zip(ways, values, strict=True)
@@ -306,7 +403,12 @@ async def written_out(model: Model, text: str, answers: dict[str, Any]) -> tuple
         if k is not None
     ]
     shown = iter((await model.ask("show", {"values": asked}))["texts"] if asked else [])
-    said = iter([next(shown) if k else f"{v:,}" for v, k in zip(values, kinds, strict=True)])
+    said = iter(
+        [
+            next(shown) if k else v if isinstance(v, str) else f"{v:,}"
+            for v, k in zip(values, kinds, strict=True)
+        ]
+    )
     return _POINTER.sub(lambda _: next(said), text), []
 
 
@@ -355,6 +457,6 @@ def _uncovered(
         of = _unit(after)
         other = _OTHER.match(after) is not None
         if other or value not in covers.get(of[0] if of else None, set()):
-            unit = re.match(r"[ -]?(?:[A-Za-z²%]+)", after)
+            unit = re.match(rf"[ -]?(?!(?:{_SMALL})\b)(?:[A-Za-z²%]+)", after)
             found.append(f"{words}{unit.group() if unit else ''}")
     return list(dict.fromkeys(found))

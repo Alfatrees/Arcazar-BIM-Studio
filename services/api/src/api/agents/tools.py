@@ -172,6 +172,14 @@ TASK: dict[str, Any] = _object(
     title={"type": "string", "minLength": 1, "maxLength": 120},
     text={**_TEXT, "description": "What to do, in words."},
     asked=_ASKED,
+    after={
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 8,
+        "description": "The number of an earlier task. This one begins when that one is done, and"
+        " works on what it made. Tasks are numbered from 1, in the order you give them, through"
+        " both rounds.",
+    },
 )
 
 
@@ -234,7 +242,7 @@ OWN: dict[str, tuple[str, str, dict[str, Any]]] = {
     ),
     "team.assign": (
         TEAM,
-        "Gives tasks to workers. They work side by side and report back to you.",
+        "Gives tasks to workers. They work side by side, or after another task, and report back.",
         _object(["tasks"], tasks={"type": "array", "minItems": 1, "maxItems": 8, "items": TASK}),
     ),
     "team.finish": (

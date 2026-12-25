@@ -190,3 +190,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-190 | 2026-12-24 | The end of B0: the two guards, the rehearsal and what it changed | D-191 |
 | D-191 | 2026-12-25 | B0 is made solid before B1: a new screen, real agents, the rules reviewed again |  |
 | D-192 | 2026-12-25 | The owner's own Claude plan behind the gateway, on his computer only |  |
+| D-193 | 2026-12-25 | What the first real runs changed in the agent team |  |

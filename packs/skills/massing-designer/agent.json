@@ -4,6 +4,8 @@
   "purpose": "Puts equal elements on an empty site, inside the setbacks and within the bye-law, to the number, floors and share asked for.",
   "tools": [
     "rules.permissible",
+    "programme.totals",
+    "programme.comparison",
     "massing.propose",
     "massing.apply",
     "massing.met",

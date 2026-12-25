@@ -88,6 +88,7 @@ export function taskWords(task: AgentTask): string {
     return toolWords(task.last.tool);
   }
   if (task.state === "waiting") {
+    if (task.number !== 0 && task.last === null) return "Waiting for an earlier task";
     return task.number === 0 ? "Waiting for the workers" : "Waiting for the report";
   }
   if (task.state === "done") {
