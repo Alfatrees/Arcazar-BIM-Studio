@@ -7,14 +7,12 @@
  * B0.18 T14: a block's Name is typed here (D-129 item 5); the floor height is labelled as the
  * catalogue names it, "Floor-to-floor height", and its refusal is written in the project's units.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { shapeOf } from "../concept-canvas/gestures.js";
 import { formatAngle, formatNumber } from "../format.js";
 import type {
   AngleAnswer,
   ElementPropertiesAnswer,
-  QuantityAnswer,
-  QuantityKind,
   ShowAnswer,
   ShowItem,
 } from "../state/generated/core-api.js";
@@ -28,7 +26,7 @@ import { RoomProperties } from "./RoomProperties.js";
 import { Properties, type PropertyValue } from "./Properties.js";
 import { ElementQuestions } from "./ElementQuestions.js";
 import { PanelBoundary } from "./PanelBoundary.js";
-import { committer } from "./propertyCommits.js";
+import { queueOf, sendSize } from "./typedSize.js";
 import { plainRefusal } from "./plain.js";
 
 const KIND_NAMES: Record<string, string> = {
@@ -36,24 +34,6 @@ const KIND_NAMES: Record<string, string> = {
   bubble: "Bubble",
   free: "Free shape",
   block: "Element",
-};
-
-/** Which command parameter each editable label sets. */
-const NAMES: Record<string, string> = {
-  Width: "width",
-  Depth: "depth",
-  Rotation: "rotation",
-  Floors: "floors",
-  "Floor-to-floor height": "floor_height",
-  Area: "area",
-};
-
-/** The labels whose typed text is a length or an area, read by the core (B0.5 review). */
-const QUANTITIES: Record<string, QuantityKind> = {
-  Width: "length",
-  Depth: "length",
-  "Floor-to-floor height": "length",
-  Area: "area",
 };
 
 const failure = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -81,7 +61,7 @@ export function SelectionProperties({ bare = false }: { bare?: boolean }) {
    * are of. */
   const [texts, setTexts] = useState<{ of: string; texts: string[] } | null>(null);
   /** Typed values go to the core one at a time, each built from the object as it then is. */
-  const commitInOrder = useMemo(() => (tools === null ? null : committer(tools)), [tools]);
+  const commitInOrder = tools === null ? null : queueOf(tools);
 
   useEffect(() => {
     if (rotation === null || tools === null) return;
@@ -203,26 +183,9 @@ export function SelectionProperties({ bare = false }: { bare?: boolean }) {
       rename(text);
       return;
     }
-    const name = NAMES[label];
-    if (name === undefined || tools === null || commitInOrder === null) return;
-    const kind = QUANTITIES[label];
-    const read = async (): Promise<number> => {
-      if (kind !== undefined) {
-        // A length or an area is read by the core, as the field shows it (units, commas).
-        try {
-          const r = await tools.query<QuantityAnswer>("read", { text, quantity: kind });
-          return r.value;
-        } catch (e) {
-          throw new Error(`${label}: ${failure(e)}`, { cause: e });
-        }
-      }
-      const value = Number.parseFloat(text);
-      if (!Number.isFinite(value)) throw new Error(`${label}: type a number.`);
-      if (name !== "rotation") return value;
-      return (await tools.call<AngleAnswer>("angle", { degrees: value })).radians;
-    };
+    if (tools === null) return;
     // A refusal's numbers are written in the project's units (R5).
-    commitInOrder(o.id, name, read).catch((e: unknown) => {
+    sendSize(tools, o.id, label, text).catch((e: unknown) => {
       shellStore.getState().setStatus(plainRefusal(e, label, units));
     });
   };

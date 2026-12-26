@@ -36,9 +36,11 @@ import {
 } from "three";
 import { SheetKey } from "../annotations/SheetLayer.js";
 import { useSheet } from "../annotations/sheetStore.js";
+import { ModelSizes } from "../concept-canvas/ModelSizes.js";
 import { gridBus } from "../concept-canvas/scaleBus.js";
 import { gridStep } from "../concept-canvas/snap.js";
 import { Button } from "../design/controls.js";
+import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { usePlanning } from "../planning/store.js";
 import { layerOf, layerShown } from "../shell/layers.js";
 import { shellStore, useShell } from "../shell/useShell.js";
@@ -47,7 +49,7 @@ import { useUnits } from "../state/units.js";
 import { cameraBus } from "./cameraBus.js";
 import { useOverlays } from "./overlays.js";
 import { AdaptiveResolution, AtNextDrawing } from "./resolution.js";
-import { dolly, eye, frame, pan, SOUTH_EAST, turn, type Orbit } from "./orbit.js";
+import { dolly, eye, frame, onScreen, pan, SOUTH_EAST, turn, type Orbit } from "./orbit.js";
 import {
   batches,
   drawingBytes,
@@ -90,6 +92,7 @@ export function View3D() {
   const theme = useShell((s) => s.theme);
   const newScreen = useShell((s) => s.newScreen);
   const selection = useShell((s) => s.selection);
+  const sized = snapshot?.objects.find((o) => o.id === selection);
   const layers = useShell((s) => s.layers);
   const fitCount = useShell((s) => s.fits["3d"]);
   const root = useRef<HTMLDivElement>(null);
@@ -184,7 +187,7 @@ export function View3D() {
       const t = three.current;
       const { width, height } = el.getBoundingClientRect();
       if (t === null || width === 0 || height === 0) return;
-      setHigh(height);
+      setSize([width, height]);
       t.renderer.setSize(width, height, false);
       t.camera.aspect = width / height;
       t.camera.updateProjectionMatrix();
@@ -314,7 +317,7 @@ export function View3D() {
 
   // The grid is as dense as in the plan where the camera looks, but at least twice as wide apart:
   // seen at an angle its lines come together.
-  const [high, setHigh] = useState(1);
+  const [[wide, high], setSize] = useState<[number, number]>([1, 1]);
   const spacing = gridStep(high / (4 * orbit.distance * Math.tan((FOV * Math.PI) / 360)), inFeet);
   const about = orbit.target.slice(0, 2).map((v) => Math.round(v / (5 * spacing)) * 5 * spacing);
   const [aboutX = 0, aboutY = 0] = about;
@@ -534,6 +537,20 @@ export function View3D() {
       <canvas ref={canvas} className="view3d-canvas" />
       {noGraphics && <NoGraphics what="3D view" />}
       {newScreen && <SheetKey />}
+      {newScreen && sized !== undefined && layerShown(layers, layerOf(sized.kind)) && (
+        <PanelBoundary
+          code="web.view3d.sizes_failed"
+          message="The sizes at the model stopped working."
+          showError
+        >
+          <ModelSizes
+            key={sized.id}
+            object={sized}
+            place={(p) => onScreen(orbit, p, [wide, high], FOV)}
+            solid
+          />
+        </PanelBoundary>
+      )}
       {newScreen ? (
         <ViewBox orbit={orbit} centre={centre} onChoose={look} />
       ) : (

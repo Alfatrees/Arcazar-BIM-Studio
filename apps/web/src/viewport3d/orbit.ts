@@ -34,6 +34,28 @@ export function eye(o: Orbit): [number, number, number] {
 }
 
 /**
+ * Where a point of the site is drawn in a window of `size` pixels, by the camera at `eye` that
+ * looks at the target; null when it is not in front of the camera.
+ */
+export function onScreen(
+  o: Orbit,
+  [x, y, z]: [number, number, number],
+  [width, height]: [number, number],
+  fovDegrees: number,
+): [number, number] | null {
+  const [a, h] = [rad(o.azimuth), rad(o.elevation)];
+  const [dx, dy, dz] = [x - o.target[0], y - o.target[1], z - o.target[2]];
+  // Along the ground towards the camera; then the screen's right and up, and the depth.
+  const towards = dx * Math.sin(a) + dy * Math.cos(a);
+  const right = -dx * Math.cos(a) + dy * Math.sin(a);
+  const up = dz * Math.cos(h) - towards * Math.sin(h);
+  const depth = o.distance - towards * Math.cos(h) - dz * Math.sin(h);
+  if (depth <= 0) return null;
+  const scale = height / 2 / Math.tan(rad(fovDegrees) / 2) / depth;
+  return [width / 2 + right * scale, height / 2 - up * scale];
+}
+
+/**
  * Turns by degrees of bearing and height. A drag stops at −10°; from below that (after the
  * cube's Bottom, −90°) it never goes lower than it is, and moves up smoothly, with no jump.
  */

@@ -2,7 +2,8 @@
  * B0.5 T19: the 3D camera's orbit. Expected values worked out beside each case.
  */
 import { describe, expect, test } from "vitest";
-import { dolly, eye, frame, nearestFace, pan, turn, type Orbit } from "./orbit.js";
+import { PerspectiveCamera, Vector3 } from "three";
+import { dolly, eye, frame, nearestFace, onScreen, pan, turn, type Orbit } from "./orbit.js";
 
 const O: Orbit = { target: [0, 0, 0], azimuth: 135, elevation: 0, distance: 10 };
 
@@ -105,4 +106,35 @@ describe("orbit", () => {
     // Bearing 45°, level: Back (+y) and Right (+x) tie; Back is named first.
     expect(nearestFace({ ...O, azimuth: 45, elevation: 0 })).toBe("back");
   });
+});
+
+// B0.27 R16: what is written over the drawing stands where the camera that draws puts it.
+test("a point is placed on the screen where the drawing's camera draws it", () => {
+  const size: [number, number] = [900, 600];
+  for (const [azimuth, elevation] of [
+    [135, 30],
+    [20, 75],
+    [250, -10],
+    [0, 0],
+  ] as const) {
+    const o: Orbit = { target: [15, 20, 3], azimuth, elevation, distance: 60 };
+    const camera = new PerspectiveCamera(40, size[0] / size[1], 0.1, 1000);
+    camera.position.set(...eye(o));
+    camera.up.set(0, 0, 1);
+    camera.lookAt(new Vector3(...o.target));
+    camera.updateMatrixWorld();
+    for (const p of [
+      [15, 20, 3],
+      [10, 17, 0],
+      [22, 31, 9],
+    ] as [number, number, number][]) {
+      const drawn = new Vector3(...p).project(camera);
+      const at = onScreen(o, p, size, 40);
+      expect(at?.[0]).toBeCloseTo(((drawn.x + 1) / 2) * size[0], 6);
+      expect(at?.[1]).toBeCloseTo(((1 - drawn.y) / 2) * size[1], 6);
+    }
+    expect(
+      onScreen(o, [...eye(o).map((v, i) => 2 * v - (o.target[i] ?? 0))] as never, size, 40),
+    ).toBeNull();
+  }
 });
