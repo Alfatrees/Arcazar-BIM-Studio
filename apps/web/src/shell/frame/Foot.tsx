@@ -17,7 +17,7 @@ import { areaName, lengthName } from "../../plot-entry/unitSystem.js";
 import { usePlanning } from "../../planning/store.js";
 import { showFigure } from "../../rules/shown.js";
 import { useShownResults } from "../../rules/store.js";
-import { limitRows } from "../../rules/view.js";
+import { BY_ANSWER, limitRows } from "../../rules/view.js";
 import { useModelTools, useSnapshot } from "../../state/modelContext.js";
 import { formatQuantity, useUnits, type ProjectUnits } from "../../state/units.js";
 import { control } from "../commands.js";
@@ -26,7 +26,7 @@ import { isOff } from "../switches.js";
 import { shellStore, useShell } from "../useShell.js";
 import { usePlanLevel } from "../WindowHost.js";
 import { Drop } from "./Drop.js";
-import type { FrameSizes } from "./measure.js";
+import { SHORT, type FrameSizes } from "./measure.js";
 import { isOpen, panelBoxes } from "./panels.js";
 import { SaveState } from "./TopRow.js";
 import { chosenView } from "./views.js";
@@ -59,17 +59,41 @@ function useDrawing(): WindowKind | null {
   return pick ?? kinds.find((k): k is WindowKind => k !== "programme") ?? null;
 }
 
+/** The limits, and the marks their values carry. */
+function useLimits() {
+  const results = useShownResults();
+  const rows = results === null || isOff("web.rules") ? [] : limitRows(results);
+  const marks = [
+    ...(rows.some((r) => r.marked) ? [UNVERIFIED] : []),
+    ...(rows.some((r) => r.answer !== undefined) ? [BY_ANSWER] : []),
+  ].join(", ");
+  return { results, rows, marks };
+}
+const UNVERIFIED = "unverified";
+
 function Figures({ sizes }: { sizes: FrameSizes }) {
   const totals = useSnapshot()?.totals ?? {};
-  const results = useShownResults();
+  const { results, rows, marks } = useLimits();
   const units = useUnits();
-  const rows = results === null || isOff("web.rules") ? [] : limitRows(results);
   const row = (name: "far" | "coverage" | "height") => rows.find((r) => r.name === name);
   const height = row("height");
   const number = (v: number | undefined) => (v === undefined ? "–" : formatNumber(v, 2));
+  // The limits as ratios are the core's: the screen divides nothing (backlog 148).
+  const limit = (v: number | null | undefined) =>
+    v == null || rows.length === 0 ? null : formatNumber(v, 2);
   const all = [
-    { name: "far", word: "FAR", value: number(totals.far_achieved), of: null },
-    { name: "coverage", word: "Coverage", value: number(totals.ground_coverage), of: null },
+    {
+      name: "far",
+      word: "FAR",
+      value: number(totals.far_achieved),
+      of: limit(results?.check.far.base_ratio),
+    },
+    {
+      name: "coverage",
+      word: "Coverage",
+      value: number(totals.ground_coverage),
+      of: limit(results?.check.coverage.ratio),
+    },
     ...(height === undefined
       ? []
       : [
@@ -83,8 +107,7 @@ function Figures({ sizes }: { sizes: FrameSizes }) {
   ].map((f) => ({ ...f, over: rows.some((r) => r.name === f.name && r.outcome === "fail") }));
   // Where there is room for one, the one that breaks its limit is the one to see.
   const shown = sizes.phone ? [all.find((f) => f.over) ?? all[0]] : all;
-  const marked = rows.some((r) => r.marked);
-  const note = rows.length === 0 ? "no limits yet" : marked ? "unverified" : "";
+  const note = rows.length === 0 ? "no limits yet" : marks;
   const words = all
     .map(
       (f) => `${f.word} ${f.value}${f.of === null ? "" : ` of ${f.of}`}${f.over ? ", over" : ""}`,
@@ -186,6 +209,9 @@ const unitSettings = () => {
 };
 
 export function Foot({ sizes }: { sizes: FrameSizes }) {
+  // A longer mark than the usual one takes its room from the switches at the right.
+  const free = sizes.width - Math.max(0, sizes.small(useLimits().marks) - sizes.small(UNVERIFIED));
+  const short = sizes.short || free < SHORT;
   const state = useShell((s) => s);
   const labels = useSheetChoice((a) => a.on);
   const tools = useModelTools();
@@ -242,7 +268,7 @@ export function Foot({ sizes }: { sizes: FrameSizes }) {
         {drawing === "3d" ? "3D" : scale === null ? "–" : formatScale(scale)}
       </span>
       <IconButton icon="plus" size="sm" label="Zoom in" onClick={zoom(CLOSER)} />
-      {reading !== null && !sizes.short && (
+      {reading !== null && !short && (
         <span className="foot-reading" data-grid-reading role="note" aria-label={reading}>
           {reading}
         </span>
@@ -322,7 +348,7 @@ export function Foot({ sizes }: { sizes: FrameSizes }) {
       <Figures sizes={sizes} />
       <Level sizes={sizes} all={chosenView(state) === "3d"} />
       <span className="foot-gap" />
-      {sizes.short ? (
+      {short ? (
         <>
           {!sizes.phone && zoomCell}
           <Drop
@@ -403,7 +429,7 @@ export function Foot({ sizes }: { sizes: FrameSizes }) {
               aria-label={`Units: ${unitWords}. Change them`}
               onClick={unitSettings}
             >
-              {sizes.width < ROOMY ? unitSigns : unitWords}
+              {free < ROOMY ? unitSigns : unitWords}
             </PlainButton>
           )}
         </>

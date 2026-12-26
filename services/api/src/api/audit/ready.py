@@ -59,6 +59,17 @@ async def ready(look: Look, name: str) -> dict[str, Any]:
     }
 
 
+def _answered(rows: list[dict[str, Any]]) -> dict[str, list[str]]:
+    """The values that rest on a person's answer, by the answer's source."""
+    found: dict[str, list[str]] = {}
+    for r in rows:
+        if answer := r.get("by_answer"):
+            keys = found.setdefault(answer["source"], [])
+            if r["key"] not in keys:
+                keys.append(r["key"])
+    return found
+
+
 async def _rules(model: Any, missing: Any, broken: Any, not_checked: Any) -> None:
     if (await model.site())["plot"] is None:
         missing.append(_entry("The boundary of the plot", "core.model", "Site"))
@@ -71,8 +82,12 @@ async def _rules(model: Any, missing: Any, broken: Any, not_checked: Any) -> Non
         broken.append(
             _entry(b["text"], "core.rules", b.get("clause") or "Rules", element=b.get("element"))
         )
+    # The table is the sheet with the project's answers: a value is open while a row of it rests
+    # neither on a check nor on an answer (B0.27 R13).
+    rows = await model.ask("rules.table")
+    left = {r["key"] for r in rows if r.get("status") == "unverified" and not r.get("by_answer")}
     for value in attached["sheet"]["values"]:
-        if value["status"] == "unverified":
+        if value["key"] in left:
             not_checked.append(
                 _entry(
                     f"The value {value['key']} of the bye-law is unverified:"
@@ -81,6 +96,15 @@ async def _rules(model: Any, missing: Any, broken: Any, not_checked: Any) -> Non
                     value["clause"] or "Rules",
                 )
             )
+    for source, keys in _answered(rows).items():
+        not_checked.append(
+            _entry(
+                f"{', '.join(keys)}: by your answer, from {source}; the authority has not"
+                " confirmed it to the application",
+                "core.rules",
+                "Rules",
+            )
+        )
     try:
         results = await model.rule_results()
     except CoreError as error:

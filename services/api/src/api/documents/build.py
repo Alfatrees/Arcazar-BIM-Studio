@@ -317,6 +317,25 @@ def _check_sections(data: dict[str, Any]) -> None:
             )
 
 
+def _mark(
+    template: Template, *entries: dict[str, Any] | None, unverified: str | None = None
+) -> str | None:
+    """The mark a row carries: unverified where any value under it is, that it rests on a
+    person's answer (B0.27 R13), both, or none."""
+    held = [e for e in entries if e is not None]
+    words = (
+        (unverified or str(template["unverified_mark"]), "unverified"),
+        (str(template["answer_mark"]), "by_answer"),
+    )
+    said = [word for word, of in words if any(e[of] for e in held)]
+    return ", ".join(said) or None
+
+
+def _mark_room(lay: Layout, mark: str | None) -> float:
+    """The width kept for a mark beside a figure, in millimetres."""
+    return 0.0 if mark is None else max(16.0, lay.measure(f"({mark})", "small") + 2.0)
+
+
 def _any_unverified(data: dict[str, Any]) -> bool:
     return any(
         entry["unverified"]
@@ -335,7 +354,7 @@ def _heading(lay: Layout, section: dict[str, Any], needed: float) -> None:
     lay.y -= lay.line
 
 
-def _rows(lay: Layout, section: dict[str, Any], names: dict[str, str], mark: str) -> None:
+def _rows(lay: Layout, section: dict[str, Any], names: dict[str, str]) -> None:
     """A section's figures and items, one ruled row each: label, then the text as printed,
     set to the right. A rule value has what it is for under its label, and its clause between
     the two (B0.20 R8)."""
@@ -358,12 +377,15 @@ def _rows(lay: Layout, section: dict[str, Any], names: dict[str, str], mark: str
         text = str(entry["text"])
         clause = lay.broken(entry["clause"], "small", clause_w - 2.0) if entry.get("clause") else []
         beside = clause_w if clause else 0.0
-        column = (lay.right - label_x) * 0.55 - 18.0 - beside
+        mark = _mark(lay.template, entry)
+        column = (lay.right - label_x) * 0.55 - max(18.0, _mark_room(lay, mark) + 2.0) - beside
         parts = lay.wrap(text, "body", column)
         if any(lay.measure(part, "body") > column for part in parts):
             # A web address is one long word: it takes the row up to its label, and is broken
             # there, never run over it.
-            free = lay.right - label_x - lay.measure(label, "body") - 4.0
+            # Beside a clause it keeps to its own column.
+            taken = lay.measure(label, "body") + _mark_room(lay, mark) + 4.0
+            free = column if clause else lay.right - label_x - taken
             parts = lay.broken(text, "body", max(free, column))
         # The label keeps to the rest of the row, wrapped under itself when long.
         labels = lay.wrap(label, "body", (lay.right - label_x) * 0.45 - 2.0)
@@ -383,9 +405,9 @@ def _rows(lay: Layout, section: dict[str, Any], names: dict[str, str], mark: str
         for k, part in enumerate(labels):
             lay.text(label_x, part, y=top - k * lay.line)
         label = labels[0]
-        if entry["unverified"]:
+        if mark is not None:
             lay.text(lay.right, f"({mark})", "small", colour=WARNING, align="end")
-            text_col = lay.right - 16.0
+            text_col = lay.right - _mark_room(lay, mark)
         else:
             text_col = lay.right
         if "value" in entry:
@@ -434,11 +456,11 @@ def _table_rows(
     return headings, [[entries.get(f"{kind}.{key}.{c}") for c in columns] for key in keys]
 
 
-def _table(lay: Layout, section: dict[str, Any], mark: str) -> None:
+def _table(lay: Layout, section: dict[str, Any], unverified: str) -> None:
     """A section as a ruled table: one row per element, room or row of the programme, the
     columns the template names, the name set from the left and the rest to the right of their
     columns. With no row the table keeps its columns and says so (owner, 2026-12-21). A row
-    resting on an unverified value carries the mark after its name."""
+    resting on an unverified value, or on an answer, carries the mark after its name."""
     headings, rows = _table_rows(section, lay.template)
     _heading(lay, section, 4 * lay.line)
     x0 = lay.margin + 8.0
@@ -474,8 +496,8 @@ def _table(lay: Layout, section: dict[str, Any], mark: str) -> None:
         lay.y -= lay.line
         lay.rule(x0, lay.right, lay.y + lay.line * 0.7)
     for row in rows:
-        marked = any(e is not None and e["unverified"] for e in row)
-        room = span - 3.0 - (16.0 if marked else 0.0)
+        mark = _mark(lay.template, *row, unverified=unverified)
+        room = span - 3.0 - _mark_room(lay, mark)
         # A word, such as a name or a level, wraps within its column, broken where it is longer
         # than that; a figure never does.
         cells = [
@@ -500,7 +522,7 @@ def _table(lay: Layout, section: dict[str, Any], mark: str) -> None:
             if entry is not None and "value" in entry:
                 lay.printed[entry["id"]] = len(lay.pages)
                 lay.lines[entry["id"]] = {"parts": parts, "at": printed.index(i)}
-            if i == 0 and marked:
+            if i == 0 and mark is not None:
                 after = x0 + lay.measure(cells[0][0], "body") + 1.5
                 lay.text(after, f"({mark})", "small", colour=WARNING)
         # The further lines come after the row's figures, so the row reads back whole.
@@ -805,7 +827,6 @@ def _pdf(
     texts = _figure_texts(data)
     drawn_names = _name_texts(data, template)
     figure_labels = {key: _label(template, key, names) for key in texts}
-    mark = str(template["unverified_mark"])
     project = next(
         (i["text"] for s in data["sections"] for i in s["items"] if i["id"] == "project.name"), ""
     )
@@ -840,9 +861,9 @@ def _pdf(
                 lay.y -= lay.line * 0.5
                 lay.wrapped(template["notice"], "small", MUTED)
             elif part in TABLES:
-                _table(lay, sections[part], mark)
+                _table(lay, sections[part], str(template["unverified_mark"]))
             else:
-                _rows(lay, sections[int(part)], names, mark)
+                _rows(lay, sections[int(part)], names)
     banner = template["unverified_banner"] if _any_unverified(data) else None
     record = template["title_block"]["record"].format(
         option=str(data["option"])[:8],
@@ -900,7 +921,7 @@ def _sheet(data: dict[str, Any], template: Template) -> tuple[bytes, dict[str, s
             _as_text(sheet, (1,))
             for entry in [*section["figures"], *section["items"]]:
                 label = _label(template, entry["id"], names)
-                note = template["unverified_mark"] if entry["unverified"] else None
+                note = _mark(template, entry)
                 rule = [entry.get("clause"), entry.get("applies_to")]
                 if "value" in entry:
                     row = [label, entry["value"], entry["unit"], entry["text"], note, *rule]
@@ -950,7 +971,7 @@ def _table_cells(
     if not rows:
         sheet.append([template["no_items"]])
     for row in rows:
-        note = template["unverified_mark"] if any(e and e["unverified"] for e in row) else None
+        note = _mark(template, *row)
         shown = [None if e is None else e["value"] if "value" in e else e["text"] for e in row]
         printed = [e["text"] if (e := row[i]) is not None else None for i in units]
         sheet.append([*shown, *printed, note])
@@ -1078,6 +1099,7 @@ def build(
                     "line": lines.get(f["id"]),
                     "cell": cells.get(f["id"]),
                     "marked": bool(f["unverified"]),
+                    "by_answer": bool(f["by_answer"]),
                     "core_version": f["core_version"],
                     "sheet": f["sheet"],
                 }
@@ -1166,8 +1188,8 @@ def unreadable(pdf: bytes, xlsx: bytes) -> list[str]:
 
 
 def marks(pdf: bytes, xlsx: bytes, mark: str) -> dict[str, int]:
-    """How often an unverified value is marked in each file: `(mark)` on the pages, and the mark
-    alone in a cell (B0.9)."""
+    """How often figures carry a mark in each file: `(mark)` on the pages, and the mark alone in
+    a cell (B0.9)."""
     book = load_workbook(io.BytesIO(xlsx))
     return {
         "pdf": sum(page.count(f"({mark})") for page in pdf_pages(pdf)),

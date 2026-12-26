@@ -23,7 +23,7 @@ const APPLIED: &[(&str, &str)] = &[
 ];
 
 /// Keys recorded and shown, applied from B1; any unit, numbers or words.
-const RECORDED: &[&str] = &[
+pub(crate) const RECORDED: &[&str] = &[
     "far.premium",
     "far.exclusions",
     "parking.norm",
@@ -49,7 +49,7 @@ fn words(key: &str) -> &'static [&'static str] {
 }
 
 /// The unit a key must carry, or `None` for a recorded key (any unit).
-fn unit_of(key: &str) -> Option<Option<&'static str>> {
+pub(crate) fn unit_of(key: &str) -> Option<Option<&'static str>> {
     if let Some((_, u)) = APPLIED.iter().find(|(k, _)| *k == key) {
         return Some(Some(u));
     }
@@ -133,7 +133,12 @@ fn faults_at(sheet: &Sheet) -> Vec<(String, RuleError)> {
     out
 }
 
-fn value_faults(v: &Value, sources: &HashSet<&str>, test_only: bool, fault: &mut dyn FnMut(&str)) {
+pub(crate) fn value_faults(
+    v: &Value,
+    sources: &HashSet<&str>,
+    test_only: bool,
+    fault: &mut dyn FnMut(&str),
+) {
     match unit_of(&v.key) {
         None => fault("the key is not one the format knows"),
         Some(Some(u)) if v.unit != u => {
@@ -189,7 +194,7 @@ fn value_faults(v: &Value, sources: &HashSet<&str>, test_only: bool, fault: &mut
     if v.method == Some(Method::Largest) && !v.key.starts_with("setback.") {
         fault("only a setback can take the largest of its rows");
     }
-    if v.method == Some(Method::Telescopic) {
+    if matches!(v.method, Some(Method::Telescopic | Method::OneBelow)) {
         let rows_ok = v
             .rows
             .as_ref()
@@ -214,7 +219,7 @@ fn value_faults(v: &Value, sources: &HashSet<&str>, test_only: bool, fault: &mut
     }
 }
 
-fn amount_faults(key: &str, a: &Amount, recorded: bool, fault: &mut dyn FnMut(&str)) {
+pub(crate) fn amount_faults(key: &str, a: &Amount, recorded: bool, fault: &mut dyn FnMut(&str)) {
     match a {
         Amount::Number(n) => {
             if !n.is_finite() || *n < 0.0 {
@@ -231,7 +236,7 @@ fn amount_faults(key: &str, a: &Amount, recorded: bool, fault: &mut dyn FnMut(&s
     }
 }
 
-fn range_fault(r: Range) -> Option<&'static str> {
+pub(crate) fn range_fault(r: Range) -> Option<&'static str> {
     let bad = |x: Option<f64>| x.is_some_and(|x| !x.is_finite() || x < 0.0);
     if bad(r.0) || bad(r.1) {
         return Some("has a bound that is not a finite number of zero or more");

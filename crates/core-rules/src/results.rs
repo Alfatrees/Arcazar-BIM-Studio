@@ -2,7 +2,7 @@
 //! with clause, source and status. A result that used an unverified value is unverified.
 
 use crate::error::RuleError;
-use crate::format::{Amount, Assurance, Guidance, Status};
+use crate::format::{Amount, Assurance, ByAnswer, Guidance, Status};
 use serde::{Deserialize, Serialize};
 
 /// The outcome of a check (plan § 9.2). Results never say "compliant" or a bare "pass".
@@ -46,8 +46,12 @@ pub struct Used {
     /// What the figure depends on that the application cannot see (B0.22).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub condition: Option<String>,
-    /// Its status.
+    /// Its status in the sheet. Where `by_answer` stands, the figure is the answer's and not
+    /// the sheet's, so it is neither unverified nor verified.
     pub status: Status,
+    /// The person's answer the figure rests on (B0.27 R13).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by_answer: Option<ByAnswer>,
     /// Its assurance.
     pub assurance: Assurance,
     /// A figure given beside it as guidance only, such as the NBCS 2026 value (FO-1, R32).
@@ -65,6 +69,22 @@ pub struct Trace {
     pub unverified: bool,
     /// Notes to the result, such as "not checked: notes to clause 3.2.4.1 Note-2".
     pub notes: Vec<String>,
+}
+
+impl Used {
+    /// True for a figure of the sheet that nobody has checked.
+    #[must_use]
+    pub fn is_unverified(&self) -> bool {
+        self.status == Status::Unverified && self.by_answer.is_none()
+    }
+}
+
+impl Trace {
+    /// True when any value used rests on a person's answer (B0.27 R13).
+    #[must_use]
+    pub fn answered(&self) -> bool {
+        self.used.iter().any(|u| u.by_answer.is_some())
+    }
 }
 
 /// The value in force for one key on this site.
@@ -158,6 +178,9 @@ pub struct LimitCheck {
     pub used: f64,
     /// The limit, or `None` where there is none or it could not be computed.
     pub limit: Option<f64>,
+    /// The limit as a share of the plot, for the ground coverage; none for a height (B0.27).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ratio: Option<f64>,
     /// The outcome.
     pub outcome: Outcome,
     /// Why it could not be computed, or the note on an unlimited value.
@@ -176,6 +199,12 @@ pub struct FarCheck {
     pub base: Option<f64>,
     /// Allowed at the maximum ratio, m².
     pub max: Option<f64>,
+    /// The base as a ratio of the plot: for a table worked in slices, that of this plot (B0.27).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base_ratio: Option<f64>,
+    /// The maximum as a ratio of the plot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_ratio: Option<f64>,
     /// Floor area above the base, m²; purchasable where allowed.
     pub purchasable: f64,
     /// The charge for it, ₹, unrounded (UP bye-laws 2025 § 9.2.5: C = Le × Rc × P).

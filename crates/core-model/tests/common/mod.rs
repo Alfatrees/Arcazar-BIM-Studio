@@ -725,6 +725,13 @@ fn rules_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
             *n += 1;
             json!({"name": "rules.govern", "version": 1, "args": {"sheet": null, "authority": format!("authority {n}")}})
         }
+        5 => {
+            *n += 1;
+            json!({"name": "rules.answer", "version": 1, "args": {
+                "question": format!("question {}", rng.int(0, 2)), "answer": format!("answer {n}"),
+                "source": "a letter", "name": "a person", "date": "2026-12-26",
+                "figures": [{"sheet": a.sheet.header.id, "key": "coverage.max", "value": r3(rng.range(0.3, 0.6))}]}})
+        }
         _ => facts(rng),
     }
 }

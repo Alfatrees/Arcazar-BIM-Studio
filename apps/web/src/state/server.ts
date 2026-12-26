@@ -4,6 +4,7 @@
  * request that never reached the server is a `ServerError` with status 0.
  */
 import type {
+  AnswerFigure,
   Base,
   Entry,
   ErrorCode,
@@ -321,6 +322,53 @@ export interface ByeLawSheet {
   values: Reviewed[];
 }
 
+/** An open question of the bye-law (B0.27 R12): each part is answered by itself. */
+export interface OpenQuestion {
+  id: string;
+  number: number;
+  title: string;
+  text: string;
+  clauses: string[];
+  sheets?: string[];
+  note?: string;
+  order?: string;
+  item?: number;
+  parts: {
+    id: string;
+    text?: string;
+    readings: {
+      id: string;
+      words: string;
+      figures: AnswerFigure[];
+      sheet_stands_on_it?: boolean;
+    }[];
+  }[];
+}
+
+/** An order held in English beside its original (B0.27 R15). */
+export interface OrderNamed {
+  id: string;
+  order: string;
+  date: string;
+  title: string;
+  language: string;
+  url: string;
+}
+
+export interface OrderShown extends OrderNamed {
+  page_count: number;
+  /** This server holds the wording; it is kept outside the application's own files. */
+  held: boolean;
+  text: {
+    opening: string;
+    items: { number: number; clause: string; pages: number[]; question: string; answer: string }[];
+    closing: string;
+    translated_by: string;
+    checked_by: string | null;
+    translated_on: string;
+  } | null;
+}
+
 /** What a person asks research for (B0.6 module I). */
 export interface ResearchAsk {
   state: string;
@@ -492,6 +540,8 @@ export interface AgentTask {
     /** The task stopped early; this is what it had made. */
     incomplete?: boolean;
     unverified?: boolean;
+    /** A figure used rests on a person's answer (B0.27 R13). */
+    by_answer?: boolean;
     figures?: {
       elements: number;
       floors?: { elements: number; floors: number; floor_height: number | null }[];
@@ -730,6 +780,20 @@ export class ServerClient implements ProjectServer {
     return this.call("GET", `/bye-laws/${encodeURIComponent(sheet)}`);
   }
 
+  /** The open questions of the bye-law, and the orders held in English (B0.27). */
+  openQuestions(): Promise<{ questions: OpenQuestion[]; orders: OrderNamed[] }> {
+    return this.call("GET", "/bye-law-questions");
+  }
+
+  order(order: string): Promise<OrderShown> {
+    return this.call("GET", `/bye-law-orders/${encodeURIComponent(order)}`);
+  }
+
+  /** One page of an order's original, as a picture. */
+  orderPage(order: string, page: number): Promise<Blob> {
+    return this.file(`/bye-law-orders/${encodeURIComponent(order)}/pages/${String(page)}`);
+  }
+
   /** Starts a research job (B0.6 module I). */
   async research(project: string, ask: ResearchAsk): Promise<string> {
     return (
@@ -755,10 +819,14 @@ export class ServerClient implements ProjectServer {
   }
 
   /** A report's PDF or spreadsheet. */
-  async reportFile(project: string, report: string, kind: "pdf" | "xlsx"): Promise<Blob> {
+  reportFile(project: string, report: string, kind: "pdf" | "xlsx"): Promise<Blob> {
+    return this.file(`/projects/${project}/reports/${report}/${kind}`);
+  }
+
+  private async file(path: string): Promise<Blob> {
     let answer: Response;
     try {
-      answer = await this.fetcher(`${this.base}/projects/${project}/reports/${report}/${kind}`, {
+      answer = await this.fetcher(this.base + path, {
         headers: { Authorization: `Bearer ${this.token}` },
       });
     } catch {

@@ -669,6 +669,11 @@
   left: calc(var(--inset-left, var(--none)) + var(--space-7));
   transform: none;
 }
+/* Above the map's credit, which reaches under it on a tablet; not at a phone's width, where the
+   note stands at the head. */
+.new-frame .plan:has(.maplibregl-ctrl-attrib) .rules-note {
+  margin-bottom: clamp(var(--none), 100% - var(--panel-width) * 2, var(--space-12));
+}
 .new-frame[data-phone="true"] .rules-note {
   top: calc(var(--space-12) * 2);
   bottom: auto;

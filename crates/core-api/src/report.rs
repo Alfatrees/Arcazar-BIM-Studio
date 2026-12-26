@@ -91,6 +91,8 @@ pub struct ReportFigure {
     pub text: String,
     /// True when any rule value it used is unverified.
     pub unverified: bool,
+    /// True when any rule value it used rests on a person's answer (B0.27 R13).
+    pub by_answer: bool,
     /// The rule values it used.
     pub trace: Vec<core_rules::Used>,
     /// The core's version that produced it.
@@ -113,6 +115,8 @@ pub struct ReportItem {
     pub text: String,
     /// True when it rests on an unverified rule value.
     pub unverified: bool,
+    /// True when it rests on a person's answer, as a figure's.
+    pub by_answer: bool,
     /// The clauses it rests on and their sources, as a figure's.
     pub clause: Option<String>,
     /// What a rule value is for, as a figure's.
@@ -203,6 +207,7 @@ impl Reader<'_> {
             unit: unit_of(q).into(),
             text,
             unverified: false,
+            by_answer: false,
             trace: Vec::new(),
             core_version: env!("CARGO_PKG_VERSION").to_string(),
             sheet: None,
@@ -215,6 +220,7 @@ impl Reader<'_> {
     fn ruled(&self, id: &str, value: f64, q: Quantity, trace: &core_rules::Trace) -> ReportFigure {
         let mut f = self.figure(id, value, q);
         f.unverified = trace.unverified;
+        f.by_answer = trace.answered();
         f.trace.clone_from(&trace.used);
         f.clause = cited(trace);
         f.applies_to = self.applies_to(id, trace);
@@ -231,6 +237,7 @@ impl Reader<'_> {
     fn ruled_item(&self, id: &str, text: String, trace: &core_rules::Trace) -> ReportItem {
         ReportItem {
             unverified: trace.unverified,
+            by_answer: trace.answered(),
             clause: cited(trace),
             applies_to: self.applies_to(id, trace),
             ..item(id, text)
@@ -245,12 +252,8 @@ impl Reader<'_> {
         let [used] = trace.used.as_slice() else {
             return None;
         };
-        let rules = self.session.model().project.rules.as_ref()?;
-        applies_to(
-            &rules.attached.as_ref()?.sheet,
-            used,
-            self.site("plot_area"),
-        )
+        let sheet = model::rules::in_force(self.session.model())?;
+        applies_to(&sheet, used, self.site("plot_area"))
     }
 
     fn rules(&self) -> Result<&model::rules::RuleResults, String> {
@@ -295,6 +298,7 @@ fn item(id: impl Into<String>, text: impl Into<String>) -> ReportItem {
         id: id.into(),
         text: text.into(),
         unverified: false,
+        by_answer: false,
         clause: None,
         applies_to: None,
     }
@@ -317,6 +321,7 @@ fn project(r: &Reader<'_>) -> Result<Filled, String> {
         if let Ok(res) = &r.results {
             let mut said = item("permission", res.permission.clone());
             said.unverified = res.check.permission.trace.unverified;
+            said.by_answer = res.check.permission.trace.answered();
             items.push(said);
         }
     }
@@ -375,15 +380,8 @@ fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
     }
     // Each side by its own value, so only a side whose value is unverified is marked (review
     // of module C, finding 2); the envelope keeps the trace of all of them.
-    let sheet = &r
-        .session
-        .model()
-        .project
-        .rules
-        .as_ref()
-        .and_then(|x| x.attached.as_ref())
-        .ok_or("no rule sheet is attached")?
-        .sheet;
+    let sheet = model::rules::in_force(r.session.model()).ok_or("no rule sheet is attached")?;
+    let sheet = sheet.as_ref();
     let mut figures = Vec::new();
     let mut items = Vec::new();
     let permission = &res.check.permission.trace;
@@ -451,7 +449,7 @@ fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
         if used.key.starts_with("setback.") || !seen.insert((used.key.clone(), used.row)) {
             continue;
         }
-        let unverified = used.status == core_rules::Status::Unverified;
+        let unverified = used.is_unverified();
         let trace = core_rules::Trace {
             used: vec![used.clone()],
             unverified,
@@ -480,7 +478,9 @@ fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
         .chain(&permission.used)
         .map(|u| u.key.as_str())
         .collect();
-    let read = |v: &&core_rules::Value| v.is_second_reading() && used.contains(v.key.as_str());
+    let read = |v: &&core_rules::Value| {
+        v.is_second_reading() && v.answers.is_empty() && used.contains(v.key.as_str())
+    };
     let reviewed: Vec<_> = sheet.values.iter().filter(read).collect();
     if let Some(on) = reviewed
         .iter()
@@ -495,6 +495,21 @@ fn rules_applied(r: &Reader<'_>) -> Result<Filled, String> {
                 used.len(),
                 day(on)
             ),
+        ));
+    }
+    // The source of each answer a figure rests on, with who gave it and when (B0.27 R13).
+    let answers: std::collections::BTreeMap<&str, &core_rules::ByAnswer> = figures
+        .iter()
+        .flat_map(|f| &f.trace)
+        .chain(traces.iter().flat_map(|t| &t.used))
+        .chain(&permission.used)
+        .filter_map(|u| u.by_answer.as_ref())
+        .map(|a| (a.question.as_str(), a))
+        .collect();
+    for (question, a) in answers {
+        items.push(item(
+            format!("rules.answer.{question}"),
+            format!("{}; {}, {}", a.source, a.by, day(&a.on)),
         ));
     }
     // The sources the values rest on, each with its title and address, for links in the

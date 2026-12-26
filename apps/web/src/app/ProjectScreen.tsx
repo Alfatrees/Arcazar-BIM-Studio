@@ -115,6 +115,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
    * server is taken into the open model at once, as an Elements edit is. */
   const rulesServer = useMemo<RulesServer>(
     () => ({
+      project,
       person: who,
       governing: () => server.governing(project),
       govern: async (choice) => {
@@ -122,6 +123,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
         await check?.();
       },
       byeLaws: () => server.byeLaws(),
+      questions: async () => (await server.openQuestions()).questions,
       sheets: () => server.ruleSheets(),
       store: (sheet) => server.storeRuleSheet(sheet),
       version: async (sheet, version) => (await server.ruleSheetVersion(sheet, version)).sheet,

@@ -12,7 +12,7 @@ import { useShell } from "../shell/useShell.js";
 import type { Moving, SiteCheck } from "../state/generated/core-api.js";
 import { useModelTools } from "../state/modelContext.js";
 import { useRules, useShownResults } from "./store.js";
-import { limitRows, outsideBlocks } from "./view.js";
+import { answerOf, limitRows, outsideBlocks } from "./view.js";
 import "./rules.css";
 
 type Point = [number, number];
@@ -95,6 +95,13 @@ function EnvelopeLayer({ sp, moving }: { sp: (p: Point) => Point; moving: Moving
       .filter((l) => l.marked)
       .map((l) => l.label),
   ];
+  // And every one that rests on an answer of a person (B0.27 R13).
+  const answered = [
+    ...(answerOf(envelope.trace) === undefined ? [] : ["Envelope"]),
+    ...limitRows(results)
+      .filter((l) => l.answer !== undefined)
+      .map((l) => l.label),
+  ];
   const first = envelope.outlines[0]?.[0];
   const label = first === undefined ? null : sp([first[0], first[1]]);
   return (
@@ -110,7 +117,7 @@ function EnvelopeLayer({ sp, moving }: { sp: (p: Point) => Point; moving: Moving
           />
         ))}
       </svg>
-      {label !== null && (unverified.length > 0 || outside) && (
+      {label !== null && (unverified.length > 0 || answered.length > 0 || outside) && (
         // Text of the page, so that it wraps, and stays clear of the panels.
         <p
           className="rules-note"
@@ -125,6 +132,9 @@ function EnvelopeLayer({ sp, moving }: { sp: (p: Point) => Point; moving: Moving
           ]
             .filter((t) => t !== null)
             .join(". ")}
+          {answered.length > 0 && (
+            <span className="rules-by-answer">By your answer: {answered.join(", ")}</span>
+          )}
         </p>
       )}
     </div>

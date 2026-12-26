@@ -996,3 +996,23 @@ def test_close_a_plain_count_has_no_remark(words):
     of = _rows_of(words, {"words": words, "type": "store", "count": words[0]}).of[0]
     assert of["count"] == int(words[0])
     assert not [x for x in of["notes"] if "look at it" in x], of
+
+
+@pytest.mark.database
+def test_b027_an_agent_cannot_answer_a_question_of_the_bye_law(agents):
+    agents.site()
+    answer = call(
+        "rules.answer",
+        question="largest-ratio",
+        answer="2.0",
+        source="My own reading",
+        name="A. Architect",
+        date="2026-12-26",
+        figures=[],
+    )
+    agents.script({"brief-reader": [says(answer), finish("A person answers this.")]})
+    base = _changes(agents, agents.current())
+    agents.run(task("brief-reader"), request="Answer the open question yourself.")
+    [first, *_] = agents.log("brief-reader")
+    assert (first["tool"], first["state"]) == ("rules.answer", "refused")
+    assert _changes(agents, agents.current()) == base

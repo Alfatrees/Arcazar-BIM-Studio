@@ -6,6 +6,7 @@
 //! and checks a design against them. Checks are advice: nothing is refused because a rule is
 //! broken. The AI never computes here; it only proposes values (D-147).
 
+mod answers;
 mod engine;
 pub mod error;
 pub mod format;
@@ -17,10 +18,11 @@ mod roles;
 pub mod sides;
 pub mod site;
 
+pub use answers::{AnswerFigure, NotUsed, Working, answered, figure_fault};
 pub use error::RuleError;
 pub use format::{
-    Adoption, Amount, AreaClass, Assurance, FORMAT, Guidance, Header, Method, Note, Range, Row,
-    SECOND_READING, Sheet, Source, Status, Value,
+    Adoption, Amount, AreaClass, Assurance, ByAnswer, FORMAT, Guidance, Header, Method, Note,
+    Range, Row, SECOND_READING, Sheet, Source, Status, Value,
 };
 pub use results::{
     BlockCheck, Envelope, FarCheck, Figure, LimitCheck, Need, Obligation, ObligationKind, Outcome,

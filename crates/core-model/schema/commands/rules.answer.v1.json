@@ -1,0 +1,176 @@
+{
+  "$defs": {
+    "Amount": {
+      "anyOf": [
+        {
+          "format": "double",
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "AnswerFigure": {
+      "additionalProperties": false,
+      "properties": {
+        "area_class": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AreaClass"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "condition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "height": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "key": {
+          "type": "string"
+        },
+        "method": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Working"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "plot_area": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "road_width": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sheet": {
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "sheet",
+        "key"
+      ],
+      "type": "object"
+    },
+    "AnswerQuestion": {
+      "additionalProperties": false,
+      "properties": {
+        "answer": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "figures": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AnswerFigure"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        },
+        "reading": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "question",
+        "answer",
+        "source",
+        "name",
+        "date"
+      ],
+      "type": "object"
+    },
+    "AreaClass": {
+      "oneOf": [
+        {
+          "const": "built_up",
+          "type": "string"
+        },
+        {
+          "const": "non_built_up",
+          "type": "string"
+        }
+      ]
+    },
+    "Range": {
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
+    },
+    "Working": {
+      "oneOf": [
+        {
+          "const": "every_slice",
+          "type": "string"
+        },
+        {
+          "const": "one_below",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/AnswerQuestion"
+  }
+}

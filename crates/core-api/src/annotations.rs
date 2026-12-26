@@ -295,13 +295,8 @@ impl Reader<'_> {
                 && let (Some(d), Some(r)) = (setback, rules)
                 && d > geom2d::tolerance::LENGTH
             {
-                let own = m
-                    .project
-                    .rules
-                    .as_ref()
-                    .and_then(|x| x.attached.as_ref())
-                    .map(|at| core_rules::edge_setback(&at.sheet, &r.site, &r.site.edges[i]));
-                let unverified = own.is_none_or(|o| o.trace.unverified);
+                let own = model::rules::in_force(m)
+                    .map(|sheet| core_rules::edge_setback(&sheet, &r.site, &r.site.edges[i]));
                 strips.push(Item {
                     along: None,
                     id: format!("setback.{}", i + 1),
@@ -309,7 +304,10 @@ impl Reader<'_> {
                     outline: strip(&side, d, *way),
                     name: Some("Setback"),
                     own_name: None,
-                    figures: vec![marked(self.text(d, Quantity::Length), unverified)],
+                    figures: vec![marked(
+                        self.text(d, Quantity::Length),
+                        own.as_ref().map(|o| &o.trace),
+                    )],
                 });
             }
         }
@@ -325,10 +323,7 @@ impl Reader<'_> {
                 outline: o,
                 name: Some("Envelope"),
                 own_name: None,
-                figures: vec![marked(
-                    self.text(e.area, Quantity::Area),
-                    e.trace.unverified,
-                )],
+                figures: vec![marked(self.text(e.area, Quantity::Area), Some(&e.trace))],
             });
         }
         let area = self.value(model::SITE, "plot_area");
@@ -358,17 +353,14 @@ impl Reader<'_> {
                     "far_achieved",
                     Quantity::Ratio,
                     // The base ratio's own mark: the check also rests on what may be bought.
-                    rules.map(|r| {
-                        let base = &r.permissible.base_floor_area.trace;
-                        (r.check.far.base, base.unverified)
-                    }),
+                    rules.map(|r| (r.check.far.base, &r.permissible.base_floor_area.trace)),
                 ),
                 (
                     "coverage",
                     "Ground coverage",
                     "ground_coverage",
                     Quantity::Percent,
-                    rules.map(|r| (r.check.coverage.limit, r.check.coverage.trace.unverified)),
+                    rules.map(|r| (r.check.coverage.limit, &r.check.coverage.trace)),
                 ),
             ] {
                 let Some(now) = self.value(model::SITE, key) else {
@@ -376,8 +368,8 @@ impl Reader<'_> {
                 };
                 let now = self.text(now, q);
                 let figure = match limit {
-                    Some((Some(most), unverified)) => {
-                        marked(format!("{now} of {}", self.text(most / a, q)), unverified)
+                    Some((Some(most), trace)) => {
+                        marked(format!("{now} of {}", self.text(most / a, q)), Some(trace))
                     }
                     _ => now,
                 };
@@ -411,12 +403,16 @@ fn across(outline: &[[f64; 2]]) -> Option<[f64; 2]> {
     })
 }
 
-fn marked(text: String, unverified: bool) -> String {
-    if unverified {
-        format!("{text}, unverified")
-    } else {
-        text
+/// A figure with what it rests on: values nobody has checked, a person's answer, or both. One
+/// whose values are not known counts as not checked.
+fn marked(mut text: String, trace: Option<&core_rules::Trace>) -> String {
+    if trace.is_none_or(|t| t.unverified) {
+        text.push_str(", unverified");
     }
+    if trace.is_some_and(core_rules::Trace::answered) {
+        text.push_str(", by your answer");
+    }
+    text
 }
 
 /// The ground a setback of `d` metres takes along a side: from the side, straight or curved,

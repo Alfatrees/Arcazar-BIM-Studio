@@ -434,6 +434,7 @@ def _result(
         "notes": verdict["notes"],
         "odd": verdict["odd"],
         "unverified": verdict.get("unverified", False),
+        "by_answer": verdict.get("by_answer", False),
         "figures": checked["figures"],
         "limits": verdict.get("limits"),
         # What was asked for and is not there: the last of the findings.

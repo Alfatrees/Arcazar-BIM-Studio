@@ -154,6 +154,8 @@ async def verify(model: Model) -> dict[str, Any]:
             for name in RULES
         },
         "unverified": any(t["unverified"] for t in traces),
+        # A figure used rests on a person's answer (B0.27 R13).
+        "by_answer": any(u.get("by_answer") for t in traces for u in t["used"]),
         "sheet": results["sheet"],
         "sheet_version": results["version"],
     }

@@ -111,6 +111,8 @@ pub struct MassingAnswer {
     pub permitted_floor_area: f64,
     /// True when a rule value used is not verified.
     pub unverified: bool,
+    /// True when a figure used rests on a person's answer (B0.27 R13).
+    pub by_answer: bool,
     /// What was assumed, in words.
     pub notes: Vec<String>,
 }
@@ -217,13 +219,9 @@ fn validated(a: &MassingArgs) -> Result<(f64, f64), ModelError> {
 pub(crate) fn propose(session: &Session, a: &MassingArgs) -> Result<MassingAnswer, ModelError> {
     let (height, gap) = validated(a)?;
     let m = session.model();
-    let sheet = &m
-        .project
-        .rules
-        .as_ref()
-        .and_then(|r| r.attached.as_ref())
-        .ok_or_else(|| none("No bye-law governs this project yet, so nothing can be proposed"))?
-        .sheet;
+    let sheet = model::rules::in_force(m)
+        .ok_or_else(|| none("No bye-law governs this project yet, so nothing can be proposed"))?;
+    let sheet = sheet.as_ref();
     if !model::rules::blocks(m).is_empty() {
         return Err(none(
             "The site already has elements. A massing is proposed for an empty site",
@@ -397,13 +395,17 @@ pub(crate) fn propose(session: &Session, a: &MassingArgs) -> Result<MassingAnswe
             why.message
         ));
     }
+    let traces = [
+        &envelope.trace,
+        &allowed.base_floor_area.trace,
+        &allowed.coverage_area.trace,
+        &allowed.height.trace,
+    ];
     Ok(MassingAnswer {
         candidates: found,
         permitted_floor_area: permitted,
-        unverified: envelope.trace.unverified
-            || allowed.base_floor_area.trace.unverified
-            || allowed.coverage_area.trace.unverified
-            || allowed.height.trace.unverified,
+        unverified: traces.iter().any(|t| t.unverified),
+        by_answer: traces.iter().any(|t| t.answered()),
         notes,
     })
 }

@@ -297,7 +297,7 @@
 .rules-side-note {
   grid-column: 1 / -1;
   margin: var(--none);
-  color: var(--text-2);
+  color: var(--muted);
   font-size: var(--font-sm);
 }
 .rules-side-note:empty {
@@ -391,4 +391,94 @@
   grid-column: 1 / -1;
   grid-template-columns: 1fr var(--field-width);
   align-items: center;
+}
+
+/* B0.27 step 2: the open questions of the bye-law, and an order beside its original. */
+.rules-by-answer {
+  display: block;
+  grid-column: 1 / -1;
+  color: var(--text);
+  font-size: var(--font-xs);
+  overflow-wrap: anywhere;
+}
+.rules-questions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.rules-question-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-4);
+  text-align: left;
+}
+.rules-questions p,
+.rules-questions h4 {
+  margin: var(--none);
+}
+.rules-answer,
+.rules-answer-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.rules-answer {
+  overflow-wrap: anywhere;
+}
+.rules-answer summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+/* On a narrow page the way back stands above the order, not beside it. */
+.settings[data-page="order"] {
+  flex-wrap: wrap;
+  align-content: flex-start;
+}
+.settings[data-page="order"] > .settings-nav {
+  flex: 1 0 var(--settings-nav);
+}
+.settings > .order-body {
+  flex: 999 1 min(100%, calc(var(--panel-width) * 2));
+  min-width: 0;
+  max-width: none;
+}
+.order-sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--panel-width)), 1fr));
+  align-items: start;
+  gap: var(--space-10);
+  margin-top: var(--space-8);
+}
+.order-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  line-height: var(--line-body);
+  white-space: pre-line;
+}
+.order-text h2 {
+  margin: var(--none);
+  font-size: var(--font-md);
+  font-weight: var(--weight-strong);
+}
+.order-text p {
+  margin: var(--space-3) var(--none) var(--none);
+}
+.order-original {
+  position: sticky;
+  top: var(--space-5);
+}
+.order-original .actions {
+  align-items: center;
+}
+.order-page {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: var(--space-5);
+  border-radius: var(--radius-sm);
 }

@@ -6,6 +6,8 @@ apps/web/dist-dev/
 node_modules/
 apps/web/src/wasm/
 apps/web/test-results/
+# Pictures of try-outs, which may show a real place.
+/test-results/
 apps/web/playwright-report/
 # Approved pictures are those of GitHub's machines only (B0.23 V16)
 apps/web/tests/pictures/win32/

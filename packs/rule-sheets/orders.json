@@ -1,0 +1,28 @@
+{
+ "format": 1,
+ "note": "The wording is kept outside the repository (D-111); each file is held against its SHA-256 here.",
+ "orders": [
+  {
+   "id": "up-da-clarification-2026-06-18",
+   "order": "I/1368225/2026",
+   "date": "2026-06-18",
+   "title": "Clarification of certain questions on the provisions of the U.P. Development Authorities Building Construction and Development Bye-laws and Model Zoning Regulations 2025",
+   "issued_by": "Housing and Urban Planning Section 3, Government of Uttar Pradesh, Lucknow",
+   "language": "Hindi",
+   "url": "https://fsdafirozabad.com/pdf/2026-06-18%20(4).pdf",
+   "original_sha256": "305a3d65413333fedb32ed3222179b0803bfe5b4f58ce31edb39ed00e17e630a",
+   "sha256": "802ed3ae848402117edf2d85ede33d146f3dc0bac619d23f0cf09a19a5587ea8",
+   "pages": [
+    "b44308df0326570221e8b5bc08c446c7a9ccdd83a29d133e921c20e53d1901f7",
+    "a57a1ef436c074e9c2ce16c89fbd1750c24d2ba86bfb1bf54db6d0c758a3877b",
+    "0b838f3af3fbc29c8c92f08f116e8da83e4b889c9014666c42d3773bbec2840b",
+    "5b017159559d2d5edc976953794b9fefe2c268c99f4a7e42737ba73f9e5c3fab",
+    "0e9a1c1ab5511f7f4dbfa0d286bb03ced762d24509c63e1a738b5851063dfe50",
+    "d4a41afa0d64774f6f228ee67d92f382e134ab88da2f765eab62d9b4bb0283d4",
+    "d10ca2fac2dd8824b632efa9344a1bedd908d2911144bbdcbe82e5c1a4951753",
+    "1c966b43ee8e54cae84ce93cccb1a3542be5ef2b660fc95c97a293b5a819e0a7",
+    "08ab57a104dacd5ce591ad1db857d1c9d567ce5640330a4beb7685ec899e639c"
+   ]
+  }
+ ]
+}

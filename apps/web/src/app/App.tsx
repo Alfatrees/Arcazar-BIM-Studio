@@ -1,7 +1,7 @@
 /**
  * The application's pages (B0.5 T9): sign-in at `/sign-in`, the person's projects at `/`, a
  * project's workspace at `/projects/<id>`, settings at `/settings`, and the bye-law database at
- * `/bye-laws`. Every page but sign-in needs a session; without one the person is sent to sign in.
+ * `/bye-laws`, with an order in English at `/bye-laws/orders/<id>`. Every page but sign-in needs a session; without one the person is sent to sign in.
  */
 import { Notice } from "../design/parts.js";
 import { Button } from "../design/controls.js";
@@ -11,7 +11,9 @@ import { useAnnotations, useSheetChoice } from "../annotations/store.js";
 import { chosenSignIn, SESSION_CHANNEL, SessionKeeper, type Session } from "../auth/signIn.js";
 import { ServerClient } from "../state/server.js";
 import { ByeLaws } from "../rules/ByeLaws.js";
-import { BYE_LAWS, byeLawsFrom } from "../rules/byeLawsPage.js";
+import { Order } from "../rules/Order.js";
+import { useDrafts } from "../rules/drafts.js";
+import { BYE_LAWS, byeLawsFrom, orderOf } from "../rules/byeLawsPage.js";
 import { Settings } from "../shell/Settings.js";
 import { UNITS_FAILED, unitsGate, useUnitsGate } from "../shell/unitsGate.js";
 import { useShell } from "../shell/useShell.js";
@@ -53,6 +55,7 @@ export function App() {
   const signOut = (why: string | null = null) => {
     keeper.end();
     sessionStorage.removeItem(LAST);
+    useDrafts.getState().clear();
     setSession(null);
     setNotice(why);
     go("/sign-in");
@@ -74,6 +77,7 @@ export function App() {
     // Another tab signed out: this tab's session has ended too (it is not said again).
     return keeper.onEnded(() => {
       sessionStorage.removeItem(LAST);
+      useDrafts.getState().clear();
       setSession(null);
       go("/sign-in");
     });
@@ -122,6 +126,20 @@ export function App() {
   const ended = () => {
     signOut("Your sign-in has ended. Sign in again.");
   };
+  const order = orderOf(path);
+  if (order !== null)
+    return (
+      <Order
+        server={server}
+        id={order}
+        onBack={() => {
+          // The page before keeps its own way back.
+          if (history.state === null) go(BYE_LAWS);
+          else history.back();
+        }}
+        onSignedOut={ended}
+      />
+    );
   if (path === BYE_LAWS) {
     return (
       <ByeLaws

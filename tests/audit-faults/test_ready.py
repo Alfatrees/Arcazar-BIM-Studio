@@ -234,3 +234,21 @@ def test_v34_a_panels_fault_reported_twice_is_one_issue(bench: Bench) -> None:
     assert [i["state"] for i in site.audit()] == ["open"]
     site.post(f"issues/{issue['id']}/dismiss", reason="Seen")
     assert site.post("faults", **fault).json()["issue"]["state"] == "reopened"
+
+
+def test_b027_an_answered_value_is_named_as_answered_and_not_as_unverified(bench: Bench) -> None:
+    site = bench.base()
+    mark = {"key": "coverage.max"}
+    site.command({"name": "rules.mark_unverified", "version": 1, "args": mark})
+    answer = {
+        "question": "test-coverage",
+        "answer": "Half of the plot.",
+        "source": "Letter 7",
+        "name": "A Person",
+        "date": "2026-12-26",
+        "figures": [{"sheet": "TEST-A", "key": "coverage.max", "value": 0.5}],
+    }
+    site.command({"name": "rules.answer", "version": 1, "args": answer})
+    said = [w for w, _, _ in _list(site)["not_checked"]]
+    assert not any("coverage.max of the bye-law is unverified" in w for w in said)
+    assert any(w.startswith("coverage.max: by your answer, from Letter 7") for w in said), said

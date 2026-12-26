@@ -15,6 +15,7 @@ import { formatQuantity, useUnits } from "../state/units.js";
 import { Massing } from "./OptionCard.js";
 import { useAi } from "./store.js";
 import { Said } from "./Said.js";
+import { ON_AN_ANSWER } from "./words.js";
 
 type Result = NonNullable<AgentTask["result"]>;
 type Read = (task: number) => Promise<Picture>;
@@ -62,6 +63,7 @@ function notice(t: AgentTask, r: Result): string[] {
     ...(r.odd ?? []),
     ...(r.notes ?? []),
     ...(r.unverified === true ? ["Bye-law values used here are not verified yet"] : []),
+    ...(r.by_answer === true ? [ON_AN_ANSWER] : []),
   ];
 }
 

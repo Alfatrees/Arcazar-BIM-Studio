@@ -1,0 +1,792 @@
+{
+ "format": 1,
+ "id": "IN-UP-DA-2025-questions",
+ "version": "1",
+ "instrument": "The open questions of the second reading (D-195, 25 December 2026). Nothing here is an answer of the authority.",
+ "questions": [
+  {
+   "id": "slices",
+   "number": 1,
+   "title": "How the floor area ratio is worked for a plot above 300 m²",
+   "text": "Is the ratio worked through every slice of the plot from zero, or only from one row below? For a plot of 600 m² the first gives 1,070 m², the second 1,025 m².",
+   "clauses": [
+    "3.2.2.1"
+   ],
+   "sheets": [
+    "IN-UP-DA-2025-residential-plotted-single-unit",
+    "IN-UP-DA-2025-residential-plotted-multi-unit"
+   ],
+   "parts": [
+    {
+     "id": "slices",
+     "readings": [
+      {
+       "id": "every-slice",
+       "words": "Every slice from zero",
+       "figures": [
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-single-unit",
+         "key": "far.base",
+         "method": "every_slice"
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-multi-unit",
+         "key": "far.base",
+         "method": "every_slice"
+        }
+       ],
+       "sheet_stands_on_it": true
+      },
+      {
+       "id": "one-below",
+       "words": "Only from one row below",
+       "figures": [
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-single-unit",
+         "key": "far.base",
+         "method": "one_below"
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-multi-unit",
+         "key": "far.base",
+         "method": "one_below"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "largest-ratio",
+   "number": 2,
+   "title": "The largest floor area ratio of a plotted house",
+   "text": "Is it 2.0, as the words of a note say, or 2.25 and 2.50, as the tables print?",
+   "clauses": [
+    "3.2.2.1",
+    "9.2.3"
+   ],
+   "sheets": [
+    "IN-UP-DA-2025-residential-plotted-single-unit",
+    "IN-UP-DA-2025-residential-plotted-multi-unit"
+   ],
+   "parts": [
+    {
+     "id": "largest-ratio",
+     "readings": [
+      {
+       "id": "tables",
+       "words": "2.25 and 2.50, as in the tables",
+       "figures": [
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-single-unit",
+         "key": "far.max",
+         "plot_area": [
+          35,
+          150
+         ],
+         "value": 2.25
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-multi-unit",
+         "key": "far.max",
+         "plot_area": [
+          35,
+          150
+         ],
+         "value": 2.25
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-single-unit",
+         "key": "far.max",
+         "plot_area": [
+          150,
+          300
+         ],
+         "value": 2.5
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-single-unit",
+         "key": "far.max",
+         "plot_area": [
+          300,
+          500
+         ],
+         "value": 2.5
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-single-unit",
+         "key": "far.max",
+         "plot_area": [
+          500,
+          1200
+         ],
+         "value": 2.5
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-single-unit",
+         "key": "far.max",
+         "plot_area": [
+          1200,
+          null
+         ],
+         "value": 2.5
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-multi-unit",
+         "key": "far.max",
+         "plot_area": [
+          150,
+          300
+         ],
+         "value": 2.5
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-multi-unit",
+         "key": "far.max",
+         "plot_area": [
+          300,
+          500
+         ],
+         "value": 2.5
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-multi-unit",
+         "key": "far.max",
+         "plot_area": [
+          500,
+          1200
+         ],
+         "value": 2.5
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-multi-unit",
+         "key": "far.max",
+         "plot_area": [
+          1200,
+          null
+         ],
+         "value": 2.5
+        }
+       ],
+       "sheet_stands_on_it": true
+      },
+      {
+       "id": "note",
+       "words": "2.0, as in the note",
+       "figures": [
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-single-unit",
+         "key": "far.max",
+         "plot_area": [
+          35,
+          150
+         ],
+         "value": 2.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-single-unit",
+         "key": "far.max",
+         "plot_area": [
+          150,
+          300
+         ],
+         "value": 2.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-single-unit",
+         "key": "far.max",
+         "plot_area": [
+          300,
+          500
+         ],
+         "value": 2.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-single-unit",
+         "key": "far.max",
+         "plot_area": [
+          500,
+          1200
+         ],
+         "value": 2.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-single-unit",
+         "key": "far.max",
+         "plot_area": [
+          1200,
+          null
+         ],
+         "value": 2.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-multi-unit",
+         "key": "far.max",
+         "plot_area": [
+          35,
+          150
+         ],
+         "value": 2.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-multi-unit",
+         "key": "far.max",
+         "plot_area": [
+          150,
+          300
+         ],
+         "value": 2.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-multi-unit",
+         "key": "far.max",
+         "plot_area": [
+          300,
+          500
+         ],
+         "value": 2.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-multi-unit",
+         "key": "far.max",
+         "plot_area": [
+          500,
+          1200
+         ],
+         "value": 2.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-multi-unit",
+         "key": "far.max",
+         "plot_area": [
+          1200,
+          null
+         ],
+         "value": 2.0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "narrow-road",
+   "number": 3,
+   "title": "Buying floor area on a road under 9 m",
+   "text": "Can floor area be bought for a plotted house on a road under 9 m?",
+   "clauses": [
+    "9.2.1",
+    "9.2.3"
+   ],
+   "sheets": [
+    "IN-UP-DA-2025-residential-plotted-single-unit",
+    "IN-UP-DA-2025-residential-plotted-multi-unit"
+   ],
+   "parts": [
+    {
+     "id": "narrow-road",
+     "readings": [
+      {
+       "id": "no",
+       "words": "No, the road must be 9 m wide",
+       "figures": [
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-single-unit",
+         "key": "far.purchasable.min_road",
+         "value": 9.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-multi-unit",
+         "key": "far.purchasable.min_road",
+         "value": 9.0
+        }
+       ],
+       "sheet_stands_on_it": true
+      },
+      {
+       "id": "yes",
+       "words": "Yes, whatever the width of the road",
+       "figures": [
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-single-unit",
+         "key": "far.purchasable.min_road",
+         "value": 0.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-multi-unit",
+         "key": "far.purchasable.min_road",
+         "value": 0.0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "road-widths",
+   "number": 4,
+   "title": "Which table of road widths rules",
+   "text": "The zoning table and the table of plot sizes print different road widths for the same use. Which one rules?",
+   "clauses": [
+    "3.2.1",
+    "15.3.2"
+   ],
+   "note": "Where the zoning table goes by zone, plot size or number of rooms in a way the bye-law sheet does not hold, the answer is kept and shown, and the figure stays: correct it by hand.",
+   "parts": [
+    {
+     "id": "road-widths",
+     "readings": [
+      {
+       "id": "plot-table",
+       "words": "The table of plot sizes (3.2.1)",
+       "figures": [
+        {
+         "sheet": "IN-UP-DA-2025-commercial-retail-shop",
+         "key": "road.min_width",
+         "area_class": "built_up",
+         "value": 6.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-commercial-hotel-up-to-20-rooms",
+         "key": "road.min_width",
+         "plot_area": [
+          null,
+          2000.01
+         ],
+         "road_width": [
+          null,
+          9
+         ],
+         "area_class": "built_up",
+         "value": 6.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-commercial-hotel-up-to-20-rooms",
+         "key": "road.min_width",
+         "plot_area": [
+          null,
+          2000.01
+         ],
+         "road_width": [
+          9,
+          null
+         ],
+         "area_class": "built_up",
+         "value": 6.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-commercial-hotel-over-20-rooms",
+         "key": "road.min_width",
+         "plot_area": [
+          null,
+          2000.01
+         ],
+         "value": 9.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-community-marriage-hall",
+         "key": "road.min_width",
+         "plot_area": [
+          null,
+          3000.01
+         ],
+         "value": 12.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-agriculture-farmhouse",
+         "key": "road.min_width",
+         "value": 7.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-agriculture-dairy-farm",
+         "key": "road.min_width",
+         "value": 7.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-community-religious",
+         "key": "road.min_width",
+         "value": "no_restriction"
+        }
+       ],
+       "sheet_stands_on_it": true
+      },
+      {
+       "id": "zoning-table",
+       "words": "The zoning table (15.3.2)",
+       "figures": [
+        {
+         "sheet": "IN-UP-DA-2025-commercial-retail-shop",
+         "key": "road.min_width",
+         "area_class": "built_up",
+         "value": 9.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-commercial-hotel-up-to-20-rooms",
+         "key": "road.min_width",
+         "plot_area": [
+          null,
+          2000.01
+         ],
+         "road_width": [
+          null,
+          9
+         ],
+         "area_class": "built_up",
+         "value": 9.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-commercial-hotel-up-to-20-rooms",
+         "key": "road.min_width",
+         "plot_area": [
+          null,
+          2000.01
+         ],
+         "road_width": [
+          9,
+          null
+         ],
+         "area_class": "built_up",
+         "value": 9.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-commercial-hotel-over-20-rooms",
+         "key": "road.min_width",
+         "plot_area": [
+          null,
+          2000.01
+         ],
+         "value": 12.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-community-marriage-hall",
+         "key": "road.min_width",
+         "plot_area": [
+          null,
+          3000.01
+         ],
+         "value": 18.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-agriculture-farmhouse",
+         "key": "road.min_width",
+         "value": 9.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-agriculture-dairy-farm",
+         "key": "road.min_width",
+         "value": 9.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-community-religious",
+         "key": "road.min_width",
+         "value": 12.0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "old-plots",
+   "number": 5,
+   "title": "Setbacks of an old plot in a built-up area",
+   "text": "Do the setbacks of plotted houses bind an old plot in a built-up area? What makes a layout “new”?",
+   "clauses": [
+    "3.2.4.1"
+   ],
+   "sheets": [
+    "IN-UP-DA-2025-residential-plotted-single-unit",
+    "IN-UP-DA-2025-residential-plotted-multi-unit"
+   ],
+   "parts": [
+    {
+     "id": "old-plots",
+     "readings": []
+    }
+   ]
+  },
+  {
+   "id": "semi-detached-corner",
+   "number": 6,
+   "title": "The far side of a semi-detached corner plot",
+   "text": "On a semi-detached corner plot, does the far side keep 1.5 m or nothing?",
+   "clauses": [
+    "3.2.4.1"
+   ],
+   "sheets": [
+    "IN-UP-DA-2025-residential-plotted-single-unit",
+    "IN-UP-DA-2025-residential-plotted-multi-unit"
+   ],
+   "parts": [
+    {
+     "id": "semi-detached-corner",
+     "readings": []
+    }
+   ]
+  },
+  {
+   "id": "small-multi-unit-height",
+   "number": 7,
+   "title": "Height of a multi-unit house on a plot under 300 m²",
+   "text": "Does item 7 of the clarification of 18 June 2026 mean that a multi-unit house on a plot under 300 m² may be 17.5 m high? Until this is answered, 15 m stands.",
+   "clauses": [
+    "3.2.4.1",
+    "3.2.3",
+    "4.1.4"
+   ],
+   "sheets": [
+    "IN-UP-DA-2025-residential-plotted-multi-unit"
+   ],
+   "order": "up-da-clarification-2026-06-18",
+   "item": 7,
+   "parts": [
+    {
+     "id": "small-multi-unit-height",
+     "readings": [
+      {
+       "id": "fifteen",
+       "words": "No, 15 m",
+       "figures": [
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-multi-unit",
+         "key": "height.max",
+         "plot_area": [
+          null,
+          300
+         ],
+         "value": 15.0
+        }
+       ],
+       "sheet_stands_on_it": true
+      },
+      {
+       "id": "seventeen-and-half",
+       "words": "Yes, 17.5 m",
+       "figures": [
+        {
+         "sheet": "IN-UP-DA-2025-residential-plotted-multi-unit",
+         "key": "height.max",
+         "plot_area": [
+          null,
+          300
+         ],
+         "value": 17.5,
+         "condition": "four storeys at most, with stilts"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shops-and-malls",
+   "number": 8,
+   "title": "Shops and malls on a road of 24 to 45 m",
+   "text": "The bye-laws print two figures for each of these three points. Which one holds?",
+   "clauses": [
+    "3.2.2.3",
+    "5.1.4",
+    "3.2.4.3"
+   ],
+   "sheets": [
+    "IN-UP-DA-2025-commercial-retail-shop",
+    "IN-UP-DA-2025-commercial-convenience-shopping",
+    "IN-UP-DA-2025-commercial-complex",
+    "IN-UP-DA-2025-commercial-shopping-mall"
+   ],
+   "parts": [
+    {
+     "id": "shops-and-malls/shops",
+     "text": "Shops in a built-up area: the largest floor area ratio",
+     "readings": [
+      {
+       "id": "5-00",
+       "words": "5.00",
+       "figures": [
+        {
+         "sheet": "IN-UP-DA-2025-commercial-retail-shop",
+         "key": "far.max",
+         "road_width": [
+          24,
+          45
+         ],
+         "area_class": "built_up",
+         "value": 5.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-commercial-convenience-shopping",
+         "key": "far.max",
+         "road_width": [
+          24,
+          45
+         ],
+         "area_class": "built_up",
+         "value": 5.0
+        },
+        {
+         "sheet": "IN-UP-DA-2025-commercial-complex",
+         "key": "far.max",
+         "road_width": [
+          24,
+          45
+         ],
+         "area_class": "built_up",
+         "value": 5.0
+        }
+       ],
+       "sheet_stands_on_it": true
+      },
+      {
+       "id": "5-25",
+       "words": "5.25",
+       "figures": [
+        {
+         "sheet": "IN-UP-DA-2025-commercial-retail-shop",
+         "key": "far.max",
+         "road_width": [
+          24,
+          45
+         ],
+         "area_class": "built_up",
+         "value": 5.25
+        },
+        {
+         "sheet": "IN-UP-DA-2025-commercial-convenience-shopping",
+         "key": "far.max",
+         "road_width": [
+          24,
+          45
+         ],
+         "area_class": "built_up",
+         "value": 5.25
+        },
+        {
+         "sheet": "IN-UP-DA-2025-commercial-complex",
+         "key": "far.max",
+         "road_width": [
+          24,
+          45
+         ],
+         "area_class": "built_up",
+         "value": 5.25
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "shops-and-malls/mall-ratio",
+     "text": "Malls outside a built-up area: the largest floor area ratio",
+     "readings": [
+      {
+       "id": "10-50",
+       "words": "10.50",
+       "figures": [
+        {
+         "sheet": "IN-UP-DA-2025-commercial-shopping-mall",
+         "key": "far.max",
+         "road_width": [
+          24,
+          45
+         ],
+         "area_class": "non_built_up",
+         "value": 10.5
+        }
+       ],
+       "sheet_stands_on_it": true
+      },
+      {
+       "id": "9-00",
+       "words": "9.00",
+       "figures": [
+        {
+         "sheet": "IN-UP-DA-2025-commercial-shopping-mall",
+         "key": "far.max",
+         "road_width": [
+          24,
+          45
+         ],
+         "area_class": "non_built_up",
+         "value": 9.0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "shops-and-malls/mall-front",
+     "text": "Malls: the front setback",
+     "readings": [
+      {
+       "id": "9-m",
+       "words": "9 m",
+       "figures": [
+        {
+         "sheet": "IN-UP-DA-2025-commercial-shopping-mall",
+         "key": "setback.front",
+         "value": 9.0
+        }
+       ],
+       "sheet_stands_on_it": true
+      },
+      {
+       "id": "12-m",
+       "words": "12 m",
+       "figures": [
+        {
+         "sheet": "IN-UP-DA-2025-commercial-shopping-mall",
+         "key": "setback.front",
+         "value": 12.0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "setback-table",
+   "number": 9,
+   "title": "Which setback table offices and similar uses follow",
+   "text": "Which setback table do offices, service apartments, warehouses, guest houses and hostels follow?",
+   "clauses": [
+    "3.2.4"
+   ],
+   "sheets": [
+    "IN-UP-DA-2025-commercial-office",
+    "IN-UP-DA-2025-commercial-service-apartment",
+    "IN-UP-DA-2025-commercial-warehousing",
+    "IN-UP-DA-2025-community-guest-house-hostel"
+   ],
+   "parts": [
+    {
+     "id": "setback-table",
+     "readings": []
+    }
+   ]
+  },
+  {
+   "id": "auditorium",
+   "number": 10,
+   "title": "The ratio of an auditorium outside the built-up area",
+   "text": "What floor area ratio does an auditorium get on a site under 4 hectares outside the built-up area?",
+   "clauses": [
+    "3.2.2.6"
+   ],
+   "sheets": [
+    "IN-UP-DA-2025-community-auditorium"
+   ],
+   "parts": [
+    {
+     "id": "auditorium",
+     "readings": []
+    }
+   ]
+  }
+ ]
+}

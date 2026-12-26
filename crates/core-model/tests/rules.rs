@@ -921,3 +921,176 @@ fn b022_the_newest_versions_carry_conditions_corrections_and_the_larger_setback(
     assert_eq!(rear.method, Some(core_rules::Method::Largest));
     assert!(rear.rows.iter().flatten().any(|r| r.condition.is_some()));
 }
+
+// ---- B0.27 T4: a person's answers to the open questions (R12, R13) ----
+
+fn answer(question: &str, reading: Option<&str>, front: Option<f64>, source: &str) -> Value {
+    let figures: Vec<Value> = front
+        .map(|x| json!({"sheet": "TEST-A", "key": "setback.front", "value": x}))
+        .into_iter()
+        .collect();
+    json!({"name": "rules.answer", "version": 1, "args": {"question": question, "reading": reading,
+        "answer": "The authority said so.", "source": source, "name": " A. Architect ",
+        "date": "2026-12-26", "figures": figures}})
+}
+
+const LETTER: &str = "Letter of the authority, page 2";
+
+fn answers(s: &Session) -> Vec<core_model::rules::RuleAnswer> {
+    s.model().project.rule_answers.clone()
+}
+
+/// `TEST-A` has the front 6 m. Answered 4.5, then 5: the last one holds, both stay, the
+/// sheet is as it was, and each undo takes one answer back.
+#[test]
+fn b027_an_answer_moves_the_envelope_says_so_and_every_earlier_one_stays() {
+    let mut s = on_test_a();
+    let sheet_before = s.model().project.rules.as_ref().unwrap().attached.clone();
+    apply(&mut s, &answer("front", Some("a"), Some(4.5), LETTER), 3);
+    let e = results(&s).envelope.unwrap();
+    close(e.setbacks[0], 4.5, "the front after the first answer");
+    let used = e
+        .trace
+        .used
+        .iter()
+        .find(|u| u.key == "setback.front")
+        .unwrap();
+    let by = used.by_answer.as_ref().unwrap();
+    assert_eq!(
+        (by.by.as_str(), by.on.as_str(), by.source.as_str()),
+        ("A. Architect", "2026-12-26", LETTER)
+    );
+    apply(&mut s, &answer("front", Some("b"), Some(5.0), LETTER), 4);
+    close(
+        results(&s).envelope.unwrap().setbacks[0],
+        5.0,
+        "after the second",
+    );
+    assert_eq!(answers(&s).len(), 2, "the first answer stays");
+    let r = s.model().project.rules.as_ref().unwrap();
+    assert_eq!(r.attached, sheet_before, "the sheet is not changed");
+    s.undo(&Context::new(author(), 5)).unwrap();
+    close(
+        results(&s).envelope.unwrap().setbacks[0],
+        4.5,
+        "after one undo",
+    );
+    s.undo(&Context::new(author(), 6)).unwrap();
+    close(results(&s).envelope.unwrap().setbacks[0], 6.0, "after two");
+    assert!(answers(&s).is_empty());
+}
+
+#[test]
+fn b027_an_answer_without_a_reading_is_kept_and_the_sheet_stands_again() {
+    let mut s = on_test_a();
+    apply(&mut s, &answer("front", Some("a"), Some(4.5), LETTER), 3);
+    apply(&mut s, &answer("front", None, None, LETTER), 4);
+    close(
+        results(&s).envelope.unwrap().setbacks[0],
+        6.0,
+        "the sheet's own",
+    );
+    assert_eq!(answers(&s).len(), 2);
+}
+
+#[test]
+fn b027_an_answer_needs_its_words_its_source_its_author_and_a_person() {
+    let mut s = on_test_a();
+    let good = answer("front", Some("a"), Some(4.5), LETTER);
+    for (field, bad) in [
+        ("source", json!("  ")),
+        ("answer", json!("")),
+        ("name", json!(" ")),
+        ("question", json!("")),
+        ("date", json!("2026-02-30")),
+        ("answer", json!("x".repeat(2001))),
+        ("source", json!("x".repeat(501))),
+        (
+            "figures",
+            json!([{"sheet": "TEST-A", "key": "setback.front", "value": -1.0}]),
+        ),
+        (
+            "figures",
+            json!([{"sheet": "TEST-A", "key": "no.such", "value": 1.0}]),
+        ),
+    ] {
+        let mut c = good.clone();
+        c["args"][field] = bad;
+        refused(&mut s, &c);
+    }
+    let before = s.state_hash();
+    let e = s
+        .apply(raw(&good), &Context::new(agent(), 9))
+        .expect_err("an agent cannot answer");
+    assert_eq!(e.module_code, Some("core.model.rules_need_a_person"));
+    assert_eq!(s.state_hash(), before);
+    apply(&mut s, &good, 3);
+    let e = refused(&mut s, &good);
+    assert_eq!(e.module_code, Some("core.model.rules_nothing_to_change"));
+}
+
+/// A person's own correction is theirs: 7 m stands over the answer's 4.5.
+#[test]
+fn b027_a_corrected_value_stays_and_an_answer_outlives_the_sheet() {
+    let mut s = on_test_a();
+    apply(&mut s, &answer("front", Some("a"), Some(4.5), LETTER), 3);
+    apply(
+        &mut s,
+        &json!({"name": "rules.correct", "version": 1, "args": {"key": "setback.front", "row": null,
+            "value": 7.0, "name": "P", "date": "2026-12-26", "note": null}}),
+        4,
+    );
+    close(
+        results(&s).envelope.unwrap().setbacks[0],
+        7.0,
+        "the correction",
+    );
+    apply(
+        &mut s,
+        &json!({"name": "rules.detach", "version": 1, "args": {}}),
+        5,
+    );
+    assert_eq!(answers(&s).len(), 1, "the answer is the project's");
+    apply(&mut s, &attach(&sheet("TEST-A")), 6);
+    close(
+        results(&s).envelope.unwrap().setbacks[0],
+        4.5,
+        "answered again",
+    );
+}
+
+/// The house of the Hindi order: 15 m until a person answers, then 17.5 m, never verified.
+#[test]
+fn b027_without_an_answer_the_careful_height_stands() {
+    let mut s = empty();
+    let mut plot = plot_f2();
+    plot["args"]["outline"] = json!([
+        [0.0, 0.0, 0.0],
+        [10.0, 0.0, 0.0],
+        [10.0, 20.0, 0.0],
+        [0.0, 20.0, 0.0]
+    ]);
+    apply(&mut s, &plot, 1);
+    let path = format!(
+        "{}/../../packs/rule-sheets/up/da-residential-plotted-multi-unit.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let up: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    apply(
+        &mut s,
+        &json!({"name": "rules.attach", "version": 3,
+            "args": {"sheet": up, "authority": "Lucknow Development Authority"}}),
+        2,
+    );
+    let height = |s: &Session| results(s).permissible.height;
+    assert_eq!(height(&s).value, Some(Amount::Number(15.0)));
+    assert!(height(&s).trace.unverified);
+    let mut a = answer("small-multi-unit-height", Some("17-5"), None, LETTER);
+    a["args"]["figures"] = json!([{"sheet": "IN-UP-DA-2025-residential-plotted-multi-unit",
+        "key": "height.max", "plot_area": [null, 300], "value": 17.5}]);
+    apply(&mut s, &a, 3);
+    let h = height(&s);
+    assert_eq!(h.value, Some(Amount::Number(17.5)));
+    assert!(h.trace.used[0].by_answer.is_some() && !h.trace.unverified);
+    assert_ne!(h.trace.used[0].status, Status::Verified);
+}

@@ -7,6 +7,7 @@ import type { AgentTask } from "../state/server.js";
 import { inNames } from "../rules/view.js";
 import { BriefRows } from "./BriefRows.js";
 import { Said } from "./Said.js";
+import { ON_AN_ANSWER } from "./words.js";
 
 export function Findings({ result }: { result: NonNullable<AgentTask["result"]> }) {
   const unchecked = result.unchecked ?? [];
@@ -44,6 +45,7 @@ export function Findings({ result }: { result: NonNullable<AgentTask["result"]> 
       {result.unverified === true && (
         <p className="ai-quiet">Bye-law values used here are not verified yet.</p>
       )}
+      {result.by_answer === true && <p className="ai-quiet">{ON_AN_ANSWER}.</p>}
       {result.explanation != null && (
         <p className="ai-quiet" data-explanation>
           The agent says: <Said>{result.explanation}</Said>

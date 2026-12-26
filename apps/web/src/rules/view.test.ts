@@ -12,6 +12,7 @@ import type {
   Trace,
 } from "../state/generated/core-api.js";
 import {
+  allAnswered,
   ASSURANCE,
   brokenFirst,
   conditions,
@@ -334,4 +335,49 @@ test("a broken limit stands first, and the others keep their order", () => {
   const row = (name: string, outcome: string) => ({ name, outcome }) as unknown as LimitRow;
   const rows = [row("coverage", "pass"), row("far", "not_computable"), row("height", "fail")];
   expect(brokenFirst(rows).map((r) => r.name)).toEqual(["height", "coverage", "far"]);
+});
+
+test("B0.27: a figure that rests on an answer says so with its source, never verified", () => {
+  const answer = {
+    question: "small-multi-unit-height",
+    by: "A. Architect",
+    on: "2026-12-26",
+    source: "Letter 7",
+  };
+  const row = { key: "height.max", status: "unverified", by_answer: answer } as GoverningRule;
+  expect(ruleReview([row], sheet.values[0])).toEqual({
+    status: "By your answer",
+    said: "Source: Letter 7",
+  });
+  // One row of a table answered: the others stay as open as they were.
+  const open = { key: "height.max", status: "unverified" } as GoverningRule;
+  const unread = sheet.values.find((v) => v.status === "unverified");
+  expect(ruleReview([row, open], unread).status).toBe("Unverified");
+  expect([allAnswered([row, open]), allAnswered([row, row]), allAnswered([])]).toEqual([
+    false,
+    true,
+    false,
+  ]);
+  const used = [{ key: "height.max", by_answer: answer }] as Trace["used"];
+  const part = { used: 1, limit: 2, outcome: "pass", trace: trace(false) };
+  const results = {
+    check: {
+      coverage: part,
+      far: { ...part, base: 2 },
+      height: { ...part, trace: { ...trace(false), used } },
+      permission: { outcome: "permitted", trace: trace(false) },
+      blocks: [],
+    },
+    blocks: [],
+  } as unknown as RuleResults;
+  expect(limitRows(results).map((l) => l.answer?.source ?? null)).toEqual([null, null, "Letter 7"]);
+  expect(verdict(results).says).toBe("No limit is broken, by your answer");
+  // An answer under the permission or the setbacks alone is said too.
+  const plain = { ...results.check, height: { ...results.check.height, trace: trace(false) } };
+  const none = { ...results, check: plain };
+  expect(verdict(none).says).toBe("No limit is broken");
+  const permission = { ...plain.permission, trace: { ...trace(false), used } };
+  expect(verdict({ ...none, check: { ...plain, permission } }).says).toContain("by your answer");
+  const envelope = { trace: { ...trace(false), used } } as unknown as RuleResults["envelope"];
+  expect(verdict({ ...none, envelope }).says).toContain("by your answer");
 });

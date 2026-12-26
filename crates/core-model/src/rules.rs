@@ -2,7 +2,8 @@
 //! site facts the rules need beyond the plot's edges, and the commands that change them:
 //! `rules.attach`, `rules.set_facts`, `rules.confirm`, `rules.correct`, `rules.update` and
 //! `rules.detach`, `rules.govern` (B0.20), and `rules.restore` and `rules.mark_unverified`
-//! (B0.9). The sheet is validated and every figure computed by `core.rules` (D-147
+//! (B0.9), and `rules.answer`, a person's answer to an open question of the bye-law (B0.27).
+//! The sheet is validated and every figure computed by `core.rules` (D-147
 //! item 8); this module keeps the record and derives the results from the model on request,
 //! so no stored result can go stale.
 //!
@@ -10,13 +11,15 @@
 //! project change. It is not written when empty, so states saved before B0.6 hash as before.
 //! Checks are advice: no design command is refused because a rule is broken.
 
+use std::borrow::Cow;
+
 use serde::{Deserialize, Serialize};
 
 use crate::change::Change;
 use crate::error::{ErrorCode, ModelError, invalid};
 use crate::id::{Author, ObjectId};
 use crate::object::{Body, Footprint, Model, ProjectInfo, SketchShape};
-use core_rules::{Amount, AreaClass, RuleError, Sheet, Status};
+use core_rules::{Amount, AnswerFigure, AreaClass, ByAnswer, RuleError, Sheet, Status};
 
 /// Whether the plot is in a new layout or an approved one (UP bye-laws 2025, notes to
 /// clause 3.2.4.1): decides how a corner plot's road sides are set back.
@@ -110,6 +113,30 @@ pub struct Attached {
     /// The corrections made in this project, oldest first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub corrections: Vec<Correction>,
+}
+
+/// A person's answer to an open question of a bye-law (B0.27 R12). It is kept for good: a later
+/// answer to the same question is added after it, and the last one is in force.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct RuleAnswer {
+    /// The question.
+    pub question: String,
+    /// The reading chosen, when the question offers readings and one was chosen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reading: Option<String>,
+    /// The answer in the person's words.
+    pub answer: String,
+    /// Where it comes from.
+    pub source: String,
+    /// Who answered.
+    pub by: String,
+    /// When, ISO 8601 date.
+    pub on: String,
+    /// The figures it sets, in any sheet; none leaves every sheet as it is.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub figures: Vec<AnswerFigure>,
 }
 
 /// The project's rules: the attached sheet and the site facts.
@@ -228,6 +255,36 @@ pub struct MarkUnverified {
     /// The value's key.
     pub key: String,
 }
+
+/// `rules.answer`: a person answers an open question of the bye-law (B0.27 R12). The figures
+/// are those of the reading chosen, as the library's list of questions gives them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct AnswerQuestion {
+    /// The question, 1 to 80 characters.
+    pub question: String,
+    /// The reading chosen; none when the answer is in words only.
+    pub reading: Option<String>,
+    /// The answer in words, 1 to 2,000 characters.
+    pub answer: String,
+    /// Where it comes from, such as a letter with its date, 1 to 500 characters.
+    pub source: String,
+    /// Who answers, 1 to 80 characters.
+    pub name: String,
+    /// When, ISO 8601 date `YYYY-MM-DD`.
+    pub date: String,
+    /// The figures it sets; none leaves the sheet as it is.
+    #[serde(default)]
+    pub figures: Vec<AnswerFigure>,
+}
+
+/// The longest answer in words, in characters.
+const ANSWER_MAX: usize = 2000;
+/// The longest source of an answer, in characters.
+const SOURCE_MAX: usize = 500;
+/// The most figures one answer sets.
+const FIGURES_MAX: usize = 200;
 
 /// The longest name of a person who confirms or corrects, in characters.
 pub const NAME_MAX: usize = 80;
@@ -614,6 +671,90 @@ pub(crate) fn plan_correct(m: &Model, a: &Correct, author: &Author) -> Result<Ch
     Ok(change_rules(m, r))
 }
 
+pub(crate) fn plan_answer(
+    m: &Model,
+    a: &AnswerQuestion,
+    author: &Author,
+) -> Result<Change, ModelError> {
+    person(author, "answer an open question about")?;
+    name_ok(&a.name)?;
+    date_ok(&a.date)?;
+    let words = |what: &str, s: &str, max: usize| {
+        let n = s.trim().chars().count();
+        if n == 0 || n > max {
+            return Err(invalid(format!("{what} is 1 to {max} characters")));
+        }
+        Ok(s.trim().to_string())
+    };
+    let answer = RuleAnswer {
+        question: words("the question", &a.question, NAME_MAX)?,
+        reading: match &a.reading {
+            Some(r) => Some(words("the reading", r, NAME_MAX)?),
+            None => None,
+        },
+        answer: words("the answer", &a.answer, ANSWER_MAX)?,
+        source: words("the source of the answer", &a.source, SOURCE_MAX)?,
+        by: a.name.trim().to_string(),
+        on: a.date.clone(),
+        figures: a.figures.clone(),
+    };
+    if a.figures.len() > FIGURES_MAX {
+        return Err(invalid(format!(
+            "an answer sets at most {FIGURES_MAX} figures"
+        )));
+    }
+    if let Some(fault) = a.figures.iter().find_map(core_rules::figure_fault) {
+        return Err(invalid(fault));
+    }
+    let kept = &m.project.rule_answers;
+    if kept.iter().rfind(|x| x.question == answer.question) == Some(&answer) {
+        return Err(nothing("this is the answer already"));
+    }
+    let mut after = m.project.clone();
+    after.rule_answers.push(answer);
+    Ok(Change::project(m.project.clone(), after))
+}
+
+/// The attached sheet as it holds in this project: with the figures of the answers in force
+/// laid over it, each marked with its answer (B0.27 R13). Every result is worked out from it;
+/// `Attached::sheet` stays the version attached. A value corrected by hand stays as corrected.
+#[must_use]
+pub fn in_force(m: &Model) -> Option<Cow<'_, Sheet>> {
+    Some(with_answers(m)?.0)
+}
+
+/// [`in_force`], and the figures of the answers that change nothing in it, each with why.
+fn with_answers(m: &Model) -> Option<(Cow<'_, Sheet>, Vec<core_rules::NotUsed>)> {
+    let r = m.project.rules.as_deref()?;
+    let at = r.attached.as_ref()?;
+    let kept = &m.project.rule_answers;
+    let last = |i: usize, a: &RuleAnswer| !kept[i + 1..].iter().any(|b| b.question == a.question);
+    let answers: Vec<_> = kept
+        .iter()
+        .enumerate()
+        .filter(|(i, a)| !a.figures.is_empty() && last(*i, a))
+        .map(|(_, a)| {
+            let by = ByAnswer {
+                question: a.question.clone(),
+                by: a.by.clone(),
+                on: a.on.clone(),
+                source: a.source.clone(),
+            };
+            (by, a.figures.clone())
+        })
+        .collect();
+    if answers.is_empty() {
+        return Some((Cow::Borrowed(&at.sheet), Vec::new()));
+    }
+    let corrected: Vec<_> = at
+        .corrections
+        .iter()
+        .map(|c| (c.key.clone(), c.row))
+        .collect();
+    let (sheet, left) = core_rules::answered(&at.sheet, &answers, &corrected);
+    Some((Cow::Owned(sheet), left))
+}
+
 pub(crate) fn plan_restore(m: &Model, a: &Restore, author: &Author) -> Result<Change, ModelError> {
     person(author, "restore")?;
     let (mut r, mut at) = attached(m)?;
@@ -839,6 +980,9 @@ pub struct RuleResults {
     pub permission: String,
     /// The subjects no rule is held for yet, in plain words (B0.22 R9).
     pub not_checked: Vec<String>,
+    /// The figures of a person's answers that change nothing here, with why (B0.27 R12).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub answers_not_used: Vec<core_rules::NotUsed>,
 }
 
 /// Whether the use is permitted, in words: what is not met, or else what is not known.
@@ -1118,7 +1262,8 @@ pub fn results(m: &Model) -> Result<RuleResults, RuleError> {
     let height = blocks.iter().map(|b| b.height).reduce(f64::max);
     let site = site_of(m, &facts, height)?;
     let by_edge = m.site.plot.as_ref().is_some_and(|p| p.marks.is_none());
-    let sheet = &at.sheet;
+    let (sheet, answers_not_used) = with_answers(m).ok_or_else(RuleError::no_sheet)?;
+    let sheet = sheet.as_ref();
     let check = core_rules::check(sheet, &site, &blocks);
     Ok(RuleResults {
         sheet: sheet.header.id.clone(),
@@ -1129,6 +1274,7 @@ pub fn results(m: &Model) -> Result<RuleResults, RuleError> {
         permission: permission_words(&check.permission, &crate::property::unit_choice(m)),
         check,
         blocks: ids,
+        answers_not_used,
         // On a plot whose front was marked the roles are worked out, not proposed (B0.27).
         proposed_roles: if by_edge {
             proposed_roles(&site)

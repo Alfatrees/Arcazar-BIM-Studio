@@ -87,6 +87,34 @@ def test_v7_keeping_asks_when_the_project_went_on_or_a_rule_is_broken(agents):
     assert agents.act(run["id"], "keep", task=1, confirm=True).status_code == 200
 
 
+def test_b027_keeping_names_an_answer_given_since_the_agents_started(agents):
+    """Each option keeps its own answers (D-201): one given meanwhile would be left behind. The
+    agents' result says when a limit rests on an answer."""
+    agents.site()
+
+    def answer(words, value):
+        figure = {"sheet": "TEST-A", "key": "setback.front", "value": value}
+        args = {
+            "question": "front",
+            "answer": words,
+            "source": "Letter 7",
+            "name": "A. Architect",
+            "date": "2026-12-26",
+            "figures": [figure],
+        }
+        agents.command({"name": "rules.answer", "version": 1, "args": args})
+
+    answer("5 metres.", 5.0)
+    agents.script({"massing-designer": massing(1, 4)})
+    run = agents.run(task(blocks=1, floors=4))
+    assert run["tasks"][0]["result"]["by_answer"] is True
+    answer("4.5 metres.", 4.5)
+    asked = agents.act(run["id"], "keep", task=1)
+    reasons = asked.json()["error"]["details"]["reasons"]
+    assert "Your answer to a question of the bye-law is not in it: “4.5 metres.”" in reasons
+    assert not any("“5 metres.”" in r for r in reasons)
+
+
 def test_the_worker_gets_the_findings_and_one_more_attempt(agents):
     """The first attempt breaks the height; the second lowers it to 4 floors. 5 steps, then 4."""
     agents.site()

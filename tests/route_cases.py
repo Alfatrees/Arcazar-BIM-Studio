@@ -132,6 +132,10 @@ ACCOUNT_ROUTES = {
     # B0.20 module D: the bye-law database, with the account's own newer versions.
     "GET /api/v1/bye-laws",
     "GET /api/v1/bye-laws/{sheet}",
+    # B0.27 T4: the open questions and the orders in English, the same for every account.
+    "GET /api/v1/bye-law-questions",
+    "GET /api/v1/bye-law-orders/{order}",
+    "GET /api/v1/bye-law-orders/{order}/pages/{page}",
     # B0.8 module D2: the reports' health check (template and builders).
     "GET /api/v1/health/reports",
     # B0.9: the self-audit's switch for the account, and its health.
@@ -155,6 +159,11 @@ CASES: dict[str, Case] = {
     "GET /api/v1/bye-laws": lambda c, i: c("GET", "/bye-laws"),
     "GET /api/v1/bye-laws/{sheet}": lambda c, i: c(
         "GET", "/bye-laws/IN-UP-DA-2025-commercial-office"
+    ),
+    "GET /api/v1/bye-law-questions": lambda c, i: c("GET", "/bye-law-questions"),
+    "GET /api/v1/bye-law-orders/{order}": lambda c, i: c("GET", "/bye-law-orders/kennels"),
+    "GET /api/v1/bye-law-orders/{order}/pages/{page}": lambda c, i: c(
+        "GET", "/bye-law-orders/kennels/pages/1"
     ),
     "GET /api/v1/rule-sheets/{sheet}/versions/{version}": lambda c, i: c(
         "GET", f"/rule-sheets/{i.get('sheet', NO_SUCH)}/versions/1"
