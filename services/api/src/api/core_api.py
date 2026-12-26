@@ -1592,6 +1592,10 @@ class Places(TypedDict):
     states: list[State]
 
 
+# A number that has no unit of the project.
+type PlainNumber = Literal["count"] | Literal["angle"]
+
+
 class PlanLabel(TypedDict):
     """A label of the plan."""
 
@@ -1886,7 +1890,7 @@ class RawCommand(TypedDict):
 class ReadArgs(TypedDict):
     """The arguments of `read`: a length or an area as typed, read in the project's units."""
 
-    quantity: Quantity
+    quantity: TypedAs
     text: str
 
 
@@ -3006,6 +3010,10 @@ class TypeOffer(TypedDict):
 
     label: str
     type: str
+
+
+# What a typed text is read as.
+type TypedAs = Quantity | PlainNumber
 
 
 class UnitChoice(TypedDict):

@@ -411,11 +411,14 @@ pub(crate) fn carry(before: Option<&Plot>, now: &mut Plot) {
         .count();
     let pairs = || was.iter().zip(&is);
     let same = pairs().filter(|(x, y)| near(x.start, y.start)).count();
+    let round = a.signed_area() * b.signed_area();
     let in_order = n == is.len()
-        && a.signed_area() * b.signed_area() > 0.0
+        && round > 0.0
         && (same * 2 >= n
             || stays * 2 <= n
                 && pairs().all(|(x, y)| (x.length() - y.length()).abs() <= SAME_CORNER));
+    // The land lies at the same side of an edge that stayed: a plot next door runs the other way.
+    let inside = |x: &Edge, y: &Edge| dot(sub(x.end, x.start), sub(y.end, y.start)) * round > 0.0;
     let edge = |i: usize| -> Option<usize> {
         if in_order {
             return Some(i);
@@ -423,6 +426,7 @@ pub(crate) fn carry(before: Option<&Plot>, now: &mut Plot) {
         let e = was.get(i)?;
         [SAME_CORNER, BESIDE].into_iter().find_map(|reach| {
             (0..is.len())
+                .filter(|&j| inside(e, &is[j]))
                 .map(|j| (j, shared(e, &is[j], reach)))
                 .filter(|&(_, l)| l > SAME_CORNER)
                 .max_by(|x, y| x.1.total_cmp(&y.1))
@@ -459,8 +463,10 @@ pub(crate) fn carry(before: Option<&Plot>, now: &mut Plot) {
             })
             .collect(),
     };
-    // Without its front the plot is a new one: the roles given with it stand.
-    if kept.front.is_some() {
+    // Without the front it had, the plot is a new one: the roles given with it stand. One whose
+    // front was not marked yet keeps what a person did mark on it.
+    let any = !kept.sides.is_empty() || !kept.bends.is_empty();
+    if kept.front.is_some() || marks.front.is_none() && any {
         let mut marked = now.clone();
         marked.marks = Some(kept);
         settle(&mut marked);
@@ -541,7 +547,7 @@ pub fn sides(m: &Model) -> PlotSides {
                 edges: s.edges(n).collect(),
                 length: s.length,
                 role,
-                worked_out: plot.marks.is_some() && mark.is_none(),
+                worked_out: plot.marks.is_some() && mark.is_none() && front.is_some(),
                 by: mark.and_then(|k| k.by.clone()),
                 road_width: s.edges(n).find_map(|e| plot.edges[e].road_width),
                 at: [at.x, at.y],

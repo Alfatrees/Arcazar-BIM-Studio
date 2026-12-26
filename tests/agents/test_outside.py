@@ -8,7 +8,7 @@ from typing import Any
 
 import httpx
 import pytest
-from agent_kit import ADD, ATTACH, F2, Assistant
+from agent_kit import ADD, ATTACH, F2, Assistant, call, finish, says, task
 from server_kit import create_project
 
 pytestmark = pytest.mark.database
@@ -525,3 +525,54 @@ def test_b024_v23_a_connection_says_whether_it_was_used_and_used_up(agents, monk
     assert now() == (True, False)
     monkeypatch.setattr("api.agents.connections.CALLS", 1)
     assert now() == (True, True)
+
+
+ANSWER = {
+    "question": "front",
+    "answer": "Five metres, as Mr Example said on the telephone.",
+    "source": "Private letter 7731",
+    "name": "Q. Householder",
+    "date": "2026-12-26",
+    "figures": [{"sheet": "TEST-A", "key": "setback.front", "value": 5.0}],
+}
+WORDS = ("Mr Example", "7731", "Q. Householder")
+
+
+def test_b027_the_words_of_an_answer_reach_no_assistant(agents):
+    """The form says that an answer is sent to no one: the figure is used, and marked."""
+    agents.site()
+    agents.command({"name": "rules.answer", "version": 1, "args": ANSWER})
+    stored = json.dumps(agents.history(agents.current()))
+    assert all(w in stored for w in WORDS), "the person's own history keeps them"
+    mine = Assistant(agents)
+    assert "rules_answer" not in mine.tools()
+    asked = ("rules_results", "rules_table", "rules_permissible", "rules_envelope", "project")
+    answers = mine.use(
+        *((name, {}) for name in asked),
+        ("rules_check", {}),
+        ("history", {}),
+        ("rules_governing", {"id": "site"}),
+        ("option_check", {}),
+        ("submission_check", {}),
+    )
+    assert len(answers) == len(asked) + 5
+    for refused, answer in answers:
+        assert refused is False, answer
+    said = json.dumps(answers)
+    assert [w for w in WORDS if w in said] == []
+    assert said.count('"by_answer": {"question": "front"}') >= 3
+    assert '"value": 5.0' in said
+    assert "setback.front: by your answer;" in said
+
+
+def test_b027_the_words_of_an_answer_reach_no_model(agents):
+    from api.gateway import fake_prompts
+
+    agents.site()
+    agents.command({"name": "rules.answer", "version": 1, "args": ANSWER})
+    reads = [says(call("rules.results"), call("rules.table"), call("option.check"))]
+    agents.script({"rule-adviser": [*reads, finish("The front keeps 5 metres.")]})
+    before = len(fake_prompts())
+    agents.run(task(agent="rule-adviser"))
+    sent = json.dumps(fake_prompts()[before:])
+    assert "by_answer" in sent and [w for w in WORDS if w in sent] == []

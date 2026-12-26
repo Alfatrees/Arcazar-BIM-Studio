@@ -106,3 +106,65 @@ fn a_bad_request_is_refused() {
     let a: Value = serde_json::from_str(&read_quantity(&request)).unwrap();
     assert_eq!(a["error"]["code"], "InvalidArgument");
 }
+
+/// The question `read` of an open project, as the screen asks it.
+fn asked(text: &str, quantity: &str) -> Value {
+    let p = core_api::Project::open(
+        &json!({"project": "0193d000000070008000000000000001",
+            "option": "0193d000000070008000000000000002"})
+        .to_string(),
+    )
+    .unwrap();
+    let q = json!({"name": "read", "args": {"text": text, "quantity": quantity}});
+    serde_json::from_str(&p.query(&q.to_string())).unwrap()
+}
+
+#[test]
+fn b027_floors_are_a_whole_number_and_nothing_else() {
+    // From the check of 2026-12-26: "850 cm" typed as floors was read as 850 floors.
+    assert_eq!(asked("3", "count")["ok"]["value"], 3.0);
+    assert_eq!(asked(" 12 ", "count")["ok"]["value"], 12.0);
+    for text in [
+        "850 cm",
+        "26'-6 1/2\"",
+        "3abc",
+        "8.25",
+        "3 m",
+        "0.5",
+        "abc",
+        "",
+        "1,5",
+    ] {
+        assert_eq!(
+            asked(text, "count")["error"]["message"],
+            format!("\"{text}\" is not a whole number. Type one, such as 3.")
+        );
+    }
+    // A length is still read in the project's units.
+    assert_eq!(asked("850 cm", "length")["ok"]["value"], 8.5);
+}
+
+#[test]
+fn b027_an_angle_is_typed_in_degrees() {
+    // 45 degrees are a quarter of pi, 180 are pi.
+    for (text, radians) in [
+        ("45", std::f64::consts::FRAC_PI_4),
+        ("45°", std::f64::consts::FRAC_PI_4),
+        ("45 deg", std::f64::consts::FRAC_PI_4),
+        ("-180", -std::f64::consts::PI),
+    ] {
+        let got = asked(text, "angle")["ok"]["value"].as_f64().unwrap();
+        assert!((got - radians).abs() < 1e-15, "{text}: {got}");
+    }
+    for text in ["45 m", "3abc", "850 cm", ""] {
+        let said = asked(text, "angle")["error"]["message"].to_string();
+        assert!(said.contains("is not an angle"), "{text}: {said}");
+    }
+}
+
+#[test]
+fn b027_an_unknown_kind_of_quantity_is_refused_with_what_is_allowed() {
+    let said = asked("3", "bogus")["error"]["message"].to_string();
+    assert!(said.contains("`count` or `angle`"), "{said}");
+    assert!(!said.contains("enum"), "{said}");
+}

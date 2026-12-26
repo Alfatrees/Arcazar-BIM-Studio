@@ -674,11 +674,15 @@ impl Project {
                 }
                 "read" => {
                     let a: shapes::ReadArgs = read_args("read", &args)?;
-                    let value = units::parse(&a.text, a.quantity, &self.session.unit_choice())
-                        .map_err(|e| {
-                            ModelError::new(ErrorCode::InvalidArgument, e.message)
-                                .with_module_code(e.code)
-                        })?;
+                    let value = match a.quantity {
+                        shapes::TypedAs::Plain(kind) => quantity::plain_number(&a.text, kind)?,
+                        shapes::TypedAs::Quantity(q) => {
+                            units::parse(&a.text, q, &self.session.unit_choice()).map_err(|e| {
+                                ModelError::new(ErrorCode::InvalidArgument, e.message)
+                                    .with_module_code(e.code)
+                            })?
+                        }
+                    };
                     to(serde_json::to_value(crate::shapes::QuantityAnswer {
                         value,
                     }))

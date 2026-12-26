@@ -68,7 +68,8 @@ export type Prepared =
   | "grid-rooms"
   | "feet-block"
   | "programme"
-  | "programme-linked";
+  | "programme-linked"
+  | "bent-front";
 
 /**
  * Opens a prepared model at 1440 by 900 with the plan drawn: a new test person's project, made by

@@ -314,7 +314,7 @@ class Call:
                 str(row["option_id"]),
                 last=int(row["last_sequence"]),
             )
-            found = await ready(look, str(row["name"]))
+            found = await ready(look, str(row["name"]), sources=False)
         parts = ("broken", "missing", "not_checked")
         counts = {p: len(found[p]) for p in parts}
         return {**found, "counts": counts, **{p: found[p][:LISTED] for p in parts}}
@@ -516,6 +516,27 @@ def _unfit(name: str, arguments: dict[str, Any]) -> str | None:
     return None
 
 
+def without_words(value: Any) -> Any:
+    """What the core answers, without the words of a person's answer to a question of the bye-law:
+    the form says that they are sent to no one (B0.27 R12). The figure stays, marked as theirs."""
+    if isinstance(value, list):
+        return [without_words(v) for v in value]
+    if not isinstance(value, dict):
+        return value
+    out = {k: without_words(v) for k, v in value.items()}
+    if isinstance(mark := out.get("by_answer"), dict):
+        out["by_answer"] = _figures_only(mark)
+    if isinstance(given := out.get("rule_answers"), list):
+        out["rule_answers"] = [_figures_only(a) for a in given]
+    if out.get("name") == "rules.answer" and isinstance(args := out.get("args"), dict):
+        out["args"] = _figures_only(args)
+    return out
+
+
+def _figures_only(answer: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in answer.items() if k in ("question", "reading", "figures")}
+
+
 async def _carry_out(call: Call, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     if call.run["stopping"] or call.run["state"] != "running":
         raise AgentError(409, "agents.runtime.stopped", "This run was stopped.")
@@ -563,6 +584,7 @@ async def _carry_out(call: Call, name: str, arguments: dict[str, Any]) -> dict[s
         if job is not None or name == "team.assign":
             await call.svc.waker.wake()
         return answer
+    result = without_words(result)
     if len(json.dumps(result)) > TOO_LONG:
         raise AgentError(
             422, "agents.runtime.tool_refused", f"{name}: the answer is too long. Ask for less."

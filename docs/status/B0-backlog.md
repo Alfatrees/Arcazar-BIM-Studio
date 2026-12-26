@@ -5,7 +5,7 @@ type: status
 phase: B0
 status: living
 owner: Prakash
-updated: 2026-12-26
+updated: 2026-12-27
 summary: "Ideas and later work for phase B0, numbered; moved out of the status file (B0.6a). Read when planning a package."
 ---
 # Backlog: phase B0
@@ -216,3 +216,13 @@ Every number of the lists below stands here once: done, closed with its reason, 
 - **149.** **2026-12-26, from the GitHub run of pull request 255.** The older test "V9: a form that fails while holding typed values leaves no record" (`apps/web/tests/screens/unfinished-fault.spec.ts`) ran out of time once on GitHub while typing in the form that it makes fail. The same code passed in the run of 256 and 10 of 10 times on this computer. Like backlog 146: a test that fails now and then; to be looked at if it comes back.
 
 - **150.** **2026-12-26, from the second fresh review of the sides of a plot (B0.27).** (a) A curve longer than its setback is still cut less when it is drawn in short edges than as a true arc: this is backlog 144a, with new figures (radius 300 m, 8 degrees, setbacks 6 and 1.5 m: 156 m² too much of 5,214). (b) The plot of backlog 145 changes by 46 m² when the edges of its odd corner grow from just under to just over 10 cm: it follows from the limit of 10 cm. (c) The site fact "side 2" keeps the number of its edge when the front moves, so it can point at the front. (d) Where the rear is not clear, no envelope is drawn, and the report says why, but the list of governing rules still reads that side as a side.
+
+- **154.** **2026-12-27, from the check of B0.27 part 1.** The notice that the buildable area changed (R8) is remembered in the browser, so another computer tells it again; and a plot marked edge by edge on the present screen today can get it too, though nothing changed for it. Both end when the present screen goes.
+
+- **155.** **2026-12-27, from the check of B0.27 part 2.** (a) An answer whose question has left the list of open questions stays in force and is shown nowhere but at its value. (b) The server does not compare the figures of an answer with the reading that was chosen; only the form does.
+
+- **156.** **2026-12-27, from the try-out of B0.27.** After the pin of the site is set, the line of the chat still says "Coordinates: type the latitude and longitude of the site pin", until it is closed.
+
+- **157.** **2026-12-27, from the second review of the repairs of B0.27.** A curve drawn in 2 to 4 long chords shows a choice at each corner of 4 to 6 degrees; one drawn in 5 chords or more is read as a curve and shows none. Both follow a rule, but the step between them is sudden.
+
+- **158.** **2026-12-27, from the same review.** The mark of a side does not say whether a person chose its role or only typed a road there. So a road typed and taken away leaves "Set by a person", and a width typed where the rear is asked for answers that question as "side". It needs a field in the stored mark.

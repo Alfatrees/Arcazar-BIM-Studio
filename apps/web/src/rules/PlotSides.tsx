@@ -6,11 +6,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, SegmentedControl } from "../design/controls.js";
 import { FormRow, PlainButton, TextInput } from "../design/parts.js";
-import { shellStore, useShell } from "../shell/useShell.js";
+import { shellStore } from "../shell/useShell.js";
 import type { PlotSide, PlotSides, Role } from "../state/generated/core-api.js";
 import { useModelTools, type ModelTools } from "../state/modelContext.js";
 import { parseQuantity, useMeasure, useUnits } from "../state/units.js";
 import { showAmount } from "./shown.js";
+import { useOneSide } from "./oneSide.js";
 import { useRules } from "./store.js";
 
 const say = (e: unknown) => {
@@ -39,17 +40,17 @@ export function Side({ side, onChoose }: { side: PlotSide; onChoose?: () => void
   const shown = typed ?? (width === null ? "" : showAmount(width, "m", units));
   // What this row last sent, until the core's answer is drawn: a role chosen right after a width
   // was typed carries that width.
-  const sent = useRef<{ role: Role | null; road: number | null } | null>(null);
+  const sent = useRef<{ role: Role | null; road: number | null; second: boolean } | null>(null);
   useEffect(() => {
     sent.current = null;
-  }, [role, width]);
+  }, [side]);
   const name = sideName(side);
   const edge = edgeOf(side);
-  const set = (next: Role, road: number | null) => {
+  const set = (next: Role | null, road: number | null, second = false) => {
     if (tools === null) return;
-    sent.current = { role: next, road };
+    sent.current = { role: next, road, second };
     const done =
-      next === "front" && role !== "front"
+      next === "front" && role !== "front" && !second
         ? markFront(tools, edge, road)
         : tools.apply({
             name: "site.set_side",
@@ -65,11 +66,23 @@ export function Side({ side, onChoose }: { side: PlotSide; onChoose?: () => void
     if (typed === null) return;
     const text = typed.trim();
     setTyped(null);
-    const now = sent.current?.role ?? role ?? "side";
+    const last = sent.current;
+    const now = (last === null ? role : last.role) ?? "side";
     try {
-      const road =
+      const read =
         text === "" ? null : units === null ? Number(text) : parseQuantity(text, "length", units);
-      set(now, road);
+      // A road of no width is no road.
+      const road = read === 0 ? null : read;
+      if (road === null && (last === null ? width : last.road) === null) return;
+      if (road === null) {
+        // Without its road a second front is what the front makes of it again.
+        const second = last?.second ?? (now === "front" && side.letter !== "A" && side.by != null);
+        set(second ? null : now, null, second);
+        return;
+      }
+      // A road at the rear that was worked out: the plot has two fronts, and no rear.
+      const second = last?.second ?? (now === "rear" && side.worked_out);
+      set(second ? "front" : now, road, second);
     } catch (e) {
       say(e);
     }
@@ -103,9 +116,9 @@ export function Side({ side, onChoose }: { side: PlotSide; onChoose?: () => void
           "Not known. Is this the rear?"
         ) : side.worked_out ? (
           "Worked out from the front."
-        ) : side.by != null && role !== "front" ? (
+        ) : side.by != null && (role !== "front" || side.letter !== "A") ? (
           <>
-            {"Set by a person. "}
+            {role === "front" ? "A second front. " : "Set by a person. "}
             <PlainButton
               className="link"
               aria-label={`${name}: work it out again`}
@@ -174,41 +187,17 @@ function Bends({ sides }: { sides: PlotSides }) {
   );
 }
 
-const TOLD = "arcazar.one-side-told";
-
 /** Once for a stored project whose buildable area the rule of 5 degrees changed (R8). */
 export function OneSideNotice() {
-  const project = useShell((s) => s.project?.id ?? null);
-  const results = useRules((s) => s.results);
   const measure = useMeasure();
-  const [told, setTold] = useState<string | null>(null);
-  const key = `${TOLD}.${project ?? ""}`;
-  const before = results?.area_by_edge ?? null;
-  const now = results?.envelope?.area;
-  let known = told === key;
-  try {
-    known ||= localStorage.getItem(key) !== null;
-  } catch {
-    // Without storage it is told once for each visit.
-  }
-  if (project === null || before === null || now === undefined || known) return null;
+  const change = useOneSide();
+  if (change === null) return null;
   return (
     <div className="rules-proposal" role="group" aria-label="The buildable area changed">
       <p>
-        {`A side that bends by less than 5° now counts as one side with one setback. The buildable area is ${measure.area(now)}; it was ${measure.area(before)}. Nothing you drew was moved.`}
+        {`A side that bends by less than 5° now counts as one side with one setback. The buildable area is ${measure.area(change.now)}; it was ${measure.area(change.before)}. Nothing you drew was moved.`}
       </p>
-      <Button
-        onClick={() => {
-          setTold(key);
-          try {
-            localStorage.setItem(key, "told");
-          } catch {
-            // As above.
-          }
-        }}
-      >
-        Understood
-      </Button>
+      <Button onClick={change.understood}>Understood</Button>
     </div>
   );
 }

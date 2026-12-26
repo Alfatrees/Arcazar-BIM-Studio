@@ -75,6 +75,7 @@ async def verify(model: Model) -> dict[str, Any]:
     traces = []
     notes: list[str] = []
     permission = check["permission"]
+    traces.append(permission["trace"])
     if permission["outcome"] == "not_permitted":
         need = next(n for n in permission["needs"] if n["met"] is False)
         findings.append(
@@ -86,7 +87,6 @@ async def verify(model: Model) -> dict[str, Any]:
                 "text": results["permission"],
             }
         )
-        traces.append(permission["trace"])
     elif permission["outcome"] == "not_known":
         notes.append(results["permission"])
     for name, label in RULES.items():

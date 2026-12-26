@@ -1,0 +1,37 @@
+{
+  "name": "Bent front",
+  "about": "A plot as a project from before B0.27 holds it: a role on each edge and no sides marked. The front of 30 m is two edges of 15 m that turn by 4.5 degrees at the middle, so the rule of 5 degrees (B0.27 R5) makes them one side and the buildable area changes (R8). Written by hand: the screens of today mark sides, not edges.",
+  "commands": [
+    {
+      "args": {
+        "edges": [
+          {
+            "role": "front",
+            "road_width": 12
+          },
+          {
+            "role": "side"
+          },
+          {
+            "role": "side"
+          },
+          {
+            "role": "rear"
+          },
+          {
+            "role": "side"
+          }
+        ],
+        "outline": [
+          [0, 0, 0],
+          [15, 0, 0],
+          [29.95376000599692, 1.176886435917674, 0],
+          [30, 40, 0],
+          [0, 40, 0]
+        ]
+      },
+      "name": "site.set_plot",
+      "version": 1
+    }
+  ]
+}

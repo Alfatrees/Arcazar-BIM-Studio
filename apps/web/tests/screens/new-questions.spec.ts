@@ -304,3 +304,111 @@ for (const [width, tall, touch] of SIZES) {
     });
   });
 }
+
+test("R12: three answers in a row: the last one stands, the others are kept", async ({ page }) => {
+  await openRules(page);
+  await answer(page, "Only from one row below", "Letter 1");
+  await expect(far(page)).toContainText("1,800.00 m²");
+  for (const [choice, source, area] of [
+    ["Every slice from zero (used now)", "Letter 2", "1,970.00 m²"],
+    ["Only from one row below", "Letter 3", "1,800.00 m²"],
+  ] as const) {
+    await question(page).getByRole("button", { name: "Change the answer" }).click();
+    await answer(page, choice, source);
+    await expect(far(page)).toContainText(area);
+    await expect(far(page)).toContainText(source);
+  }
+  await question(page).getByText("Earlier answers (2)").click();
+  for (const source of ["Letter 1", "Letter 2"]) await expect(question(page)).toContainText(source);
+});
+
+test("R13: an answer over a confirmed value no longer reads as confirmed", async ({ page }) => {
+  await openRules(page);
+  const value = panel(page).locator('[data-value="far.base"]');
+  await value.getByRole("button").first().click();
+  await value.getByRole("button", { name: "Confirm as read in the source" }).click();
+  await expect(value).toContainText("Confirmed by");
+  await answer(page, "Only from one row below", "Letter 7 of the authority");
+  await expect(value.locator(".rules-status")).toHaveText("By your answer");
+  await expect(value).not.toContainText("Confirmed by");
+  await expect(value).not.toContainText("How sure");
+  // One row of a confirmed table answered: both are said.
+  const height = panel(page).locator('[data-value="height.max"]');
+  await height.getByRole("button").first().click();
+  await height.getByRole("button", { name: "Confirm as read in the source" }).click();
+  await expect(height).toContainText("Confirmed by");
+  const about = question(page, "small-multi-unit-height");
+  await about.getByRole("button", { name: /^Height of a multi-unit house/ }).click();
+  await about.getByRole("combobox", { name: /^Answer/ }).selectOption({ index: 2 });
+  await about.getByLabel("Source: a letter, an order, a page").fill("Letter 9");
+  await about.getByRole("button", { name: "Save the answer" }).click();
+  await expect(height.locator(".rules-status")).toHaveText("Confirmed, in part by your answer");
+});
+
+test("R13: in 3D the envelope says what rests on an answer, light and dark", async ({ page }) => {
+  await openRules(page);
+  await answer(page, "Only from one row below", "Letter 7 of the authority");
+  await expect(far(page)).toContainText("1,800.00 m²");
+  await openPanel(page, "Rules");
+  await page.getByRole("button", { name: /^View: / }).click();
+  await page.getByRole("menuitemradio", { name: "3D", exact: true }).click();
+  const note = page.locator('[data-window="3d"] [data-envelope-label]');
+  await expect(note).toContainText("By your answer: Built-up area");
+  await expect(note).toContainText("Unverified:");
+  for (const theme of ["Light", "Dark"] as const) {
+    await newTheme(page, theme);
+    await page.screenshot({ path: `${SCREENS}/questions-3d-${theme.toLowerCase()}.png` });
+  }
+  // On a tablet with a panel open the key of the labels does not cover it.
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await openPanel(page, "Rules");
+  const key = page.locator(".annotation-key");
+  await expect(key).toBeVisible();
+  const [a, b] = [await note.boundingBox(), await key.boundingBox()];
+  if (a === null || b === null) throw new Error("the note or the key is not on screen");
+  const apart =
+    a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+  expect(apart, JSON.stringify([a, b])).toBe(true);
+});
+
+test("R12: an answer whose figure a correction keeps out of use says so", async ({ page }) => {
+  await openRules(page);
+  const value = panel(page).locator('[data-value="far.purchasable.min_road"]');
+  await value.getByRole("button").first().click();
+  await value.getByRole("button", { name: "Correct", exact: true }).click();
+  await value.getByLabel("Corrected value").fill("8");
+  await value.getByRole("button", { name: "Save correction" }).click();
+  await expect(value.locator("[data-correction]")).toHaveCount(1);
+  const about = question(page, "narrow-road");
+  await about.getByRole("button", { name: /^Buying floor area on a road/ }).click();
+  await about.getByRole("combobox", { name: /^Answer/ }).selectOption({ index: 1 });
+  await about.getByLabel("Source: a letter, an order, a page").fill("Letter 9");
+  await about.getByRole("button", { name: "Save the answer" }).click();
+  await expect(about.locator('[data-not-used="far.purchasable.min_road"]')).toContainText(
+    "you corrected this value by hand",
+  );
+});
+
+test("R14: an answer in words and the page of an order send nothing abroad", async ({ page }) => {
+  const abroad: string[] = [];
+  page.on("request", (r) => {
+    const { hostname, protocol } = new URL(r.url());
+    const map = hostname === "tiles.openfreemap.org" && r.method() === "GET";
+    if (protocol.startsWith("http") && hostname !== "localhost" && !map)
+      abroad.push(`${r.method()} ${r.url()}`);
+  });
+  await openRules(page);
+  const about = question(page, "small-multi-unit-height");
+  await about.getByRole("button", { name: /^Height of a multi-unit house/ }).click();
+  await about
+    .getByRole("combobox", { name: /^Answer/ })
+    .selectOption({ label: "Something else, in words" });
+  await about.getByLabel(/^In your words/).fill("We asked.");
+  await about.getByLabel("Source: a letter, an order, a page").fill("Item 7");
+  await about.getByRole("button", { name: "Save the answer" }).click();
+  await expect(about.locator("[data-answer]")).toContainText("We asked.");
+  await inStep(page);
+  await page.goto("/bye-laws/orders/up-da-clarification-2026-06-18");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Order I\/1368225\/2026/);
+  expect(abroad).toEqual([]);
+});
