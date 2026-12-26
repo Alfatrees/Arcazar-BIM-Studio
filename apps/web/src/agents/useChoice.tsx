@@ -10,6 +10,7 @@ import { useSnapshot } from "../state/modelContext.js";
 import { useShell } from "../shell/useShell.js";
 import { useAgentsServer } from "./agentsContext.js";
 import { Said } from "./Said.js";
+import { standing, type Asked } from "./standing.js";
 import { UNSAVED } from "./words.js";
 
 /** Another option is opened only when the server holds every change made on this one. */
@@ -23,15 +24,6 @@ export function useSaved(onFault: (e: unknown) => void) {
   };
 }
 
-interface Asked {
-  run: string;
-  /** The model on the screen when Keep or Discard was pressed. */
-  revision: number | undefined;
-  /** Null when all are to be discarded. */
-  task: number | null;
-  reasons: string[];
-}
-
 export function useChoice(
   run: AgentRun | null,
   onRun: (run: AgentRun) => void,
@@ -41,16 +33,16 @@ export function useChoice(
   const saved = useSaved(onFault);
   /** A Keep or a Discard the server asks about once more, with its reasons. */
   const [waits, setAsked] = useState<Asked | null>(null);
-  const revision = useSnapshot()?.revision;
-  // It belongs to its run, and to the design it was asked beside: after a change of either the
-  // server is asked anew, so that no reason is passed over unread.
-  const asked =
-    waits !== null && waits.run === run?.id && waits.revision === revision ? waits : null;
+  const design = useSnapshot()?.hash;
+  // After a change of the run or of the design the server is asked anew, so that no reason is
+  // passed over unread.
+  const asked = standing(waits, run?.id, design);
+  if (asked !== null && asked.design !== waits?.design) setAsked(asked);
   const [keeping, setKeeping] = useState(false);
   const askOnce = (of: string, task: number | null) => (e: unknown) => {
     if (e instanceof ServerError && e.code === "agents.runtime.confirm_needed") {
       const reasons = (e.details as { reasons?: string[] } | undefined)?.reasons;
-      setAsked({ run: of, revision, task, reasons: reasons ?? [e.message] });
+      setAsked({ run: of, design, task, reasons: reasons ?? [e.message] });
     } else onFault(e);
   };
   const discard = (confirm: boolean) => {
