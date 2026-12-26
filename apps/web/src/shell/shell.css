@@ -664,6 +664,62 @@
   max-width: calc(var(--settings-body) + var(--space-12) * 2);
   padding: var(--space-11) var(--space-12);
 }
+/* The new screen's settings: the list and the page each scroll by themselves; on a narrow page
+ * the list stands behind one button at the top (B0.24 point 15). */
+.settings[data-narrow="false"] {
+  overflow: hidden;
+}
+.settings[data-narrow="false"] > * {
+  overflow-y: auto;
+}
+.settings[data-narrow="true"] {
+  flex-direction: column;
+}
+.settings[data-narrow="true"] > .settings-nav {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  gap: var(--space-5);
+  width: 100%;
+  padding: var(--space-5) var(--space-9);
+}
+.settings[data-narrow="true"] > .settings-body {
+  flex: none;
+  width: 100%;
+  padding: var(--space-9);
+}
+.settings[data-narrow="true"] .settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.settings[data-narrow="true"] .settings-back {
+  margin: 0;
+}
+.settings-list {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+.settings[data-narrow="false"] .settings-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.settings[data-narrow="false"] .settings-back {
+  margin-top: 0;
+}
+.settings-card > * {
+  max-width: 100%;
+}
+.settings[data-narrow] .settings-card :is(ul, ol, h3, h4, p) {
+  margin-block: 0;
+}
+.settings-card > .planned-row,
+.settings-card > .ai-connect {
+  width: 100%;
+}
 .settings-title {
   font-size: var(--font-xl);
   font-weight: var(--weight-strong);

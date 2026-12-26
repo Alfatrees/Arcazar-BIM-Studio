@@ -300,7 +300,7 @@ test("V20: the buttons of the chat do their work or are grey", async ({ page }) 
   await expect(chat(page)).toHaveAttribute("data-open", "false");
   const project = page.url();
   await button(page, "AI settings").click();
-  await expect(page.getByRole("heading", { name: "Model and keys" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(project);
   await expect(field(page)).toHaveValue("Three towers on the north side please");
@@ -422,7 +422,7 @@ test("V23: nothing connected: the line finds tools, and what was typed waits", a
   await button(page, "Connect").click();
   const connect = chat(page).locator("[data-connect]");
   await expect(connect).toContainText("Your subscription with its maker pays");
-  await expect(connect).toContainText("not in this chat");
+  await expect(connect).toContainText("not in the chat");
   await expect(connect).toContainText("Not tried yet");
   await expect(connect).toContainText("charges you by use");
   await expect(connect.getByRole("button", { name: "Add a key" })).toHaveAttribute(

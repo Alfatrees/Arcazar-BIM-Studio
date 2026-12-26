@@ -187,6 +187,7 @@ NOT_TRYOUT = tuple(
         "new-parameters",
         "new-labels",
         "new-chat",
+        "new-settings",
     )
 )
 
@@ -420,6 +421,13 @@ ALLOW: tuple[Exempt, ...] = (
         "at ${String(size.width)} px › the drawing with its text, light and dark",
         f"{_MEASURE}: screenshots of a scene given exactly.",
         only=("link.apply",),
+    ),
+    Exempt(
+        "new-settings.spec.ts",
+        "with nothing connected, the ways to connect stand first",
+        f"{_AI_STATE}.",
+        only=("request", "route.own-path"),
+        count=2,
     ),
     Exempt(
         "new-chat.spec.ts",

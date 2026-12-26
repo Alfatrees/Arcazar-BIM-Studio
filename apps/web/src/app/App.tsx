@@ -137,6 +137,7 @@ export function App() {
     return (
       <Settings
         server={server}
+        project={sessionStorage.getItem(LAST)}
         account={{
           session,
           onSignOut: () => {

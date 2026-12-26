@@ -18,7 +18,10 @@ const answerOf = (found: PromiseSettledResult<ModelInfo>): Seen["answer"] => {
   return found.reason instanceof ServerError && found.reason.code === OFF ? "off" : "gone";
 };
 
-export function useSeen(server: AgentsServer | null): { seen: Seen; look: () => void } {
+export function useSeen(server: Pick<AgentsServer, "model" | "work"> | null): {
+  seen: Seen;
+  look: () => void;
+} {
   const [seen, setSeen] = useState<Seen>({ answer: isOff("web.chat") ? "off" : null, runs: [] });
   const asked = useRef(0);
   const waiting = useRef(false);

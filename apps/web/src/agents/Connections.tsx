@@ -7,7 +7,7 @@ import { FormRow, Notice, TextInput } from "../design/parts.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "../design/controls.js";
 import type { AgentRun, Connected } from "../state/server.js";
-import { useAgentsServer } from "./agentsContext.js";
+import { useAgentsServer, type AgentsServer } from "./agentsContext.js";
 import { useAi } from "./store.js";
 import { when } from "./words.js";
 
@@ -82,14 +82,20 @@ function Once({ made, onDone }: { made: Connected; onDone: () => void }) {
   );
 }
 
+export type ConnectionsServer = Pick<AgentsServer, "runs" | "connect" | "stop">;
+
 interface Props {
   onFault: (e: unknown) => void;
   /** Without its own heading, where the words around it say what it is. */
   bare?: boolean;
+  /** Outside a project's screen, as in the settings: its routes, and what follows an end. */
+  server?: ConnectionsServer | null;
+  onEnded?: () => void;
 }
 
-export function Connections({ onFault, bare = false }: Props) {
-  const server = useAgentsServer();
+export function Connections({ onFault, bare = false, server: given, onEnded }: Props) {
+  const around = useAgentsServer();
+  const server = given ?? around;
   const [open, setOpen] = useState<AgentRun[]>([]);
   const [naming, setNaming] = useState(false);
   const [label, setLabel] = useState("");
@@ -136,6 +142,9 @@ export function Connections({ onFault, bare = false }: Props) {
                       // What it made is checked now, and then waits in Work.
                       useAi.getState().setRun(r.id);
                       useAi.getState().setTab("work");
+                      // The server may still be checking what it made.
+                      setOpen((was) => was.filter((o) => o.id !== r.id));
+                      onEnded?.();
                     })
                     .catch(onFault);
                 }}
