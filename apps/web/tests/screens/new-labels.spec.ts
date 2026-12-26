@@ -136,7 +136,8 @@ async function openWithPlot(page: Page, name: Prepared, [w, d]: [number, number]
   await onNewScreen(page);
 }
 
-const fit = (page: Page) => foot(page).getByRole("button", { name: "Fit", exact: true }).click();
+const fitDrawing = (page: Page) =>
+  foot(page).getByRole("button", { name: "Fit", exact: true }).click();
 const zoomIn = (page: Page) => foot(page).getByRole("button", { name: "Zoom in" }).click();
 
 for (const [plot, feet, scale, height] of [
@@ -160,7 +161,7 @@ for (const [plot, feet, scale, height] of [
       { width: 1024, height: 768 },
     ]) {
       await page.setViewportSize(size);
-      await fit(page);
+      await fitDrawing(page);
       for (let zoom = 0; zoom < 5; zoom++) {
         if (zoom > 0) {
           const before = await pixelsPerMetre(page);
@@ -242,7 +243,7 @@ test("V19: the sides of a plot turned to 24 headings", async ({ page }) => {
     ]);
     await setPlot(page, ring);
     await settled(page);
-    await fit(page);
+    await fitDrawing(page);
     const on = await Promise.all(ring.map((p) => screenOf(page, p)));
     const labels = await drawnLabels(page);
     for (let k = 0; k < 5; k++) {
