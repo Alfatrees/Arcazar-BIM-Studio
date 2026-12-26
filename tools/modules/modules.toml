@@ -463,7 +463,7 @@ paths = ["apps/web/src/plot-entry/"]
 depends_on = ["web.design", "web.state", "web.map"]
 vitest = ["src/plot-entry"]
 pytest = ["tests/web/test_derive_misclosure.py"]
-e2e = ["tests/tools/plot-typed.spec.ts", "tests/tools/plot-trace.spec.ts", "tests/tools/plot-dxf.spec.ts"]
+e2e = ["tests/tools/plot-typed.spec.ts", "tests/tools/plot-trace.spec.ts", "tests/tools/plot-corners.spec.ts", "tests/tools/plot-dxf.spec.ts"]
 
 [modules."web.canvas"]
 paths = ["apps/web/src/concept-canvas/", "apps/web/src/annotations/", "apps/web/tests/screens/annotations.spec.ts"]

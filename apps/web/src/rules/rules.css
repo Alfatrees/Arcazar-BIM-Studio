@@ -342,6 +342,10 @@
   overflow: hidden;
   pointer-events: none;
 }
+/* The corners of an outline on the map are what the person works on: no letter lies over them. */
+.plan:has(.map-corner) .rules-edge-numbers {
+  visibility: hidden;
+}
 .rules-edge-numbers > * {
   position: absolute;
   transform: translate(-50%, -50%);

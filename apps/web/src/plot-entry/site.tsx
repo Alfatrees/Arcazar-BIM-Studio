@@ -19,10 +19,14 @@ import { storeAddress } from "./address.js";
 import type { VertexArr } from "./plot-core.js";
 import { CoreError, type PlotCore } from "./plot-core.js";
 import { readSite } from "./site-read.js";
-import { EMPTY_TRACE, type TraceState } from "./trace.js";
+import { EMPTY_TRACE, traceOfPlot, type TraceState } from "./trace.js";
 
 /** The zoom the map goes to for a site: the closest whole zoom showing a 30 by 40 m plot whole. */
 export const SITE_ZOOM = 19;
+
+/** The zoom from which corners are placed: a screen pixel is about 1 m there. Farther out, a click
+ * brings the map closer instead (B0.27 R21). */
+export const TRACE_ZOOM = 16;
 
 type Outline = VertexArr[];
 
@@ -42,6 +46,8 @@ export interface Site {
   setPreview: (outline: Outline | null) => void;
   trace: TraceState;
   setTrace: (trace: TraceState) => void;
+  /** Puts the corners of the stored plot on the map, to be corrected (B0.27 R21). */
+  correctPlot: () => Promise<void>;
   /** Stores the site pin; with `centre`, the map moves there. Answers a problem, or null. */
   setLocation: (place: Place, centre: boolean, northAngle?: number) => Promise<string | null>;
   /** Stores the plot. Answers a problem, or null. */
@@ -134,6 +140,15 @@ export function SiteProvider(p: { core: PlotCore; search: AddressSearch; childre
     [core, refresh],
   );
 
+  const correctPlot = useCallback(async () => {
+    const { plot, location } = await core.site();
+    if (plot == null || location == null) return;
+    const points = plot.outline.map(([x, y]): [number, number] => [x, y]);
+    const pin = { latitude: location.latitude, longitude: location.longitude };
+    const { places } = await core.toGeo({ pin, points });
+    setTrace(traceOfPlot(plot, places));
+  }, [core]);
+
   const setAddress = useCallback(
     async (text: string) => {
       try {
@@ -160,11 +175,25 @@ export function SiteProvider(p: { core: PlotCore; search: AddressSearch; childre
       setPreview,
       trace,
       setTrace,
+      correctPlot,
       setLocation,
       setPlot,
       setAddress,
     }),
-    [core, search, info, totals, address, map, preview, trace, setLocation, setPlot, setAddress],
+    [
+      core,
+      search,
+      info,
+      totals,
+      address,
+      map,
+      preview,
+      trace,
+      correctPlot,
+      setLocation,
+      setPlot,
+      setAddress,
+    ],
   );
   return <SiteContext.Provider value={site}>{p.children}</SiteContext.Provider>;
 }

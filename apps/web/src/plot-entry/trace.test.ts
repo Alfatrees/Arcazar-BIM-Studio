@@ -7,14 +7,21 @@ import { readFile } from "node:fs/promises";
 import { beforeAll, describe, expect, test } from "vitest";
 import { loadCore } from "../core.js";
 import { testPlotCore } from "./test-link.js";
+import type { Plot } from "../state/generated/core-api.js";
 import type { PlotCore } from "./plot-core.js";
 import {
+  addCorner,
+  chooseCorner,
   closeTrace,
+  dropCorner,
   EMPTY_TRACE,
+  moveCorner,
   traceClick,
   traceFirstCorner,
   traceKey,
+  traceOfPlot,
   tracePlotCommand,
+  type TraceState,
 } from "./trace.js";
 
 const wasm = new URL("../wasm/core_wasm_bg.wasm", import.meta.url);
@@ -77,5 +84,102 @@ describe("closing a trace through the core", () => {
       misclosure: 0,
       closing: "none",
     });
+  });
+});
+
+/** B0.27 R21: the corners corrected by hand, before Apply and on a plot already held. */
+describe("the corners corrected by hand", () => {
+  const four = (): TraceState => ({
+    places: [p(1, 1), p(1, 2), p(2, 2), p(2, 1)],
+    closed: true,
+  });
+  /** 20 by 20 m; its north side is a half circle outwards; its first side faces a road. */
+  const plot: Plot = {
+    outline: [
+      [0, 0, 0],
+      [20, 0, 0],
+      [20, 20, 1],
+      [0, 20, 0],
+    ],
+    edges: [{ role: "front", road_width: 9 }, { role: "side" }, { role: "rear" }, { role: "side" }],
+  };
+  const placed = async (points: [number, number][]) =>
+    (await core.toGeo({ pin: PIN, points })).places;
+  const held = async (of: Plot = plot) =>
+    traceOfPlot(of, await placed(of.outline.map(([x, y]) => [x, y])));
+
+  test("a corner is moved, added and removed, while tracing and after closing", () => {
+    expect(moveCorner(four(), 1, p(1, 3)).places).toEqual([p(1, 1), p(1, 3), p(2, 2), p(2, 1)]);
+    // Added on the last side, so it stands at the end.
+    expect(addCorner(four(), 3, p(1.5, 1)).places.at(-1)).toEqual(p(1.5, 1));
+    expect(addCorner(four(), 0, p(1, 1.5)).places[1]).toEqual(p(1, 1.5));
+    expect(dropCorner(four(), 1).places).toEqual([p(1, 1), p(2, 2), p(2, 1)]);
+    const open = { places: [p(1, 1), p(1, 2)], closed: false };
+    expect(moveCorner(open, 0, p(0, 0)).places).toEqual([p(0, 0), p(1, 2)]);
+    expect(dropCorner(open, 1).places).toEqual([p(1, 1)]);
+  });
+
+  test("a closed outline keeps three corners at least", () => {
+    const three = dropCorner(four(), 0);
+    expect(dropCorner(three, 0)).toBe(three);
+  });
+
+  test("the corner chosen is the one that was moved or added, and none after one is removed", () => {
+    expect(chooseCorner(four(), 2).chosen).toBe(2);
+    expect(moveCorner(four(), 1, p(1, 3)).chosen).toBe(1);
+    expect(addCorner(four(), 1, p(1, 3)).chosen).toBe(2);
+    expect(dropCorner(chooseCorner(four(), 2), 2).chosen).toBeUndefined();
+  });
+
+  test("a held plot not touched is no unfinished work, and gives itself back exactly", async () => {
+    const t = await held();
+    expect(t.untouched).toBe(true);
+    expect(chooseCorner(t, 1).untouched).toBe(true);
+    const closed = await closeTrace(core, PIN, t.places, t.held);
+    expect(closed.outline).toEqual(plot.outline);
+    // By hand: 400 + pi * 100 / 2.
+    expect(Math.abs(closed.area - (400 + Math.PI * 50))).toBeLessThan(1e-6);
+    expect(moveCorner(t, 0, p(1, 1)).untouched).not.toBe(true);
+  });
+
+  test("one corner moved: every other corner stays exactly, and a curve stays a curve", async () => {
+    const [to] = await placed([[-5, 0]]);
+    const t = moveCorner(await held(), 0, to ?? PIN);
+    const closed = await closeTrace(core, PIN, t.places, t.held);
+    expect(closed.outline.slice(1)).toEqual(plot.outline.slice(1));
+    expect(Math.abs((closed.outline[0]?.[0] ?? NaN) + 5)).toBeLessThan(1e-6);
+    // By hand: the triangle (-5,0) (0,0) (0,20) is 50 m2 more.
+    expect(Math.abs(closed.area - (450 + Math.PI * 50))).toBeLessThan(1e-3);
+    expect(tracePlotCommand(closed, t.held).edges).toEqual(plot.edges);
+  });
+
+  test("a corner added or removed takes the role of its side along; a cut curve is straight", async () => {
+    const [mid] = await placed([[10, -4]]);
+    const t = addCorner(await held(), 0, mid ?? PIN);
+    const closed = await closeTrace(core, PIN, t.places, t.held);
+    expect(closed.outline).toHaveLength(5);
+    const front = { role: "front", road_width: 9 };
+    expect(tracePlotCommand(closed, t.held).edges.slice(0, 3)).toEqual([
+      front,
+      front,
+      { role: "side" },
+    ]);
+    const less = dropCorner(await held(), 3);
+    const triangle = await closeTrace(core, PIN, less.places, less.held);
+    expect(triangle.outline).toEqual([
+      [0, 0, 0],
+      [20, 0, 0],
+      [20, 20, 0],
+    ]);
+    expect(tracePlotCommand(triangle, less.held).edges).toHaveLength(3);
+  });
+
+  test("a plot whose sides a person marked gives no roles: the core carries the marks over", async () => {
+    const marks = { front: 0, sides: [], bends: [] };
+    const t = moveCorner(await held({ ...plot, marks }), 0, PIN);
+    const closed = await closeTrace(core, PIN, t.places, t.held);
+    expect(tracePlotCommand(closed, t.held).edges).toEqual(
+      closed.outline.map(() => ({ role: "side" })),
+    );
   });
 });

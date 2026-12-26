@@ -200,3 +200,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-200 | 2026-12-26 | One pull request at a time, and the rest of the row merged as one |  |
 | D-201 | 2026-12-26 | An answer to an open question of the bye-law belongs to the project's own record |  |
 | D-202 | 2026-12-27 | The three sittings of B0's exit test may follow each other on one day |  |
+| D-203 | 2026-12-27 | The boundary of the plot can be drawn and corrected by hand |  |

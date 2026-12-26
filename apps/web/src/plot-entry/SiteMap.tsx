@@ -6,13 +6,21 @@
 import { useEffect, useRef } from "react";
 import { formatPlace } from "../format.js";
 import { useMeasure } from "../state/units.js";
-import { MapView, type MapHandle } from "../map/MapView.js";
+import { MapView, type CornerStep, type MapHandle } from "../map/MapView.js";
 import type { Place } from "../state/generated/core-api.js";
 import { useShell } from "../shell/useShell.js";
 import type { PlotCore, VertexArr } from "./plot-core.js";
-import { SITE_ZOOM, usePin, useSite } from "./site.js";
+import { SITE_ZOOM, TRACE_ZOOM, usePin, useSite } from "./site.js";
 import { SITE_TOOLS } from "./tools.js";
-import { traceClick, traceFirstCorner } from "./trace.js";
+import {
+  addCorner,
+  chooseCorner,
+  dropCorner,
+  moveCorner,
+  traceClick,
+  traceFirstCorner,
+  type TraceState,
+} from "./trace.js";
 
 const METHOD_WORDS: Record<string, string> = {
   trace: "traced on the map",
@@ -20,6 +28,20 @@ const METHOD_WORDS: Record<string, string> = {
   bearings: "by bearings and distances",
   dxf: "from a DXF drawing",
 };
+
+/** The outline after what a person did to one of its corners. */
+function stepped(t: TraceState, s: CornerStep): TraceState {
+  switch (s.does) {
+    case "choose":
+      return chooseCorner(t, s.corner);
+    case "remove":
+      return dropCorner(t, s.corner);
+    case "move":
+      return moveCorner(t, s.corner, s.place);
+    case "add":
+      return addCorner(t, s.corner, s.place);
+  }
+}
 
 /**
  * Draws an outline held in local metres on the map, placed by the core's `toGeo` at the pin.
@@ -55,6 +77,8 @@ export function SiteMap() {
   const tool = SITE_TOOLS[useShell((s) => s.activeTool) ?? ""];
   const { map, info, totals, preview, trace, core } = site;
   const pin = usePin();
+  // Without a site pin a trace is measured from its own first corner (B0.27 R21).
+  const from = pin ?? trace.places[0] ?? null;
   const loaded = info !== null;
   const centred = useRef<MapHandle | null>(null);
 
@@ -70,17 +94,25 @@ export function SiteMap() {
 
   const plotOutline = byPlan ? null : (info?.plot?.outline ?? null);
   useEffect(() => drawLocal(core, map, pin, "plot", plotOutline), [core, map, pin, plotOutline]);
-  useEffect(() => drawLocal(core, map, pin, "preview", preview), [core, map, pin, preview]);
+  useEffect(() => drawLocal(core, map, from, "preview", preview), [core, map, from, preview]);
 
   useEffect(() => {
     if (map === null) return;
     map.setShape("trace", trace.closed ? null : trace.places, false);
-    map.setCorners(trace.closed ? [] : trace.places);
+    const { places, closed, chosen, held } = trace;
+    // A corner is added on a straight side; a curved one would lose its curve.
+    const sides = places.flatMap((_, i) =>
+      (closed || i < places.length - 1) && (held?.[i]?.bulge ?? 0) === 0 ? [i] : [],
+    );
+    map.setCorners(places, { closed, chosen, sides });
   }, [map, trace]);
 
   const onClick = (place: Place) => {
     if (tool === "pin") void site.setLocation(place, false);
-    else if (tool === "trace" && pin !== null) site.setTrace(traceClick(trace, place));
+    else if (tool !== "trace" || map === null) return;
+    else if (trace.places.length > 0 || map.zoom() >= TRACE_ZOOM)
+      site.setTrace(traceClick(trace, place));
+    else map.setCentre(place, Math.min(map.zoom() + 4, SITE_ZOOM));
   };
 
   const plotArea = totals.plot_area;
@@ -95,6 +127,12 @@ export function SiteMap() {
         onClick={onClick}
         onFirstCorner={() => {
           site.setTrace(traceFirstCorner(trace));
+        }}
+        onCorner={(step) => {
+          const next = stepped(trace, step);
+          // While a corner is dragged the map alone shows the outline; let go, the core reads it.
+          if ("done" in step && !step.done) map?.setShape("trace", next.places, next.closed);
+          else site.setTrace(next);
         }}
       />
       <div className="site-chip" aria-live="polite">

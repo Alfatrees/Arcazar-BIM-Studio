@@ -1312,6 +1312,17 @@
       "additionalProperties": false,
       "description": "`close_traverse`: a traverse made into an outline as the person chose.",
       "properties": {
+        "bulges": {
+          "description": "The bulge of each side, for the corners of a plot already held (B0.27 R21), so that its\ncurves stay curves. Only with `closing` none, and one for each side.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "closing": {
           "$ref": "#/$defs/PlotClosing",
           "description": "How to close it."

@@ -836,6 +836,10 @@ pub struct CloseRequest {
     pub points: Vec<[f64; 2]>,
     /// How to close it.
     pub closing: model::PlotClosing,
+    /// The bulge of each side, for the corners of a plot already held (B0.27 R21), so that its
+    /// curves stay curves. Only with `closing` none, and one for each side.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bulges: Option<Vec<f64>>,
 }
 
 /// The answer to `close_traverse`.

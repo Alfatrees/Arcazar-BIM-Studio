@@ -342,7 +342,8 @@ export const controls: readonly Control[] = [
       "now",
       cmd("site.set_plot"),
       {
-        prompt: "Trace on the map: click each corner of the plot; click the first point to close.",
+        prompt:
+          "Trace on the map: click each corner, then the first again to close. Drag a corner to move it.",
       },
     ],
     [

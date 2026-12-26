@@ -206,7 +206,11 @@ export type CloseAnswer = {
 };
 
 /** `close_traverse`: a traverse made into an outline as the person chose. */
-export type CloseRequest = { closing: PlotClosing; points: [number, number][] };
+export type CloseRequest = {
+  bulges?: number[] | null;
+  closing: PlotClosing;
+  points: [number, number][];
+};
 
 /** What a column of a table holds. */
 export type Column =

@@ -3964,3 +3964,15 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Decision.** The exit test of B0, E1 to E16, still has three sittings, with every step and with no serious fault open. They may follow each other on one day. Nothing else of the gate changes. This holds for B0, the phase he named; for later phases D-118 stands until he says otherwise.
 **Alternatives considered.** One sitting only: the later sittings open what the earlier ones made, which is how lost work is found. So the application is stopped and started again between two sittings.
 **Consequences.** `docs/process/quality-gates.md`, plan 00 and 12, `docs/phases/B0.md`, the specifications of B0.17 and B0.26, `docs/status/B0.md`, `docs/status/B1.md`, and the skills `/phase-plan` and `/wp-close`.
+
+## D-203: The boundary of the plot can be drawn and corrected by hand
+
+**Date.** 2026-12-27. **Package.** B0.27 (R21, V12). **Asked for** by Prakash: besides the automatic ways, the exact site is defined by several points on the map that draw the boundary. The form of it decided by Claude.
+**Context.** "Trace on the map" took clicks only: a site pin was needed first, a wrong corner could only be taken back from the end, and an applied plot could not be corrected, only drawn again.
+**Decision.**
+1. Every corner stands on the map as a mark that can be dragged, or moved by the arrow keys. A small mark in the middle of a straight side adds one; the corner in hand can be removed. This holds before Apply and, by "Correct its corners on the map", for the plot the project holds.
+2. Without a site pin the first corner becomes the pin, at Apply and not before. While the map is so far out that a pixel is wider than about a metre, a click brings it closer and places nothing.
+3. The correction is the ordinary command `site.set_plot`. Corners not touched go back with their stored numbers, not by way of the map. The core carries a marked front, roles and roads over; on an older plot without marks the edges keep their data.
+4. `close_traverse` takes the bulge of each side as an optional field, so that a curved side stays curved. A curved side takes no new corner; where a corner beside it is removed, the new side is straight.
+**Alternatives considered.** A tool of its own in the row: a second way to do one thing. A command for one corner: more to keep, with nothing gained over `site.set_plot`, which has one undo already.
+**Consequences.** B0.27 R21 and V12; `core.api`, `web.map`, `web.plot`. While it is being corrected, a curved side shows as a straight line on the map (backlog 161).

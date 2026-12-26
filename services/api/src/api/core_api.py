@@ -329,6 +329,7 @@ class CloseAnswer(TypedDict):
 class CloseRequest(TypedDict):
     """`close_traverse`: a traverse made into an outline as the person chose."""
 
+    bulges: NotRequired[list[float] | None]
     closing: PlotClosing
     points: list[list[float]]
 
