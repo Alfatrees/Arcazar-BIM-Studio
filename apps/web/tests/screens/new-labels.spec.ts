@@ -136,7 +136,8 @@ async function openWithPlot(page: Page, name: Prepared, [w, d]: [number, number]
   await onNewScreen(page);
 }
 
-const fitDrawing = (page: Page) => foot(page).getByRole("button", { name: "Fit", exact: true }).click();
+const fitDrawing = (page: Page) =>
+  foot(page).getByRole("button", { name: "Fit", exact: true }).click();
 const zoomIn = (page: Page) => foot(page).getByRole("button", { name: "Zoom in" }).click();
 
 for (const [plot, feet, scale, height] of [
