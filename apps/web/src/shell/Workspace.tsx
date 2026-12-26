@@ -3,7 +3,7 @@
  * screen states: open, collapsed (F4) and view only (Esc leaves it). F2 opens the command line.
  * With the new screen on (B0.24) another frame stands around the same windows and panels.
  */
-import { useEffect, useLayoutEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, type CSSProperties, type ReactNode } from "react";
 import { Button } from "../design/controls.js";
 import { TooltipLayer } from "../design/Tooltip.js";
 import type { ActionLog } from "../panels/CommandLine.js";
@@ -13,13 +13,14 @@ import { Cue } from "./frame/Cue.js";
 import { Foot } from "./frame/Foot.js";
 import { useFrameSizes } from "./frame/measure.js";
 import { Rail } from "./frame/Rail.js";
+import { Shelf } from "./frame/Shelf.js";
 import { ToolsRow } from "./frame/ToolsRow.js";
 import { TopRow } from "./frame/TopRow.js";
 import { HISTORY, historyKey, typing } from "./keys.js";
 import { Ribbon } from "./Ribbon.js";
 import { ShellStatusBar } from "./ShellStatusBar.js";
 import { TopBar } from "./TopBar.js";
-import { BOTH_SIDES_FROM } from "./store.js";
+import { BOTH_SIDES_FROM, docksShown, panelShown } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 import { WindowHost, type WindowSlots } from "./WindowHost.js";
 
@@ -36,6 +37,8 @@ export function Workspace({ slots, actionLog, onSettings, panels }: WorkspacePro
   const screen = useShell((s) => s.screen);
   const newScreen = useShell((s) => s.newScreen);
   const sizes = useFrameSizes();
+  // What stands beside the open panel of the left edge keeps clear of it.
+  const shelf = useShell((s) => (docksShown(s) && panelShown(s, "left") ? s.panels.left.width : 0));
   const statusBar = useShell((s) => s.showStatusBar);
   useLayoutEffect(() => {
     const measure = () => {
@@ -73,17 +76,16 @@ export function Workspace({ slots, actionLog, onSettings, panels }: WorkspacePro
       <div
         className={`workspace new-frame${statusBar && framed ? "" : " no-status"}`}
         data-screen={screen}
+        data-phone={sizes.phone}
+        style={{ "--shelf": `${String(shelf)}px` } as CSSProperties}
         data-shell-ready
       >
         {framed && <TopRow sizes={sizes} onSettings={onSettings} />}
         {screen === "open" && <ToolsRow sizes={sizes} />}
         {framed && !sizes.phone && <Rail />}
         <WindowHost slots={slots} />
-        {framed && (
-          <Docks actionLog={actionLog} cue={<Cue />}>
-            {panels}
-          </Docks>
-        )}
+        {framed && <Shelf actionLog={actionLog} site={panels} />}
+        {framed && <Docks actionLog={actionLog} cue={<Cue />} />}
         {framed && statusBar && <Foot sizes={sizes} />}
         {!framed && (
           <span className="show-tools">

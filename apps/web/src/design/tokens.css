@@ -281,6 +281,8 @@
   --tab-bar: 3px;
   --rail: 56px;
   --rail-box: 50px;
+  /* The names of the lines of a panel. */
+  --shelf-name: 56px;
   --tool-word: 44px;
   --tool-sign: 24px;
   --tool-arrow: 24px;

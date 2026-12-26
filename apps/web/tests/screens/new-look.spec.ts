@@ -64,8 +64,9 @@ for (const theme of ["light", "dark"] as const) {
     await size.focus();
     await page.keyboard.press("Enter");
     await expect(size).toHaveAttribute("aria-expanded", "false");
-    await expect(part("Fold").getByLabel("Width")).toHaveCount(0);
+    await expect(part("Fold").getByLabel("Width")).toBeHidden();
     await page.keyboard.press("Enter");
+    await expect(part("Fold").getByLabel("Width")).toBeVisible();
 
     const result = await new AxeBuilder({ page })
       .include(`[data-gallery-theme="new-${theme}"]`)

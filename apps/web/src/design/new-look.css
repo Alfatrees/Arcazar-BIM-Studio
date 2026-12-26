@@ -266,3 +266,6 @@
 .fold-body {
   padding: var(--space-4) var(--space-5) var(--space-6) var(--space-11);
 }
+.fold-body[hidden] {
+  display: none;
+}

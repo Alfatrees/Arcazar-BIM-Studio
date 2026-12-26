@@ -23,6 +23,7 @@ import {
   reference,
   ruleReview,
   valueRows,
+  verdict,
   type LimitRow,
 } from "./view.js";
 
@@ -215,6 +216,40 @@ test("the limits are the core's figures beside the limits, each marked when it u
     },
   ]);
   expect(outsideBlocks(results)).toEqual([{ block: "a2", area: 40 }]);
+});
+
+test("the verdict names what is broken, and never says that the design complies (B0.24 R35)", () => {
+  const row = (used: number, limit: number | null, outcome: string) => ({
+    ...{ used, limit, outcome },
+    trace: trace(false),
+  });
+  const of = (coverage: object, height: object, outside = 0, outcome = "permitted") =>
+    verdict({
+      check: {
+        coverage,
+        far: row(800, 1800, "pass"),
+        height,
+        permission: { outcome, trace: trace(false) },
+        blocks: [{ index: 0, area_outside: outside }],
+      },
+      blocks: ["a1"],
+      envelope: null,
+    } as unknown as RuleResults);
+  const kept = row(200, 480, "pass");
+  expect(of(kept, row(12, 15, "pass"))).toEqual({ broken: false, says: "No limit is broken" });
+  expect(of(kept, row(18, 15, "fail"))).toEqual({ broken: true, says: "Over the limit: height" });
+  expect(of(kept, row(18, null, "not_computable"))).toEqual({
+    broken: false,
+    says: "No limit is broken, 1 of 3 limits not worked out",
+  });
+  expect(of(kept, row(12, 15, "pass"), 40).says).toBe("An element stands outside the setbacks");
+  expect(of(kept, row(12, 15, "pass"), 0, "not_permitted")).toEqual({
+    broken: true,
+    says: "This use is not allowed here",
+  });
+  expect(of({ ...kept, trace: trace(true) }, row(12, 15, "pass")).says).toBe(
+    "No limit is broken, unverified",
+  );
 });
 
 test("every key of the Uttar Pradesh sheets has a name in words, never its key", () => {

@@ -286,6 +286,30 @@ export function outsideBlocks(results: RuleResults): { block: string; area: numb
     .map((b) => ({ block: results.blocks[b.index] ?? "", area: b.area_outside }));
 }
 
+/** The core's results in one line, for the head of the panel Rules (B0.24 R35, design rule 7):
+ * what is broken, or that nothing is, and never that the design complies. */
+export function verdict(results: RuleResults): { broken: boolean; says: string } {
+  const rows = limitRows(results);
+  const { permission } = results.check;
+  const over = rows.filter((l) => l.outcome === "fail").map((l) => l.label.toLowerCase());
+  const found = [
+    ...(permission.outcome === "not_permitted" ? ["This use is not allowed here"] : []),
+    ...(over.length === 0 ? [] : [`Over the limit: ${over.join(" and ")}`]),
+    ...(outsideBlocks(results).length === 0 ? [] : ["An element stands outside the setbacks"]),
+  ];
+  const open = rows.filter((l) => l.outcome !== "fail" && !l.outcome.startsWith("pass")).length;
+  const unverified =
+    rows.some((l) => l.marked) ||
+    permission.trace.unverified ||
+    results.envelope?.trace.unverified === true;
+  const says = [
+    found.length > 0 ? found.join(". ") : "No limit is broken",
+    ...(open === 0 ? [] : [`${String(open)} of ${String(rows.length)} limits not worked out`]),
+    ...(unverified ? ["unverified"] : []),
+  ];
+  return { broken: found.length > 0, says: says.join(", ") };
+}
+
 /** A building use as the sheets name it, in words: `commercial-office` is "Commercial office". */
 export function buildingUse(use: string): string {
   const words = use.replace(/-/g, " ");

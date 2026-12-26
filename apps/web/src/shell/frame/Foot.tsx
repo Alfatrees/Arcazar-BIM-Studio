@@ -25,7 +25,7 @@ import { shellStore, useShell } from "../useShell.js";
 import { usePlanLevel } from "../WindowHost.js";
 import { Drop } from "./Drop.js";
 import type { FrameSizes } from "./measure.js";
-import { panelBoxes } from "./panels.js";
+import { isOpen, panelBoxes } from "./panels.js";
 import { SaveState } from "./TopRow.js";
 import { chosenView } from "./views.js";
 
@@ -241,10 +241,10 @@ export function Foot({ sizes }: { sizes: FrameSizes }) {
             ...panelBoxes().map((b) => ({
               id: b.id,
               label: b.word,
-              checked: b.open(state),
+              checked: isOpen(state, b.id),
               ...(b.control === undefined ? {} : { control: b.control }),
               onSelect: () => {
-                b.press(shellStore.getState());
+                shellStore.getState().pressShelf(b.id);
               },
             })),
             {

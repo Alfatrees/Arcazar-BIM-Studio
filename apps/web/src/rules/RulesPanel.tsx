@@ -6,7 +6,7 @@
  * can do the same (R23). Advice only: nothing is refused (R5).
  */
 import { FormRow, Notice, TextInput } from "../design/parts.js";
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import "./rules.css";
 import { SegmentedControl } from "../design/controls.js";
 import { planted } from "../panels/PanelBoundary.js";
@@ -30,7 +30,7 @@ const say = (e: unknown) => {
 const NO_FACTS: Facts = {};
 const NOTHING_USED: Trace = { used: [], unverified: false, notes: [] };
 
-function SiteFacts() {
+export function SiteFacts() {
   const tools = useModelTools();
   // The store's own object, or one empty object for all renders: a new one on each read would
   // re-render without end.
@@ -225,13 +225,16 @@ function Results() {
   );
 }
 
-export function RulesPanel() {
+/** On the new screen the site's edges and facts stand in the panel Site (`site` false), and
+ * `children`, the figures, under the results. */
+export function RulesPanel({ site = true, children }: { site?: boolean; children?: ReactNode }) {
   if (planted("web.rules.panel")) throw new Error("A fault planted by a test.");
   return (
     <div className="rules-panel">
       <Governing />
       <Results />
-      <SiteFactsIfAttached />
+      {children}
+      {site ? <SiteFactsIfAttached /> : <ElementRulesIfAttached />}
       <ValueList />
     </div>
   );
@@ -246,4 +249,9 @@ function SiteFactsIfAttached() {
       <ElementRules />
     </>
   ) : null;
+}
+
+function ElementRulesIfAttached() {
+  const attached = useRules((s) => s.rules.attached != null);
+  return attached ? <ElementRules /> : null;
 }

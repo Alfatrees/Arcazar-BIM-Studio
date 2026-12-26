@@ -183,6 +183,7 @@ NOT_TRYOUT = tuple(
         # B0.24: the new screen, measured on prepared models.
         "new-look",
         "new-frame",
+        "new-panels",
     )
 )
 

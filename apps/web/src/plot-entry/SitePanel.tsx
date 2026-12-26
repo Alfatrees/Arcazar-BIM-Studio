@@ -6,6 +6,7 @@
  * is clicked (B0.18 F2).
  */
 import { useEffect, useState } from "react";
+import { Button } from "../design/controls.js";
 import { Panel } from "../design/Panel.js";
 import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { control } from "../shell/commands.js";
@@ -48,7 +49,9 @@ function Form({ tool }: { tool: SiteTool }) {
   }
 }
 
+/** On the new screen the form stands in the panel Site of the left edge (B0.24 R35). */
 export function SitePanel() {
+  const newScreen = useShell((s) => s.newScreen);
   const active = useShell((s) => s.activeTool);
   const tool = SITE_TOOLS[active ?? ""];
   const { setPreview, setTrace } = useSite();
@@ -70,6 +73,27 @@ export function SitePanel() {
 
   if (tool === undefined || active === null) return null;
   const title = control(active).label;
+  // A form that fails shows its message; the rest of the screen goes on (B0.19 R11).
+  const form = (
+    <PanelBoundary key={active} code="web.plot.failed" showError>
+      <Form tool={tool} />
+    </PanelBoundary>
+  );
+  if (newScreen)
+    return (
+      <section className="shelf-form" aria-label={title} data-site-form={tool}>
+        <h3>{title}</h3>
+        {form}
+        <Button
+          tone="quiet"
+          onClick={() => {
+            shellStore.getState().stopTool();
+          }}
+        >
+          Leave {title}
+        </Button>
+      </section>
+    );
   return (
     <Panel
       id="site"
@@ -93,10 +117,7 @@ export function SitePanel() {
         resize("left", w, panels.left.height ?? minHeight);
       }}
     >
-      {/* A form that fails shows its message; the rest of the screen goes on (B0.19 R11). */}
-      <PanelBoundary key={active} code="web.plot.failed" showError>
-        <Form tool={tool} />
-      </PanelBoundary>
+      {form}
     </Panel>
   );
 }

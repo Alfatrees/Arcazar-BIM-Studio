@@ -3,7 +3,7 @@
  * word, a box at the left edge, a switch that says "on", and a heading that opens. Their states
  * are in `new-look.css`; a planned tool is always in sight there and does nothing.
  */
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Icon } from "./controls.js";
 import type { IconName } from "./icons.js";
 import { blocked, greyed } from "./Tooltip.js";
@@ -56,11 +56,13 @@ interface RailBoxProps {
   word: string;
   open: boolean;
   control?: string;
+  /** Stands on the sign, such as the count of open issues. */
+  badge?: ReactNode;
   onClick: () => void;
 }
 
 /** A box at the left edge that opens one panel. */
-export function RailBox({ icon, word, open, control, onClick }: RailBoxProps) {
+export function RailBox({ icon, word, open, control, badge, onClick }: RailBoxProps) {
   return (
     <button
       type="button"
@@ -71,6 +73,26 @@ export function RailBox({ icon, word, open, control, onClick }: RailBoxProps) {
     >
       <Icon name={icon} size="lg" />
       {word}
+      {badge}
+    </button>
+  );
+}
+
+interface PlannedRowProps {
+  icon: IconName;
+  label: string;
+  /** The phase it arrives in. */
+  later: string;
+  control?: string;
+}
+
+/** A line of a panel for what comes later: grey, with its phase, and without effect. */
+export function PlannedRow({ icon, label, later, control }: PlannedRowProps) {
+  return (
+    <button type="button" className="planned-row" data-control={control} {...greyed(label, later)}>
+      <Icon name={icon} />
+      <span>{label}</span>
+      <span>{later}</span>
     </button>
   );
 }
@@ -108,9 +130,12 @@ interface FoldProps {
   children: ReactNode;
 }
 
-/** A heading that opens and closes what stands below it. */
+/** A heading that opens and closes what stands below it. Once opened, the contents stay behind a
+ * closed heading, so that a value half typed there is not lost. */
 export function Fold({ title, note, open, onToggle, children }: FoldProps) {
   const body = useId();
+  const [was, setWas] = useState(open);
+  if (open && !was) setWas(true);
   return (
     <section>
       <button
@@ -124,8 +149,8 @@ export function Fold({ title, note, open, onToggle, children }: FoldProps) {
         <span className="fold-title">{title}</span>
         {note !== undefined && <span className="fold-note">{note}</span>}
       </button>
-      {open && (
-        <div id={body} className="fold-body">
+      {was && (
+        <div id={body} className="fold-body" hidden={!open}>
           {children}
         </div>
       )}
