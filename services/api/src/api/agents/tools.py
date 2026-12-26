@@ -148,6 +148,8 @@ QUESTIONS: dict[str, tuple[str, str | None, str]] = {
     "massing.met": (PARAMETER, "MetArgs", "Whether the model gives what was asked for."),
     # `option.check` holds its answer already.
     "massing.look": (SCREEN, None, ""),
+    "proposal.shapes": (SCREEN, None, ""),
+    "proposal.difference": (SCREEN, "ProposalDifferenceArgs", ""),
 }
 
 _TEXT = {"type": "string", "minLength": 1, "maxLength": 2000}

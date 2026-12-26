@@ -5,7 +5,7 @@ type: status
 phase: B0
 status: living
 owner: Prakash
-updated: 2026-12-26
+updated: 2026-12-27
 summary: "Ideas and later work for phase B0, numbered; moved out of the status file (B0.6a). Read when planning a package."
 ---
 # Backlog: phase B0
@@ -216,3 +216,9 @@ Every number of the lists below stands here once: done, closed with its reason, 
 - **149.** **2026-12-26, from the GitHub run of pull request 255.** The older test "V9: a form that fails while holding typed values leaves no record" (`apps/web/tests/screens/unfinished-fault.spec.ts`) ran out of time once on GitHub while typing in the form that it makes fail. The same code passed in the run of 256 and 10 of 10 times on this computer. Like backlog 146: a test that fails now and then; to be looked at if it comes back.
 
 - **150.** **2026-12-26, from the second fresh review of the sides of a plot (B0.27).** (a) A curve longer than its setback is still cut less when it is drawn in short edges than as a true arc: this is backlog 144a, with new figures (radius 300 m, 8 degrees, setbacks 6 and 1.5 m: 156 m² too much of 5,214). (b) The plot of backlog 145 changes by 46 m² when the edges of its odd corner grow from just under to just over 10 cm: it follows from the limit of 10 cm. (c) The site fact "side 2" keeps the number of its edge when the front moves, so it can point at the front. (d) Where the rear is not clear, no envelope is drawn, and the report says why, but the list of governing rules still reads that side as a side.
+
+- **151.** **2026-12-26, from the fresh review of the ghosts (B0.27 part 4).** Where the bye-law allows coverage only inside the setbacks, the core fails the coverage as soon as a part lies outside, also when the area is under the limit. The server's check then says "Ground coverage is over the limit: 100 m², and 480 m² is allowed" (`verify` in `services/api/src/api/agents/checks.py`). The Rules panel already says "A part stands outside the setbacks" (`outsideSetbacks` in `apps/web/src/rules/view.ts`); the agents' check needs the same words, from the core.
+
+- **152.** **2026-12-26, from the second fresh review of the ghosts (B0.27 part 4).** When the rule check itself fails, `verify` in `services/api/src/api/agents/checks.py` puts the same message among the broken rules and among what was not checked. The card, Compare and the box beside the ghost then say it twice, once as a broken rule. It belongs only among what was not checked.
+
+- **153.** **2026-12-27, from the check of B0.27 part 4.** The box beside the ghost can say "Keeps every rule" while something that was asked for is missing: what is missing belongs beside it. It also does not say that Keep brings back the plot as it was in the option, when a person changed the plot meanwhile.

@@ -152,7 +152,11 @@ impl Rise {
 }
 
 /// A flat circle of `area` m² about `centre`: two half-circle arcs, flattened later.
-fn circle(centre: [f64; 2], area: f64) -> Result<Shape, ModelError> {
+///
+/// # Errors
+///
+/// `InvalidGeometry` for an area or a centre that makes no circle.
+pub fn circle(centre: [f64; 2], area: f64) -> Result<Shape, ModelError> {
     let r = model::bubble_radius(area);
     let [x, y] = centre;
     Shape::from_region(Region::new(

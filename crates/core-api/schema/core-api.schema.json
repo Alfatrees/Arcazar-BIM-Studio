@@ -1195,6 +1195,26 @@
       ],
       "description": "One cell: a number, a text, or nothing."
     },
+    "Change": {
+      "description": "What a proposal does with an element.",
+      "oneOf": [
+        {
+          "const": "added",
+          "description": "It is new.",
+          "type": "string"
+        },
+        {
+          "const": "changed",
+          "description": "It stands elsewhere, or has another size or height.",
+          "type": "string"
+        },
+        {
+          "const": "removed",
+          "description": "It goes.",
+          "type": "string"
+        }
+      ]
+    },
     "ChangedRow": {
       "description": "A row that both programmes have, with something of it changed.",
       "properties": {
@@ -7301,6 +7321,104 @@
       ],
       "type": "object"
     },
+    "ProposalDifference": {
+      "description": "`proposal.difference`'s answer.",
+      "properties": {
+        "after": {
+          "$ref": "#/$defs/ProposalFigures",
+          "description": "The figures as proposed."
+        },
+        "before": {
+          "$ref": "#/$defs/ProposalFigures",
+          "description": "The figures as the design stands."
+        },
+        "changes": {
+          "description": "What changes, in identity order.",
+          "items": {
+            "$ref": "#/$defs/ProposedChange"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "changes",
+        "before",
+        "after"
+      ],
+      "type": "object"
+    },
+    "ProposalDifferenceArgs": {
+      "additionalProperties": false,
+      "description": "`proposal.difference`'s arguments.",
+      "properties": {
+        "proposal": {
+          "$ref": "#/$defs/ProposalShapes",
+          "description": "What `proposal.shapes` said of the proposal."
+        }
+      },
+      "required": [
+        "proposal"
+      ],
+      "type": "object"
+    },
+    "ProposalFigures": {
+      "additionalProperties": false,
+      "description": "The figures of a design that a proposal is judged by.",
+      "properties": {
+        "coverage": {
+          "description": "Ground they cover, m²; none without a plot.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "elements": {
+          "description": "Elements with floors.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "floor_area": {
+          "description": "Floor area of all, m².",
+          "format": "double",
+          "type": "number"
+        },
+        "height": {
+          "description": "The greatest height, m.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "elements",
+        "floor_area",
+        "height"
+      ],
+      "type": "object"
+    },
+    "ProposalShapes": {
+      "additionalProperties": false,
+      "description": "`proposal.shapes`'s answer.",
+      "properties": {
+        "elements": {
+          "description": "The elements, rooms and sketches, in identity order.",
+          "items": {
+            "$ref": "#/$defs/ProposedElement"
+          },
+          "type": "array"
+        },
+        "figures": {
+          "$ref": "#/$defs/ProposalFigures",
+          "description": "The figures of the whole."
+        }
+      },
+      "required": [
+        "elements",
+        "figures"
+      ],
+      "type": "object"
+    },
     "ProposeArgs": {
       "additionalProperties": false,
       "description": "Arguments of `grid.propose`.",
@@ -7344,6 +7462,112 @@
       },
       "required": [
         "range"
+      ],
+      "type": "object"
+    },
+    "ProposedChange": {
+      "description": "One element a proposal changes.",
+      "properties": {
+        "change": {
+          "$ref": "#/$defs/Change",
+          "description": "What happens to it."
+        },
+        "element": {
+          "$ref": "#/$defs/ProposedElement",
+          "description": "The element as proposed; as it stands now when it goes."
+        }
+      },
+      "required": [
+        "change",
+        "element"
+      ],
+      "type": "object"
+    },
+    "ProposedElement": {
+      "additionalProperties": false,
+      "description": "One element, room or sketch of a design, as a ghost of it is drawn.",
+      "properties": {
+        "base": {
+          "description": "Height of its underside, m.",
+          "format": "double",
+          "type": "number"
+        },
+        "faces": {
+          "description": "Its faces in 3D as triangles, `[x, y, z]` three times, m; none when flat.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 9,
+            "minItems": 9,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "floors": {
+          "description": "Its floors; 0 when flat.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "height": {
+          "description": "From its underside to its top, m; 0 when flat.",
+          "format": "double",
+          "type": "number"
+        },
+        "id": {
+          "description": "Its identity.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "`block`, `sketch` or `space`.",
+          "type": "string"
+        },
+        "lines": {
+          "description": "The lines of it in 3D, `[x, y, z, x, y, z]`, m.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 6,
+            "minItems": 6,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "Its name.",
+          "type": "string"
+        },
+        "rings": {
+          "description": "Its outline and holes on the plan, each closed, m.",
+          "items": {
+            "items": {
+              "items": {
+                "format": "double",
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "rings",
+        "lines",
+        "faces",
+        "base",
+        "height",
+        "floors"
       ],
       "type": "object"
     },
@@ -12739,7 +12963,9 @@
     "annotations.sheet",
     "massing.propose",
     "massing.met",
-    "massing.look"
+    "massing.look",
+    "proposal.shapes",
+    "proposal.difference"
   ],
   "shapes": {
     "AngleAnswer": {
@@ -12951,6 +13177,15 @@
     },
     "Proposal": {
       "$ref": "#/$defs/Proposal"
+    },
+    "ProposalDifference": {
+      "$ref": "#/$defs/ProposalDifference"
+    },
+    "ProposalDifferenceArgs": {
+      "$ref": "#/$defs/ProposalDifferenceArgs"
+    },
+    "ProposalShapes": {
+      "$ref": "#/$defs/ProposalShapes"
     },
     "ProposeArgs": {
       "$ref": "#/$defs/ProposeArgs"

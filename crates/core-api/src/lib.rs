@@ -16,6 +16,7 @@ mod governing;
 mod look;
 mod massing;
 pub mod plot;
+mod proposal;
 pub mod quantity;
 pub mod register;
 pub mod report;
@@ -117,6 +118,9 @@ pub const QUERIES: &[&str] = &[
     "massing.met",
     // B0.7 repairs: what a person should look at before keeping a design (`look`).
     "massing.look",
+    // B0.27 R17: an agent's proposal as a ghost over the design (`proposal`).
+    "proposal.shapes",
+    "proposal.difference",
 ];
 
 /// The rule questions among [`QUERIES`], as the project routes them (B0.6 module D); a test
@@ -969,6 +973,15 @@ impl Project {
                     to(serde_json::to_value(massing::met(&self.session, &a)?))
                 }
                 "massing.look" => to(serde_json::to_value(look::look(&self.session))),
+                "proposal.shapes" => to(serde_json::to_value(proposal::shapes(&self.session)?)),
+                "proposal.difference" => {
+                    let a: proposal::ProposalDifferenceArgs =
+                        read_args("proposal.difference", &args)?;
+                    to(serde_json::to_value(proposal::difference(
+                        &self.session,
+                        a,
+                    )?))
+                }
                 "massing.propose" => {
                     let a: massing::MassingArgs = read_args("massing.propose", &args)?;
                     to(serde_json::to_value(massing::propose(&self.session, &a)?))

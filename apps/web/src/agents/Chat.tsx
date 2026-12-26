@@ -12,6 +12,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
+import { flushSync } from "react-dom";
 import "./agents.css";
 import "./chat.css";
 import { Button, Icon, IconButton } from "../design/controls.js";
@@ -23,6 +24,7 @@ import { control, laterOf } from "../shell/commands.js";
 import { useCueSpeaks } from "../shell/frame/Cue.js";
 import type { FrameSizes } from "../shell/frame/measure.js";
 import { shellStore, useShell } from "../shell/useShell.js";
+import { useDrawnProposal, useProposal } from "../state/proposal.js";
 import { ServerError, type ModelInfo } from "../state/server.js";
 import type { AgentsServer } from "./agentsContext.js";
 import {
@@ -34,16 +36,20 @@ import {
   type ChatState,
 } from "./chatState.js";
 import { Connect } from "./Connect.js";
+import { ProposalBar } from "./Proposal.js";
+import { useChoice } from "./useChoice.js";
+import { useGhost } from "./useGhost.js";
 import { findTools, type Found } from "./find.js";
 import { LONGEST, ReadyJobs, TOO_LONG } from "./Jobs.js";
 import { Log } from "./Log.js";
+import { RoomBeside } from "./RoomBeside.js";
 import { RunView } from "./RunView.js";
 import { useAi, useInvitation, type AiTab } from "./store.js";
 import { Team } from "./Team.js";
 import { OFF, useSeen } from "./useSeen.js";
 import { useWork } from "./useWork.js";
 import { Earlier } from "./Work.js";
-import { isBusy, RUN_STATE } from "./words.js";
+import { isBusy, offered, RUN_STATE } from "./words.js";
 
 const LIST = (server: AgentsServer) => server.work();
 const c = (name: string) => control(`panels.arcazar-ai.${name}`);
@@ -139,6 +145,10 @@ export function Chat({ sizes, onSettings }: Props) {
   const work = useWork(LIST, fault, missed);
   const { server, run, busy } = work;
   const { seen, look } = useSeen(server);
+  useGhost(server, run, missed);
+  const ghost = useDrawnProposal();
+  const shownTask = run?.tasks?.find((t) => t.number === ghost?.task);
+  const choice = useChoice(run, work.setShown, fault);
   looking.current = look;
   // A run that ends may have found out why no AI answers, or that it does again.
   const ended = run?.state;
@@ -160,7 +170,10 @@ export function Chat({ sizes, onSettings }: Props) {
   const gone = state.kind === "unreachable";
   const wasGone = useRef(false);
   useEffect(() => {
-    if (wasGone.current && !gone) again();
+    if (wasGone.current && !gone) {
+      again();
+      useProposal.getState().again();
+    }
     wasGone.current = gone;
   }, [gone, again]);
   const why = whyNot(state, now);
@@ -232,6 +245,13 @@ export function Chat({ sizes, onSettings }: Props) {
   const fold = () => {
     shellStore.getState().close("ai");
     setNote(null);
+  };
+  /** Opens the work from beside the ghost, whose buttons go: the keyboard goes on in the chat. */
+  const openFrom = () => {
+    flushSync(() => {
+      open("work");
+    });
+    box.current?.querySelector<HTMLElement>(".chat-body button")?.focus();
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -403,7 +423,35 @@ export function Chat({ sizes, onSettings }: Props) {
             />
           </div>
         )}
-        {runLine && (
+        {runLine && ghost !== null && !isOpen && (
+          <>
+            <RoomBeside chat={box} />
+            <ProposalBar
+              proposal={ghost}
+              result={shownTask?.result ?? null}
+              changedSince={shownTask?.changed_since === true}
+              several={(run.tasks ?? []).filter(offered).length > 1}
+              onKeep={
+                choice.keeping || state.kind === "off"
+                  ? undefined
+                  : () => {
+                      choice.keep(ghost.task, false);
+                    }
+              }
+              onDiscard={() => {
+                choice.discard(false);
+              }}
+              onCompare={() => {
+                openFrom();
+                shellStore.getState().compare(true);
+              }}
+              onLook={openFrom}
+            />
+            {/* A question about another option is not shown under this one. */}
+            {(choice.about === null || choice.about === ghost.task) && choice.question}
+          </>
+        )}
+        {runLine && (ghost === null || isOpen) && (
           <div className="chat-run" data-run-line={run.state}>
             <span>{RUN_STATE[run.state]}</span>
             <Button

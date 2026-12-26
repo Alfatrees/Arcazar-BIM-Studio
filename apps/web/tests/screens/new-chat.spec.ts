@@ -7,7 +7,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { ask, openPrepared, screenOf } from "../canvas.js";
+import { ask, clickAt, openPrepared, screenOf, useTool } from "../canvas.js";
 import { attachSheet } from "../rule-sheet.js";
 import { linkReady, type Person } from "../session.js";
 import { newTheme, SCREENS, toNewScreen } from "../workspace.js";
@@ -688,3 +688,333 @@ for (const { width, height, touch } of SIZES) {
     });
   });
 }
+
+/*
+ * B0.27 step 4 (R17, V9): a proposal as a ghost over what stands. Six floors of 3 m are asked
+ * for: 18 m, where the sheet allows 15 m, so every option breaks a rule.
+ */
+interface Difference {
+  changes: { change: string; element: { id: string; name: string } }[];
+  before: Record<"elements" | "floor_area" | "coverage" | "height", number>;
+  after: Record<"elements" | "floor_area" | "coverage" | "height", number>;
+}
+const FIGURES = ["elements", "floor_area", "coverage", "height"] as const;
+const hash = async (page: Page) => (await ask<{ stored: string }>(page, "fingerprints", {})).stored;
+const bar = (page: Page) => chat(page).getByRole("region", { name: "Proposal" });
+const ghosts = (page: Page) => page.locator("[data-plan] [data-ghost]");
+const elements = async (page: Page) =>
+  (await ask<unknown[]>(page, "children", { id: "site" })).length;
+
+/** Two options asked for and made; the chat is folded, so the proposal stands beside its ghost.
+ * The answer is what the server said of the option that is drawn. */
+async function proposed(page: Page, sketch = false, real = false): Promise<object> {
+  await openNew(page, "plot", !real);
+  if (real) {
+    // A pin in Lucknow and its bye-law, whose values are not verified yet.
+    const panel = page.locator('[data-panel="left"]');
+    const rail = (name: RegExp) => page.locator(".rail").getByRole("button", { name });
+    await rail(/^Site/).click();
+    await panel.locator('[data-side="A"]').getByRole("radio", { name: "Front" }).click();
+    const road = panel.getByLabel("Side A: road width");
+    await road.fill("12");
+    await road.press("Enter");
+    await panel.getByRole("button", { name: "Set: Pin" }).click();
+    await panel.getByLabel("Latitude").fill("26.8467");
+    await panel.getByLabel("Longitude").fill("80.9462");
+    await panel.getByRole("button", { name: "Set the pin" }).click();
+    await expect(panel.locator('[data-site-line="pin"]')).toContainText("26.8467");
+    await rail(/^Rules/).click();
+    await panel
+      .getByLabel("Building use")
+      .selectOption({ label: "Residential plotted multi unit" });
+    await panel.getByRole("button", { name: "Apply these bye-laws" }).click();
+    await expect(panel.locator(".rules-sheet")).toContainText("Lucknow Development Authority");
+    await rail(/^Rules/).click();
+    await expect(panel).toBeHidden();
+    await page.getByRole("button", { name: "Leave the tool" }).click();
+  }
+  if (sketch) {
+    await useTool(page, "Bubble");
+    await clickAt(page, [6, 34]);
+    await useTool(page, "Select");
+    await page.keyboard.press("Escape");
+    await linkReady(page);
+  }
+  await state(page, "ready");
+  const read = page.waitForResponse((r) => r.url().endsWith("/shapes") && r.ok());
+  await button(page, "Open the chat").click();
+  await button(page, "Massing options").click();
+  const floors = chat(page).getByRole("textbox", { name: "Floors" });
+  await floors.fill("6");
+  await floors.press("Enter");
+  await button(page, "Make the options").click();
+  await expect(chat(page).locator("[data-run]")).toHaveAttribute("data-state", "waiting", {
+    timeout: 120_000,
+  });
+  const proposal = (await (await read).json()) as object;
+  await button(page, "Fold the chat").click();
+  await expect(bar(page)).toBeVisible();
+  return proposal;
+}
+/** What is written beside a ghost can be read: it lies in the view and nothing covers it. */
+async function wordsClear(page: Page, where = "[data-plan]") {
+  const clear = () =>
+    page.locator(`${where} [data-ghost-word]`).evaluateAll((all) => {
+      const boxes = [...document.querySelectorAll(".chat-box, .rail, .tools-row, .foot")].map((e) =>
+        e.getBoundingClientRect(),
+      );
+      return all.filter((e) => {
+        const r = e.getBoundingClientRect();
+        return (
+          r.left < 0 ||
+          r.right > innerWidth ||
+          boxes.some(
+            (b) => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top,
+          )
+        );
+      }).length;
+    });
+  await expect.poll(clear).toBe(0);
+}
+/** The figures beside the ghost are the core's, asked by the test itself; so are the ghosts. */
+async function asTheCoreSays(page: Page, proposal: object): Promise<Difference> {
+  const d = await ask<Difference>(page, "proposal.difference", { proposal });
+  for (const name of FIGURES) {
+    const cells = bar(page).locator(`[data-figure="${name}"] td`);
+    await expect(cells.nth(0), name).toHaveAttribute("data-value", String(d.before[name]));
+    await expect(cells.nth(1), name).toHaveAttribute("data-value", String(d.after[name]));
+    // And so is what is read: whole for elements, else with two decimals and its unit.
+    const read = (v: number) =>
+      name === "elements"
+        ? String(v)
+        : `${v.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${name === "height" ? "m" : "m²"}`;
+    await expect(cells.nth(0), name).toHaveText(read(d.before[name]));
+    await expect(cells.nth(1), name).toHaveText(read(d.after[name]));
+  }
+  // 18 m of 15 m, and nothing else: the floor area is held to what the sheet allows.
+  await expect(bar(page).locator("[data-breaks]")).toHaveAttribute("data-breaks", "1");
+  await expect(ghosts(page)).toHaveCount(d.changes.length);
+  // New, changed and going differ in the outline and in the pattern, not in colour alone.
+  const marks = await page.locator("[data-plan] .ghosts").evaluate((svg) =>
+    [...svg.querySelectorAll("[data-ghost]")].map((g) => {
+      const change = g.getAttribute("data-change") ?? "";
+      const pattern = svg.querySelector(`.ghost-pattern[data-change="${change}"] path`);
+      return {
+        change,
+        dash: getComputedStyle(g).strokeDasharray,
+        hatch: pattern?.getAttribute("d"),
+      };
+    }),
+  );
+  const kinds = new Set(marks.map((m) => m.change)).size;
+  expect(new Set(marks.map((m) => m.dash)).size).toBe(kinds);
+  expect(new Set(marks.map((m) => m.hatch)).size).toBe(kinds);
+  for (const { change, element } of d.changes)
+    await expect(page.locator(`[data-plan] [data-ghost="${element.id}"]`)).toHaveAttribute(
+      "data-change",
+      change,
+    );
+  return d;
+}
+
+test("V9: a proposal is a ghost with its figures beside those that stand, until Keep", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const proposal = await proposed(page);
+  const stored = await hash(page);
+  const d = await asTheCoreSays(page, proposal);
+  expect(d.changes.map((c) => c.change)).toEqual(["added"]);
+  expect([d.before.elements, d.before.height, d.after.elements, d.after.height]).toEqual([
+    0, 0, 1, 18,
+  ]);
+  await expect(bar(page).locator("[data-breaks]")).toContainText("over the limit");
+  await expect(page.locator("[data-plan] [data-ghost-word]")).toHaveText(
+    `${d.changes[0]?.element.name ?? ""}: New`,
+  );
+  await wordsClear(page);
+  // The pattern has the colour of the outline.
+  const strokes = await page
+    .locator('[data-ghost], .ghost-pattern[data-change="added"] path')
+    .evaluateAll((all) => all.map((e) => getComputedStyle(e).stroke));
+  expect(new Set(strokes).size, strokes.join()).toBe(1);
+  await page.screenshot({ path: `${SCREENS}/ghost-plan.png` });
+
+  // The other option is chosen in the chat; the ghost can be put away and comes back.
+  await bar(page).getByRole("button", { name: "Look" }).click();
+  const cards = chat(page).locator("[data-option-of]");
+  const show = (i: number) => cards.nth(i).getByRole("button", { name: /^Show on the drawing/ });
+  await show(1).click();
+  await expect(ghosts(page)).toHaveCount(2);
+  await show(1).click();
+  await expect(ghosts(page)).toHaveCount(0);
+  await show(0).click();
+  await expect(ghosts(page)).toHaveCount(1);
+  await button(page, "Fold the chat").click();
+
+  // Compare sets what stands beside both.
+  await bar(page).getByRole("button", { name: "Compare" }).click();
+  const compare = page.locator('[data-panel="compare"]');
+  await expect(compare.locator('[data-stands="Elements"]')).toHaveText("0");
+  await page.screenshot({ path: `${SCREENS}/ghost-compare.png` });
+  await compare.getByRole("button", { name: "Close" }).click();
+  await button(page, "Fold the chat").click();
+  // Nothing of all this is in the model.
+  expect(await hash(page)).toBe(stored);
+  expect(await elements(page)).toBe(0);
+
+  await bar(page).getByRole("button", { name: /^Keep/ }).click();
+  // It breaks a rule, so the server asks first; the reasons stand under the ghost's figures.
+  const asks = chat(page).getByRole("alertdialog");
+  await expect(asks).toContainText("Look at this before you keep 1 element, 6 floors");
+  // The question is about that option alone: under another it is not shown.
+  await bar(page).getByRole("button", { name: "Look" }).click();
+  await show(1).click();
+  await button(page, "Fold the chat").click();
+  await expect(bar(page)).toHaveAttribute("data-proposal", "2");
+  await expect(asks).toHaveCount(0);
+  await bar(page).getByRole("button", { name: "Look" }).click();
+  await show(0).click();
+  await button(page, "Fold the chat").click();
+  await expect(asks).toHaveCount(1);
+  expect(await hash(page)).toBe(stored);
+  await button(page, "Keep it all the same").click();
+  await expect.poll(() => elements(page).catch(() => -1), { timeout: 30_000 }).toBe(1);
+  await expect(ghosts(page)).toHaveCount(0);
+  expect(await hash(page)).not.toBe(stored);
+});
+
+test("V9: the ghost follows what stands: new, changed and going; Discard takes it away", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const proposal = await proposed(page, true);
+  // While the options wait, the sketch is moved by hand and a house is drawn.
+  const [from, to] = [await screenOf(page, [6, 34]), await screenOf(page, [9, 34])];
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 5 });
+  await page.mouse.up();
+  await useTool(page, "Box");
+  await clickAt(page, [24, 33]);
+  await expect.poll(() => elements(page)).toBe(2);
+  await useTool(page, "Select");
+  await linkReady(page);
+  const d = await asTheCoreSays(page, proposal);
+  expect(d.changes.map((c) => c.change).sort()).toEqual(["added", "changed", "removed"]);
+  const stored = await hash(page);
+  await wordsClear(page);
+  await page.screenshot({ path: `${SCREENS}/ghost-changed.png` });
+  // The three stand in the scene of the 3D view too, and leave it with the proposal.
+  const view = async (name: string) => {
+    await page.getByRole("button", { name: /^View: / }).click();
+    await page.getByRole("menuitemradio", { name, exact: true }).click();
+  };
+  await view("3D");
+  await expect(page.locator("[data-view3d]")).toHaveAttribute(
+    "data-ghosts",
+    d.changes.map((c) => c.element.id).join(" "),
+  );
+  await page.screenshot({ path: `${SCREENS}/ghost-changed-3d.png` });
+  await bar(page).getByRole("button", { name: "Discard all" }).click();
+  await expect(page.locator("[data-view3d]")).not.toHaveAttribute("data-ghosts");
+  await expect(bar(page)).toHaveCount(0);
+  await view("Plan");
+  await expect(page.locator("[data-plan][data-ready]")).toBeVisible();
+  await expect(ghosts(page)).toHaveCount(0);
+  expect(await hash(page)).toBe(stored);
+});
+
+test("V9: on a real place the proposal hides no mark of the bye-law and no credit", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await proposed(page, false, true);
+  const note = page.locator("[data-envelope-label]");
+  const parts = [
+    note,
+    page.locator(".map-view .maplibregl-ctrl-attrib"),
+    page.locator(".map-view .maplibregl-ctrl-group"),
+    page.locator(".annotation-key"),
+    page.locator("[data-plan] [data-ghost-word]"),
+    bar(page),
+  ];
+  const clear = async (where: string) => {
+    await expect(note).toBeVisible();
+    // Two that stand over one another, by their class or their mark.
+    const over = async () => {
+      const boxes: { i: number; x: number; y: number; width: number; height: number }[] = [];
+      for (const p of parts) {
+        const b = (await p.count()) > 0 && (await p.isVisible()) ? await p.boundingBox() : null;
+        if (b !== null) boxes.push({ ...b, i: parts.indexOf(p) });
+      }
+      return boxes.flatMap((a, i) =>
+        boxes
+          .slice(i + 1)
+          .filter(
+            (b) =>
+              a.x + a.width > b.x + 1 &&
+              b.x + b.width > a.x + 1 &&
+              a.y + a.height > b.y + 1 &&
+              b.y + b.height > a.y + 1,
+          )
+          .map((b) => `${String(a.i)} over ${String(b.i)}`),
+      );
+    };
+    await expect.poll(over, where).toEqual([]);
+  };
+  for (const { width, height } of SIZES) {
+    await page.setViewportSize({ width, height });
+    await clear(String(width));
+    await page.screenshot({ path: `${SCREENS}/ghost-real-${String(width)}.png` });
+  }
+  // With a panel open there is less room beside the figures.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page
+    .locator(".rail")
+    .getByRole("button", { name: /^Rules/ })
+    .click();
+  await clear("1440 with Rules");
+  await page.screenshot({ path: `${SCREENS}/ghost-real-rules.png` });
+});
+
+test("V9: the ghost in 3D, and in light and dark at every size", async ({ page }) => {
+  test.setTimeout(240_000);
+  const proposal = await proposed(page);
+  const id = (await asTheCoreSays(page, proposal)).changes[0]?.element.id ?? "";
+  for (const { width, height } of SIZES) {
+    await page.setViewportSize({ width, height });
+    for (const theme of ["Light", "Dark"] as const) {
+      await newTheme(page, theme);
+      await expect(bar(page)).toBeVisible();
+      await expect(page.locator(`[data-ghost-word="${id}"]`).first()).toBeVisible();
+      await wordsClear(page);
+      // The ghost itself is seen above the figures, at least by half.
+      const [ghost, box] = [await ghosts(page).boundingBox(), await bar(page).boundingBox()];
+      const seen = ((box?.y ?? 0) - (ghost?.y ?? 0)) / (ghost?.height ?? 1);
+      expect(seen, `${String(width)} ${theme}`).toBeGreaterThan(0.5);
+      const inside = await bar(page).evaluate((e) => e.scrollWidth <= e.clientWidth);
+      expect(inside, `${String(width)} ${theme}`).toBe(true);
+      await page.screenshot({ path: `${SCREENS}/ghost-${String(width)}-${theme}.png` });
+    }
+  }
+  // On a phone the question before Keep, and both its buttons, are in sight with the proposal.
+  await bar(page).getByRole("button", { name: /^Keep/ }).click();
+  const asks = chat(page).getByRole("alertdialog");
+  await expect(asks.getByRole("button", { name: "Keep it all the same" })).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(asks).toBeInViewport({ ratio: 1 });
+  await expect(bar(page).getByRole("heading")).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: `${SCREENS}/ghost-390-question.png` });
+  await asks.getByRole("button", { name: "Cancel" }).click();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: /^View: / }).click();
+  await page.getByRole("menuitemradio", { name: "3D", exact: true }).click();
+  await expect(page.locator("[data-view3d]")).toHaveAttribute("data-ghosts", id);
+  await expect(page.locator(`[data-view3d] [data-ghost-word="${id}"]`)).toBeVisible();
+  await wordsClear(page, "[data-view3d]");
+  await page.screenshot({ path: `${SCREENS}/ghost-3d.png` });
+  const found = await new AxeBuilder({ page }).include(".chat").analyze();
+  expect(found.violations.map((v) => v.id)).toEqual([]);
+});

@@ -5,7 +5,7 @@ nothing else: the HTTP layer refuses it before any route is reached."""
 
 import json
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, cast
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
@@ -14,6 +14,7 @@ from api import agents, gateway
 from api.accounts import Account
 from api.agents import checks, connections, door, team
 from api.agents.tokens import AgentCaller
+from api.core import Model
 from api.db import Conn
 from api.errors import ApiError, NotFound, identity
 from api.history.store import option_row
@@ -288,6 +289,22 @@ async def picture(
     request: Request, account: Signed, project: str, run: str, number: int
 ) -> dict[str, Any]:
     """The core's small drawing of a task's option, for its card (R11)."""
+    model = await _made(request, account, project, run, number)
+    drawn = await model.drawing("axonometric", FRAME)
+    return {"frame_mm": FRAME, "lines": drawn["lines"], "faces": drawn["faces"]}
+
+
+@router.get("/projects/{project}/agent-runs/{run}/tasks/{number}/shapes")
+async def shapes(
+    request: Request, account: Signed, project: str, run: str, number: int
+) -> dict[str, Any]:
+    """A task's option in shapes and figures, to be drawn as a ghost (B0.27 R17)."""
+    model = await _made(request, account, project, run, number)
+    return cast(dict[str, Any], await model.ask("proposal.shapes"))
+
+
+async def _made(request: Request, account: Account, project: str, run: str, number: int) -> Model:
+    """The model of a task's option, as it is now. It is read and never changed."""
     project = identity(project)
     svc = services(request)
     async with svc.db.tx(account.account, project) as c:
@@ -297,9 +314,7 @@ async def picture(
         if task is None or task["option_id"] is None:
             raise agents.not_found()
         option = await option_row(c, project, task["option_id"], lock=False)
-        model = await fresh(c, svc.storage, project, option["option_id"], option["last_sequence"])
-    drawn = await model.drawing("axonometric", FRAME)
-    return {"frame_mm": FRAME, "lines": drawn["lines"], "faces": drawn["faces"]}
+        return await fresh(c, svc.storage, project, option["option_id"], option["last_sequence"])
 
 
 @router.post("/projects/{project}/agent-runs/{run}/stop")

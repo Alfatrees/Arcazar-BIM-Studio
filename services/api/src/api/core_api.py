@@ -297,6 +297,10 @@ class ByAnswer(TypedDict):
 type Cell = float | str | None
 
 
+# What a proposal does with an element.
+type Change = Literal["added"] | Literal["changed"] | Literal["removed"]
+
+
 class ChangedRow(TypedDict):
     """A row that both programmes have, with something of it changed."""
 
@@ -1818,6 +1822,36 @@ class Proposal(TypedDict):
     required: int
 
 
+class ProposalDifference(TypedDict):
+    """`proposal.difference`'s answer."""
+
+    after: ProposalFigures
+    before: ProposalFigures
+    changes: list[ProposedChange]
+
+
+class ProposalDifferenceArgs(TypedDict):
+    """`proposal.difference`'s arguments."""
+
+    proposal: ProposalShapes
+
+
+class ProposalFigures(TypedDict):
+    """The figures of a design that a proposal is judged by."""
+
+    coverage: NotRequired[float | None]
+    elements: int
+    floor_area: float
+    height: float
+
+
+class ProposalShapes(TypedDict):
+    """`proposal.shapes`'s answer."""
+
+    elements: list[ProposedElement]
+    figures: ProposalFigures
+
+
 class ProposeArgs(TypedDict):
     """Arguments of `grid.propose`."""
 
@@ -1825,6 +1859,27 @@ class ProposeArgs(TypedDict):
     programme: NotRequired[Programme | None]
     range: GridRange
     wall: NotRequired[float]
+
+
+class ProposedChange(TypedDict):
+    """One element a proposal changes."""
+
+    change: Change
+    element: ProposedElement
+
+
+class ProposedElement(TypedDict):
+    """One element, room or sketch of a design, as a ghost of it is drawn."""
+
+    base: float
+    faces: list[list[float]]
+    floors: int
+    height: float
+    id: str
+    kind: str
+    lines: list[list[float]]
+    name: str
+    rings: list[list[list[float]]]
 
 
 class ProposedRole(TypedDict):

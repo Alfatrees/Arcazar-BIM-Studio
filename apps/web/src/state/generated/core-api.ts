@@ -187,6 +187,9 @@ export type ByAnswer = { by: string; on: string; question: string; source: strin
 /** One cell: a number, a text, or nothing. */
 export type Cell = number | string | null;
 
+/** What a proposal does with an element. */
+export type Change = "added" | "changed" | "removed";
+
 /** A row that both programmes have, with something of it changed. */
 export type ChangedRow = { row: number; was: Row2 };
 
@@ -1233,12 +1236,49 @@ export type Proposal = {
   required: number;
 };
 
+/** `proposal.difference`'s answer. */
+export type ProposalDifference = {
+  after: ProposalFigures;
+  before: ProposalFigures;
+  changes: ProposedChange[];
+};
+
+/** `proposal.difference`'s arguments. */
+export type ProposalDifferenceArgs = { proposal: ProposalShapes };
+
+/** The figures of a design that a proposal is judged by. */
+export type ProposalFigures = {
+  coverage?: number | null;
+  elements: number;
+  floor_area: number;
+  height: number;
+};
+
+/** `proposal.shapes`'s answer. */
+export type ProposalShapes = { elements: ProposedElement[]; figures: ProposalFigures };
+
 /** Arguments of `grid.propose`. */
 export type ProposeArgs = {
   footprint?: [number, number] | null;
   programme?: Programme | null;
   range: GridRange;
   wall?: number;
+};
+
+/** One element a proposal changes. */
+export type ProposedChange = { change: Change; element: ProposedElement };
+
+/** One element, room or sketch of a design, as a ghost of it is drawn. */
+export type ProposedElement = {
+  base: number;
+  faces: [number, number, number, number, number, number, number, number, number][];
+  floors: number;
+  height: number;
+  id: string;
+  kind: string;
+  lines: [number, number, number, number, number, number][];
+  name: string;
+  rings: [number, number][][];
 };
 
 /** A role proposed for one edge of the plot; the person accepts it with `site.set_edge`. */
@@ -2204,4 +2244,6 @@ export type QueryName =
   | "annotations.sheet"
   | "massing.propose"
   | "massing.met"
-  | "massing.look";
+  | "massing.look"
+  | "proposal.shapes"
+  | "proposal.difference";

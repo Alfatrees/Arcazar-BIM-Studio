@@ -90,6 +90,7 @@ import {
 } from "../planning/tools.js";
 import { isOff } from "../shell/switches.js";
 import { AnnotationLayer } from "../annotations/AnnotationLayer.js";
+import { GhostShapes, GhostWords } from "./Ghosts.js";
 import { ModelSizes } from "./ModelSizes.js";
 import { SheetLayer } from "../annotations/SheetLayer.js";
 import { useSheet } from "../annotations/sheetStore.js";
@@ -1303,6 +1304,16 @@ export function PlanView() {
       {!rulesOff && (
         <PanelBoundary code="web.rules.failed" message="The envelope stopped working." showError>
           <RulesLayer sp={sp} moving={moving} selecting={tool === "select"} />
+        </PanelBoundary>
+      )}
+      {newScreen && (
+        <PanelBoundary
+          code="web.canvas.ghost_failed"
+          message="The ghost of the proposal stopped working."
+          showError
+        >
+          <GhostShapes sp={sp} />
+          <GhostWords place={(p) => sp([p[0], p[1]])} />
         </PanelBoundary>
       )}
       <svg className="plan-overlay" aria-hidden="true">

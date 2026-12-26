@@ -171,3 +171,67 @@
 .ai-compare .ai-picture {
   height: var(--picture);
 }
+/* Beside a ghost: the figures now and as proposed, and the key of its marks. */
+.ai-beside th[scope="row"] {
+  color: var(--muted);
+}
+.ghost-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-7);
+  margin: var(--none);
+  padding: var(--none);
+  list-style: none;
+}
+.ghost-key li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ghost-swatch {
+  width: var(--icon-md);
+  height: var(--none);
+  border-top: var(--underline) solid var(--sel);
+}
+.ghost-key [data-change="changed"] .ghost-swatch {
+  border-top-style: dashed;
+}
+.ghost-key [data-change="removed"] .ghost-swatch {
+  border-top: var(--underline) dotted var(--muted);
+}
+.proposal-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  max-height: var(--chat-talk-most);
+  padding: var(--space-5) var(--space-6);
+  overflow: hidden auto;
+}
+.proposal-bar h2,
+.proposal-bar p {
+  margin: var(--none);
+}
+.proposal-bar h2 {
+  font-size: var(--font-md);
+}
+/* Beside a ghost there is little room: the figures at the left, what they mean at the right,
+   and one below the other where the screen is narrow. */
+.proposal-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-10);
+}
+.proposal-facts > * {
+  flex: 1 1 var(--panel-width);
+}
+.proposal-facts .ai-beside th,
+.proposal-facts .ai-beside td {
+  height: auto;
+  padding-block: var(--space-1);
+}
+.proposal-says {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

@@ -97,6 +97,8 @@ const QUERY_SET: Record<QueryName, true> = {
   "massing.propose": true,
   "massing.met": true,
   "massing.look": true,
+  "proposal.shapes": true,
+  "proposal.difference": true,
 };
 export const CORE_QUERIES = Object.keys(QUERY_SET) as QueryName[];
 
