@@ -1965,6 +1965,7 @@ class ReportData(TypedDict):
 
     format: int
     option: str
+    plot_sides: list[str]
     sections: list[ReportSection]
     sequence: int
     state_hash: str

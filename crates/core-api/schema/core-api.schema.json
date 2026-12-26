@@ -7792,6 +7792,13 @@
           "description": "The option.",
           "type": "string"
         },
+        "plot_sides": {
+          "description": "The side each edge of the plot belongs to, as on the plan (B0.27 R1): `A`, or\n`A, part 1` where a side has several edges. Empty without a plot.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "sections": {
           "description": "Sections 1 to 7.",
           "items": {
@@ -7815,6 +7822,7 @@
         "option",
         "sequence",
         "state_hash",
+        "plot_sides",
         "sections"
       ],
       "type": "object"

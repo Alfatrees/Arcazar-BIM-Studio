@@ -157,6 +157,9 @@ pub struct ReportData {
     pub sequence: u64,
     /// The model's state hash.
     pub state_hash: String,
+    /// The side each edge of the plot belongs to, as on the plan (B0.27 R1): `A`, or
+    /// `A, part 1` where a side has several edges. Empty without a plot.
+    pub plot_sides: Vec<String>,
     /// Sections 1 to 7.
     pub sections: Vec<ReportSection>,
 }
@@ -1007,8 +1010,26 @@ pub(crate) fn report_data(session: &Session, args: &ReportArgs) -> Result<Report
         option,
         sequence: session.sequence(),
         state_hash: session.state_hash(),
+        plot_sides: plot_sides(session.model()),
         sections,
     })
+}
+
+/// The name of each edge's side, in the order of the edges.
+fn plot_sides(m: &model::Model) -> Vec<String> {
+    let mut named: Vec<(usize, String)> = Vec::new();
+    for side in model::sides::sides(m).sides {
+        let parts = side.edges.len();
+        for (i, edge) in side.edges.into_iter().enumerate() {
+            named.push(if parts == 1 {
+                (edge, side.letter.clone())
+            } else {
+                (edge, format!("{}, part {}", side.letter, i + 1))
+            });
+        }
+    }
+    named.sort_unstable();
+    named.into_iter().map(|(_, name)| name).collect()
 }
 
 /// A reason as a person reads it: the names of the rules in place of the sheet's keys.

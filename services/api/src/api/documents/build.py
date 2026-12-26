@@ -232,6 +232,7 @@ def _patterns(labels: dict[str, str]) -> list[tuple[re.Pattern[str], str]]:
         if "{" not in key:
             continue
         rx = re.escape(key).replace(r"\{n\}", r"(?P<n>\d+)").replace(r"\{key\}", r"(?P<key>.+)")
+        rx = rx.replace(r"\{side\}", r"(?P<side>\d+)")
         out.append((re.compile(f"^{rx}$"), label))
     return out
 
@@ -245,7 +246,9 @@ def _label(template: Template, item_id: str, names: dict[str, str]) -> str:
         if found:
             parts = found.groupdict()
             key = parts.get("key", "")
-            return label.format(n=parts.get("n", ""), key=names.get(key, key))
+            edge = parts.get("side", "")
+            side = names.get(f"side.{edge}", edge)
+            return label.format(n=parts.get("n", ""), key=names.get(key, key), side=side)
     return item_id
 
 
@@ -258,6 +261,13 @@ def _block_names(data: dict[str, Any]) -> dict[str, str]:
             if found:
                 out[found.group(1)] = item["text"]
     return out
+
+
+def _label_names(data: dict[str, Any]) -> dict[str, str]:
+    """The names a label may hold: each element's, and the letter of the side each edge of the
+    plot belongs to, under `side.<edge>` (B0.27 R1)."""
+    sides = {f"side.{i}": s for i, s in enumerate(data["plot_sides"], start=1)}
+    return {**_block_names(data), **sides}
 
 
 def _figure_texts(data: dict[str, Any]) -> dict[str, str]:
@@ -790,7 +800,7 @@ def _pdf(
 ) -> tuple[bytes, dict[str, int], dict[str, dict[str, Any]]]:
     fonts = _fonts(template)
     lay = Layout(template, fonts)
-    names = _block_names(data)
+    names = _label_names(data)
     sections = {s["number"]: s for s in data["sections"]}
     texts = _figure_texts(data)
     drawn_names = _name_texts(data, template)
@@ -874,7 +884,7 @@ def _pdf(
 def _sheet(data: dict[str, Any], template: Template) -> tuple[bytes, dict[str, str]]:
     book = Workbook()
     book.remove(book.active)
-    names = _block_names(data)
+    names = _label_names(data)
     sections = {s["number"]: s for s in data["sections"]}
     cells: dict[str, str] = {}
     for title, numbers in template["sheets"].items():
