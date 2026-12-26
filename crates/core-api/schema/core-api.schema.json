@@ -6352,6 +6352,21 @@
       ],
       "type": "object"
     },
+    "PlainNumber": {
+      "description": "A number that has no unit of the project.",
+      "oneOf": [
+        {
+          "const": "count",
+          "description": "A whole number of things, such as floors; answered as it is.",
+          "type": "string"
+        },
+        {
+          "const": "angle",
+          "description": "An angle in degrees; answered in radians.",
+          "type": "string"
+        }
+      ]
+    },
     "PlanLabel": {
       "description": "A label of the plan.",
       "properties": {
@@ -7520,8 +7535,8 @@
       "description": "The arguments of `read`: a length or an area as typed, read in the project's units.",
       "properties": {
         "quantity": {
-          "$ref": "#/$defs/Quantity",
-          "description": "A length, an area or the plot's area."
+          "$ref": "#/$defs/TypedAs",
+          "description": "What it is."
         },
         "text": {
           "description": "As typed: \"12′ 6″\", \"1,250 ft²\", \"12.5\".",
@@ -12007,6 +12022,19 @@
         "label"
       ],
       "type": "object"
+    },
+    "TypedAs": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Quantity",
+          "description": "In the project's units, such as a length or an area."
+        },
+        {
+          "$ref": "#/$defs/PlainNumber",
+          "description": "A number that has no unit of the project."
+        }
+      ],
+      "description": "What a typed text is read as."
     },
     "UnitChoice": {
       "additionalProperties": false,

@@ -376,3 +376,34 @@ def test_what_was_not_looked_at_names_the_thing():
     from api.agents.figures import not_covered
 
     assert not_covered("we want 3 floors", []) == ['You wrote "3 floors", and no check covers it']
+
+
+def test_b027_what_permits_the_use_counts_as_an_answer_too():
+    """From the check of 2026-12-26: a plot permitted only by a person's answer was not marked."""
+    from api.agents import checks
+
+    plain = {"used": [], "unverified": False, "notes": []}
+    by = {"used": [{"by_answer": {"question": "least-plot"}}], "unverified": True, "notes": []}
+    rule = {"outcome": "pass", "used": 1.0, "trace": plain}
+
+    class Permitted:
+        async def ask(self, name, args=None):
+            return {"broken": [], "odd": [], "coverage_share": 0.1, "floor_area_ratio": 0.1}
+
+        async def rule_results(self):
+            return {
+                "check": {
+                    "permission": {"outcome": "permitted", "needs": [], "trace": by},
+                    **dict.fromkeys(("coverage", "far", "height"), rule),
+                    "blocks": [],
+                },
+                "envelope": None,
+                "blocks": [],
+                "permission": "",
+                "permissible": {"height": {"trace": plain}},
+                "sheet": "TEST-A",
+                "version": "1",
+            }
+
+    found = asyncio.run(checks.verify(Permitted()))
+    assert (found["passed"], found["by_answer"], found["unverified"]) == (True, True, True)

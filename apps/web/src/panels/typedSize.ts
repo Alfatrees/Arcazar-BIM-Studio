@@ -3,7 +3,7 @@
  * and the sizes at the model send through the same queue, so each command is built from the
  * element as the one before left it.
  */
-import type { AngleAnswer, QuantityAnswer, QuantityKind } from "../state/generated/core-api.js";
+import type { QuantityAnswer, TypedAs } from "../state/generated/core-api.js";
 import type { useModelTools } from "../state/modelContext.js";
 import { committer, type Commit } from "./propertyCommits.js";
 
@@ -19,12 +19,14 @@ const NAMES: Record<string, string> = {
   Area: "area",
 };
 
-/** The labels whose typed text is a length or an area, read by the core (B0.5 review). */
-const QUANTITIES: Record<string, QuantityKind> = {
+/** What the typed text of each label is, for the core to read (B0.5 review). */
+const QUANTITIES: Record<string, TypedAs> = {
   Width: "length",
   Depth: "length",
   "Floor-to-floor height": "length",
   Area: "area",
+  Floors: "count",
+  Rotation: "angle",
 };
 
 const queues = new WeakMap<Tools, Commit>();
@@ -44,22 +46,15 @@ export async function sendSize(
   text: string,
 ): Promise<void> {
   const name = NAMES[label];
-  if (name === undefined) return;
   const kind = QUANTITIES[label];
+  if (name === undefined || kind === undefined) return;
   const read = async (): Promise<number> => {
-    if (kind !== undefined) {
-      // A length or an area is read by the core, as the field shows it (units, commas).
-      try {
-        return (await tools.query<QuantityAnswer>("read", { text, quantity: kind })).value;
-      } catch (e) {
-        throw new Error(`${label}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
-      }
+    // The core reads it as the field shows it (units, commas).
+    try {
+      return (await tools.query<QuantityAnswer>("read", { text, quantity: kind })).value;
+    } catch (e) {
+      throw new Error(`${label}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
     }
-    const value = Number.parseFloat(text);
-    if (!Number.isFinite(value))
-      throw new Error(`${label}: type a number, such as ${name === "floors" ? "3" : "45"}.`);
-    if (name !== "rotation") return value;
-    return (await tools.call<AngleAnswer>("angle", { degrees: value })).radians;
   };
   await queueOf(tools)(id, name, read);
 }

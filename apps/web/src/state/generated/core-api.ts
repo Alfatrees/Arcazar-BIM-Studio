@@ -1067,6 +1067,9 @@ export type PlaceSource = { title: string; url: string };
 /** The states whose bye-laws are held. */
 export type Places = { format: number; states: State[] };
 
+/** A number that has no unit of the project. */
+export type PlainNumber = "count" | "angle";
+
 /** A label of the plan. */
 export type PlanLabel = {
   box: [number, number, number, number];
@@ -1267,7 +1270,7 @@ export type Range = [number | null, number | null];
 export type RawCommand = { args: unknown; name: string; version: number };
 
 /** The arguments of `read`: a length or an area as typed, read in the project's units. */
-export type ReadArgs = { quantity: Quantity; text: string };
+export type ReadArgs = { quantity: TypedAs; text: string };
 
 /** What a row of the table is. */
 export type ReadAs = "room" | "heading" | "total" | "left_out";
@@ -2003,6 +2006,9 @@ export type TraverseAnswer = {
 
 /** A space type offered. */
 export type TypeOffer = { label: string; type: string };
+
+/** What a typed text is read as. */
+export type TypedAs = Quantity | PlainNumber;
 
 /** The project's choice of units (D-071), read from the model. */
 export type UnitChoice = {

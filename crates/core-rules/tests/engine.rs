@@ -177,3 +177,43 @@ fn engine_area_class_and_height_word() {
         TOL,
     );
 }
+
+/// B0.27 R8, the notice's two figures by hand. The front of 30 m is two edges of 15 m that turn
+/// by t = 4.5 degrees; a project of before B0.27 has the role front on the first of them only.
+/// Front 6 m, sides and rear 3 m. The land left runs from x = 3 to 15 + 15 cos t - 3 and up to
+/// y = 37. Before, the second edge took 3 m, which nowhere reaches above the line y = 6: a
+/// rectangle. Now it takes 6 m, on the line y = (x - 15) tan t + 6 / cos t, which cuts a
+/// triangle off that rectangle from where it crosses y = 6.
+#[test]
+fn b027_v4_the_area_before_and_now_by_hand() {
+    let t = 4.5_f64.to_radians();
+    let right = 15.0 + 15.0 * t.cos();
+    let mut site = f2(Some(12.0));
+    site.outline = vec![
+        [0.0, 0.0, 0.0],
+        [15.0, 0.0, 0.0],
+        [right, 15.0 * t.sin(), 0.0],
+        [right, 40.0, 0.0],
+        [0.0, 40.0, 0.0],
+    ];
+    site.edges.insert(1, edge(Role::Side, None));
+    let before = (right - 3.0 - 3.0) * (37.0 - 6.0);
+    let crosses = 15.0 + (6.0 - 6.0 / t.cos()) / t.tan();
+    let base = right - 3.0 - crosses;
+    let now = before - base * base * t.tan() / 2.0;
+    let s = sheet("TEST-B");
+    close(
+        "now",
+        now,
+        core_rules::envelope(&s, &site).unwrap().area,
+        0.01,
+    );
+    close(
+        "before",
+        before,
+        core_rules::area_by_edge(&s, &site).unwrap(),
+        0.01,
+    );
+    // A plot without a bend has nothing to tell.
+    assert_eq!(core_rules::area_by_edge(&s, &f2(Some(12.0))), None);
+}

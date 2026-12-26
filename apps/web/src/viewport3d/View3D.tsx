@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
+  ReactNode,
   WheelEvent as ReactWheelEvent,
 } from "react";
 import {
@@ -86,7 +87,7 @@ interface Drawn {
   lines: LineSegments;
 }
 
-export function View3D() {
+export function View3D({ children }: { children?: ReactNode }) {
   const snapshot = useSnapshot();
   const style = useShell((s) => s.styles["3d"]);
   const theme = useShell((s) => s.theme);
@@ -537,6 +538,7 @@ export function View3D() {
       <canvas ref={canvas} className="view3d-canvas" />
       {noGraphics && <NoGraphics what="3D view" />}
       {newScreen && <SheetKey />}
+      {newScreen && children}
       {newScreen && sized !== undefined && layerShown(layers, layerOf(sized.kind)) && (
         <PanelBoundary
           code="web.view3d.sizes_failed"

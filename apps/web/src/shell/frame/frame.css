@@ -670,10 +670,11 @@
   transform: none;
 }
 /* Above the map's credit, which reaches under it on a tablet; not at a phone's width, where the
-   note stands at the head. */
+   note stands at the head, as it does in 3D, where the key of the labels stands at the foot. */
 .new-frame .plan:has(.maplibregl-ctrl-attrib) .rules-note {
   margin-bottom: clamp(var(--none), 100% - var(--panel-width) * 2, var(--space-12));
 }
+.new-frame .view3d .rules-note,
 .new-frame[data-phone="true"] .rules-note {
   top: calc(var(--space-12) * 2);
   bottom: auto;

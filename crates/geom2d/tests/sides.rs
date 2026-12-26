@@ -668,3 +668,180 @@ fn b027_v3_a_straight_side_beside_a_rounded_corner_is_no_part_of_the_curve() {
         }
     }
 }
+
+/// A plot whose front is drawn in long edges, with a bend after each but the last (degrees); its
+/// back is at y = 45.
+fn gentle(lengths: &[f64], bends: &[f64]) -> Vec<Pt> {
+    let mut p = vec![(0.0, 0.0)];
+    let mut heading: f64 = 0.0;
+    for (i, l) in lengths.iter().enumerate() {
+        let (s, c) = heading.to_radians().sin_cos();
+        let (x, y) = p[p.len() - 1];
+        p.push((x + l * c, y + l * s));
+        heading += bends.get(i).copied().unwrap_or(0.0);
+    }
+    let x = p[p.len() - 1].0;
+    p.extend([(x, 45.0), (0.0, 45.0)]);
+    p
+}
+
+#[test]
+fn b027_v3_two_gentle_bends_in_a_row_are_both_shown() {
+    // From the check of 2026-12-26. Each corner between long edges that bends by 4 to 6 degrees
+    // is shown (R6), also where the front goes on bending after it. (lengths, bends)
+    let plots: [(&[f64], &[f64]); 10] = [
+        (&[20.0, 20.0, 20.0], &[4.5, 4.5]),
+        (&[20.0, 20.0, 20.0], &[4.5, 3.0]),
+        (&[22.0, 21.0, 20.0], &[4.5, 3.0]),
+        (&[25.0, 10.0, 20.0], &[4.5, 2.0]),
+        (&[21.0, 20.0, 20.0], &[4.5, 4.5]),
+        (&[20.0, 20.0, 20.0], &[4.5, -4.5]),
+        (&[20.0, 20.0, 20.0], &[5.5, 5.5]),
+        // From the fresh review of 2026-12-27: another bend is shown over the same corners.
+        (&[20.0, 20.0, 20.0, 20.0], &[4.5, -4.5, 4.5]),
+        (&[38.0, 23.0, 38.0, 17.0], &[0.75, 4.5, -1.75]),
+        (&[26.0, 11.0, 17.0], &[4.25, 0.75]),
+    ];
+    for (lengths, bends) in plots {
+        let p = gentle(lengths, bends);
+        let n = p.len();
+        let want: Vec<Pt> = (0..bends.len())
+            .filter(|&i| (4.0..=6.0).contains(&bends[i].abs()))
+            .map(|i| p[i + 1])
+            .collect();
+        for back in [false, true] {
+            for start in 0..n {
+                let mut q = p.clone();
+                q.rotate_left(start);
+                if back {
+                    q.reverse();
+                }
+                let o = outline(&q);
+                let own = sides(&o, SIDE_LIMIT);
+                let found = near_bends(&o, &own);
+                for w in &want {
+                    let b = found.iter().find(|b| q[b.vertex] == *w);
+                    let b = b.unwrap_or_else(|| {
+                        panic!("{lengths:?} {bends:?} from {start}, back {back}: {w:?} is silent")
+                    });
+                    // What is said is what was done: a side starts there, or none does.
+                    let starts = own.iter().any(|s| s.first == b.vertex);
+                    assert_eq!(b.joined, !starts, "{lengths:?} {bends:?} from {start}");
+                }
+                let mut seen: Vec<usize> = found.iter().map(|b| b.vertex).collect();
+                seen.dedup();
+                assert_eq!(seen.len(), found.len(), "a corner is shown once: {found:?}");
+            }
+        }
+    }
+    // One bend of 9 degrees in two steps half a metre apart is no choice between two readings.
+    let o = outline(&bent(9.0, 2));
+    assert_eq!(near_bends(&o, &sides(&o, SIDE_LIMIT)), vec![]);
+}
+
+#[test]
+fn b027_v3_the_land_behind_a_bend_by_hand_to_a_hundredth() {
+    // By hand: the land runs from 3 m inside the straight sides (x) up to y = 40 - 3, and is
+    // left of nothing the front asks for: 9 m square to each of its edges, over the length of
+    // that edge. The next side asks for 3 m, which never reaches as far as the front's 9 m here.
+    for degrees in [4.9, 5.0, 5.1] {
+        for joints in [1, 2, 5, 20] {
+            let p = bent(degrees, joints);
+            let o = outline(&p);
+            let own = sides(&o, SIDE_LIMIT);
+            assert_eq!(own.len(), if degrees < 5.0 { 4 } else { 5 });
+            let front = own
+                .iter()
+                .find(|s| s.edges(p.len()).any(|e| e == 0))
+                .unwrap();
+            let edges: Vec<usize> = front.edges(p.len()).collect();
+            let deep = |x: f64| {
+                edges.iter().fold(9.0_f64, |top, &e| {
+                    let (a, b) = (p[e], p[e + 1]);
+                    let l = (b.0 - a.0).hypot(b.1 - a.1);
+                    let (c, s) = ((b.0 - a.0) / l, (b.1 - a.1) / l);
+                    // Along the edge's line moved 9 m in: x = a.x - 9 s + t c.
+                    let t = (x - a.0 + 9.0 * s) / c;
+                    if (0.0..=l).contains(&t) {
+                        top.max(a.1 + 9.0 * c + t * s)
+                    } else {
+                        top
+                    }
+                })
+            };
+            let (from, to) = (3.0, p[joints + 1].0 - 3.0);
+            let steps = 40_000;
+            let dx = (to - from) / f64::from(steps);
+            let right: f64 = (0..steps)
+                .map(|i| (37.0 - deep(from + (f64::from(i) + 0.5) * dx)) * dx)
+                .sum();
+            let mut d = vec![3.0; p.len()];
+            edges.iter().for_each(|&e| d[e] = 9.0);
+            let got = land("a bend by hand", &p, &d);
+            assert!(
+                (got - right).abs() <= 0.01,
+                "{degrees} over {joints}: {got}, by hand {right}"
+            );
+        }
+    }
+}
+
+#[test]
+fn b027_v3_every_gentle_bend_of_a_random_front_is_shown_both_ways_round() {
+    // Fronts of three and four edges of 10 to 38 m, which bend by up to 7 degrees either way.
+    let mut state = 20_261_227_u64;
+    let mut draw = |from: f64, to: f64| {
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        from + (to - from) * ((state >> 33) as f64 / f64::from(1_u32 << 31))
+    };
+    for round in 0..4000 {
+        let k = 3 + round % 2;
+        let lengths: Vec<f64> = (0..k).map(|_| draw(10.0, 38.0)).collect();
+        let bends: Vec<f64> = (1..k).map(|_| draw(-7.0, 7.0)).collect();
+        let mut p = gentle(&lengths, &bends);
+        let end = p.len();
+        p[end - 1].1 = 90.0;
+        p[end - 2].1 = 90.0;
+        for back in [false, true] {
+            let mut q = p.clone();
+            if back {
+                q.reverse();
+            }
+            let o = outline(&q);
+            let found = near_bends(&o, &sides(&o, SIDE_LIMIT));
+            for (i, b) in bends.iter().enumerate() {
+                assert!(
+                    !(4.0..=6.0).contains(&b.abs())
+                        || found.iter().any(|f| q[f.vertex] == p[i + 1]),
+                    "round {round}, seed 20261227, back {back}: {lengths:?} {bends:?}, corner {}",
+                    i + 1
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn b027_v3_a_round_plot_of_many_corners_costs_as_its_corners() {
+    // Eight times the corners may cost some eight times as much, not sixty-four: the walk round
+    // the outline from each edge took 0.7 s for 8,000 corners.
+    let cost = |n: u32| {
+        let ring: Vec<Pt> = (0..n)
+            .map(|k| (f64::from(k) * 360.0 / f64::from(n)).to_radians())
+            .map(|a| (200.0 * a.cos(), 200.0 * a.sin()))
+            .collect();
+        let o = outline(&ring);
+        let own = sides(&o, SIDE_LIMIT);
+        (0..5)
+            .map(|_| {
+                let t = std::time::Instant::now();
+                assert_eq!(near_bends(&o, &own), vec![]);
+                t.elapsed().as_secs_f64()
+            })
+            .fold(f64::INFINITY, f64::min)
+    };
+    let (small, large) = (cost(4000), cost(32_000));
+    assert!(large < small * 24.0, "{small} s, then {large} s");
+}

@@ -231,8 +231,33 @@ pub struct ShowAnswer {
 pub struct ReadArgs {
     /// As typed: "12′ 6″", "1,250 ft²", "12.5".
     pub text: String,
-    /// A length, an area or the plot's area.
-    pub quantity: units::Quantity,
+    /// What it is.
+    pub quantity: TypedAs,
+}
+
+/// What a typed text is read as.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(
+    untagged,
+    expecting = "`quantity` is a quantity of the project, such as `length` or `area`, or `count` or `angle`"
+)]
+pub enum TypedAs {
+    /// In the project's units, such as a length or an area.
+    Quantity(units::Quantity),
+    /// A number that has no unit of the project.
+    Plain(PlainNumber),
+}
+
+/// A number that has no unit of the project.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "lowercase")]
+pub enum PlainNumber {
+    /// A whole number of things, such as floors; answered as it is.
+    Count,
+    /// An angle in degrees; answered in radians.
+    Angle,
 }
 
 /// The arguments of `element_properties`.

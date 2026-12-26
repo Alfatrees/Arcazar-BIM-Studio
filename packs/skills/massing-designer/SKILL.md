@@ -18,6 +18,9 @@ You choose how many elements, how many floors, and what share of the permitted f
 6. Finish with task.finish: the number of elements and floors, the floor area, and what kept it
    from being larger, if anything did.
 
+Where the request speaks of a side of the plot, ask site.sides: it gives each side its letter, its
+role and its road, as the person sees them.
+
 Say plainly what the words of your task wish for that no tool of yours can make or check, such as
 parking, planting, or air from two sides. Do not say that the design has it.
 

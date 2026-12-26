@@ -19,6 +19,7 @@ import { FaultsProvider, PanelBoundary } from "../panels/PanelBoundary.js";
 import { setServerOff } from "../shell/switches.js";
 import { ReportsProvider, type ReportsServer } from "../reports/reportsContext.js";
 import { RulesProvider, type RulesServer } from "../rules/rulesContext.js";
+import { RulesNote3D } from "../rules/RulesOverlay3D.js";
 import { useRules } from "../rules/store.js";
 import { AgentsProvider, type AgentsServer } from "../agents/agentsContext.js";
 import { useAi } from "../agents/store.js";
@@ -44,6 +45,7 @@ import { ProjectLink } from "../state/link.js";
 import { ServerError, type Me, type ServerClient } from "../state/server.js";
 import { CoreWorker } from "../state/worker/client.js";
 import { afterHold, READY } from "../shell/store.js";
+import { isOff } from "../shell/switches.js";
 import { shellStore } from "../shell/useShell.js";
 import { Workspace } from "../shell/Workspace.js";
 import { View3D } from "../viewport3d/View3D.js";
@@ -502,7 +504,15 @@ export function ProjectScreen(props: ProjectScreenProps) {
                             <PlanView />
                           </PanelBoundary>
                         ),
-                        "3d": <View3D />,
+                        "3d": (
+                          <View3D>
+                            {!isOff("web.rules") && (
+                              <PanelBoundary code="web.rules.failed" quiet>
+                                <RulesNote3D />
+                              </PanelBoundary>
+                            )}
+                          </View3D>
+                        ),
                       }}
                       panels={<SitePanel />}
                       actionLog={screen.log}
