@@ -730,3 +730,24 @@ fn review_208_names_go_by_their_numbers_and_a_blank_name_is_said() {
         ["A1", "Box", "Box 2", "Box 10", "Unnamed"]
     );
 }
+
+#[test]
+fn b027_a_side_of_two_edges_is_printed_with_the_one_setback_it_has() {
+    // A stored plot whose front bends by 3.8 degrees, marked on its first edge alone.
+    let mut p = project(Some(sheet("TEST-A")), true);
+    let c = json!({"name": "site.set_plot", "version": 1, "args": {
+        "outline": [[0.0, 0.0, 0.0], [15.0, 0.0, 0.0], [30.0, 1.0, 0.0],
+                    [30.0, 40.0, 0.0], [0.0, 40.0, 0.0]],
+        "edges": [{"role": "front", "road_width": 12.0}, {"role": "side", "road_width": null},
+                  {"role": "side", "road_width": null}, {"role": "rear", "road_width": null},
+                  {"role": "side", "road_width": null}]}});
+    let a: Value = serde_json::from_str(
+        &p.apply(&json!({"command": c, "author": {"person": AUTHOR}, "time": 50}).to_string()),
+    )
+    .unwrap();
+    assert!(a.get("ok").is_some(), "{a}");
+    let r = report(&p);
+    for (n, d) in [(1, 6.0), (2, 6.0), (3, 3.0)] {
+        value(&r, &format!("rules.setback.{n}"), d);
+    }
+}
