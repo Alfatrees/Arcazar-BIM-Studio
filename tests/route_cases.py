@@ -76,6 +76,18 @@ def _upgrade_approval(c: Any, i: Ids) -> str:
 
 # An agent a person may add (B0.7).
 _AGENT = {"name": "Probe", "purpose": "Probes.", "tools": ["site_totals"]}
+# What a person writes in an agent's workspace (B0.27 step 5).
+_CONTENT = {
+    "method": "Probe.",
+    "rules": ["Probe twice"],
+    "tools": ["site_totals"],
+    "steps": 5,
+    "tokens": None,
+}
+
+
+def _space(i: Ids, end: str = "") -> str:
+    return f"/projects/{i['project']}/agents/{i.get('agent', 'probe')}/workspace{end}"
 
 
 # Routes that take an option, from the query or the body.
@@ -323,6 +335,16 @@ CASES: dict[str, Case] = {
     ),
     "PUT /api/v1/projects/{project}/agents/{agent}": lambda c, i: c(
         "PUT", f"/projects/{i['project']}/agents/{i.get('agent', 'probe')}", json=_AGENT
+    ),
+    "GET /api/v1/projects/{project}/agents/{agent}/workspace": lambda c, i: c("GET", _space(i)),
+    "PUT /api/v1/projects/{project}/agents/{agent}/workspace": lambda c, i: c(
+        "PUT", _space(i), json={**_CONTENT, "base": 1, "enabled": True}
+    ),
+    "POST /api/v1/projects/{project}/agents/{agent}/workspace/back": lambda c, i: c(
+        "POST", _space(i, "/back"), json={"base": 1, "version": 1}
+    ),
+    "POST /api/v1/projects/{project}/agents/{agent}/workspace/try": lambda c, i: c(
+        "POST", _space(i, "/try"), json={**_CONTENT, "base": 1, "request": "Probe"}
     ),
     "GET /api/v1/projects/{project}/agents/{agent}/log": lambda c, i: c(
         "GET", f"/projects/{i['project']}/agents/{i.get('agent', 'probe')}/log"

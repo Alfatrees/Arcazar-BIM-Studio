@@ -22,6 +22,9 @@ RUNS = 3  # at work at once in one account
 SENT = 60_000  # characters sent to the model in one step
 RESULT = 12_000  # characters of one tool's result
 REPLY_TOKENS = 4_000  # the longest reply asked of a model
+# A person may set lower ones for an agent of a project (B0.27 R9). One call of the owner's own
+# plan sets aside up to about 30,000 tokens: with less than this an agent would never begin.
+LEAST_TOKENS = 40_000  # of one task
 
 
 class AgentError(ApiError):

@@ -5,7 +5,7 @@
 import { Checkbox, FormRow, ListItem, Notice, TextArea, TextInput } from "../design/parts.js";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "../design/controls.js";
-import type { AgentBody, AgentRecord, AgentTeam } from "../state/server.js";
+import { ServerError, type AgentBody, type AgentRecord, type AgentTeam } from "../state/server.js";
 import { useAgentsServer } from "./agentsContext.js";
 import { Connections } from "./Connections.js";
 import { toolWords } from "./words.js";
@@ -101,7 +101,14 @@ function Editor(p: {
   );
 }
 
-export function Team({ onFault }: { onFault: (e: unknown) => void }) {
+export function Team({
+  onFault,
+  onSpace,
+}: {
+  onFault: (e: unknown) => void;
+  /** Opens the workspace of an agent (B0.27 R9); the present panel has none. */
+  onSpace?: (agent: string) => void;
+}) {
   const server = useAgentsServer();
   const [team, setTeam] = useState<AgentTeam | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -116,12 +123,18 @@ export function Team({ onFault }: { onFault: (e: unknown) => void }) {
   if (server === null || team === null) return null;
   // The step that ends a task belongs to every worker: it is not for a person to tick or send.
   const ticked = (tools: string[]) => tools.filter((n) => team.tools.some((t) => t.name === n));
-  const save = (agent: string | null, body: AgentBody) => {
+  const save = (from: AgentRecord | null, body: AgentBody) => {
+    const base = from === null ? {} : { base: from.number };
     server
-      .write(agent, { ...body, tools: ticked(body.tools) })
+      .write(from?.id ?? null, { ...body, tools: ticked(body.tools), ...base })
       .then(async () => {
         setEditing(null);
         await read();
+      })
+      .catch(async (e: unknown) => {
+        onFault(e);
+        // Changed elsewhere: what is shown is read again, so that the next press counts.
+        if (e instanceof ServerError && e.code === "agents.profiles.changed") await read();
       })
       .catch(onFault);
   };
@@ -132,7 +145,7 @@ export function Team({ onFault }: { onFault: (e: unknown) => void }) {
         team={team}
         agent={agent}
         onSave={(body) => {
-          save(agent?.id ?? null, body);
+          save(agent, body);
         }}
         onCancel={() => {
           setEditing(null);
@@ -168,6 +181,17 @@ export function Team({ onFault }: { onFault: (e: unknown) => void }) {
                 {a.tools.length > 0 && (
                   <p className="ai-quiet">May do: {a.tools.map(toolWords).join(", ")}</p>
                 )}
+                {onSpace !== undefined && (
+                  <div className="actions">
+                    <Button
+                      onClick={() => {
+                        onSpace(a.id);
+                      }}
+                    >
+                      Open its workspace
+                    </Button>
+                  </div>
+                )}
                 {!a.built_in && (
                   <>
                     {!a.enabled && a.made_by === "agent" && (
@@ -176,7 +200,7 @@ export function Team({ onFault }: { onFault: (e: unknown) => void }) {
                     <div className="actions">
                       <Button
                         onClick={() => {
-                          save(a.id, { ...a, enabled: !a.enabled });
+                          save(a, { ...a, enabled: !a.enabled });
                         }}
                       >
                         {a.enabled ? "Switch off" : "Switch on"}

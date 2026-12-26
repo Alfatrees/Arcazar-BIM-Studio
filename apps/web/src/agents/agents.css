@@ -235,3 +235,166 @@
   flex-direction: column;
   gap: var(--space-3);
 }
+
+/* B0.27 step 5: the agents of a project on a page of their own. Its frame is the settings'. */
+.agents-list,
+.agent-rules,
+.agent-versions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--none);
+  padding: var(--none);
+  list-style: none;
+}
+.agents-list {
+  margin-block: var(--space-7);
+}
+.agents-list > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.agents-list > li > .settings-item {
+  flex: 1;
+  min-width: var(--none);
+}
+.agents-list > li > :last-child {
+  justify-content: center;
+  width: var(--touch);
+  text-align: center;
+}
+.agents-lock {
+  display: inline-flex;
+  color: var(--muted);
+}
+.agents-list .settings-item[aria-current="page"] {
+  color: var(--sel-text);
+  box-shadow: inset var(--edge-bar) 0 0 var(--sel);
+}
+.agents-add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  padding: var(--space-7);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.settings-body.agent-space {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--none);
+}
+.agent-part {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-7);
+  margin-bottom: var(--space-11);
+}
+.agent-part > .button {
+  align-self: flex-start;
+}
+.agent-part :is(h2, p, dl, dd) {
+  margin: var(--none);
+}
+.agent-part h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--font-lg);
+  font-weight: var(--weight-strong);
+}
+.agent-rules > li,
+.agent-own {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: var(--row);
+}
+.agent-rules > li {
+  justify-content: space-between;
+}
+.agent-rules span {
+  min-width: var(--none);
+  overflow-wrap: anywhere;
+}
+.agent-own {
+  color: var(--muted);
+}
+.agent-own > svg {
+  flex-shrink: 0;
+}
+.agent-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-5);
+}
+.agent-line > .form-row {
+  flex: 1 1 var(--panel-width);
+}
+.agent-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--panel-width)), 1fr));
+  gap: var(--space-1) var(--space-9);
+  min-width: var(--none);
+  margin: var(--none);
+  padding: var(--none);
+  border: var(--none);
+}
+.agent-tools > legend {
+  padding: var(--none);
+  color: var(--muted);
+}
+.agent-limits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--field-width), var(--panel-width)));
+  gap: var(--space-9);
+}
+.agent-locked {
+  padding: var(--space-9);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.agent-locked dl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.agent-locked dt {
+  font-weight: var(--weight-medium);
+}
+.agent-locked dd {
+  color: var(--muted);
+}
+.agent-trial {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+.agent-versions {
+  gap: var(--space-7);
+}
+/* Always in sight at the foot of the page, whatever stands above it. */
+.agent-save,
+.agent-note {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--bg);
+}
+.agent-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5) var(--space-7);
+  margin-top: auto;
+  padding-block: var(--space-7);
+  box-shadow: 0 calc(var(--hairline) * -1) 0 var(--hair-2);
+}
+.agent-note {
+  bottom: var(--space-12);
+  padding-block: var(--space-5);
+}

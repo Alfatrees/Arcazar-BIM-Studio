@@ -27,6 +27,7 @@ import { shellStore, useShell } from "../shell/useShell.js";
 import { useDrawnProposal, useProposal } from "../state/proposal.js";
 import { ServerError, type ModelInfo } from "../state/server.js";
 import type { AgentsServer } from "./agentsContext.js";
+import { openAgent } from "./agentsPath.js";
 import {
   chatState,
   everConnected,
@@ -389,7 +390,11 @@ export function Chat({ sizes, onSettings }: Props) {
                       { id: "log", label: "Log" },
                     ]}
                   />
-                  {tab === "team" ? <Team onFault={fault} /> : <Log onFault={fault} />}
+                  {tab === "team" ? (
+                    <Team onFault={fault} onSpace={openAgent} />
+                  ) : (
+                    <Log onFault={fault} />
+                  )}
                 </>
               )}
               {tab === "earlier" && (

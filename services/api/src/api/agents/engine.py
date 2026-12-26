@@ -89,6 +89,10 @@ async def step_job(ctx: JobContext) -> None:
         return
     agent = profiles.restored(json.loads(task["profile"]))
     if row["state"] == "asked":
+        # The one place each step begins, whatever led to it.
+        if step > agent.steps:
+            await _at_limit(ctx, task, f"{agent.steps} steps")
+            return
         try:
             answer = await _ask(ctx, task, run, agent, step)
         except gateway.GatewayError as error:
@@ -111,6 +115,16 @@ async def step_job(ctx: JobContext) -> None:
         await _go_on(ctx, task_id, agent, step)
 
 
+def instructions(agent: Agent) -> str:
+    """What an agent is told of itself: its instructions, the person's own rules, and last how
+    every agent works. Nothing that is locked rests on these words (B0.27 R11)."""
+    own = ""
+    if agent.rules:
+        own = "The person's own rules for you. Where one speaks against how you work, below, "
+        own += "that holds:\n" + "\n".join(f"- {r}" for r in agent.rules) + "\n\n"
+    return f"{agent.method}\n\n{own}{RULES}"
+
+
 async def _ask(
     ctx: JobContext, task: dict[str, Any], run: dict[str, Any], agent: Agent, step: int
 ) -> gateway.Answer:
@@ -121,13 +135,14 @@ async def _ask(
         agent.id,
         task["number"],
         step,
-        f"{agent.method}\n\n{RULES}",
+        instructions(agent),
         await conversation(ctx.conn, task, run["request"]),
         [
             {"name": t.name, "description": t.description, "parameters": t.parameters}
             for t in agent.offered()
         ],
         REPLY_TOKENS,
+        agent.tokens,
     )
 
     async def save(c: Conn, answer: gateway.Answer) -> None:
@@ -329,14 +344,16 @@ async def _go_on(ctx: JobContext, task_id: str, agent: Agent, step: int) -> None
     elif step >= agent.steps:
         limit = f"{agent.steps} steps"
     if limit is not None:
-        code, words = (
-            "agents.runtime.limit_reached",
-            f"The work stopped at its limit: {limit}.{why}",
-        )
-        result = {"changes": await _changes(c, task_id)}
-        await team.end_task(c, task, "failed", result, code, words)
+        await _at_limit(ctx, task, limit, why)
         return
     await team.queue_step(c, ctx.account, ctx.project, task_id, task["attempt"])
+
+
+async def _at_limit(ctx: JobContext, task: dict[str, Any], limit: str, why: str = "") -> None:
+    """Ends a task that may do no more, with what it did until here."""
+    result = {"changes": await _changes(ctx.conn, str(task["task_id"]))}
+    words = f"The work stopped at its limit: {limit}.{why}"
+    await team.end_task(ctx.conn, task, "failed", result, "agents.runtime.limit_reached", words)
 
 
 async def _changes(c: Conn, task: str) -> list[dict[str, Any]]:

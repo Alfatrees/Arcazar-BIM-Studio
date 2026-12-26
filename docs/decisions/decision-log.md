@@ -3956,3 +3956,11 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Decision.** An answer is a command, `rules.answer`, for a person only, kept with the project in its history. The attached sheet is not changed: the core lays the figures of the answers over a copy of it when it works out results, and marks each figure that rests on one. Each design option keeps its own answers, like its plot and its sheet.
 **Alternatives considered.** A table on the server: the envelope, the limits, the report and the exports are all worked out from the model, so an answer kept elsewhere could disagree with them, and would need an undo, a history and rules of access of its own. A new status "answered" for a value: it would change the recorded form of old commands.
 **Consequences.** No migration. B0.27 module map at its close.
+
+## D-202: The three sittings of B0's exit test may follow each other on one day
+
+**Date.** 2026-12-27. **Package.** B0.17, B0.26. **Decided** by Prakash: three different days is not a hard rule; all exit tests of B0 may be done back to back, so that they do not hold up the development.
+**Context.** D-118 item 3 asks for three sittings on three different days before a phase ends. For B0, where Claude runs them (D-191), that alone would have held B1 back for two days.
+**Decision.** The exit test of B0, E1 to E16, still has three sittings, with every step and with no serious fault open. They may follow each other on one day. Nothing else of the gate changes. This holds for B0, the phase he named; for later phases D-118 stands until he says otherwise.
+**Alternatives considered.** One sitting only: the later sittings open what the earlier ones made, which is how lost work is found. So the application is stopped and started again between two sittings.
+**Consequences.** `docs/process/quality-gates.md`, plan 00 and 12, `docs/phases/B0.md`, the specifications of B0.17 and B0.26, `docs/status/B0.md`, `docs/status/B1.md`, and the skills `/phase-plan` and `/wp-close`.

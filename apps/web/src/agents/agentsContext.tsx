@@ -5,7 +5,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type { ProposalShapes } from "../state/generated/core-api.js";
 import type {
-  AgentBody,
+  AgentChange,
   AgentCall,
   AgentRecord,
   AgentRun,
@@ -19,7 +19,7 @@ import type {
 export interface AgentsServer {
   model(): Promise<ModelInfo>;
   team(): Promise<AgentTeam>;
-  write(agent: string | null, body: AgentBody): Promise<AgentRecord>;
+  write(agent: string | null, body: AgentChange): Promise<AgentRecord>;
   log(agent: string): Promise<AgentCall[]>;
   runs(): Promise<AgentRun[]>;
   /** The runs, also while Arcazar AI is switched off. */

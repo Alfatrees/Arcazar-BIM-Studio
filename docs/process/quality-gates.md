@@ -21,7 +21,7 @@ read_when: "Before verifying or closing a work package, and when setting up the 
 | G4 Verified | Verify and Review | Every acceptance check passes in this session. The pipeline is green. Evidence is in the log. | Claude |
 | G5 Reviewed | Review and Close | The independent review has no open finding. The try-out has passed, or the owner has waived it in writing (see "Who may accept" below). Owner acceptance is given where the specification requires it. | Claude for the review and the try-out; the owner for a waiver and where his acceptance is required |
 | Phase exit | Last package and next phase | The phase's exit test, in `docs/phases/<phase>.md`, passes end to end, run by the owner or in front of him. | Owner |
-| Phase gate | One phase and the next | Every package of the phase is `done`; its exit test has passed; and the owner has used the phase's capabilities on real work in at least three sittings on three different days, with no serious fault left open (D-118 item 3). | Owner |
+| Phase gate | One phase and the next | Every package of the phase is `done`; its exit test has passed; and the owner has used the phase's capabilities on real work in at least three sittings on three different days (for phase B0 they may follow each other on one day, D-202), with no serious fault left open (D-118 item 3). | Owner |
 
 A gate that fails sends the work back to the step before it. A gate is never waived by an agent.
 
@@ -126,7 +126,7 @@ A green pipeline run on the exact commit being verified is the evidence for the 
 
 - [ ] Every work package in the phase is `done`.
 - [ ] The phase exit test passes, run with the owner.
-- [ ] The owner has used the phase's capabilities on real work in at least three sittings on three different days, with no serious fault left open (the phase gate, D-118 item 3).
+- [ ] The owner has used the phase's capabilities on real work in at least three sittings on three different days (for phase B0 they may follow each other on one day, D-202), with no serious fault left open (the phase gate, D-118 item 3).
 - [ ] The agent evaluation suite has been run and its scores recorded.
 - [ ] Open issues are listed in the status file with a decision on each: fix now, carry forward or drop.
 - [ ] The next phase's brief has been reviewed against what was learned, and its specifications written with `/phase-plan`.

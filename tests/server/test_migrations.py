@@ -768,6 +768,75 @@ def test_b026_0017_on_existing_data(pg_cluster, tmp_path):
     assert len(run_sql(admin, used, old)) == 1
 
 
+def test_b027_0018_on_existing_data(pg_cluster, tmp_path):
+    """B0.27 (R9 to R11): 0018 on a database holding an agent that a person changed, one that was
+    proposed, and a run. No row changes. Afterwards an agent can propose a new agent and never
+    write a further version of one."""
+    from api.migrate import migrate_sync
+
+    files = _files()
+    _copy([f for f in files if f.name < "0018"], tmp_path / "before")
+    _copy([f for f in files if f.name < "0019"], tmp_path / "all")
+    name = new_database(pg_cluster, migrate=False)
+    owner, admin = pg_cluster.dsn(name, "arcazar_owner"), pg_cluster.dsn(name)
+    migrate_sync(owner, tmp_path / "before")
+    where = tuple(run_sql(admin, "SELECT gen_random_uuid()::text AS u")[0]["u"] for _ in range(3))
+    run_sql(
+        admin,
+        "INSERT INTO app.projects (account_id, project_id, name, current_option)"
+        " VALUES ($1::uuid, $2::uuid, 'P', $3::uuid) RETURNING 1",
+        *where,
+    )
+    run_sql(
+        admin,
+        "INSERT INTO app.options (account_id, project_id, option_id, name)"
+        " VALUES ($1::uuid, $2::uuid, $3::uuid, 'Main') RETURNING 1",
+        *where,
+    )
+
+    def add(agent: str, version: int, by: str) -> None:
+        run_sql(
+            admin,
+            "INSERT INTO app.agents (account_id, project_id, agent_id, version, definition,"
+            " enabled, made_by, person) VALUES ($1::uuid, $2::uuid, $3, $4, '{}', false, $5,"
+            " $1::uuid) RETURNING 1",
+            *where[:2],
+            agent,
+            version,
+            by,
+        )
+
+    def begin(more: str = "", value: str = "") -> None:
+        run_sql(
+            admin,
+            f"INSERT INTO app.agent_runs (account_id, project_id, run_id, person, request,"
+            f" base_option, base_sequence, source, state{more}) VALUES ($1::uuid, $2::uuid,"
+            f" gen_random_uuid(), $1::uuid, 'R', $3::uuid, 0, 'panel', 'finished'{value})"
+            " RETURNING 1",
+            *where,
+        )
+
+    add("namer", 1, "person")
+    add("namer", 2, "person")
+    add("counter", 1, "agent")
+    begin()
+    agents = "SELECT to_jsonb(r) AS r FROM app.agents AS r ORDER BY agent_id, version"
+    runs = "SELECT to_jsonb(r) - 'trial' AS r FROM app.agent_runs AS r"
+    before = run_sql(admin, agents), run_sql(admin, runs)
+    assert migrate_sync(owner, tmp_path / "all") == ["0018_workspaces.sql"]
+    assert (run_sql(admin, agents), run_sql(admin, runs)) == before
+    assert run_sql(admin, "SELECT trial FROM app.agent_runs") == [{"trial": None}]
+
+    add("counter", 2, "person")
+    add("painter", 1, "agent")
+    for agent, version in (("painter", 2), ("supervisor", 2)):
+        with pytest.raises(asyncpg.CheckViolationError, match="an_agent_only_proposes"):
+            add(agent, version, "agent")
+    begin(", trial", ", 'namer'")
+    with pytest.raises(asyncpg.CheckViolationError, match="trial"):
+        begin(", trial", ", 'Not an id'")
+
+
 def test_b09_a_change_is_stored_when_counting_it_fails(pg_cluster):
     """The count of changes never stops a save, and several changes of one save count once."""
     name = new_database(pg_cluster)

@@ -79,6 +79,8 @@ class Turn:
     tools: list[dict[str, Any]]
     # The longest answer, in tokens. A provider never answers with more.
     reply_tokens: int
+    # The most tokens of the whole task, when a person set a limit for its agent (B0.27 R9).
+    task_tokens: int | None = None
 
 
 @dataclass(frozen=True)
@@ -427,6 +429,17 @@ async def _set_aside(
     cost = _cost(settings, tokens_in, tokens_out)
     if used["tokens"] + tokens_in + tokens_out > settings.run_tokens:
         raise run_budget_reached(f"{settings.run_tokens:,} tokens")
+    if turn.task_tokens is not None:
+        spent = await c.fetchval(
+            "SELECT coalesce(sum(input_tokens + output_tokens), 0) FROM app.ai_usage"
+            " WHERE task_id = $1::uuid",
+            turn.task,
+        )
+        if spent + tokens_in + tokens_out > turn.task_tokens:
+            raise GatewayError(
+                "server.gateway.budget_reached",
+                f"This task reached the limit of its agent, {turn.task_tokens:,} tokens.",
+            )
     if (used["cost"] + cost) * Decimal(str(settings.rupees_per_dollar)) > settings.run_rupees:
         raise run_budget_reached(f"₹{settings.run_rupees:,}")
     await c.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 7))", job)

@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from api import agents, gateway
 from api.accounts import Account
-from api.agents import checks, connections, door, team
+from api.agents import checks, connections, door, profiles, team
 from api.agents.tokens import AgentCaller
 from api.core import Model
 from api.db import Conn
@@ -27,6 +27,10 @@ router = APIRouter()
 FRAME = [80.0, 60.0]  # the drawing of an option's card, mm
 
 
+# Any text but the one character that the database cannot hold.
+TEXT = r"^[^\x00]*$"
+
+
 class Asked(BaseModel):
     model_config = ConfigDict(extra="forbid")
     blocks: int | None = Field(None, ge=1, le=6)
@@ -38,8 +42,8 @@ class Asked(BaseModel):
 class TaskBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     agent: str = Field(min_length=1, max_length=40)
-    title: str = Field(min_length=1, max_length=120)
-    text: str = Field(min_length=1, max_length=2000)
+    title: str = Field(min_length=1, max_length=120, pattern=TEXT)
+    text: str = Field(min_length=1, max_length=2000, pattern=TEXT)
     asked: Asked | None = None
 
 
@@ -47,7 +51,7 @@ class RunBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     # What is wanted, in words, or a whole brief. Text with instructions in it is still only a
     # request.
-    request: str = Field(min_length=1, max_length=20_000)
+    request: str = Field(min_length=1, max_length=20_000, pattern=TEXT)
     # Tasks the person chose: then the supervisor makes no plan.
     tasks: list[TaskBody] = Field(default_factory=list, max_length=agents.TASKS)
 
@@ -117,6 +121,8 @@ def _shown(r: dict[str, Any], calls: int = 0) -> dict[str, Any]:
         "request": r["request"],
         "state": "stopping" if r["stopping"] and r["state"] == "running" else r["state"],
         "source": r["source"],
+        # The agent it tries, with changes that are not saved (B0.27 R10).
+        "trial": r["trial"],
         # A connection past its days opens nothing any more, and may still be ended.
         "expired": r["source"] == "outside"
         and r["state"] == "running"
@@ -165,7 +171,8 @@ async def whole(c: Conn, request: Request, project: str, run: str) -> dict[str, 
                 "title": t["title"],
                 "state": t["state"],
                 "attempt": t["attempt"],
-                "steps": steps,
+                # One that was only waiting when the limit came was never taken.
+                "steps": min(steps, json.loads(t["profile"])["steps"]),
                 "last": last,
                 "option": t["option_id"],
                 "recommended": t["task_id"] == row["recommended"],
@@ -389,6 +396,8 @@ async def log(
     project = identity(project)
     async with services(request).db.tx(account.account, project) as c:
         await one(c, project)
+        if not profiles.IDENTITY.match(agent):
+            raise profiles.unknown(agent)
         rows = await c.fetch(
             "SELECT k.step, k.call, k.tool, k.state, k.sequences,"
             # Long ones stay in the database: a page of them could be many megabytes.

@@ -1,16 +1,19 @@
 """The routes of the agents of a project (B0.7, `agents.profiles`; R29): the team and the tools
-a person may tick; add one, change one, switch one on or off."""
+a person may tick; add one, change one, switch one on or off. The workspace of each (B0.27 R9 to
+R11): read it, save a version, go back to one, try a change. Every route is a person's: the HTTP
+layer refuses the token of an agent and of an outside assistant before it is reached."""
 
 from typing import Any
 
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from api.agents import profiles, tools
-from api.errors import identity
+from api import gateway
+from api.agents import profiles, team, tools
+from api.errors import ApiError, identity
 from api.projects import one
 from api.routes import Signed
-from api.routes.agent_runs import on
+from api.routes.agent_runs import TEXT, on, whole
 from api.web import services
 
 router = APIRouter()
@@ -23,7 +26,41 @@ class AgentBody(BaseModel):
     # How it works, in words. A person who writes nothing gets the plain method.
     method: str = Field(profiles.PLAIN_METHOD, min_length=1, max_length=4000)
     tools: list[str] = Field(min_length=1, max_length=60)
-    enabled: bool = True
+    # Left out: a new agent is on, and one that is there stays as it is.
+    enabled: bool | None = None
+    # The version a change was written from.
+    base: int | None = None
+
+
+class ContentBody(BaseModel):
+    """What a person writes of an agent; `profiles` checks it. A name and what it is for are
+    changed only of an agent that a person added."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    name: str | None = None
+    purpose: str | None = None
+    method: str
+    rules: list[str]
+    tools: list[str]
+    steps: int
+    tokens: int | None
+
+
+class SaveBody(ContentBody):
+    # The version it was written from.
+    base: int
+    enabled: bool
+
+
+class BackBody(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    base: int
+    version: int
+
+
+class TryBody(ContentBody):
+    base: int
+    request: str = Field(min_length=1, max_length=20_000, pattern=TEXT)
 
 
 def _shown(a: profiles.Agent) -> dict[str, Any]:
@@ -39,6 +76,9 @@ def _shown(a: profiles.Agent) -> dict[str, Any]:
         "built_in": a.built_in,
         "enabled": a.enabled,
         "made_by": a.made_by,
+        "rules": a.rules,
+        "tokens": a.tokens,
+        "number": a.number,
     }
 
 
@@ -50,9 +90,9 @@ async def listed(request: Request, account: Signed, project: str) -> dict[str, A
     settings = services(request).settings
     async with services(request).db.tx(account.account, project) as c:
         await one(c, project)
-        team = await profiles.team(c, settings, project)
+        found = await profiles.team(c, settings, project)
     return {
-        "agents": [_shown(a) for a in team.values()],
+        "agents": [_shown(a) for a in found.values()],
         "tools": [
             {"name": t.name, "description": t.description, "writes": t.writes}
             for t in tools.choices()
@@ -78,6 +118,7 @@ async def _write(
             body.model_dump(),
             agent,
             body.enabled,
+            base=body.base,
         )
     return {"agent": _shown(made)}
 
@@ -93,3 +134,95 @@ async def change(
 ) -> dict[str, Any]:
     """A new version of the agent. A task that is running goes on with the version it has."""
     return await _write(request, account, project, body, agent)
+
+
+# The workspace ---------------------------------------------------------------------------
+
+_SPACE = "/projects/{project}/agents/{agent}/workspace"
+
+
+def _written(a: profiles.Agent) -> dict[str, Any]:
+    """An agent in its workspace: its tools as a person ticks them, without the steps of its
+    role."""
+    return {**_shown(a), "tools": a.tools}
+
+
+@router.get(_SPACE)
+async def workspace(request: Request, account: Signed, project: str, agent: str) -> dict[str, Any]:
+    """The agent with its rules, limits and every version."""
+    on(request, account)
+    project = identity(project)
+    svc = services(request)
+    async with svc.db.tx(account.account, project) as c:
+        await one(c, project)
+        found = await profiles.workspace(c, svc.settings, project, agent)
+    return {**found, "agent": _written(found["agent"])}
+
+
+@router.put(_SPACE)
+async def save(
+    request: Request, account: Signed, project: str, agent: str, body: SaveBody
+) -> dict[str, Any]:
+    """A new version. A task that is running goes on with the version it has."""
+    on(request, account)
+    project = identity(project)
+    svc = services(request)
+    wanted = body.model_dump()
+    base = wanted.pop("base")
+    async with svc.db.tx(account.account, project) as c:
+        await one(c, project)
+        made = await profiles.save(
+            c, svc.settings, account.account, project, account.user, agent, base, wanted
+        )
+    return {"agent": _written(made)}
+
+
+@router.post(_SPACE + "/back")
+async def back(
+    request: Request, account: Signed, project: str, agent: str, body: BackBody
+) -> dict[str, Any]:
+    """An earlier version again, as a new one."""
+    on(request, account)
+    project = identity(project)
+    svc = services(request)
+    async with svc.db.tx(account.account, project) as c:
+        await one(c, project)
+        made = await profiles.back(
+            c,
+            svc.settings,
+            account.account,
+            project,
+            account.user,
+            agent,
+            body.base,
+            body.version,
+        )
+    return {"agent": _written(made)}
+
+
+@router.post(_SPACE + "/try", status_code=202)
+async def attempt(
+    request: Request, account: Signed, project: str, agent: str, body: TryBody
+) -> dict[str, Any]:
+    """A run with the agent as it is being written (R10). It works on an option of its own, and
+    nothing of it is kept or saved by itself."""
+    on(request, account)
+    project = identity(project)
+    svc = services(request)
+    wanted = body.model_dump()
+    asked, base = wanted.pop("request"), wanted.pop("base")
+    async with svc.db.tx(account.account, project) as c:
+        await one(c, project)
+        tried = await profiles.draft(c, svc.settings, project, agent, base, wanted)
+        try:
+            gateway.provider_for(svc.settings)
+        except gateway.GatewayError as error:
+            raise ApiError(503, error.code, error.message) from None
+        tasks = team.trial_tasks(tried, asked)
+        await team.ready(svc, c, account.account, project, tasks, tried)
+        run = await team.start(
+            c, svc.settings, account.account, project, account.user, asked, tasks, tried
+        )
+        shown = await whole(c, request, project, run)
+    await svc.waker.wake()
+    return {"run": shown}

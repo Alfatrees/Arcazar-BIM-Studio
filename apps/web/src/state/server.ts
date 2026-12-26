@@ -471,10 +471,55 @@ export interface AgentRecord {
   built_in: boolean;
   enabled: boolean;
   made_by: "person" | "agent" | null;
+  /** The person's own rules, apart from the instructions (B0.27 R9). */
+  rules: string[];
+  /** The most tokens of one task; none: the cap of the whole work. */
+  tokens: number | null;
+  /** Its version, counted from 1. */
+  number: number;
+}
+
+/** What a version of an agent holds (B0.27 R9). */
+export type AgentContent = Pick<
+  AgentRecord,
+  "name" | "purpose" | "method" | "rules" | "tools" | "steps" | "tokens"
+>;
+
+export interface AgentVersion extends AgentContent {
+  number: number;
+  enabled: boolean;
+  original: boolean;
+  /** Who wrote it, and when; none for the file of a built-in agent. */
+  author: string | null;
+  made_by: "person" | "agent" | null;
+  at: string | null;
+  /** The version whose content was taken again. */
+  back: number | null;
+  changed: (keyof AgentContent | "enabled")[];
+}
+
+/** An agent's workspace. */
+export interface AgentSpace {
+  agent: AgentRecord;
+  /** A checker: it is code, and there is nothing of it to change. */
+  fixed: boolean;
+  /** The tools it may be given. */
+  tools: string[];
+  /** The steps of its part, which are always its own. */
+  own_steps: { name: string; description: string }[];
+  limits: {
+    steps: { least: number; most: number };
+    tokens: { least: number; most: number };
+    rules: number;
+  };
+  /** The newest first. */
+  versions: AgentVersion[];
 }
 
 /** What a person writes of an agent; an empty method is the server's plain one. */
 export type AgentBody = Pick<AgentRecord, "name" | "purpose" | "method" | "tools" | "enabled">;
+/** A change of an agent names the version it was written from. */
+export type AgentChange = AgentBody & { base?: number };
 
 export interface AgentTeam {
   agents: AgentRecord[];
@@ -590,6 +635,8 @@ export interface AgentRun {
   test_model?: boolean;
   /** The person's own Claude plan does the thinking (B0.25). */
   own_plan?: boolean;
+  /** The agent this run tries, as it was being written (B0.27 R10). */
+  trial?: string | null;
 }
 
 /** A new connection of the person's own assistant. The token is in this answer only. */
@@ -929,9 +976,10 @@ export class ServerClient implements ProjectServer {
   }
 
   /** Adds an agent, or writes a new version of `agent`. */
-  async writeAgent(project: string, agent: string | null, body: AgentBody): Promise<AgentRecord> {
-    const { name, purpose, method, tools, enabled } = body;
-    const sent = { name, purpose, tools, enabled, ...(method.trim() === "" ? {} : { method }) };
+  async writeAgent(project: string, agent: string | null, body: AgentChange): Promise<AgentRecord> {
+    const { name, purpose, method, tools, enabled, base } = body;
+    const plain = method.trim() === "" ? {} : { method };
+    const sent = { name, purpose, tools, enabled, ...plain, ...(agent === null ? {} : { base }) };
     return (
       await this.call<{ agent: AgentRecord }>(
         agent === null ? "POST" : "PUT",
@@ -939,6 +987,40 @@ export class ServerClient implements ProjectServer {
         sent,
       )
     ).agent;
+  }
+
+  agentSpace(project: string, agent: string): Promise<AgentSpace> {
+    return this.call("GET", `/projects/${project}/agents/${agent}/workspace`);
+  }
+
+  /** A new version, written from the version `base`; refused when that is not the newest. */
+  async saveAgent(
+    project: string,
+    agent: string,
+    base: number,
+    content: Partial<AgentContent>,
+    enabled: boolean,
+  ): Promise<void> {
+    const path = `/projects/${project}/agents/${agent}/workspace`;
+    await this.call("PUT", path, { ...content, base, enabled });
+  }
+
+  /** An earlier version again, as a new one. */
+  async agentBack(project: string, agent: string, base: number, version: number): Promise<void> {
+    const path = `/projects/${project}/agents/${agent}/workspace/back`;
+    await this.call("POST", path, { base, version });
+  }
+
+  /** A run with the agent as it is being written: on an option of its own, and not saved. */
+  async tryAgent(
+    project: string,
+    agent: string,
+    base: number,
+    content: Partial<AgentContent>,
+    request: string,
+  ): Promise<AgentRun> {
+    const path = `/projects/${project}/agents/${agent}/workspace/try`;
+    return (await this.call<{ run: AgentRun }>("POST", path, { ...content, base, request })).run;
   }
 
   async agentLog(project: string, agent: string): Promise<AgentCall[]> {

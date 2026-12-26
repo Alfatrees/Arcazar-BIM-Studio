@@ -58,6 +58,6 @@ If this was the last package of the phase, the phase does not end here. It ends 
 
 1. every package of the phase is `done`;
 2. the phase's exit test, in `docs/phases/<phase>.md`, has passed;
-3. the owner has used the phase's capabilities on real work in at least three sittings on three different days, with no serious fault left open.
+3. the owner has used the phase's capabilities on real work in at least three sittings on three different days (for phase B0 they may follow each other on one day, D-202), with no serious fault left open.
 
 For each, say whether it is met and what is missing. Do not start the next phase, and do not run `/phase-plan` for it, until the gate has passed. Faults found in a sitting are fixed in the same or the next session, inside their module, with a test.

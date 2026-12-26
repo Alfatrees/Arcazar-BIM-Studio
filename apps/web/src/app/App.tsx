@@ -1,11 +1,16 @@
 /**
  * The application's pages (B0.5 T9): sign-in at `/sign-in`, the person's projects at `/`, a
  * project's workspace at `/projects/<id>`, settings at `/settings`, and the bye-law database at
- * `/bye-laws`, with an order in English at `/bye-laws/orders/<id>`. Every page but sign-in needs a session; without one the person is sent to sign in.
+ * `/bye-laws`, with an order in English at `/bye-laws/orders/<id>`, and the agents of a project at
+ * `/projects/<id>/agents`. Every page but sign-in needs a session; without one the person is sent
+ * to sign in.
  */
 import { Notice } from "../design/parts.js";
 import { Button } from "../design/controls.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AgentsPage } from "../agents/AgentsPage.js";
+import { agentsPageOf } from "../agents/agentsPath.js";
+import { useAgentDrafts } from "../agents/agentDrafts.js";
 import { useInvitation } from "../agents/store.js";
 import { useAnnotations, useSheetChoice } from "../annotations/store.js";
 import { chosenSignIn, SESSION_CHANNEL, SessionKeeper, type Session } from "../auth/signIn.js";
@@ -56,6 +61,7 @@ export function App() {
     keeper.end();
     sessionStorage.removeItem(LAST);
     useDrafts.getState().clear();
+    useAgentDrafts.getState().clear();
     setSession(null);
     setNotice(why);
     go("/sign-in");
@@ -78,6 +84,7 @@ export function App() {
     return keeper.onEnded(() => {
       sessionStorage.removeItem(LAST);
       useDrafts.getState().clear();
+      useAgentDrafts.getState().clear();
       setSession(null);
       go("/sign-in");
     });
@@ -166,6 +173,22 @@ export function App() {
           const last = sessionStorage.getItem(LAST);
           go(last === null ? "/" : `/projects/${last}`);
         }}
+      />
+    );
+  }
+  const agents = agentsPageOf(path);
+  if (agents !== null) {
+    sessionStorage.setItem(LAST, agents.project);
+    return (
+      <AgentsPage
+        key={agents.project}
+        server={server}
+        project={agents.project}
+        agent={agents.agent}
+        onBack={() => {
+          go(`/projects/${agents.project}`);
+        }}
+        onSignedOut={ended}
       />
     );
   }
