@@ -82,7 +82,7 @@ QUESTIONS: dict[str, tuple[str, str | None, str]] = {
         PARAMETER,
         None,
         "The sides of the plot by letter, as the person sees them: length, role, road, and "
-        "whether the role was worked out. Name a side by its letter.",
+        "whether the role was worked out. Speak of a side by its letter.",
     ),
     "steps": (SCREEN, None, ""),
     "project": (PARAMETER, None, "The project's own settings."),
