@@ -13,7 +13,20 @@ import type { CommandName, QueryName } from "../state/generated/core-api.js";
 import type { ScreenAction } from "./actions.js";
 
 export type Phase =
-  "now" | "B0.6" | "B0.7" | "B0.8" | "B0.9" | "B1" | "B2" | "B3" | "B4" | "B5" | "B5.10" | "B5.11";
+  | "now"
+  | "B0.6"
+  | "B0.7"
+  | "B0.8"
+  | "B0.9"
+  | "B0.28"
+  | "B1"
+  | "B2"
+  | "B3"
+  | "B4"
+  | "B5"
+  | "B5.10"
+  | "B5.11"
+  | "B5.12";
 
 /**
  * The core's named queries, from the generated `QueryName`. Written as a record so the type check
@@ -262,6 +275,7 @@ export const controls: readonly Control[] = [
     SELECT,
     ["Select all", "selectAll", "B2"],
     ["Filter", "filter", "B2"],
+    ["menu on a right click", "more", "B1"],
   ]),
   ...group(
     "Home",
@@ -368,6 +382,7 @@ export const controls: readonly Control[] = [
     ["Context frame", "context", "B1"],
     ["terrain", "terrain", "B1"],
     ["roads and neighbouring buildings", "context", "B1"],
+    ["landscape and parking", "context", "B1"],
   ]),
   ...group("Site", "Terrain", [
     ["Spot levels", "terrain", "B1"],
@@ -559,6 +574,7 @@ export const controls: readonly Control[] = [
       cmd("space.place"),
       { prompt: "Room: choose the level and type, then click two opposite corners." },
     ],
+    ["Furniture and fixtures", "fixture", "B2"],
   ]),
   ...group("Architecture", "Circulation", [
     ["Stair", "stair", "B2"],
@@ -566,6 +582,7 @@ export const controls: readonly Control[] = [
     ["Railing", "railing", "B3"],
     ["Lift", "lift", "B3"],
     ["Facade", "facade", "B3"],
+    ["Curtain wall", "facade", "B3"],
   ]),
   ...group("Architecture", "Datum", [
     ["Level", "level", "B2"],
@@ -593,6 +610,7 @@ export const controls: readonly Control[] = [
     ["Text", "text", "B2"],
     ["Tag", "tag", "B2"],
     ["Mark-up", "markup", "B2"],
+    ["Keynotes", "tag", "B2"],
     ["Sheets and title blocks", "sheets", "B5"],
     ["Revisions", "revisions", "B5"],
   ]),
@@ -604,7 +622,9 @@ export const controls: readonly Control[] = [
     ["Feasibility and rough cost", "cost", "B1"],
     ["Quantities and bill of quantities", "quantities", "B2"],
     ["Clash check and review", "clash", "B4"],
+    ["Exchange of issues with consultants", "share", "B4"],
     ["Cost plan and programme", "programme", "B5"],
+    ["Comments and review by others", "markup", "B5.12"],
   ]),
   ...group("Render", "Render", [
     ["AI impression", "ai", "B1"],
@@ -621,7 +641,7 @@ export const controls: readonly Control[] = [
     ["two side by side", "twoWindows", "now", screen("windows.two"), { label: "Two side by side" }],
     ["two stacked", "twoStacked", "B2", undefined, { label: "Two stacked" }],
     ["three", "threeWindows", "B2", undefined, { label: "Three windows" }],
-    ["four", "fourWindows", "B2", undefined, { label: "Four windows" }],
+    ["four", "fourWindows", "B0.28", undefined, { label: "Four windows" }],
   ]),
   ...group("View", "Views", [
     [
@@ -634,13 +654,16 @@ export const controls: readonly Control[] = [
     ["3D view", "view3d", "now", screen("view.3d")],
     ["plan per level", "planView", "B2"],
     ["schedules", "schedules", "B2"],
-    ["elevations", "elevation", "B3"],
-    ["sections", "section", "B3"],
+    ["elevations", "elevation", "B0.28"],
+    ["sections", "section", "B0.28"],
     ["saved 3D views", "view3d", "B3"],
+    ["walk through", "camera", "B3"],
+    ["cut box", "cutShape", "B3"],
   ]),
   ...group("View", "Visual style", [
     ["shaded", "shaded", "now", screen("style.shaded")],
     ["wireframe", "wireframe", "now", screen("style.wireframe")],
+    ["saved looks", "styles", "B1"],
   ]),
   ...group("View", "Panels", [
     ["browser", "browser", "now", screen("panel.browser"), { label: "Project browser" }],
@@ -681,6 +704,13 @@ export const controls: readonly Control[] = [
     ["materials and types", "materials", "B2"],
     ["office template", "template", "B2"],
     ["gates", "gates", "B2"],
+    [
+      "building status (existing, proposed, demolished)",
+      "versions",
+      "B2",
+      undefined,
+      { label: "Existing, proposed and demolished" },
+    ],
     ["Agent settings", "agent", "B1"],
   ]),
   ...group("Mechanical", "Mechanical", [
@@ -862,6 +892,7 @@ const PHASE_ORDER: Phase[] = [
   "B0.7",
   "B0.8",
   "B0.9",
+  "B0.28",
   "B1",
   "B2",
   "B3",
@@ -869,6 +900,7 @@ const PHASE_ORDER: Phase[] = [
   "B5",
   "B5.10",
   "B5.11",
+  "B5.12",
 ];
 
 /**

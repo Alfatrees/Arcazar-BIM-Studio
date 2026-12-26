@@ -84,6 +84,11 @@ export function panelShown(
   return s.panels[id].open && (!s.narrow || side === undefined || side === s.side);
 }
 
+/** Whether the panels are drawn. On the new screen the folded state folds the row of tools only,
+ * so that no panel moves the drawing (B0.24 R17). */
+export const docksShown = (s: Pick<ShellState, "screen" | "newScreen">): boolean =>
+  s.screen === "open" || (s.newScreen && s.screen === "collapsed");
+
 /** What a window shows: the model, as a plan or in 3D, or the Programme's tables. */
 export type ViewKind = WindowKind | "programme";
 
@@ -207,6 +212,8 @@ export interface ShellState {
   layers: LayerChoice;
   /** Counts the Fit requests of each window: a window fits its drawing when its count changes. */
   fits: Record<WindowKind, number>;
+  /** The last zoom asked of each window by a button: its factor, and how many were asked. */
+  zooms: Record<WindowKind, { factor: number; count: number }>;
 
   setTheme: (theme: Theme) => void;
   /** Goes to the new screen or back. The project is not touched: only what is drawn changes. */
@@ -270,6 +277,8 @@ export interface ShellState {
   chooseLayer: (layer: string) => void;
   /** Asks a window to fit its drawing to the space clear of the panels. */
   fitView: (window: WindowKind) => void;
+  /** Asks a window to come closer (above 1) or go further, about its middle. */
+  zoomView: (window: WindowKind, factor: number) => void;
 }
 
 export const READY = "Ready.";
@@ -297,6 +306,11 @@ const PANELS: Record<PanelId, PanelState> = {
   // B0.9: the Issues panel, in the same place.
   issues: { open: false, minimised: false, width: 320 },
 };
+
+/** The new screen opens with its panels folded away, the drawing free (B0.24 R17). */
+const FOLDED = Object.fromEntries(
+  Object.entries(PANELS).map(([id, p]) => [id, { ...p, open: id === "planning" }]),
+) as Record<PanelId, PanelState>;
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
@@ -441,6 +455,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           selection: null,
           layers: { scope: "all", hidden: [], active: null },
           fits: { plan: 0, "3d": 0 },
+          zooms: { plan: { factor: 1, count: 0 }, "3d": { factor: 1, count: 0 } },
 
           setTheme: (theme) => {
             set(
@@ -452,7 +467,12 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           setNewScreen: (newScreen) => {
             const { theme, otherTheme } = get();
             if (newScreen !== get().newScreen)
-              set({ newScreen, theme: otherTheme, otherTheme: theme });
+              set({
+                newScreen,
+                theme: otherTheme,
+                otherTheme: theme,
+                panels: newScreen ? FOLDED : PANELS,
+              });
           },
           setStyle: (window, style) => {
             if (window === "3d") threeDChosen();
@@ -478,7 +498,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set({ snap });
           },
           pressPanelButton: (button) => {
-            if (get().screen !== "open") {
+            if (!docksShown(get())) {
               set({ screen: "open" });
               if (isLeftTab(button)) set({ leftTab: button });
               setPanel(panelOf(button), { open: true, minimised: false });
@@ -506,7 +526,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           },
           isLit: (button) => {
             const s = get();
-            const open = panelShown(s, panelOf(button)) && s.screen === "open";
+            const open = panelShown(s, panelOf(button)) && docksShown(s);
             return isLeftTab(button) ? open && s.leftTab === button : open;
           },
           minimise: (id) => {
@@ -820,7 +840,8 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               case "programme.targets":
               case "programme.matrix":
                 if (isOff("web.programme")) return;
-                set({ programmeTab: action.slice(10) as ProgrammeTab, screen: "open" });
+                set({ programmeTab: action.slice(10) as ProgrammeTab });
+                if (!docksShown(get())) set({ screen: "open" });
                 get().openView("programme");
                 return;
               case "settings.appearance":
@@ -880,6 +901,11 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             if (window === "3d") threeDChosen();
             set((s) => ({ fits: { ...s.fits, [window]: s.fits[window] + 1 } }));
           },
+          zoomView: (window, factor) => {
+            set((s) => ({
+              zooms: { ...s.zooms, [window]: { factor, count: s.zooms[window].count + 1 } },
+            }));
+          },
         };
       },
       {
@@ -894,6 +920,10 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           reducedMotion: s.reducedMotion,
           plannedTools: s.plannedTools,
         }),
+        merge: (kept, first) => {
+          const all = { ...first, ...(kept as Partial<ShellState> | undefined) };
+          return all.newScreen ? { ...all, panels: FOLDED } : all;
+        },
       },
     ),
   );

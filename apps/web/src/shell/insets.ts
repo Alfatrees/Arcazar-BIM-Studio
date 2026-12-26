@@ -33,7 +33,14 @@ export function panelInsets(window: HTMLElement): Insets {
  * the bar's room at its head, where a tool's options stand. */
 export function fitInsets(window: HTMLElement): Insets {
   const bar = window.closest(".window")?.querySelector(".window-bar")?.getBoundingClientRect();
-  const foot = bar === undefined ? 0 : Math.max(0, window.getBoundingClientRect().bottom - bar.top);
+  if (bar === undefined) {
+    // The new screen's windows have no bar: a tool's options stand at the head and what it asks
+    // for at the foot, each a control high.
+    const row = Number.parseFloat(getComputedStyle(window).getPropertyValue("--control-height"));
+    const over = panelInsets(window);
+    return { ...over, top: row, bottom: over.bottom + row };
+  }
+  const foot = Math.max(0, window.getBoundingClientRect().bottom - bar.top);
   // The bar stands above the command line, whose height belongs to the foot alone.
   const insets = panelInsets(window);
   return { ...insets, top: Math.max(0, foot - insets.bottom), bottom: foot };

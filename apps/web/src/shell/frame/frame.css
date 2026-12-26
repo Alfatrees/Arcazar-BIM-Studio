@@ -1,0 +1,362 @@
+/*
+ * The frame of the new screen (B0.24, D-196): one row with the project and the tabs, one row of
+ * tools, the boxes at the left edge and the foot. The windows and the panels between them are
+ * those of `shell.css`. Tokens only.
+ */
+.new-frame {
+  --frame-left: var(--rail);
+}
+.new-frame[data-screen="collapsed"] {
+  --frame-top: var(--bar-top);
+}
+.new-frame[data-screen="viewOnly"],
+.new-frame:not(:has(> .rail)) {
+  --frame-left: var(--none);
+}
+.new-frame[data-screen="viewOnly"] {
+  --status-space: var(--none);
+}
+.new-frame > .windows {
+  left: var(--frame-left);
+}
+.new-frame > .docks {
+  left: calc(var(--frame-left) + var(--dock-gap));
+}
+/* One ground under every drawing. */
+.new-frame :is(.window-three, .view3d) {
+  background: var(--win);
+}
+/* The windows have no bar of their own: the foot holds its controls. */
+.new-frame .window {
+  --bar-height: var(--none);
+}
+
+/* The top row */
+.top-row {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 13;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--bar-top);
+  padding: 0 var(--space-5) 0 var(--space-3);
+  background: var(--bar);
+  box-shadow: inset 0 calc(var(--hairline) * -1) 0 var(--hair);
+}
+.project-button,
+.views-button,
+.foot-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-width: var(--control-height);
+  height: var(--control-height);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+.project-button {
+  font-weight: var(--weight-strong);
+}
+.project-button > .icon:first-child {
+  color: var(--sel);
+}
+.project-name {
+  max-width: var(--project-most);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.views-button {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+  box-shadow: inset 0 0 0 var(--hairline) var(--field-line);
+}
+:is(.project-button, .views-button, .foot-button, .foot-figures, .save-sign):hover {
+  background: var(--chip);
+}
+:is(.project-button, .views-button, .foot-button)[aria-expanded="true"],
+[data-open="true"] > .icon-button {
+  background: var(--press);
+}
+.save-sign {
+  display: grid;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  border-radius: var(--radius-md);
+  color: var(--faint);
+}
+.save-sign.is-busy {
+  color: var(--text);
+}
+.save-sign.is-stopped {
+  color: var(--warn);
+}
+.top-row > .tabs {
+  gap: 0;
+  align-self: stretch;
+}
+.top-row > .tabs .tab {
+  height: 100%;
+  padding: 0 var(--space-5);
+  white-space: nowrap;
+}
+/* A long name takes two lines where the row is short, on a phone. */
+.top-row > .anchor {
+  min-width: 0;
+}
+.top-row > .anchor > .views-button {
+  min-width: 0;
+  white-space: normal;
+  line-height: var(--line-tight);
+}
+.top-ends {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+.top-ends .views-button {
+  margin: 0 var(--space-3);
+}
+.top-row .icon-button {
+  width: var(--control-height);
+  height: var(--control-height);
+}
+.issues-sign {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* The row of tools */
+.tools-row {
+  position: absolute;
+  inset: var(--bar-top) 0 auto;
+  z-index: 12;
+  display: flex;
+  align-items: stretch;
+  height: var(--bar-tools);
+  background: var(--ribbon);
+  box-shadow: inset 0 calc(var(--hairline) * -1) 0 var(--hair);
+}
+.tool-set {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  padding: var(--space-2) var(--space-4) var(--space-1);
+  border-right: var(--hairline) solid var(--hair);
+}
+.tool-set-row {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-height: 0;
+}
+.tool-set .tool-box {
+  height: 100%;
+}
+.tool-set-name {
+  color: var(--faint);
+  font-size: var(--font-xs);
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+}
+.tool-signs {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--tool-sign);
+}
+.tool-signs .icon-button {
+  width: var(--tool-sign);
+  height: 100%;
+}
+.tool-more {
+  display: flex;
+}
+.tool-more > .icon-button {
+  align-content: center;
+  width: var(--tool-arrow);
+  height: 100%;
+  color: var(--muted);
+}
+.tool-more > .icon-button:hover {
+  background: var(--chip);
+}
+.tool-more-count {
+  font-size: var(--font-xs);
+}
+.tools-fold {
+  align-self: center;
+  margin-left: auto;
+  padding-right: var(--space-5);
+}
+.tools-fold > .icon-button {
+  width: var(--control-height);
+  height: var(--control-height);
+  color: var(--muted);
+}
+
+/* The boxes at the left */
+.new-frame > .rail {
+  position: absolute;
+  top: var(--frame-top);
+  bottom: var(--status-space);
+  left: 0;
+  z-index: 11;
+  background: var(--bar);
+  box-shadow: inset calc(var(--hairline) * -1) 0 0 var(--hair);
+}
+.new-frame > .rail .rail-box {
+  flex: 0 1 var(--rail-box);
+}
+
+/* What the tool in hand asks for */
+.cue {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: var(--space-4);
+  max-width: 100%;
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-6);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 var(--hairline) var(--hair-2),
+    var(--shadow);
+  pointer-events: auto;
+}
+.cue .status-message {
+  overflow: visible;
+  white-space: normal;
+}
+.cue.is-quiet {
+  position: absolute;
+  width: var(--hairline);
+  height: var(--hairline);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  box-shadow: none;
+}
+.show-tools {
+  position: absolute;
+  top: var(--dock-gap);
+  left: 50%;
+  z-index: 11;
+  transform: translateX(-50%);
+  background: var(--surface);
+}
+
+/* The foot */
+.foot {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--bar-status);
+  padding: 0 var(--space-3);
+  background: var(--bar);
+  font-size: var(--font-sm);
+  box-shadow: inset 0 var(--hairline) 0 var(--hair);
+  white-space: nowrap;
+}
+.foot .foot-button,
+.foot .icon-button,
+.foot .switch-button {
+  height: var(--status-item);
+  min-height: var(--status-item);
+}
+.foot .foot-button {
+  min-width: var(--status-item);
+}
+.foot .icon-button {
+  width: var(--status-item);
+}
+.foot-figures {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-7);
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--space-5);
+  color: var(--muted);
+}
+.foot-figure b {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+.foot-figure.is-over,
+.foot-figure.is-over b {
+  color: var(--warn);
+}
+.foot-note {
+  color: var(--faint);
+}
+.foot-gap {
+  flex: 1;
+}
+.foot-cell {
+  display: inline-flex;
+  align-items: center;
+}
+.foot-reading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+  color: var(--muted);
+}
+
+/* The small box for the 3D view (R33) */
+.view-box {
+  position: absolute;
+  top: var(--space-7);
+  right: calc(var(--inset-right, var(--none)) + var(--space-7));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  cursor: default;
+}
+.view-box-face {
+  cursor: pointer;
+}
+.view-box-face polygon {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-linejoin: round;
+}
+.view-box-face:hover polygon {
+  fill: var(--sel-soft);
+}
+.view-box-face[aria-current="true"] polygon {
+  fill: var(--sel);
+}
+.view-box-face text {
+  fill: var(--text);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-strong);
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+.view-box-face[aria-current="true"] text {
+  fill: var(--sel-ink);
+}
+.view-box .button,
+.new-frame .view3d-modes {
+  background: var(--surface);
+}
+.new-frame .view3d-modes {
+  top: auto;
+  right: calc(var(--inset-right, var(--none)) + var(--space-7));
+  bottom: var(--space-7);
+}

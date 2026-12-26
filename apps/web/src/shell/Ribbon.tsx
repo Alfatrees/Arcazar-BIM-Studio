@@ -26,7 +26,7 @@ import { panelShown, type ShellState } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 
 /** Whether a control's state is "on": the active tool, a lit panel, the chosen style. */
-function isOn(c: Control, s: ShellState): boolean | undefined {
+export function isOn(c: Control, s: ShellState): boolean | undefined {
   if (laterOf(c) !== undefined || c.binding === undefined) return undefined;
   if (!("screen" in c.binding)) return c.prompt === undefined ? undefined : s.activeTool === c.id;
   const kind = s.activeView === null ? null : s.activeView.startsWith("3d") ? "3d" : "plan";

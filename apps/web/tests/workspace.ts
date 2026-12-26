@@ -38,6 +38,24 @@ export async function chooseTheme(page: Page, name: "Dark" | "Light" | "Wirefram
   await page.getByRole("menuitemradio", { name }).click();
 }
 
+/** Turns the new screen on in the settings, as a person does, and goes back to the project
+ * (B0.24 R23). Its colours open light. */
+export async function toNewScreen(page: Page): Promise<void> {
+  const project = page.url();
+  await page.goto("/settings");
+  await page.getByRole("checkbox", { name: "Use the new screen" }).check();
+  await page.goto(project);
+  await page.locator(".new-frame[data-shell-ready]").waitFor();
+  await page.locator("[data-plan][data-ready]").waitFor();
+}
+
+/** Chooses a theme of the new screen from its one settings button. */
+export async function newTheme(page: Page, name: "Dark" | "Light"): Promise<void> {
+  await page.getByRole("button", { name: "Settings, theme, help and account" }).click();
+  await page.getByRole("menuitemradio", { name }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", name.toLowerCase());
+}
+
 /** Shows the plan and the 3D view side by side, by the button in the status bar. A project opens
  * on the plan alone, and so does a page loaded again (D-171). */
 export async function bothWindows(page: Page): Promise<void> {

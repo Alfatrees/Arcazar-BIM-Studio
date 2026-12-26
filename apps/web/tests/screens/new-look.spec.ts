@@ -6,7 +6,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator } from "@playwright/test";
 import { commandCount, openPrepared } from "../canvas.js";
 import { linkReady } from "../session.js";
-import { chooseTheme, openWorkspace, SCREENS } from "../workspace.js";
+import { newTheme, openWorkspace, SCREENS } from "../workspace.js";
 
 const PINK = { light: "rgb(179, 36, 95)", dark: "rgb(234, 106, 159)" };
 const style = (e: Locator, name: string) =>
@@ -107,7 +107,7 @@ test("V15: the switch changes the look and never the project", async ({ page }) 
   await expect(page.locator("[data-plan]")).toHaveAttribute("data-hash", before.hash ?? "");
   expect({ hash: await hash(), commands: await commandCount(page) }).toEqual(before);
   await page.screenshot({ path: `${SCREENS}/new-workspace-light.png` });
-  await chooseTheme(page, "Dark");
+  await newTheme(page, "Dark");
   await expect(html).toHaveAttribute("data-theme", "dark");
 
   await page.screenshot({ path: `${SCREENS}/new-workspace-dark.png` });

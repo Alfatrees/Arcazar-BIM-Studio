@@ -100,7 +100,14 @@ function Checks({ shown }: { shown: Check }) {
   );
 }
 
-export function Docks({ actionLog, children }: { actionLog: ActionLog; children?: ReactNode }) {
+interface DocksProps {
+  actionLog: ActionLog;
+  /** The new screen's line with what the tool in hand asks for, over the command line. */
+  cue?: ReactNode;
+  children?: ReactNode;
+}
+
+export function Docks({ actionLog, cue, children }: DocksProps) {
   const panels = useShell((s) => s.panels);
   const figureLimits = useShell((s) => s.figureLimits);
   const leftTab = useShell((s) => s.leftTab);
@@ -248,6 +255,7 @@ export function Docks({ actionLog, children }: { actionLog: ActionLog; children?
       {/* B0.23 R15: the agents' options side by side, drawn here by Arcazar AI. */}
       <div className="dock-compare-place" ref={useAi.getState().setPlace} hidden={!comparing} />
       <div className="dock-column dock-column-middle" hidden={comparing}>
+        {cue}
         {panels.commandLine.open && (
           <Panel {...frame("commandLine", TITLES.commandLine, "top-right")}>
             <CommandLine

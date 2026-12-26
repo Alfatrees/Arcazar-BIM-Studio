@@ -19,7 +19,7 @@ const use = (name: string) => () => {
 };
 /** The save state in a few words: saved, being sent, kept here while offline, or waiting for a
  * retry of a save the server did not take (B0.13 R25). */
-function saveWords(link: LinkView): string {
+export function saveWords(link: LinkView): string {
   if (link.unsent === 0) return "Saved";
   if (link.connection === "signedOut") return "Sign in again to save";
   const unsent = String(link.unsent);

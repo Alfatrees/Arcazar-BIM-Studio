@@ -5,7 +5,7 @@ type: plan
 section: 9
 status: approved
 owner: Prakash
-updated: 2026-12-24
+updated: 2026-12-25
 summary: "Screen layout, windows, levels and layers on screen, canvas actions, input methods and the visual language; the layout proposal for the field study, what is built whatever the layout, and the agent panel"
 read_when: "Building any screen, the design system (B0.5), the agent panel and approval cards (B0.7, B1.11) or touch layouts (B6)"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 09; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
@@ -166,7 +166,7 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 | Group | Tools |
 | --- | --- |
 | Clipboard | Cut, Copy, Paste: B1. |
-| Select | Select: now. Select all, Filter: B2. |
+| Select | Select: now. Select all, Filter: B2. Menu on a right click: B1. |
 | Modify | Move, Rotate, Stretch, Delete: now. Copy on the canvas, Align, Scale, Pin, Split, Join: B1. Mirror, Offset, Array, Trim and extend: B2. Match properties: B2. |
 | Measure | Measure: now. |
 
@@ -178,7 +178,7 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 | Plot | Trace on the map, Sides and angles, Bearings and distances, Import a DXF plot, Move plot: now. |
 | Edges | Edge roles and road widths: B0.6. |
 | Rules | Rule sheet, Envelope: B0.6. Bye-law database: now. |
-| Context | Context frame, terrain, roads and neighbouring buildings: B1. |
+| Context | Context frame, terrain, roads and neighbouring buildings, landscape and parking: B1. |
 | Terrain | Spot levels, pads: B1. |
 | Climate | Sun and shadow, wind indication: B1. |
 
@@ -204,18 +204,18 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 
 | Tab | Groups and tools |
 | --- | --- |
-| Architecture | Build: Wall, Door, Window, Opening: B2. Floor, Roof, Ceiling: B3. Rooms and areas: now. Circulation: Stair: B2; Ramp, Railing, Lift: B3. Facade: B3. Datum: Level: B2; Grid: now. |
+| Architecture | Build: Wall, Door, Window, Opening: B2. Floor, Roof, Ceiling: B3. Rooms and areas: now. Furniture and fixtures: B2. Circulation: Stair: B2; Ramp, Railing, Lift: B3. Facade, Curtain wall: B3. Datum: Level: B2; Grid: now. |
 | Structure | Grid, Column, Beam, Slab, Foundation, Reinforcement data, Connections, Analytical model, Export to analysis: B4. |
-| Annotate | Dimension, Text, Tag, Mark-up: B2. Sheets and title blocks: B5. Revisions: B5. |
+| Annotate | Dimension, Text, Tag, Mark-up, Keynotes: B2. Sheets and title blocks: B5. Revisions: B5. |
 
 **Analyze, Render, View and Manage**
 
 | Tab | Groups and tools |
 | --- | --- |
-| Analyze | Figures: now. Rule check: B0.6. Report: B0.8. Issues: B0.9. Feasibility and rough cost: B1. Quantities and bill of quantities: B2. Clash check and review: B4. Cost plan and programme: B5. |
+| Analyze | Figures: now. Rule check: B0.6. Report: B0.8. Issues: B0.9. Feasibility and rough cost: B1. Quantities and bill of quantities: B2. Clash check and review, Exchange of issues with consultants: B4. Cost plan and programme: B5. Comments and review by others: B5.12. |
 | Render | AI impression: B1. Cameras, sun by date and time, materials, styles, AI render from the live view, gallery: B3. High-resolution output and film: B5 (D-047). |
-| View | Windows: one, two side by side: now; two stacked, three, four: B2. Views: plan of the ground level, 3D view: now; plan per level, schedules: B2; elevations, sections, saved 3D views: B3. Visual style: shaded, wireframe: now. Panels: browser, layers, properties, figures, rules, reports, Arcazar AI, status bar, planned tools: now. Annotations: show annotations, annotation settings: now. Screen state: open, collapsed, view only: now. |
-| Manage | Project information and units: now (units chosen once from one drop-down of unit systems, areas following, D-122 item 3). Location: now. Levels, materials and types, office template, gates: B2. Agent settings: B1. |
+| View | Windows: one, two side by side: now; two stacked, three: B2; four: B0.28. Views: plan of the ground level, 3D view: now; plan per level, schedules: B2; elevations, sections: B0.28; saved 3D views, walk through, cut box: B3. Visual style: shaded, wireframe: now; saved looks: B1. Panels: browser, layers, properties, figures, rules, reports, Arcazar AI, status bar, planned tools: now. Annotations: show annotations, annotation settings: now. Screen state: open, collapsed, view only: now. |
+| Manage | Project information and units: now (units chosen once from one drop-down of unit systems, areas following, D-122 item 3). Location: now. Levels, materials and types, office template, gates, building status (existing, proposed, demolished): B2. Agent settings: B1. |
 
 **Services, last (D-041)**
 
@@ -246,7 +246,7 @@ Added by D-042 (2026-12-10). This is the single list that later specifications t
 
 *Note 2026-12-23 (D-179, D-180).* The table and the ribbon registry were changed together in B0.23 step 4: connections to outside assistants were built in B0.7 and stand in the Team tab of Arcazar AI, reachable from this computer only until go-live (D-148, D-170); chat threads (B1.14), attached files (B1.12) and voice (B1.14, after go-live) have rows of their own; Rules and Reports have panel buttons; the bye-law database and the annotations have their rows. The panel named "Project browser" above has the tab "Browser" (D-176).
 
-Tools the adopted plan adds, each entered in this table (and in the ribbon registry) by the package that builds it, so the table always matches the screen: **Suggest or Propose for each run** under Settings > Arcazar AI (B1.11, D-179); **Clash check and review of consultants' models** as the new name of Clash check and review (B4); **Comments and review by others** under Analyze (B5.12, D-110). Two phases moved by D-110 and were changed in the table and the registry together in B0.18 (D-114 item 10, D-125 item 3): File > share > Read-only link and the top bar's Share are B5.11; Team and roles under File > share and under Settings > Office are B5.10, as "Office team and roles". Two more rows of the table will change when their packages are built: command search and keyboard shortcuts move to B1 (B1.14, IMP-142) from B2; "Languages other than English" is deferred to a trigger (`docs/core-build-plan/12-phases-and-packages.md` § 12.8), although the table says B5. Each changes in the table and the registry together, when its package is built.
+Tools the adopted plan adds, each entered in this table (and in the ribbon registry) by the package that builds it, so the table always matches the screen: **Suggest or Propose for each run** under Settings > Arcazar AI (B1.11, D-179); **Clash check and review of consultants' models** as the new name of Clash check and review (B4). **Added 2026-12-25 (B0.24 R34, D-198):** the planned tools that the plan promised and this table did not name stand in it now, so that the new screen can show them grey: menu on a right click, landscape and parking, furniture and fixtures, curtain wall, keynotes, exchange of issues, comments and review by others, walk through, cut box, saved looks, building status. The plan names no package for furniture and for landscape: they have the phase of their design step. Four windows, elevations and sections moved to B0.28 (D-198). Two phases moved by D-110 and were changed in the table and the registry together in B0.18 (D-114 item 10, D-125 item 3): File > share > Read-only link and the top bar's Share are B5.11; Team and roles under File > share and under Settings > Office are B5.10, as "Office team and roles". Two more rows of the table will change when their packages are built: command search and keyboard shortcuts move to B1 (B1.14, IMP-142) from B2; "Languages other than English" is deferred to a trigger (`docs/core-build-plan/12-phases-and-packages.md` § 12.8), although the table says B5. Each changes in the table and the registry together, when its package is built.
 
 ## 9.10 The one layout proposal, for the field study
 

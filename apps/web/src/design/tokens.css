@@ -281,7 +281,12 @@
   --tab-bar: 3px;
   --rail: 56px;
   --rail-box: 50px;
-  --tool-word: 48px;
+  --tool-word: 44px;
+  --tool-sign: 24px;
+  --tool-arrow: 24px;
+  --project-most: 160px;
+  /* The tabs stand in the top row, so the frame has no row of their own. */
+  --bar-tabs: 0px;
 }
 @media not (pointer: coarse) {
   [data-look="new"] {
@@ -302,6 +307,11 @@
     --rail: 62px;
     --rail-box: 54px;
     --tool-word: 52px;
+    --tool-arrow: var(--touch);
+    --bar-tabs: 0px;
+    --bar-top: 48px;
+    --bar-tools: 72px;
+    --bar-status: 45px;
   }
 }
 
