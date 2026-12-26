@@ -65,6 +65,16 @@ export function wordsOf(command: RawCommand, write?: Write): string {
       return "Set the site location";
     case "site.set_edge":
       return `Set plot edge ${String(Number(a.index) + 1)}`;
+    case "site.set_front":
+      return "Mark the front";
+    case "site.set_side":
+      return a.role == null ? "Work out a side's role again" : `Mark a side as ${text(a.role)}`;
+    case "site.set_bend":
+      return a.joined === true
+        ? "Join two sides"
+        : a.joined === false
+          ? "Split a side"
+          : "Read a corner by the rule again";
     case "project.set_info":
       return `Rename the project "${text(a.name)}"`;
     case "level.add":

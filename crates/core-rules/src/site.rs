@@ -54,6 +54,24 @@ pub struct Site {
     /// charge (UP bye-laws 2025 § 9.2.5).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub circle_rate: Option<f64>,
+    /// The corners a person split or joined by hand (B0.27 R6).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bends: Vec<BendRead>,
+    /// The front is marked and the rear is not clear from the outline (B0.27 R2): no envelope
+    /// until a person marks it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub rear_unclear: bool,
+}
+
+/// How a person reads a corner of the plot: one side there, or a new one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct BendRead {
+    /// The corner, counted from 0.
+    pub vertex: usize,
+    /// One side there.
+    pub joined: bool,
 }
 
 /// A block of the design, as the checks need it.

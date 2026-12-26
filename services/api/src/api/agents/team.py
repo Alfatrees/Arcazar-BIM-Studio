@@ -604,7 +604,10 @@ async def ready(
         # The buildable shape needs the plot, the bye-law and the front.
         await model.ask("rules.envelope")
     except CoreError as error:
-        needed = (*checks.NOT_YET, *((checks.NO_FRONT,) if places or not tasks else ()))
+        needed = (
+            *checks.NOT_YET,
+            *((checks.NO_FRONT, checks.NO_REAR) if places or not tasks else ()),
+        )
         if places or error.module in needed:
             raise not_ready(error.message) from None
     if places and (await model.ask("massing.met", {}))["elements"]:

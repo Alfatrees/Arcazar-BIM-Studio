@@ -243,6 +243,11 @@ pub struct Plot {
     /// written at all, so their state hash is unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entry: Option<PlotEntry>,
+    /// What a person marked on its sides (B0.27). Absent, and not written, until they mark the
+    /// front, correct a side or split or join one with the commands of B0.27; then the roles in
+    /// `edges` are worked out from it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marks: Option<crate::sides::Marks>,
 }
 
 /// The way a plot was entered (B0.5 specification section 5, "Plot entry").

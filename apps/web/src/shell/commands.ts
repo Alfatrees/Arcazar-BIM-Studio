@@ -39,6 +39,7 @@ const QUERY_SET: Record<QueryName, true> = {
   history: true,
   options: true,
   site: true,
+  "site.sides": true,
   steps: true,
   project: true,
   elements: true,

@@ -89,6 +89,15 @@ impl RuleError {
         )
     }
 
+    /// The front is marked and the outline does not show which side is the rear (B0.27 R2).
+    #[must_use]
+    pub fn rear_needed() -> Self {
+        Self::new(
+            "rear_needed",
+            "The rear side is not clear on this plot. Mark it.".to_string(),
+        )
+    }
+
     /// Another site fact is needed to apply a key.
     #[must_use]
     pub fn fact_needed(fact: &str, key: &str) -> Self {

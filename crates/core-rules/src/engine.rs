@@ -313,9 +313,26 @@ fn edge_value(sheet: &Sheet, e: &crate::site::EdgeFacts, f: &Facts) -> Resolved 
     front
 }
 
+/// The envelope's area as it was before B0.27, each edge set back by its own distance, m²; none
+/// when it is the same, within 0.01 m². For the notice of B0.27 R8.
+#[must_use]
+pub fn area_by_edge(sheet: &Sheet, site: &Site) -> Option<f64> {
+    let now = envelope(sheet, site).ok()?.area;
+    let own: Vec<f64> = site
+        .edges
+        .iter()
+        .map(|e| number(&edge_setback(sheet, site, e)).ok())
+        .collect::<Option<_>>()?;
+    let before = geom2d::area(&geom2d::offset_per_edge(&region(&site.outline), &own).ok()?);
+    ((before - now).abs() > 0.01).then_some(before)
+}
+
 fn envelope_with(sheet: &Sheet, site: &Site, f: &Facts) -> Result<(Envelope, Shape), RuleError> {
     if !site.edges.iter().any(|e| e.role == Role::Front) {
         return Err(RuleError::front_needed());
+    }
+    if site.rear_unclear {
+        return Err(RuleError::rear_needed());
     }
     let mut trace = Trace::default();
     let mut setbacks = Vec::with_capacity(site.edges.len());
@@ -332,9 +349,9 @@ fn envelope_with(sheet: &Sheet, site: &Site, f: &Facts) -> Result<(Envelope, Sha
     }
     // A side has one setback, the deepest its edges ask for (B0.27 R5, R7), and says so.
     let plot = region(&site.outline);
-    let sides = geom2d::sides(plot.outer(), geom2d::SIDE_LIMIT);
+    let sides = crate::sides::runs(site);
     let setbacks = geom2d::side_distances(plot.outer(), &sides, &setbacks);
-    let out = geom2d::setback(&plot, &setbacks, geom2d::SIDE_LIMIT)
+    let out = geom2d::setback(&plot, &setbacks, &sides)
         .map_err(|e| RuleError::plot_invalid(&e.message))?;
     trace.notes = sheet
         .header

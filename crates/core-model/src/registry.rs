@@ -18,6 +18,9 @@ pub const COMMANDS: &[&str] = &[
     "site.set_location",
     "site.set_plot",
     "site.set_edge",
+    "site.set_front",
+    "site.set_side",
+    "site.set_bend",
     "zone.add",
     "block.add",
     "level.add",
@@ -58,7 +61,8 @@ pub const COMMANDS: &[&str] = &[
 /// validating it again is enough. Left out, so refused when what they touch has changed:
 /// `object.delete`, `object.reparent` and `sketch.promote` (they remove or move whole
 /// objects, which another's change may have given new meaning); `project.set_info`,
-/// `site.set_location`, `site.set_plot`, `programme.set`, `grid.set`, `space.reshape` and
+/// `site.set_location`, `site.set_plot`, `site.set_front`, `site.set_side` and `site.set_bend`
+/// (each works every side of the plot out again), `programme.set`, `grid.set`, `space.reshape` and
 /// `object.set_outline` (each replaces a whole record or outline another may have just
 /// changed); `property.define`, `property.retire` and `property.confirm` (a definition, or
 /// a confirmation of a value as seen).
@@ -209,6 +213,9 @@ impl Registry {
             "site.set_location" => Command::SetLocation(args(n, &a)?),
             "site.set_plot" => Command::SetPlot(args(n, &a)?),
             "site.set_edge" => Command::SetEdge(args(n, &a)?),
+            "site.set_front" => Command::SetFront(args(n, &a)?),
+            "site.set_side" => Command::SetSide(args(n, &a)?),
+            "site.set_bend" => Command::SetBend(args(n, &a)?),
             "zone.add" => Command::ZoneAdd(args(n, &a)?),
             "block.add" => Command::BlockAdd(crate::command::BlockAdd {
                 levels: raw.version >= 2,
@@ -301,6 +308,9 @@ pub fn argument_schemas(
         ("site.set_location", g.subschema_for::<c::SetLocation>()),
         ("site.set_plot", g.subschema_for::<c::SetPlot>()),
         ("site.set_edge", g.subschema_for::<c::SetEdge>()),
+        ("site.set_front", g.subschema_for::<c::SetFront>()),
+        ("site.set_side", g.subschema_for::<c::SetSide>()),
+        ("site.set_bend", g.subschema_for::<c::SetBend>()),
         ("zone.add", g.subschema_for::<c::ZoneAdd>()),
         ("block.add", g.subschema_for::<c::BlockAdd>()),
         ("level.add", g.subschema_for::<c::LevelAdd>()),

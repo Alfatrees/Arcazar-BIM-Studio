@@ -103,6 +103,7 @@ pub fn schema() -> Result<String, String> {
     add::<NorthAngleRequest>(&mut g, &mut shapes);
     add::<NorthAngleAnswer>(&mut g, &mut shapes);
     add::<SiteAnswer>(&mut g, &mut shapes);
+    add::<model::sides::PlotSides>(&mut g, &mut shapes);
     add::<MeasureRequest>(&mut g, &mut shapes);
     add::<MeasureAnswer>(&mut g, &mut shapes);
     add::<AngleRequest>(&mut g, &mut shapes);

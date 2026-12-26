@@ -57,6 +57,8 @@ pub const QUERIES: &[&str] = &[
     "history",
     "options",
     "site",
+    // B0.27: the sides of the plot, with their letters and roles.
+    "site.sides",
     "steps",
     "project",
     "elements",
@@ -552,6 +554,9 @@ impl Project {
                         plot: site.plot.clone(),
                     }))
                 }
+                "site.sides" => to(serde_json::to_value(model::sides::sides(
+                    self.session.model(),
+                ))),
                 // The site's derived values, and the footprint they imply: the area the
                 // counted objects cover on the plot, coverage × plot area (B0.5 Figures). It
                 // is worked out here, not stored, so the model and its state hash are as before.

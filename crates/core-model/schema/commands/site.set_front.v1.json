@@ -1,0 +1,28 @@
+{
+  "$defs": {
+    "SetFront": {
+      "additionalProperties": false,
+      "properties": {
+        "edge": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "road_width": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "edge"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/SetFront"
+  }
+}

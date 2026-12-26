@@ -35,6 +35,7 @@ mod scale;
 #[cfg(feature = "schema")]
 pub mod schema;
 mod session;
+pub mod sides;
 mod stacks;
 pub mod templates;
 mod texts;

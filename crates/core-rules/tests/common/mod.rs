@@ -50,6 +50,8 @@ pub fn f2(road: Option<f64>) -> Site {
         area_class: None,
         building_height: None,
         circle_rate: None,
+        bends: Vec::new(),
+        rear_unclear: false,
     }
 }
 
@@ -73,6 +75,8 @@ pub fn f5() -> Site {
         area_class: None,
         building_height: None,
         circle_rate: None,
+        bends: Vec::new(),
+        rear_unclear: false,
     }
 }
 

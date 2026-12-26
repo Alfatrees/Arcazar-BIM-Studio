@@ -195,7 +195,7 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
     let movable: Vec<String> = blocks.iter().chain(sketches.iter()).cloned().collect();
     loop {
         let (x, y) = (r3(rng.range(-5.0, 35.0)), r3(rng.range(-5.0, 45.0)));
-        let c = match rng.int(0, 32) {
+        let c = match rng.int(0, 33) {
             0 | 1 => {
                 let mut parents = vec!["site".to_string(), "site".to_string()];
                 parents.extend(blocks.iter().cloned());
@@ -609,11 +609,35 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
             32 => {
                 json!({"name": "project.set_drawing_scale", "version": 1, "args": {"scale": rng.int(1, 50) * 100}})
             }
+            // A person marks the plot's sides (B0.27), refused to an agent's run. Edge 1 stays a
+            // side, as `rules_command` needs it.
+            33 => sides_command(rng, s),
             _ => {
                 json!({"name": "site.set_edge", "version": 1, "args": {"index": rng.int(0, 3), "role": "side", "road_width": r3(rng.range(6.0, 20.0))}})
             }
         };
         return c;
+    }
+}
+
+/// A random valid command on the sides of the present plot: the front at its bottom or top, a
+/// second road on its left side, a corner split or given back to the rule.
+fn sides_command(rng: &mut Rng, s: &Session) -> Value {
+    let road = r3(rng.range(6.0, 20.0));
+    match rng.int(0, 2) {
+        0 => {
+            json!({"name": "site.set_front", "version": 1, "args": {"edge": rng.int(0, 1) * 2, "road_width": road}})
+        }
+        1 => {
+            json!({"name": "site.set_side", "version": 1, "args": {"edge": 3, "role": "side", "road_width": road}})
+        }
+        _ => {
+            let vertex = rng.int(0, 3);
+            let marks = s.model().site.plot.as_ref().and_then(|p| p.marks.as_ref());
+            let split = marks.is_some_and(|m| m.bends.iter().any(|b| b.vertex == vertex));
+            let joined = if split { Value::Null } else { json!(false) };
+            json!({"name": "site.set_bend", "version": 1, "args": {"vertex": vertex, "joined": joined}})
+        }
     }
 }
 

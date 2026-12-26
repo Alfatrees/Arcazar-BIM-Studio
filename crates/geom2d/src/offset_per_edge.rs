@@ -53,6 +53,21 @@ const MAX_OPENINGS: u32 = 12;
 /// finite. `Unsupported` when a distance is negative (setbacks move inward), or when the
 /// arcs would need more than [`MAX_PIECES`] straight pieces.
 pub fn offset_per_edge(region: &Region, distances: &[f64]) -> Result<Shape, GeomError> {
+    let own: Vec<usize> = (0..region.outer().len()).collect();
+    offset_by_side(region, distances, &own, &vec![false; own.len()])
+}
+
+/// [`offset_per_edge`] for edges gathered into sides (B0.27): `side` gives the side of each
+/// edge, and `short` the edges too short to count. A strip does not run on past a corner within
+/// its own side, where the next moved line takes over from it. A short edge has no strip, and
+/// a strip that runs on past a corner goes over it as if it were not there, so that a
+/// centimetre never stands between two setbacks (backlog 145).
+pub(crate) fn offset_by_side(
+    region: &Region,
+    distances: &[f64],
+    side: &[usize],
+    short: &[bool],
+) -> Result<Shape, GeomError> {
     validate::validate(region)?;
     let outer = region.outer();
     if distances.len() != outer.len() {
@@ -119,12 +134,12 @@ pub fn offset_per_edge(region: &Region, distances: &[f64]) -> Result<Shape, Geom
         dist = (0..n).map(|j| dist[(n + n - j - 1) % n]).collect();
         edge = (0..n).map(|j| edge[(n + n - j - 1) % n]).collect();
     }
-    let enclosed = boolean::resolve_positive(&[moved_loop(&points, &dist)])?;
+    let enclosed = boolean::resolve_positive(&[moved_loop(&points, &dist, &edge, short)])?;
     // Two guarantees the moved line alone does not give on a jagged plot, where two nearly
     // parallel edges with very different setbacks are extended until they meet far away:
     // nothing outside the plot is kept, and nothing in an edge's own strip, the rectangle
     // along the edge as deep as its setback. On an ordinary plot both remove nothing.
-    let strips = strips(&points, &dist, &edge);
+    let strips = strips(&points, &dist, &edge, side, short);
     let mut land: Vec<Ring> = vec![points.iter().map(|q| [q.x, q.y]).collect()];
     for h in region.holes() {
         let flat_hole = flatten::outline(h, BOOLEAN_SAGITTA)?;
@@ -367,7 +382,7 @@ fn ccw(mut r: Ring) -> Ring {
 /// setback is deeper than the radius of an arc that bows out, the moved copy turns over past
 /// the arc's centre: that strip is two loops meeting at the centre, both counter-clockwise,
 /// or its turned part would take away the strips it lies on (backlog 118).
-fn strips(p: &[Point2], d: &[f64], edge: &[usize]) -> Vec<Ring> {
+fn strips(p: &[Point2], d: &[f64], edge: &[usize], side: &[usize], short: &[bool]) -> Vec<Ring> {
     let n = p.len();
     let t: Vec<Point2> = (0..n).map(|i| unit(sub(p[(i + 1) % n], p[i]))).collect();
     // Start at a piece that begins an edge, so no edge's pieces wrap around the end.
@@ -383,7 +398,7 @@ fn strips(p: &[Point2], d: &[f64], edge: &[usize]) -> Vec<Ring> {
             len += 1;
         }
         k += len;
-        if d[s] <= 0.0 {
+        if d[s] <= 0.0 || short[edge[s]] {
             continue;
         }
         let idx: Vec<usize> = (0..=len).map(|j| (s + j) % n).collect();
@@ -415,8 +430,15 @@ fn strips(p: &[Point2], d: &[f64], edge: &[usize]) -> Vec<Ring> {
         }
         // At each end of the edge, the strip runs on to the neighbour's line.
         let e = (s + len) % n;
-        out.extend(beyond(p, &t, edge, d, s, false));
-        out.extend(beyond(p, &t, edge, d, e, true));
+        let own = side[edge[s]];
+        let next = (0..n).map(|k| edge[(e + k) % n]).find(|&i| !short[i]);
+        let before = (1..=n).map(|k| edge[(s + n - k) % n]).find(|&i| !short[i]);
+        if edge[s] == edge[e] || before.is_some_and(|i| side[i] != own || i == edge[s]) {
+            out.extend(beyond(p, &t, (edge, short), d, s, false));
+        }
+        if edge[s] == edge[e] || next.is_some_and(|i| side[i] != own || i == edge[s]) {
+            out.extend(beyond(p, &t, (edge, short), d, e, true));
+        }
     }
     out
 }
@@ -452,7 +474,7 @@ fn strips(p: &[Point2], d: &[f64], edge: &[usize]) -> Vec<Ring> {
 fn beyond(
     p: &[Point2],
     t: &[Point2],
-    edge: &[usize],
+    (edge, short): (&[usize], &[bool]),
     d: &[f64],
     corner: usize,
     forward: bool,
@@ -484,29 +506,33 @@ fn beyond(
             let back = scale(t[i], -1.0);
             (cross(t[i], t[steep]), back, p[i], (i + n - 1) % n)
         };
-        let inward = bend <= 0.0 && dot(t[steep], t[i]) <= IN_LINE && edge[i] != edge[steep];
         let rise = dot(away, normal);
-        let leaves = dot(away, ahead) <= IN_LINE;
-        if (turned && inward) || (rise <= LEVEL && (turned || leaves)) {
-            break;
-        }
-        if !leaves && !turned && rise < -LEVEL && d[i] >= dist {
-            return Vec::new();
-        }
-        if bend > LEVEL {
-            steep = i;
-        }
         let length = norm(sub(end, from));
-        let was_turned = turned;
-        turned |= leaves;
-        let straight = edge[i] != edge[(i + 1) % n] && edge[i] != edge[(i + n - 1) % n];
-        if flat > 0.0 && !was_turned && dot(t[last], t[i]) < GENTLE {
-            return Vec::new();
-        }
-        if !turned && straight {
-            flat += length;
-            if flat > dist || own_arc {
+        // An edge too short to count is gone over, whichever way it points.
+        let quiet = short[edge[i]];
+        if !quiet {
+            let inward = bend <= 0.0 && dot(t[steep], t[i]) <= IN_LINE && edge[i] != edge[steep];
+            let leaves = dot(away, ahead) <= IN_LINE;
+            if (turned && inward) || (rise <= LEVEL && (turned || leaves)) {
+                break;
+            }
+            if !leaves && !turned && rise < -LEVEL && d[i] >= dist {
                 return Vec::new();
+            }
+            if bend > LEVEL {
+                steep = i;
+            }
+            let was_turned = turned;
+            turned |= leaves;
+            let straight = edge[i] != edge[(i + 1) % n] && edge[i] != edge[(i + n - 1) % n];
+            if flat > 0.0 && !was_turned && dot(t[last], t[i]) < GENTLE {
+                return Vec::new();
+            }
+            if !turned && straight {
+                flat += length;
+                if flat > dist || own_arc {
+                    return Vec::new();
+                }
             }
         }
         let mut run = if rise > LEVEL {
@@ -532,7 +558,10 @@ fn beyond(
         if out_by(q) > out_by(furthest) {
             furthest = q;
         }
-        (last, i) = (i, next);
+        if !quiet {
+            last = i;
+        }
+        i = next;
     }
     if from == c || !(turned || reached) {
         return Vec::new();
@@ -563,22 +592,26 @@ fn unit(v: Point2) -> Point2 {
 /// reversed loop this makes, and every other part of the line that runs backward where a
 /// short edge has vanished, is removed by the positive fill, which keeps exactly what the
 /// moved line encloses. Edges nearly in line with different distances are joined by a step
-/// square to them, as their moved lines would meet far away.
-fn moved_loop(p: &[Point2], d: &[f64]) -> Ring {
+/// square to them, as their moved lines would meet far away. An edge too short to count has no
+/// line of its own: those beside it meet as if it were not there.
+fn moved_loop(p: &[Point2], d: &[f64], edge: &[usize], short: &[bool]) -> Ring {
     let n = p.len();
     let t: Vec<Point2> = (0..n).map(|i| unit(sub(p[(i + 1) % n], p[i]))).collect();
     let mut out: Ring = Vec::with_capacity(3 * n);
-    for i in 0..n {
-        let j = (i + n - 1) % n;
+    let counts: Vec<usize> = (0..n).filter(|&i| !short[edge[i]]).collect();
+    for (k, &i) in counts.iter().enumerate() {
+        let j = counts[(k + counts.len() - 1) % counts.len()];
         let (ta, tb) = (t[j], t[i]);
-        // End of moved edge j and start of moved edge i, both at corner i.
-        let a = add(p[i], scale(left(ta), d[j]));
+        // Where edge j ends: corner i, but for the short edges between the two.
+        let (end, apart) = (p[(j + 1) % n], (j + 1) % n != i);
+        // End of moved edge j and start of moved edge i.
+        let a = add(end, scale(left(ta), d[j]));
         let b = add(p[i], scale(left(tb), d[i]));
         let turn = cross(ta, tb);
         let in_line = dot(ta, tb) > IN_LINE;
         let meet = || add(a, scale(ta, cross(sub(b, a), tb) / turn));
         let mut push = |q: Point2| out.push([q.x, q.y]);
-        if in_line && (d[i] != d[j] || turn.abs() <= ANGLE) {
+        if in_line && (apart || d[i] != d[j] || turn.abs() <= ANGLE) {
             push(a);
             push(b);
         } else if in_line {
@@ -599,6 +632,9 @@ fn moved_loop(p: &[Point2], d: &[f64]) -> Ring {
             }
         } else if turn > 0.0 {
             push(a);
+            if apart {
+                push(end);
+            }
             push(p[i]);
             push(b);
         } else {

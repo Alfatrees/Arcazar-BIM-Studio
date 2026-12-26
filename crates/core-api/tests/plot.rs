@@ -248,6 +248,8 @@ fn plot_query_names_are_all_answered() {
             "history",
             "options",
             "site",
+            // B0.27: the sides of the plot.
+            "site.sides",
             "steps",
             "project",
             // B0.11 module B3 (D-091): the register rows and the levels.
