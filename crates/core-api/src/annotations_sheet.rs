@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use drawing::{SheetItem, Type, letter};
+use model::sides::PlotSide;
 use model::{Body, ModelError, ObjectId, Role, Session};
 use serde::{Deserialize, Serialize};
 
@@ -29,7 +30,7 @@ pub struct SheetTextShown {
     pub areas: bool,
     /// The heights of elements.
     pub heights: bool,
-    /// The sides of the plot: number, front, length.
+    /// The sides of the plot: letter, front, length.
     pub sides: bool,
     /// The plot's area.
     pub plot: bool,
@@ -154,31 +155,50 @@ fn bubbles(session: &Session, id: &ObjectId, radius: f64) -> Vec<SheetBubble> {
         .collect()
 }
 
-/// An item of the site as the sheet writes it: a side with its number, and "front".
-fn written(session: &Session, i: Item) -> SheetItem {
-    let side =
-        i.id.strip_prefix("plot.edge.")
-            .and_then(|n| n.parse::<usize>().ok());
+/// An item of the site as the sheet writes it. A side of the plot stands once, under its first
+/// edge's name, with its letter and "front" (B0.27 R1), along its whole length; so does its
+/// setback. `None` for what another edge of the side already says.
+fn written(sides: &[PlotSide], long: &dyn Fn(f64) -> String, i: Item) -> Option<SheetItem> {
+    let edge = |of: &str| {
+        let n = i.id.strip_prefix(of)?.parse::<usize>().ok()?;
+        sides
+            .iter()
+            .find(|s| s.edges.contains(&(n - 1)))
+            .map(|s| (s, n - 1))
+    };
+    let whole = |(s, e): (&PlotSide, usize)| s.edges.first() == Some(&e);
+    if edge("setback.").is_some_and(|x| !whole(x)) {
+        return None;
+    }
+    let side = edge("plot.edge.");
+    if side.is_some_and(|x| !whole(x)) {
+        return None;
+    }
+    let mut outline = i.along.map_or(i.outline, |a| a.to_vec());
+    let mut figures = i.figures;
     let name = match side {
-        Some(n) => {
-            let edges = session.model().site.plot.as_ref().map(|p| &p.edges);
-            let front = edges
-                .and_then(|e| e.get(n - 1))
-                .is_some_and(|e| e.role == Role::Front);
-            Some(format!("{n}{}", if front { " FRONT" } else { "" }))
+        Some((s, _)) => {
+            if s.edges.len() > 1 {
+                let h = s.length / 2.0;
+                let end = |k: f64| [s.at[0] + k * s.along[0], s.at[1] + k * s.along[1]];
+                outline = vec![end(-h), end(h)];
+                figures = vec![long(s.length)];
+            }
+            let front = s.role == Some(Role::Front);
+            Some(format!("{}{}", s.letter, if front { " FRONT" } else { "" }))
         }
         None => i
             .own_name
             .or_else(|| i.name.map(str::to_string))
             .map(|n| n.to_uppercase()),
     };
-    SheetItem {
+    Some(SheetItem {
         id: i.id,
         place: i.place,
-        outline: i.along.map_or(i.outline, |a| a.to_vec()),
+        outline,
         name,
-        figures: i.figures,
-    }
+        figures,
+    })
 }
 
 /// A text wider than this many text heights has room on no sheet: it counts as so wide.
@@ -222,7 +242,12 @@ pub(crate) fn sheet(session: &Session, args: &SheetTextArgs) -> Result<SheetText
     };
     let r = Reader::new(session, shown, s.sizes);
     let (items, walls) = r.in_order(&args.items);
-    let items: Vec<SheetItem> = items.into_iter().map(|i| written(session, i)).collect();
+    let sides = model::sides::sides(session.model()).sides;
+    let long = |l: f64| r.text(l, units::Quantity::Length);
+    let items: Vec<SheetItem> = items
+        .into_iter()
+        .filter_map(|i| written(&sides, &long, i))
+        .collect();
     let mut out = SheetText {
         scale,
         proposed,

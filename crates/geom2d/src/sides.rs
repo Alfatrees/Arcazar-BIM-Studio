@@ -10,7 +10,7 @@ use crate::arc::Edge;
 use crate::error::{ErrorCode, GeomError};
 use crate::math::{PI, TAU, atan, atan2, sub};
 use crate::offset_per_edge::offset_by_side;
-use crate::tolerance::DIRECTION;
+use crate::tolerance::{DIRECTION, LENGTH};
 use crate::types::{Outline, Region, Shape};
 
 /// The bend from which a side is a new one: 5 degrees, in radians (D-197 item 3).
@@ -345,9 +345,12 @@ fn curves(p: &[Piece], joint: &[f64], limit: f64) -> Vec<Vec<usize>> {
     // An edge within a drawn curve: gentle joints the same way at both ends, beside its like.
     let like = |i: usize, j: usize| !arc(j) && p[j].length * 2.0 >= p[i].length;
     let gentle = |a: f64| a.abs() > DIRECTION && a.abs() < limit;
+    // A curve turns alike at both ends of an edge; a point a millimetre off a line does not.
+    let alike = |a: f64, b: f64| a.abs().min(b.abs()) * 8.0 >= a.abs().max(b.abs());
     let within = |i: usize| {
         let (a, b) = (joint[prev(i)], joint[i]);
-        !arc(i) && a * b > 0.0 && gentle(a) && gentle(b) && (like(i, prev(i)) || like(i, next(i)))
+        let turns = a * b > 0.0 && gentle(a) && gentle(b) && alike(a, b);
+        !arc(i) && turns && (like(i, prev(i)) || like(i, next(i)))
     };
     // Its first or last edge ends at a corner, and is no longer than the rest. Three long edges
     // in a row are no curve: two edges must lie within it.
@@ -403,7 +406,12 @@ fn curves(p: &[Piece], joint: &[f64], limit: f64) -> Vec<Vec<usize>> {
             run.push(next(run[run.len() - 1]));
         }
         k += run.len();
-        if curved[first] && whole(&run) >= limit {
+        // Arcs that turn by half a circle or more are no one side: a round plot would be all
+        // front. Each stays a side as it was drawn.
+        let turned = whole(&run);
+        if turned >= PI - DIRECTION && run.iter().any(|&i| arc(i)) {
+            out.extend(run.into_iter().map(|i| vec![i]));
+        } else if curved[first] && turned >= limit {
             out.push(run);
         }
     }
@@ -450,13 +458,33 @@ pub fn setback(region: &Region, distances: &[f64], sides: &[Side]) -> Result<Sha
         };
         return Err(GeomError::new(code, format!("{d} is no setback")));
     }
-    let mut side = vec![0; n];
-    for (k, s) in sides.iter().enumerate() {
-        s.edges(n).for_each(|e| side[e] = k);
-    }
     let mut deep = side_distances(outer, sides, distances);
     let edges: Vec<Edge> = outer.edges().collect();
     let p = pieces(&edges);
+    // Only the last edge of a curve runs on past its end. A side that bends by less than the
+    // limit is one line to a person: that of its longest edge, which runs on over the rest.
+    let mut side = vec![0; n];
+    let mut line = vec![false; n];
+    for (k, s) in sides.iter().enumerate() {
+        s.edges(n).for_each(|e| side[e] = k);
+        let own: Vec<&Piece> = p
+            .iter()
+            .filter(|q| (q.edge + n - s.first) % n < s.count)
+            .collect();
+        let Some(first) = own.first() else { continue };
+        let (mut least, mut most) = (0.0_f64, 0.0_f64);
+        for q in &own {
+            let from = turn(q.heading - first.heading);
+            least = least.min(from).min(from + q.sweep);
+            most = most.max(from).max(from + q.sweep);
+        }
+        if most - least < SIDE_LIMIT - DIRECTION {
+            let longest = own.iter().map(|q| q.length).fold(0.0, f64::max);
+            for q in &own {
+                line[q.edge] = q.length >= longest - LENGTH;
+            }
+        }
+    }
     let mut short = vec![true; n];
     p.iter().for_each(|q| short[q.edge] = false);
     if p.len() < 3 {
@@ -467,5 +495,5 @@ pub fn setback(region: &Region, distances: &[f64], sides: &[Side]) -> Result<Sha
         let deepest = deep[q.edge].max(deep[next]);
         (1..=(next + n - q.edge - 1) % n).for_each(|k| deep[(q.edge + k) % n] = deepest);
     }
-    offset_by_side(region, &deep, &side, &short)
+    offset_by_side(region, &deep, (&side, &line), &short)
 }

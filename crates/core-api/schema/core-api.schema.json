@@ -9819,7 +9819,7 @@
           "type": "boolean"
         },
         "sides": {
-          "description": "The sides of the plot: number, front, length.",
+          "description": "The sides of the plot: letter, front, length.",
           "type": "boolean"
         },
         "sizes": {
@@ -9968,8 +9968,11 @@
       "description": "A side's role as a person gave it.",
       "properties": {
         "by": {
-          "description": "Who gave it.",
-          "type": "string"
+          "description": "Who gave it; none for a role the plot had before anyone marked its sides.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "edge": {
           "description": "An edge of the side.",
@@ -9992,8 +9995,7 @@
       },
       "required": [
         "edge",
-        "role",
-        "by"
+        "role"
       ],
       "type": "object"
     },

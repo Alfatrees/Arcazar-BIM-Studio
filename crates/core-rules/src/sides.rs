@@ -11,8 +11,11 @@ const OPPOSITE: f64 = -0.25;
 const FAR_END: f64 = -0.7;
 /// Two sides less than about 8 degrees apart face the same way.
 const SAME_WAY: f64 = 0.99;
-/// Two sides that face the front as squarely as each other, within one degree, in radians.
-const EQUAL: f64 = geom2d::math::PI / 180.0;
+/// Two sides that face the front within 15 degrees of each other, in radians: either may be the
+/// rear, so a person says.
+const RIVAL: f64 = geom2d::math::PI / 12.0;
+/// A rear lies within 40 degrees of square to the plot's depth, in radians.
+const SQUARE: f64 = geom2d::math::PI / 4.5;
 
 pub(crate) fn outline(site: &Site) -> Outline {
     Outline::new(
@@ -49,7 +52,8 @@ fn way(o: &Outline, s: &Side) -> Point2 {
 /// The role of each side. `marked` holds a person's own, one for each side; `front` is the side
 /// they marked as the front. The side that faces the front most squarely is the rear, with
 /// those that face the same way as it; the rest are sides. `None` where the rear is not clear:
-/// on a plot of three sides, or when two sides face the front equally.
+/// on a plot of three sides, when no side faces the front or only aslant, or when a second side
+/// faces it almost as squarely.
 #[must_use]
 pub fn side_roles(
     o: &Outline,
@@ -82,12 +86,15 @@ pub fn side_roles(
     let off = |i: usize| geom2d::math::PI - geom2d::math::acos(cos(i, front).clamp(-1.0, 1.0));
     for i in open {
         roles[i] = match best {
-            None => Some(Role::Side),
+            // Nothing faces the front: only a plot that has its end already has no rear.
+            None if ended => Some(Role::Side),
+            None => None,
             Some(b) => {
                 let same = |j: usize| cos(j, b) > SAME_WAY;
-                let rival = |j: usize| !same(j) && off(j) - off(b) < EQUAL;
+                let rival = |j: usize| !same(j) && off(j) - off(b) < RIVAL;
                 // A plot of three sides comes to a point, or its longest side is no rear.
-                let unclear = sides.len() < 4 || facing.iter().any(|&j| rival(j));
+                let unclear =
+                    sides.len() < 4 || off(b) > SQUARE || facing.iter().any(|&j| rival(j));
                 if unclear && facing.contains(&i) {
                     None
                 } else if !unclear && same(i) {

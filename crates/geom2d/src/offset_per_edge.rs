@@ -54,18 +54,23 @@ const MAX_OPENINGS: u32 = 12;
 /// arcs would need more than [`MAX_PIECES`] straight pieces.
 pub fn offset_per_edge(region: &Region, distances: &[f64]) -> Result<Shape, GeomError> {
     let own: Vec<usize> = (0..region.outer().len()).collect();
-    offset_by_side(region, distances, &own, &vec![false; own.len()])
+    offset_by_side(
+        region,
+        distances,
+        (&own, &vec![false; own.len()]),
+        &vec![false; own.len()],
+    )
 }
 
 /// [`offset_per_edge`] for edges gathered into sides (B0.27): `side` gives the side of each
 /// edge, and `short` the edges too short to count. A strip does not run on past a corner within
-/// its own side, where the next moved line takes over from it. A short edge has no strip, and
-/// a strip that runs on past a corner goes over it as if it were not there, so that a
+/// its own side, where the next moved line takes over from it, unless the second list marks
+/// the edge as the line of its whole side. A short edge has no strip, and a strip that runs on past a corner goes over it as if it were not there, so that a
 /// centimetre never stands between two setbacks (backlog 145).
 pub(crate) fn offset_by_side(
     region: &Region,
     distances: &[f64],
-    side: &[usize],
+    side: (&[usize], &[bool]),
     short: &[bool],
 ) -> Result<Shape, GeomError> {
     validate::validate(region)?;
@@ -382,7 +387,13 @@ fn ccw(mut r: Ring) -> Ring {
 /// setback is deeper than the radius of an arc that bows out, the moved copy turns over past
 /// the arc's centre: that strip is two loops meeting at the centre, both counter-clockwise,
 /// or its turned part would take away the strips it lies on (backlog 118).
-fn strips(p: &[Point2], d: &[f64], edge: &[usize], side: &[usize], short: &[bool]) -> Vec<Ring> {
+fn strips(
+    p: &[Point2],
+    d: &[f64],
+    edge: &[usize],
+    (side, line): (&[usize], &[bool]),
+    short: &[bool],
+) -> Vec<Ring> {
     let n = p.len();
     let t: Vec<Point2> = (0..n).map(|i| unit(sub(p[(i + 1) % n], p[i]))).collect();
     // Start at a piece that begins an edge, so no edge's pieces wrap around the end.
@@ -431,12 +442,13 @@ fn strips(p: &[Point2], d: &[f64], edge: &[usize], side: &[usize], short: &[bool
         // At each end of the edge, the strip runs on to the neighbour's line.
         let e = (s + len) % n;
         let own = side[edge[s]];
+        let over = line[edge[s]];
         let next = (0..n).map(|k| edge[(e + k) % n]).find(|&i| !short[i]);
         let before = (1..=n).map(|k| edge[(s + n - k) % n]).find(|&i| !short[i]);
-        if edge[s] == edge[e] || before.is_some_and(|i| side[i] != own || i == edge[s]) {
+        if over || edge[s] == edge[e] || before.is_some_and(|i| side[i] != own || i == edge[s]) {
             out.extend(beyond(p, &t, (edge, short), d, s, false));
         }
-        if edge[s] == edge[e] || next.is_some_and(|i| side[i] != own || i == edge[s]) {
+        if over || edge[s] == edge[e] || next.is_some_and(|i| side[i] != own || i == edge[s]) {
             out.extend(beyond(p, &t, (edge, short), d, e, true));
         }
     }

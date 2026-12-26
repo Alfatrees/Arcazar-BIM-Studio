@@ -412,3 +412,147 @@ fn b027_only_a_person_marks_and_what_does_not_exist_is_refused() {
             .contains("no plot")
     );
 }
+
+#[test]
+fn b027_v2_the_front_stays_on_its_line_when_the_plot_is_drawn_again() {
+    // From the second fresh review: the same land from every start and both ways round.
+    let square = [(0.0, 0.0), (20.0, 0.0), (20.0, 20.0), (0.0, 20.0)];
+    for p in [&F2[..], &square[..]] {
+        let n = p.len();
+        for start in 0..n {
+            for back in [false, true] {
+                let mut again: Vec<Pt> = p.to_vec();
+                again.rotate_left(start);
+                if back {
+                    again.reverse();
+                }
+                let mut s = with(p, &[front(0, Some(9.0))]);
+                if start > 0 || back {
+                    apply(&mut s, &plot(&again), 60);
+                }
+                let a = &read(&s).sides[0];
+                assert!(!read(&s).front_needed);
+                assert_eq!((a.role, a.road_width), (Some(Role::Front), Some(9.0)));
+                assert!(
+                    a.at[1].abs() < 1e-9,
+                    "{start} {back}: the front is at {:?}",
+                    a.at
+                );
+            }
+        }
+        // Moved by exactly its own width, it keeps its sides in their order.
+        let mut s = with(p, &[front(0, Some(9.0))]);
+        let moved: Vec<Pt> = p.iter().map(|&(x, y)| (x + p[1].0, y)).collect();
+        apply(&mut s, &plot(&moved), 60);
+        assert_eq!(read(&s).sides[0].edges, [0]);
+    }
+    // A side drawn 1 m further out keeps its second road.
+    let mut s = with(
+        &F2,
+        &[front(0, Some(12.0)), side(1, Some("side"), Some(9.0))],
+    );
+    let wider = [
+        (0.0, 0.0),
+        (31.0, 0.0),
+        (31.0, 40.0),
+        (15.0, 41.0),
+        (0.0, 40.0),
+    ];
+    apply(&mut s, &plot(&wider), 60);
+    assert_eq!(read(&s).sides[1].road_width, Some(9.0));
+}
+
+#[test]
+fn b027_v2_roles_given_with_a_new_plot_stand() {
+    let mut s = with(&F2, &[front(0, Some(12.0))]);
+    let mut given = plot(&F2);
+    given["args"]["edges"][2] = json!({"role": "front", "road_width": 9.0});
+    apply(&mut s, &given, 60);
+    let a = read(&s).sides[0].clone();
+    assert_eq!((a.edges, a.road_width), (vec![2], Some(9.0)));
+    // The same roles as before say nothing new: the marks stay, with who made them.
+    let mut s = with(&F2, &[front(0, Some(12.0))]);
+    let mut same = plot(&F2);
+    same["args"]["edges"] =
+        serde_json::to_value(&s.model().site.plot.as_ref().unwrap().edges).unwrap();
+    for x in same["args"]["outline"].as_array_mut().unwrap() {
+        x[0] = json!(x[0].as_f64().unwrap() + 5.0);
+    }
+    apply(&mut s, &same, 60);
+    assert!(read(&s).sides[0].by.is_some());
+}
+
+#[test]
+fn b027_v2_a_front_taken_back_leaves_the_other_as_the_front() {
+    for role in [Some("side"), None] {
+        let s = with(
+            &F2,
+            &[
+                front(0, Some(12.0)),
+                side(1, Some("front"), Some(9.0)),
+                side(0, role, None),
+            ],
+        );
+        assert_eq!(said(&s), "A front, B side, C rear, D side", "{role:?}");
+        assert_eq!(read(&s).sides[0].edges, [1]);
+    }
+}
+
+#[test]
+fn b027_v2_a_bent_back_and_a_narrow_triangle_are_asked_about() {
+    let up = |a: f64| 15.0 * a.to_radians().tan();
+    // The two halves of the back, by their angle to the front.
+    for (a, b) in [(0.0, 9.0), (2.0, 12.0), (10.0, 20.0), (-6.5, 5.0)] {
+        let p = [
+            (0.0, 0.0),
+            (30.0, 0.0),
+            (30.0, 40.0 + up(a)),
+            (15.0, 40.0),
+            (0.0, 40.0 - up(b)),
+        ];
+        let s = with(&p, &[front(0, None)]);
+        assert_eq!(said(&s), "A front, B side, C ?, D ?, E side", "{a} and {b}");
+    }
+    let narrow = [(0.0, 0.0), (10.0, 0.0), (5.0, 40.0)];
+    assert_eq!(said(&with(&narrow, &[front(0, None)])), "A front, B ?, C ?");
+    // A triangle with its front corner cut off by less than a metre is a triangle still.
+    let splay = [(0.0, 0.0), (29.0, 0.0), (29.5, 0.8), (12.0, 28.0)];
+    assert!(read(&with(&splay, &[front(0, None)])).rear_needed);
+}
+
+#[test]
+fn b027_v2_a_rear_of_before_is_nobodys_mark_and_goes_with_its_front() {
+    let mut old = plot(&F2);
+    old["args"]["edges"] = json!([
+        {"role": "front", "road_width": 12.0}, {"role": "side", "road_width": null},
+        {"role": "rear", "road_width": null}, {"role": "side", "road_width": null}]);
+    let mut s = empty();
+    apply(&mut s, &old, 1);
+    apply(&mut s, &side(3, Some("side"), Some(6.0)), 2);
+    let c = read(&s).sides[2].clone();
+    assert_eq!(
+        (c.role, c.by, c.worked_out),
+        (Some(Role::Rear), None, false)
+    );
+    apply(&mut s, &side(3, None, None), 3);
+    apply(&mut s, &front(1, None), 4);
+    assert_eq!(said(&s), "A front, B side, C rear, D side");
+    assert_eq!(read(&s).sides[2].edges, [3]);
+}
+
+#[test]
+fn b027_v2_a_front_joined_with_a_second_road_keeps_its_own_road() {
+    let s = with(
+        &F2,
+        &[
+            front(0, Some(12.0)),
+            side(1, Some("rear"), Some(9.0)),
+            bend(1, Some(true)),
+        ],
+    );
+    let a = &read(&s).sides[0];
+    assert_eq!((a.role, a.road_width), (Some(Role::Front), Some(12.0)));
+    // A corner nobody decided has nothing to take back.
+    let mut s = with(&F2, &[]);
+    refused(&mut s, &bend(1, None), author());
+}

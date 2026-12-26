@@ -189,6 +189,8 @@ NOT_TRYOUT = tuple(
         "new-chat",
         "new-settings",
         "new-real-project",
+        # B0.27: the sides of a plot, with bends of exact angles.
+        "new-sides",
     )
 )
 
@@ -404,6 +406,30 @@ ALLOW: tuple[Exempt, ...] = (
         _PLANTED,
         only=("request POST /dev/planted",),
         count=1,
+    ),
+    Exempt(
+        "new-sides.spec.ts",
+        "V2: a triangle's rear is not known until it is marked",
+        f"{_MEASURE}: a triangle given exactly.",
+        only=("link.apply",),
+    ),
+    Exempt(
+        "new-sides.spec.ts",
+        "R6: a bend near 5 degrees says how it was read, and is split and joined",
+        f"{_MEASURE}: bends of exactly 4.5 and 5.5 degrees.",
+        only=("link.apply",),
+    ),
+    Exempt(
+        "new-sides.spec.ts",
+        "V4: a stored plot whose area the rule changed is told of it once",
+        f"{_MEASURE}: a plot as projects of before B0.27 have it, with a bend of 4.5 degrees.",
+        only=("link.apply",),
+    ),
+    Exempt(
+        "new-sides.spec.ts",
+        "at ${String(width)} px › the sides, light and dark",
+        f"{_MEASURE}: screenshots of a plot with a bend of exactly 4.5 degrees.",
+        only=("link.apply",),
     ),
     Exempt(
         "new-labels.spec.ts",

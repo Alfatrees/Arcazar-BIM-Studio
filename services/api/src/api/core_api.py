@@ -2505,7 +2505,7 @@ class ShownProperty(TypedDict):
 class SideMark(TypedDict):
     """A side's role as a person gave it."""
 
-    by: str
+    by: NotRequired[str | None]
     edge: int
     road_width: NotRequired[float | None]
     role: Role

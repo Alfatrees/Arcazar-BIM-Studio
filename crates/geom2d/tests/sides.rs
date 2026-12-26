@@ -153,6 +153,12 @@ fn b027_v1_curves_drawn_as_short_edges() {
         .map(|a| (20.0 * a.cos(), 20.0 * a.sin()))
         .collect();
     assert_eq!(sides(&outline(&ring), SIDE_LIMIT).len(), 1);
+    // A round plot drawn as two half circles has the two sides it was drawn with.
+    let round = Outline::new(vec![
+        Vertex::new(0.0, 0.0, 1.0),
+        Vertex::new(30.0, 0.0, 1.0),
+    ]);
+    assert_eq!(sides(&round, SIDE_LIMIT).len(), 2);
 }
 
 #[test]
@@ -607,5 +613,58 @@ fn b027_v3_a_plot_with_marks_of_centimetres_keeps_the_land_of_the_clean_plot() {
             (clean - marked).abs() <= size * 60.0,
             "plot {plot}, a mark of {size}: {clean} and {marked}\n{q:?}\n{e:?}"
         );
+    }
+}
+
+/// The outline's own sides, each set back by the deepest of its edges.
+fn left(p: &[Pt], d: &[f64]) -> f64 {
+    let o = outline(p);
+    let own = sides(&o, SIDE_LIMIT);
+    geom2d::area(&geom2d::setback(&Region::new(o, vec![]), d, &own).unwrap())
+}
+
+#[test]
+fn b027_v3_the_front_of_a_bend_cuts_as_far_however_the_bend_is_drawn() {
+    // From the second fresh review. The front's line y = 9 runs on over the whole width: the
+    // next side, 3 m deep and rising by 5 degrees, meets it only far outside the plot.
+    for degrees in [5.0, 5.1] {
+        for joints in [1, 2, 3, 5, 20] {
+            let p = bent(degrees, joints);
+            let mut d = vec![3.0; p.len()];
+            d[0] = 9.0;
+            let width = p[joints + 1].0;
+            let got = land("a bend", &p, &d);
+            let right = (width - 6.0) * (37.0 - 9.0);
+            // Many turns raise the last short edges of the front, and their own 9 m with them.
+            let raised = if joints == 20 { 1.5 } else { 0.05 };
+            assert!(
+                got <= right + 0.01 && got >= right - raised,
+                "{degrees} over {joints}: {got}, by hand {right}"
+            );
+        }
+    }
+}
+
+#[test]
+fn b027_v3_a_straight_side_beside_a_rounded_corner_is_no_part_of_the_curve() {
+    // The side from (6, 6) to (6, 70) has a point 1 mm off its line, to either side.
+    for off in [-0.001, 0.0, 0.001] {
+        for chords in [20_u32, 40] {
+            let mut p = vec![(-20.0, 0.0)];
+            p.extend((0..=chords).map(|k| {
+                let a = std::f64::consts::FRAC_PI_2 * f64::from(k) / f64::from(chords);
+                (6.0 * a.sin(), 6.0 - 6.0 * a.cos())
+            }));
+            let long = p.len() - 1;
+            p.extend([(6.0 + off, 26.0), (6.0, 70.0), (-20.0, 70.0)]);
+            let found = sides(&outline(&p), SIDE_LIMIT);
+            assert!(
+                found.iter().any(|s| s.first == long && s.count == 2),
+                "{off} m over {chords}: {found:?}"
+            );
+            let mut d = vec![1.5; p.len()];
+            d[long] = 6.0;
+            close("beside a corner", 1239.5, left(&p, &d), 0.3);
+        }
     }
 }

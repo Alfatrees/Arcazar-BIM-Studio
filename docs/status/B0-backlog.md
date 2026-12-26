@@ -5,7 +5,7 @@ type: status
 phase: B0
 status: living
 owner: Prakash
-updated: 2026-12-25
+updated: 2026-12-26
 summary: "Ideas and later work for phase B0, numbered; moved out of the status file (B0.6a). Read when planning a package."
 ---
 # Backlog: phase B0
@@ -214,3 +214,5 @@ Every number of the lists below stands here once: done, closed with its reason, 
 - **148.** **2026-12-26, from the fresh judge of B0.24.** The foot of the new screen shows a limit for the height only. C2 shows "0.92 of 1.80" for the floor area ratio and a limit for the coverage. The core gives both limits as areas (`FarCheck.base`, `LimitCheck.limit`), and the screen may not divide them by the plot. The core should give the two limits as ratios with the results of the rules. Belongs with B0.27.
 
 - **149.** **2026-12-26, from the GitHub run of pull request 255.** The older test "V9: a form that fails while holding typed values leaves no record" (`apps/web/tests/screens/unfinished-fault.spec.ts`) ran out of time once on GitHub while typing in the form that it makes fail. The same code passed in the run of 256 and 10 of 10 times on this computer. Like backlog 146: a test that fails now and then; to be looked at if it comes back.
+
+- **150.** **2026-12-26, from the second fresh review of the sides of a plot (B0.27).** (a) A curve longer than its setback is still cut less when it is drawn in short edges than as a true arc: this is backlog 144a, with new figures (radius 300 m, 8 degrees, setbacks 6 and 1.5 m: 156 m² too much of 5,214). (b) The plot of backlog 145 changes by 46 m² when the edges of its odd corner grow from just under to just over 10 cm: it follows from the limit of 10 cm. (c) The site fact "side 2" keeps the number of its edge when the front moves, so it can point at the front. (d) Where the rear is not clear, no envelope is drawn, but the report and the list of governing rules still read that side as a side.

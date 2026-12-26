@@ -49,7 +49,7 @@ async function openReal(page: Page) {
   await expect(panel.locator(".rules-sheet")).toContainText("Lucknow Development Authority");
   await rail(page, "Site").click();
   await panel.locator('[data-edge="0"]').getByRole("radio", { name: "Front" }).click();
-  const road = panel.getByLabel("Edge 1: road width");
+  const road = panel.getByLabel("Side A: road width");
   await road.fill("12");
   await road.press("Enter");
   await rail(page, "Site").click();

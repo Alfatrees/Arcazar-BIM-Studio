@@ -5,7 +5,12 @@
  */
 import { useEffect } from "react";
 import { planted } from "../panels/PanelBoundary.js";
-import type { ProjectInfo, RuleResults, SiteAnswer } from "../state/generated/core-api.js";
+import type {
+  PlotSides,
+  ProjectInfo,
+  RuleResults,
+  SiteAnswer,
+} from "../state/generated/core-api.js";
 import { useModelTools, useSnapshot, type ModelTools } from "../state/modelContext.js";
 import { CoreRefusal } from "../state/worker/client.js";
 import { useRules, type NoResults } from "./store.js";
@@ -17,6 +22,7 @@ async function read(tools: ModelTools) {
   const project = await tools.query<ProjectInfo>("project", {});
   const rules = project.rules ?? {};
   const plot = (await tools.query<SiteAnswer>("site", {})).plot ?? null;
+  const sides = plot === null ? null : await tools.query<PlotSides>("site.sides", {});
   let results: RuleResults | null = null;
   let none: NoResults | null = null;
   try {
@@ -28,7 +34,7 @@ async function read(tools: ModelTools) {
     const message = e instanceof Error ? e.message : String(e);
     none = { code, message, quiet: QUIET.includes(code) };
   }
-  return { rules, plot, results, none };
+  return { rules, plot, sides, results, none };
 }
 
 export function RulesData() {
@@ -46,6 +52,7 @@ export function RulesData() {
           useRules.getState().show({
             rules: {},
             plot: null,
+            sides: null,
             results: null,
             none: {
               code: "web.rules.unreadable",

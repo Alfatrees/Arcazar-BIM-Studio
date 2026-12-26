@@ -13,7 +13,7 @@ import { PanelBoundary } from "../../panels/PanelBoundary.js";
 import { ProjectInfoForm } from "../../plot-entry/ProjectInfoForm.js";
 import { useSite } from "../../plot-entry/site.js";
 import { SITE_TOOLS } from "../../plot-entry/tools.js";
-import { EdgeRoles } from "../../rules/EdgeRoles.js";
+import { PlotSidesList } from "../../rules/PlotSides.js";
 import { SiteFacts } from "../../rules/RulesPanel.js";
 import type { EntryMethod } from "../../state/generated/core-api.js";
 import { useMeasure } from "../../state/units.js";
@@ -53,10 +53,12 @@ function Line({
   return (
     <div className="shelf-line" data-site-line={name.toLowerCase()}>
       <dt>{name}</dt>
-      <dd>{value}</dd>
-      <Button label={`${action}: ${name}`} onClick={use(tool)}>
-        {action}
-      </Button>
+      <dd>
+        <span>{value}</span>
+        <Button label={`${action}: ${name}`} onClick={use(tool)}>
+          {action}
+        </Button>
+      </dd>
     </div>
   );
 }
@@ -101,7 +103,7 @@ export function SiteShelf({ form, shown }: { form: ReactNode; shown: boolean }) 
       )}
       {rules && (
         <PanelBoundary code="web.rules.failed" message="This panel stopped working." showError>
-          <EdgeRoles shown={shown} measured />
+          <PlotSidesList shown={shown} />
           <SiteFacts />
         </PanelBoundary>
       )}

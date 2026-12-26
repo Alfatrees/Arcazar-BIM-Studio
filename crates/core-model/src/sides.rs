@@ -19,6 +19,8 @@ use geom2d::{Edge, Outline, Point2, Side, Vertex};
 
 /// Two corners closer than this, m, are the same corner of a plot drawn again.
 const SAME_CORNER: f64 = 0.01;
+/// A side drawn again this near its old line, m, is the same side.
+const BESIDE: f64 = 2.0;
 /// The cosine of 5 degrees: edges that turn less apart run the same way.
 const SAME_WAY: f64 = 0.9962;
 
@@ -50,8 +52,9 @@ pub struct SideMark {
     /// The width of the road it faces, m.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub road_width: Option<f64>,
-    /// Who gave it.
-    pub by: String,
+    /// Who gave it; none for a role the plot had before anyone marked its sides.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
 }
 
 /// A corner as a person reads it.
@@ -178,7 +181,8 @@ fn from_rules(r: core_rules::Role) -> Role {
     }
 }
 
-/// The marks on each side (the newest where two sides were joined), and the roles worked out;
+/// The marks on each side (its front, else the newest, where two sides were joined), and the
+/// roles worked out;
 /// without a marked front, a side nobody marked is a side.
 fn worked<'a>(
     marks: &'a Marks,
@@ -188,7 +192,10 @@ fn worked<'a>(
     let n = o.len();
     let own: Vec<Option<&SideMark>> = sides
         .iter()
-        .map(|s| marks.sides.iter().rev().find(|k| has(s, k.edge, n)))
+        .map(|s| {
+            let on = || marks.sides.iter().rev().filter(|k| has(s, k.edge, n));
+            on().find(|k| k.role == Role::Front).or_else(|| on().next())
+        })
         .collect();
     let given: Vec<_> = own.iter().map(|k| k.map(|k| to_rules(k.role))).collect();
     let front = marks
@@ -244,8 +251,8 @@ fn person(author: &Author) -> Result<String, ModelError> {
 }
 
 /// The plot with its marks. A plot marked edge by edge before B0.27 keeps what was marked: its
-/// roads and roles become the person's marks, with the longest front as the front.
-fn marked(m: &Model, by: &str) -> Result<(Plot, Marks), ModelError> {
+/// roads and roles become marks without a name, with the longest front as the front.
+fn marked(m: &Model) -> Result<(Plot, Marks), ModelError> {
     let plot = m
         .site
         .plot
@@ -272,7 +279,7 @@ fn marked(m: &Model, by: &str) -> Result<(Plot, Marks), ModelError> {
             edge,
             role,
             road_width: road,
-            by: by.to_string(),
+            by: None,
         });
     }
     Ok((plot, marks))
@@ -309,37 +316,39 @@ fn side_of(plot: &Plot, marks: &Marks, edge: usize) -> Result<Vec<usize>, ModelE
 /// an older plot goes with it; a second road stays.
 pub(crate) fn plan_front(m: &Model, a: &SetFront, author: &Author) -> Result<Change, ModelError> {
     let by = person(author)?;
-    let first = m.site.plot.as_ref().is_some_and(|p| p.marks.is_none());
-    let (plot, mut marks) = marked(m, &by)?;
+    let (plot, mut marks) = marked(m)?;
     let own = side_of(&plot, &marks, a.edge)?;
     let before = match marks.front {
         Some(f) => side_of(&plot, &marks, f)?,
         None => Vec::new(),
     };
     marks.sides.retain(|k| {
-        !own.contains(&k.edge) && !before.contains(&k.edge) && !(first && k.role == Role::Rear)
+        !own.contains(&k.edge)
+            && !before.contains(&k.edge)
+            && !(k.by.is_none() && k.role == Role::Rear)
     });
     marks.front = Some(a.edge);
     marks.sides.push(SideMark {
         edge: a.edge,
         role: Role::Front,
         road_width: a.road_width,
-        by,
+        by: Some(by),
     });
     change(m, plot, marks)
 }
 
-/// Plans `site.set_side`.
+/// Plans `site.set_side`. When the front is taken back, another front of the plot is the front.
 pub(crate) fn plan_side(m: &Model, a: &SetSide, author: &Author) -> Result<Change, ModelError> {
     let by = person(author)?;
     if a.role.is_none() && a.road_width.is_some() {
         return Err(invalid("a side that faces a road needs its role as well"));
     }
-    let (plot, mut marks) = marked(m, &by)?;
+    let (plot, mut marks) = marked(m)?;
     let own = side_of(&plot, &marks, a.edge)?;
     marks.sides.retain(|k| !own.contains(&k.edge));
     if marks.front.is_some_and(|f| own.contains(&f)) && a.role != Some(Role::Front) {
-        marks.front = None;
+        let other = marks.sides.iter().rev().find(|k| k.role == Role::Front);
+        marks.front = other.map(|k| k.edge);
     }
     if let Some(role) = a.role {
         if role == Role::Front && marks.front.is_none() {
@@ -349,7 +358,7 @@ pub(crate) fn plan_side(m: &Model, a: &SetSide, author: &Author) -> Result<Chang
             edge: a.edge,
             role,
             road_width: a.road_width,
-            by,
+            by: Some(by),
         });
     }
     change(m, plot, marks)
@@ -358,7 +367,7 @@ pub(crate) fn plan_side(m: &Model, a: &SetSide, author: &Author) -> Result<Chang
 /// Plans `site.set_bend`.
 pub(crate) fn plan_bend(m: &Model, a: &SetBend, author: &Author) -> Result<Change, ModelError> {
     let by = person(author)?;
-    let (plot, mut marks) = marked(m, &by)?;
+    let (plot, mut marks) = marked(m)?;
     if a.vertex >= plot.outline.len() {
         return Err(invalid(format!(
             "corner {} does not exist; the plot has {} corners, from 0",
@@ -366,7 +375,13 @@ pub(crate) fn plan_bend(m: &Model, a: &SetBend, author: &Author) -> Result<Chang
             plot.outline.len()
         )));
     }
+    let known = marks.bends.len();
     marks.bends.retain(|b| b.vertex != a.vertex);
+    if a.joined.is_none() && marks.bends.len() == known {
+        return Err(invalid(
+            "nobody decided this corner: the rule reads it already",
+        ));
+    }
     if let Some(joined) = a.joined {
         marks.bends.push(BendMark {
             vertex: a.vertex,
@@ -378,8 +393,9 @@ pub(crate) fn plan_bend(m: &Model, a: &SetBend, author: &Author) -> Result<Chang
 }
 
 /// Takes a person's marks over to a plot drawn again, for each side that still exists (R3).
-/// A plot that was moved or turned, or had some of its corners moved, keeps its sides in their
-/// order; otherwise a side is the one that runs along the same line.
+/// A plot that had some of its corners moved keeps its sides in their order, and so does one
+/// that was moved or turned as a whole; otherwise a side is the one that runs along the same
+/// line, or beside it. Roles given with the new plot stand where they say otherwise.
 pub(crate) fn carry(before: Option<&Plot>, now: &mut Plot) {
     let Some((old, marks)) = before.and_then(|p| Some((p, p.marks.as_ref()?))) else {
         return;
@@ -388,28 +404,30 @@ pub(crate) fn carry(before: Option<&Plot>, now: &mut Plot) {
     let (was, is): (Vec<Edge>, Vec<Edge>) = (a.edges().collect(), b.edges().collect());
     let n = was.len();
     let near = |p: Point2, q: Point2| dist(p, q) <= SAME_CORNER;
+    // The same land from another corner, or the other way round, is no plot that was moved.
+    let stays = was
+        .iter()
+        .filter(|x| is.iter().any(|y| near(x.start, y.start)))
+        .count();
+    let pairs = || was.iter().zip(&is);
+    let same = pairs().filter(|(x, y)| near(x.start, y.start)).count();
     let in_order = n == is.len()
-        && (was
-            .iter()
-            .zip(&is)
-            .all(|(x, y)| (x.length() - y.length()).abs() <= SAME_CORNER)
-            || was
-                .iter()
-                .zip(&is)
-                .filter(|(x, y)| near(x.start, y.start))
-                .count()
-                * 2
-                >= n);
+        && a.signed_area() * b.signed_area() > 0.0
+        && (same * 2 >= n
+            || stays * 2 <= n
+                && pairs().all(|(x, y)| (x.length() - y.length()).abs() <= SAME_CORNER));
     let edge = |i: usize| -> Option<usize> {
         if in_order {
             return Some(i);
         }
         let e = was.get(i)?;
-        (0..is.len())
-            .map(|j| (j, shared(e, &is[j])))
-            .filter(|&(_, l)| l > SAME_CORNER)
-            .max_by(|x, y| x.1.total_cmp(&y.1))
-            .map(|(j, _)| j)
+        [SAME_CORNER, BESIDE].into_iter().find_map(|reach| {
+            (0..is.len())
+                .map(|j| (j, shared(e, &is[j], reach)))
+                .filter(|&(_, l)| l > SAME_CORNER)
+                .max_by(|x, y| x.1.total_cmp(&y.1))
+                .map(|(j, _)| j)
+        })
     };
     let vertex = |i: usize| -> Option<usize> {
         if in_order {
@@ -443,14 +461,20 @@ pub(crate) fn carry(before: Option<&Plot>, now: &mut Plot) {
     };
     // Without its front the plot is a new one: the roles given with it stand.
     if kept.front.is_some() {
-        now.marks = Some(kept);
-        settle(now);
+        let mut marked = now.clone();
+        marked.marks = Some(kept);
+        settle(&mut marked);
+        let said = |e: &EdgeData| e.role != Role::Side || e.road_width.is_some();
+        let agrees = now.edges.iter().zip(&marked.edges);
+        if agrees.into_iter().all(|(a, b)| !said(a) || a == b) {
+            *now = marked;
+        }
     }
 }
 
 /// The length two edges run along the same line, m: none when they turn away from each other
-/// or lie apart.
-fn shared(a: &Edge, b: &Edge) -> f64 {
+/// or lie further than `reach` apart.
+fn shared(a: &Edge, b: &Edge, reach: f64) -> f64 {
     let (u, v) = (sub(a.end, a.start), sub(b.end, b.start));
     let (l, k) = (norm(u), norm(v));
     if l == 0.0 || k == 0.0 || dot(u, v).abs() < SAME_WAY * l * k {
@@ -459,7 +483,7 @@ fn shared(a: &Edge, b: &Edge) -> f64 {
     let along = |p: Point2| dot(sub(p, a.start), u) / l;
     let off = |p: Point2| (cross(u, sub(p, a.start)) / l).abs();
     let (s, t) = (along(b.start), along(b.end));
-    if off(b.start).min(off(b.end)) > SAME_CORNER {
+    if off(b.start).min(off(b.end)) > reach {
         return 0.0;
     }
     s.max(t).min(l) - s.min(t).max(0.0)
@@ -518,7 +542,7 @@ pub fn sides(m: &Model) -> PlotSides {
                 length: s.length,
                 role,
                 worked_out: plot.marks.is_some() && mark.is_none(),
-                by: mark.map(|k| k.by.clone()),
+                by: mark.and_then(|k| k.by.clone()),
                 road_width: s.edges(n).find_map(|e| plot.edges[e].road_width),
                 at: [at.x, at.y],
                 along: [way.x * turn, way.y * turn],

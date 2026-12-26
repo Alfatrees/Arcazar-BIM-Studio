@@ -1680,7 +1680,7 @@ export type ShownProperty = {
 };
 
 /** A side's role as a person gave it. */
-export type SideMark = { by: string; edge: number; road_width?: number | null; role: Role };
+export type SideMark = { by?: string | null; edge: number; road_width?: number | null; role: Role };
 
 /** `traverse_sides_angles`: a plot typed as sides and interior angles, counter-clockwise. */
 export type SidesAnglesRequest = {

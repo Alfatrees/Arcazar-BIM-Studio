@@ -226,15 +226,15 @@ fn a_room_that_is_no_rectangle_shows_its_area_and_feet_are_feet() {
 }
 
 #[test]
-fn r29_a_side_has_its_number_its_front_and_its_length_along_it_and_outside() {
+fn r29_a_side_has_its_letter_its_front_and_its_length_along_it_and_outside() {
     let a = text(&house(), args(2.5));
     let front = of(&a, "plot.edge.1");
-    assert_eq!(front["name"], json!(["1 FRONT"]));
+    assert_eq!(front["name"], json!(["A FRONT"]));
     assert_eq!(front["figures"], json!(["30.00 m"]));
     near(&front["angle"], 0.0);
     assert!(front["at"][1].as_f64().unwrap() < 0.0);
     let right = of(&a, "plot.edge.2");
-    assert_eq!(right["name"], json!(["2"]));
+    assert_eq!(right["name"], json!(["B"]));
     near(&right["angle"], 90.0);
     assert!(right["at"][0].as_f64().unwrap() > 30.0);
     near(&of(&a, "plot.edge.3")["angle"], 0.0);
@@ -278,6 +278,39 @@ fn r29_a_curved_side_is_named_along_its_chord_outside_its_curve() {
         near(&l["at"][0], 15.0);
         assert!(l["at"][1].as_f64().unwrap() < out, "{l}");
     }
+}
+
+#[test]
+fn b027_a_side_of_two_edges_is_named_once_with_its_whole_length() {
+    let mut p = house();
+    let outline = json!([
+        [0.0, 0.0, 0.0],
+        [20.0, 0.0, 0.0],
+        [30.0, 0.0, 0.0],
+        [30.0, 40.0, 0.0],
+        [0.0, 40.0, 0.0]
+    ]);
+    let mut edges = vec![json!({"role": "side", "road_width": null}); 5];
+    edges[3]["role"] = json!("front");
+    apply(
+        &mut p,
+        "site.set_plot",
+        1,
+        json!({"outline": outline, "edges": edges}),
+    );
+    let a = text(&p, args(2.5));
+    let said = |id: &str| of(&a, id)["name"].clone();
+    // A at the front, at the top, then on anticlockwise.
+    assert_eq!(said("plot.edge.4"), json!(["A FRONT"]));
+    assert_eq!(said("plot.edge.5"), json!(["B"]));
+    let c = of(&a, "plot.edge.1");
+    assert_eq!(
+        (&c["name"], &c["figures"]),
+        (&json!(["C"]), &json!(["30.00 m"]))
+    );
+    near(&c["at"][0], 15.0);
+    let all = a["labels"].as_array().unwrap();
+    assert!(all.iter().all(|l| l["item"] != "plot.edge.2"), "{a}");
 }
 
 #[test]

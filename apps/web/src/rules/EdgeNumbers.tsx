@@ -5,10 +5,13 @@
  */
 import { PlainButton } from "../design/parts.js";
 import { useRef, type CSSProperties } from "react";
+import { LEAST_PX, useSheet } from "../annotations/sheetStore.js";
+import { useSheetChoice } from "../annotations/store.js";
 import { layerShown } from "../shell/layers.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { useModelTools } from "../state/modelContext.js";
 import { frontMissing, setRoles } from "./edges.js";
+import { markFront } from "./PlotSides.js";
 import { useRules } from "./store.js";
 
 type Point = [number, number];
@@ -16,7 +19,87 @@ type Point = [number, number];
 /** A finger's size, px (`--touch`); less where two numbers stand closer. */
 const TOUCH = 44;
 
-export function EdgeNumbers({ sp, selecting }: { sp: (p: Point) => Point; selecting: boolean }) {
+/** The new screen: a letter for each side (B0.27 R1), in the middle of it as the core gives it. */
+function SideLetters({ sp, selecting }: { sp: (p: Point) => Point; selecting: boolean }) {
+  const tools = useModelTools();
+  const sides = useRules((s) => s.sides);
+  const listed = useRules((s) => s.edgesListed);
+  // The drawing's own text already names the sides, where it is on and large enough to be drawn.
+  const on = useSheetChoice((s) => s.on && s.shown.sides);
+  const height = useSheet((s) => s.answer?.height ?? 0);
+  const [zero, one] = [sp([0, 0]), sp([1, 0])];
+  const named = on && height * Math.hypot(one[0] - zero[0], one[1] - zero[1]) >= LEAST_PX;
+  const busy = useRef(false);
+  if (sides === null) return null;
+  const asking = sides.front_needed && selecting;
+  if (!asking && (!listed || named)) return null;
+  // Inside the plot, beside the side: its own text stands outside.
+  const at = sides.sides.map((s): Point => {
+    const [x, y] = sp([s.at[0], s.at[1]]);
+    const [x2, y2] = sp([s.at[0] - s.along[1], s.at[1] + s.along[0]]);
+    const far = Math.hypot(x2 - x, y2 - y) || 1;
+    return [x + ((x2 - x) / far) * (TOUCH / 2), y + ((y2 - y) / far) * (TOUCH / 2)];
+  });
+  const press = at.map((a) => {
+    const near = at.filter((b) => b !== a).map((b) => Math.hypot(a[0] - b[0], a[1] - b[1]));
+    return `${String(Math.min(TOUCH, ...near))}px`;
+  });
+  return (
+    <div className="rules-edge-numbers">
+      {asking && (
+        <p
+          style={{
+            left: (Math.min(...at.map((a) => a[0])) + Math.max(...at.map((a) => a[0]))) / 2,
+            top: Math.max(TOUCH, Math.min(...at.map((a) => a[1])) - 1.5 * TOUCH),
+          }}
+        >
+          Which side is the front? Choose its letter.
+        </p>
+      )}
+      {sides.sides.map((s, i) => {
+        const [left, top] = at[i] ?? [0, 0];
+        return asking ? (
+          <PlainButton
+            key={s.letter}
+            style={{ left, top, "--press": press[i] } as CSSProperties}
+            aria-label={`Side ${s.letter} is the front`}
+            onPointerDown={(e) => {
+              if (e.button === 0) e.stopPropagation();
+            }}
+            onClick={(e) => {
+              if (tools === null || busy.current) return;
+              busy.current = true;
+              const plan = e.currentTarget.closest<HTMLElement>("[data-plan]");
+              markFront(tools, s.edges[0] ?? 0, s.road_width ?? null)
+                .then(() => plan?.focus())
+                .catch((x: unknown) => {
+                  shellStore.getState().setStatus(x instanceof Error ? x.message : String(x));
+                })
+                .finally(() => {
+                  busy.current = false;
+                });
+            }}
+          >
+            {s.letter}
+          </PlainButton>
+        ) : (
+          <span key={s.letter} style={{ left, top }} aria-label={`Side ${s.letter}`}>
+            {s.letter}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+export function EdgeNumbers(p: { sp: (p: Point) => Point; selecting: boolean }) {
+  const newScreen = useShell((s) => s.newScreen);
+  const shown = useShell((s) => layerShown(s.layers, "boundary"));
+  if (!newScreen) return <Numbers {...p} />;
+  return shown ? <SideLetters {...p} /> : null;
+}
+
+function Numbers({ sp, selecting }: { sp: (p: Point) => Point; selecting: boolean }) {
   const tools = useModelTools();
   const plot = useRules((s) => s.plot);
   const ruled = useRules((s) => s.results !== null);

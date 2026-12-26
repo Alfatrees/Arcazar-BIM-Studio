@@ -195,7 +195,7 @@ for (const [plot, feet, scale, height] of [
     expect(labels).toBeGreaterThan(20);
     expect(seen.get("plot.edge.1")?.height).toBeCloseTo(height, 9);
     const width = feet ? (plot[0] === 12 ? "39′-4 1/2″" : "328′-1″") : `${plot[0].toFixed(2)} m`;
-    expect(seen.get("plot.edge.1")?.words).toBe(`1 FRONT ${width}`);
+    expect(seen.get("plot.edge.1")?.words).toBe(`A FRONT ${width}`);
 
     // In 3D the same text has the same height in metres.
     await page.setViewportSize({ width: 1440, height: 900 });

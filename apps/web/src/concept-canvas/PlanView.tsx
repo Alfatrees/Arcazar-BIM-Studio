@@ -44,6 +44,8 @@ import { control } from "../shell/commands.js";
 import { fitInsets, panelInsets, type Insets } from "../shell/insets.js";
 import { layerOf, layerShown } from "../shell/layers.js";
 import { sideAt } from "../rules/edges.js";
+import { sideName, sideOf } from "../rules/PlotSides.js";
+import { useRules } from "../rules/store.js";
 import { RulesLayer } from "../rules/RulesLayer.js";
 import { READY, valuesPlace } from "../shell/store.js";
 import { useUnfinished } from "../shell/unfinished.js";
@@ -204,6 +206,7 @@ export function PlanView() {
   const site = useSite();
   const newScreen = useShell((x) => x.newScreen);
   const plotSide = useShell((x) => x.plotSide);
+  const plotSides = useRules((x) => x.sides);
   const plotCorners = site.info?.plot?.outline ?? null;
   const pin = usePin();
   const map = site.map;
@@ -970,7 +973,10 @@ export function PlanView() {
             )
           : null;
       if (side === null) choose(hit);
-      else s().choose("site", `Edge ${String(side + 1)}`, side);
+      else {
+        const known = sideOf(useRules.getState().sides, side);
+        s().choose("site", known === undefined ? "a side of the plot" : sideName(known), side);
+      }
     }
   };
 
@@ -1179,7 +1185,10 @@ export function PlanView() {
     newScreen && selection === "site" && plotCorners !== null
       ? (plotSide === null
           ? [...plotCorners, ...plotCorners.slice(0, 1)]
-          : [plotCorners[plotSide], plotCorners[(plotSide + 1) % plotCorners.length]]
+          : [
+              ...(sideOf(plotSides, plotSide)?.edges ?? [plotSide]),
+              ((sideOf(plotSides, plotSide)?.edges.at(-1) ?? plotSide) + 1) % plotCorners.length,
+            ].map((i) => plotCorners[i])
         ).flatMap((q) => (q === undefined ? [] : [sp([q[0], q[1]])]))
       : null;
   const shownLayers = [

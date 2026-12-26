@@ -148,7 +148,7 @@ impl<'a> Reader<'a> {
 }
 
 impl Reader<'_> {
-    fn text(&self, v: f64, q: Quantity) -> String {
+    pub(crate) fn text(&self, v: f64, q: Quantity) -> String {
         units::format(v, q, &self.units, Context::Drawing).unwrap_or_else(|e| e.message)
     }
 

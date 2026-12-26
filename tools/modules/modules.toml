@@ -367,6 +367,7 @@ e2e = [
     "tests/screens/new-panels.spec.ts", "tests/screens/new-parameters.spec.ts",
     "tests/screens/new-labels.spec.ts",
     "tests/screens/new-real-project.spec.ts",
+    "tests/screens/new-sides.spec.ts",
     "tests/screens/pictures.spec.ts",
     "tests/screens/command-line.spec.ts",
     "tests/screens/controls.spec.ts",
