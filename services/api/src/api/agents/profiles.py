@@ -158,12 +158,18 @@ def _root(settings: Settings) -> Path:
     return Path(settings.skills) if settings.skills else SHIPPED
 
 
+def _folders(settings: Settings) -> list[str]:
+    """The names of the shipped agents' folders, whether their files can be read or not."""
+    root = _root(settings)
+    return sorted(p.name for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
+
+
 def built_in(settings: Settings) -> tuple[dict[str, Agent], list[dict[str, str]]]:
     """The shipped agents by id, and the faults of those left out, each naming its file."""
     root = _root(settings)
     good: dict[str, Agent] = {}
     faults = []
-    for folder in sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else []:
+    for folder in [root / name for name in _folders(settings)]:
         try:
             good[folder.name] = _read(folder)
         except (OSError, ValueError, AgentError) as error:
@@ -375,7 +381,7 @@ async def write(
                 422, "agents.profiles.invalid", "This agent's name must begin with a letter."
             )
         # Also the name of one whose file cannot be read just now.
-        taken = agent in have or agent == OUTSIDE or (_root(settings) / agent).is_dir()
+        taken = agent in have or agent == OUTSIDE or agent in _folders(settings)
         if taken or await _stored(c, project, agent):
             raise AgentError(
                 409, "agents.profiles.name_taken", "There is already an agent with this name."
