@@ -90,6 +90,7 @@ import {
 } from "../planning/tools.js";
 import { isOff } from "../shell/switches.js";
 import { AnnotationLayer } from "../annotations/AnnotationLayer.js";
+import { ModelSizes } from "./ModelSizes.js";
 import { SheetLayer } from "../annotations/SheetLayer.js";
 import { useSheet } from "../annotations/sheetStore.js";
 import { useAnnotations } from "../annotations/store.js";
@@ -1455,6 +1456,25 @@ export function PlanView() {
             />
           );
         })}
+      {newScreen &&
+        selected !== undefined &&
+        preview === null &&
+        planning === null &&
+        (tool === null || tool === "select" || tool === "move") &&
+        shown(selected.kind) && (
+          <PanelBoundary
+            code="web.canvas.sizes_failed"
+            message="The sizes at the model stopped working."
+            showError
+          >
+            <ModelSizes
+              key={selected.id}
+              object={selected}
+              place={(p) => sp([p[0], p[1]])}
+              solid={false}
+            />
+          </PanelBoundary>
+        )}
       <div className="plan-north" aria-label="North" role="img">
         <svg
           viewBox="-12 -12 24 24"

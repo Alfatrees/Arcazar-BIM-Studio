@@ -1,0 +1,35 @@
+/* B0.27 R16: the sizes written beside the chosen element. */
+.model-sizes {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+.model-sizes-place {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--glass);
+  pointer-events: auto;
+}
+.model-size .field {
+  gap: var(--space-3);
+  height: auto;
+  padding-left: var(--space-3);
+  font-size: var(--font-sm);
+}
+.model-size .field-value {
+  field-sizing: content;
+  width: auto;
+  min-width: var(--control-height);
+  max-width: var(--field-width);
+}
+.model-size .notice {
+  max-width: var(--menu-width);
+}

@@ -7,8 +7,12 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import type { ElementPropertiesAnswer, Entry } from "../../src/state/generated/core-api.js";
-import { ask, clickAt, openPrepared, screenOf } from "../canvas.js";
+import type {
+  ElementPropertiesAnswer,
+  Entry,
+  ObjectAnswer,
+} from "../../src/state/generated/core-api.js";
+import { ask, clickAt, commandCount, openPrepared, screenOf } from "../canvas.js";
 import { linkReady } from "../session.js";
 import { newTheme, SCREENS, toNewScreen } from "../workspace.js";
 
@@ -371,3 +375,171 @@ test("short of room one edge shows at a time: the one asked for last", async ({ 
   await box(page, "Layers").click();
   await expect(panel(page)).toBeVisible();
 });
+
+/*
+ * B0.27 step 3: the sizes of the chosen element, written beside it and typed there (R16, check
+ * V8), in the plan and in 3D, in metres and in feet and inches.
+ *
+ * The prepared elements stand at (15, 20). By hand: 850 cm is 8.5 m; 26′-6 1/2″ is
+ * 26 × 0.3048 + 6.5 × 0.0254 = 8.0899 m; 8.25 ft is 8.25 × 0.3048 = 2.5146 m.
+ */
+const LABELS = {
+  width: "Width at the model",
+  depth: "Depth at the model",
+  floors: "Floors at the model",
+  floor_height: "Floor-to-floor height at the model",
+};
+type Name = keyof typeof LABELS;
+const field = (page: Page, name: Name) => page.getByLabel(LABELS[name], { exact: true });
+
+async function openSized(
+  page: Page,
+  name: "block-three-floors" | "feet-block" = "block-three-floors",
+  size?: { width: number; height: number },
+): Promise<string> {
+  await openNew(page, name, size);
+  await clickAt(page, [15.5, 20.5]);
+  await expect(field(page, "width")).toBeVisible();
+  return (await page.evaluate(() => window.arcazar?.selection())) ?? "";
+}
+
+async function to3d(page: Page) {
+  await page.getByRole("button", { name: /^View: / }).click();
+  await page.getByRole("menuitemradio", { name: "3D", exact: true }).click();
+  await expect(page.locator('[data-window="3d"] [data-view3d][data-ready]')).toBeVisible();
+  await expect(field(page, "width")).toBeVisible();
+}
+
+/** The core's own value, in metres. */
+async function held(page: Page, id: string, name: Name): Promise<number> {
+  const { parameters } = await ask<ObjectAnswer>(page, "object", { id });
+  const p = parameters as Record<string, number> & {
+    footprint: { box: Record<string, number> };
+  };
+  return (name === "width" || name === "depth" ? p.footprint.box[name] : p[name]) ?? NaN;
+}
+
+/** Types a size: the core holds `metres` by one command, and one undo takes it back. */
+async function types(page: Page, id: string, name: Name, text: string, metres: number) {
+  const [was, before] = [await field(page, name).inputValue(), await commandCount(page)];
+  const old = await held(page, id, name);
+  await field(page, name).fill(text);
+  await field(page, name).press("Enter");
+  await expect.poll(() => held(page, id, name), text).toBeCloseTo(metres, 6);
+  expect(await commandCount(page)).toBe(before + 1);
+  await expect(field(page, name)).not.toHaveValue(was);
+  await undo(page);
+  await expect.poll(() => held(page, id, name)).toBe(old);
+  await expect(field(page, name)).toHaveValue(was);
+}
+
+/** Types what cannot be read: said beneath the size with an example, and nothing changes. */
+async function refuses(page: Page, name: Name, text: string, example: string) {
+  const [was, before] = [await field(page, name).inputValue(), await commandCount(page)];
+  await field(page, name).fill(text);
+  await field(page, name).press("Enter");
+  await expect(page.locator(`[data-model-size="${name}"]`).getByRole("alert")).toContainText(
+    example,
+  );
+  await expect(field(page, name)).toHaveValue(was);
+  expect(await commandCount(page)).toBe(before);
+}
+
+for (const where of ["the plan", "3D"] as const)
+  for (const system of ["metres", "feet and inches"] as const)
+    test(`V8: sizes typed at the model in ${where}, in ${system}`, async ({ page }) => {
+      const id = await openSized(page, system === "metres" ? "block-three-floors" : "feet-block");
+      await expect(field(page, "width")).toHaveValue(system === "metres" ? /m$/ : /″$/);
+      if (where === "3D") await to3d(page);
+      await types(page, id, "width", "8.25", system === "metres" ? 8.25 : 2.5146);
+      await types(page, id, "depth", "850 cm", 8.5);
+      await types(page, id, "width", "26'-6 1/2\"", 8.0899);
+      await refuses(page, "depth", "abc", "Try 12.5 m or 12′-6″");
+      await types(page, id, "floor_height", "330 cm", 3.3);
+      // A size taken clears what was refused.
+      await expect(page.locator(".model-sizes").getByRole("alert")).toHaveCount(0);
+      await types(page, id, "floors", "5", 5);
+      await refuses(page, "floors", "abc", "such as 3");
+    });
+
+test("R16: a key pressed in a size is not for the drawing, and Escape takes the typing back", async ({
+  page,
+}) => {
+  const id = await openSized(page);
+  const before = await commandCount(page);
+  await field(page, "width").fill("7");
+  await field(page, "width").press("Delete");
+  await field(page, "width").press("Escape");
+  await expect(field(page, "width")).toHaveValue(/^10/);
+  expect(await commandCount(page)).toBe(before);
+  expect(await page.evaluate(() => window.arcazar?.selection())).toBe(id);
+  // The panel and the model send through one queue: neither takes the other's size back.
+  await field(page, "width").fill("12");
+  await field(page, "width").press("Enter");
+  await panel(page).getByLabel("Depth", { exact: true }).fill("9");
+  await panel(page).getByLabel("Depth", { exact: true }).press("Enter");
+  await expect.poll(() => held(page, id, "depth")).toBeCloseTo(9, 6);
+  expect(await held(page, id, "width")).toBeCloseTo(12, 6);
+});
+
+for (const { width, height, touch } of SIZES)
+  test.describe(`at ${String(width)} px`, () => {
+    test.use({ hasTouch: touch });
+    test(`R16: the sizes stand clear of each other and of the panels, ${String(width)} px`, async ({
+      page,
+    }) => {
+      await openSized(page, "block-three-floors", { width, height });
+      for (const view of ["plan", "3d"] as const) {
+        if (view === "3d") await to3d(page);
+        for (const theme of ["Light", "Dark"] as const) {
+          await newTheme(page, theme);
+          await expect
+            .poll(() =>
+              page.locator(".model-sizes").evaluate((layer) => {
+                const box = (e: Element) => e.getBoundingClientRect();
+                const mine = [...layer.children].map(box);
+                const panels = [...document.querySelectorAll("[data-panel]")].map(box);
+                // The middle of each handle, by which it is dragged.
+                const handles = [...document.querySelectorAll(".plan-handle")].map((h) => {
+                  const r = box(h);
+                  const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+                  return new DOMRect(x - 6, y - 6, 12, 12);
+                });
+                const names = [...document.querySelectorAll(".sheet-label, .plan-north")].map(box);
+                const all = [...mine, ...panels, ...handles, ...names].filter((r) => r.width > 0);
+                const view = box(layer);
+                let over = 0;
+                mine.forEach((a, i) => {
+                  if (
+                    a.left < view.left ||
+                    a.top < view.top ||
+                    a.right > view.right ||
+                    a.bottom > view.bottom
+                  )
+                    over += 1;
+                  all.forEach((b, j) => {
+                    if (j <= i) return;
+                    if (
+                      a.left < b.right &&
+                      a.right > b.left &&
+                      a.top < b.bottom &&
+                      a.bottom > b.top
+                    )
+                      over += 1;
+                  });
+                });
+                return [mine.length, over];
+              }),
+            )
+            .toEqual([3, 0]);
+          await page.screenshot({
+            path: `${SCREENS}/sizes-${view}-${theme.toLowerCase()}-${String(width)}.png`,
+          });
+        }
+      }
+      if (width === 1440) {
+        const { violations } = await new AxeBuilder({ page }).include(".model-sizes").analyze();
+        expect(violations).toEqual([]);
+      }
+    });
+  });
