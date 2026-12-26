@@ -229,7 +229,7 @@ test("script A: the workspace and the map, walked on screen", async ({ page }) =
     const four = bar.getByRole("button", { name: "Four windows" });
     await expect(four).toHaveAttribute("aria-disabled", "true");
     await four.hover();
-    await expect(page.getByRole("tooltip")).toHaveText("Four windows: arrives in B2");
+    await expect(page.getByRole("tooltip")).toHaveText("Four windows: arrives in B0.28");
     await page.screenshot({ path: `${SCREENS}/tryout-a5-windows.png` });
   });
 
