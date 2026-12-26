@@ -308,3 +308,43 @@ fn b027_a_way_of_working_leaves_a_corrected_rate_its_own() {
     let expected: Vec<_> = (0..all).filter(|i| *i != 2).map(Some).collect();
     assert_eq!(rows, expected);
 }
+
+#[test]
+fn b027_a_road_of_nothing_is_no_condition() {
+    // From the check of 2026-12-26: with an answer of 0 m the width of the road was still asked
+    // for. The figures of the road are put aside, so only this one could ask for it.
+    let mut sheet = shipped("residential-plotted-multi-unit");
+    let figures: Vec<AnswerFigure> = ["far.base", "far.max", "far.purchasable.min_road"]
+        .iter()
+        .zip([1.0, 2.0, 0.0])
+        .map(|(key, value)| figure(&json!({"sheet": PLOTTED, "key": key, "value": value})))
+        .collect();
+    for v in &mut sheet.values {
+        if ["far.base", "far.max", "far.purchasable.min_road"].contains(&v.key.as_str()) {
+            v.rows = None;
+            v.method = None;
+            v.value = Some(Amount::Number(1.0));
+        }
+    }
+    let s = answered(&sheet, &[(mark(), figures)], &[]).0;
+    let mut site = site(200.0);
+    site.edges[0].road_width = None;
+    // 200 m² of plot at a ratio of 1 gives 200 m²; 300 m² are 100 m² more, under the most of 400.
+    let block: core_rules::Block = serde_json::from_value(json!({
+        "footprint": [[5.0, 3.0, 0.0], [15.0, 3.0, 0.0], [15.0, 7.0, 0.0], [5.0, 7.0, 0.0]],
+        "height": 24.0, "floor_area": 300.0}))
+    .unwrap();
+    let far = check(&s, &site, &[block]).far;
+    let asked = far.reason.map(|r| r.code);
+    assert_ne!(
+        asked.as_deref(),
+        Some("core.rules.road_width_needed"),
+        "{asked:?}"
+    );
+    assert!(
+        far.obligations
+            .iter()
+            .all(|o| !o.text.contains("needs a road"))
+    );
+    assert!((far.purchasable - 100.0).abs() < 1e-9);
+}

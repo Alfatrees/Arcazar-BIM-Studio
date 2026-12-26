@@ -124,15 +124,23 @@ function Value({ row, table }: { row: ValueRow; table: GoverningRule[] }) {
         <span className="rules-value-label">{row.label}</span>
         <span className="rules-value-amount">{amount}</span>
         <span className={`rules-status${marked ? " is-unverified" : ""}`}>
-          {answered ? "By your answer" : row.status}
+          {answered
+            ? "By your answer"
+            : !marked && table.some((t) => t.by_answer != null)
+              ? `${row.status}, in part by your answer`
+              : row.status}
         </span>
       </ListItem>
       {open && (
         <div className="rules-value-detail">
           {row.amount === null && <Rows rules={table} />}
           <dl>
-            <dt>How sure</dt>
-            <dd>{row.assurance}</dd>
+            {!answered && (
+              <>
+                <dt>How sure</dt>
+                <dd>{row.assurance}</dd>
+              </>
+            )}
             <dt>Clause</dt>
             <dd>
               {row.clause}
@@ -160,7 +168,7 @@ function Value({ row, table }: { row: ValueRow; table: GoverningRule[] }) {
                 <dd data-by-answer={answer.question}>{answer.source}</dd>
               </>
             )}
-            {row.reviewed !== null && (
+            {!answered && row.reviewed !== null && (
               <>
                 <dt>Reviewed</dt>
                 <dd data-reviewed>{row.reviewed}</dd>
@@ -172,7 +180,7 @@ function Value({ row, table }: { row: ValueRow; table: GoverningRule[] }) {
                 <dd data-note>{row.note}</dd>
               </>
             )}
-            {row.confirmed !== null && (
+            {!answered && row.confirmed !== null && (
               <>
                 <dt>Confirmed by</dt>
                 <dd>{row.confirmed}</dd>

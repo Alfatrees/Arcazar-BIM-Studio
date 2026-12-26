@@ -222,3 +222,13 @@ Every number of the lists below stands here once: done, closed with its reason, 
 - **152.** **2026-12-26, from the second fresh review of the ghosts (B0.27 part 4).** When the rule check itself fails, `verify` in `services/api/src/api/agents/checks.py` puts the same message among the broken rules and among what was not checked. The card, Compare and the box beside the ghost then say it twice, once as a broken rule. It belongs only among what was not checked.
 
 - **153.** **2026-12-27, from the check of B0.27 part 4.** The box beside the ghost can say "Keeps every rule" while something that was asked for is missing: what is missing belongs beside it. It also does not say that Keep brings back the plot as it was in the option, when a person changed the plot meanwhile.
+
+- **154.** **2026-12-27, from the check of B0.27 part 1.** The notice that the buildable area changed (R8) is remembered in the browser, so another computer tells it again; and a plot marked edge by edge on the present screen today can get it too, though nothing changed for it. Both end when the present screen goes.
+
+- **155.** **2026-12-27, from the check of B0.27 part 2.** (a) An answer whose question has left the list of open questions stays in force and is shown nowhere but at its value. (b) The server does not compare the figures of an answer with the reading that was chosen; only the form does.
+
+- **156.** **2026-12-27, from the try-out of B0.27.** After the pin of the site is set, the line of the chat still says "Coordinates: type the latitude and longitude of the site pin", until it is closed.
+
+- **157.** **2026-12-27, from the second review of the repairs of B0.27.** A curve drawn in 2 to 4 long chords shows a choice at each corner of 4 to 6 degrees; one drawn in 5 chords or more is read as a curve and shows none. Both follow a rule, but the step between them is sudden.
+
+- **158.** **2026-12-27, from the same review.** The mark of a side does not say whether a person chose its role or only typed a road there. So a road typed and taken away leaves "Set by a person", and a width typed where the rear is asked for answers that question as "side". It needs a field in the stored mark.

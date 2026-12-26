@@ -75,7 +75,12 @@ pub(crate) fn look(session: &Session) -> LookAnswer {
             }
             let by = trace.used.iter().find(|x| x.key == key);
             if let Some(by) = by {
-                text += &format!(" (clause {})", by.clause);
+                let whose = if by.by_answer.is_some() {
+                    ", by your answer"
+                } else {
+                    ""
+                };
+                text += &format!(" (clause {}{whose})", by.clause);
             }
             found.broken.push(Broken {
                 rule: rule.to_string(),

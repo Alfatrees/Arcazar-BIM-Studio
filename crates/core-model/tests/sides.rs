@@ -556,3 +556,53 @@ fn b027_v2_a_front_joined_with_a_second_road_keeps_its_own_road() {
     let mut s = with(&F2, &[]);
     refused(&mut s, &bend(1, None), author());
 }
+
+#[test]
+fn b027_v2_marks_made_before_the_front_are_kept_when_the_plot_changes() {
+    // From the check of 2026-12-26: a second road and a split, marked before any front.
+    let p = [
+        (0.0, 0.0),
+        (30.0, 0.0),
+        (30.0, 20.0),
+        (30.0, 40.0),
+        (0.0, 40.0),
+    ];
+    let mut s = with(
+        &p,
+        &[side(0, Some("side"), Some(9.0)), bend(2, Some(false))],
+    );
+    let mut wider = p.to_vec();
+    wider[4].1 += 2.0;
+    apply(&mut s, &plot(&wider), 60);
+    let now = read(&s);
+    assert!(now.front_needed);
+    assert_eq!(now.sides.len(), 5, "the split is kept");
+    assert!(now.bends.iter().any(|b| b.vertex == 2 && b.by.is_some()));
+    let road: Vec<f64> = now.sides.iter().filter_map(|x| x.road_width).collect();
+    assert_eq!(road, [9.0], "the road is kept");
+    // Nothing is worked out before there is a front to work it out from.
+    assert!(now.sides.iter().all(|x| !x.worked_out));
+    // A plot elsewhere is another plot.
+    let other: Vec<Pt> = F2.iter().map(|&(x, y)| (x + 900.0, y + 7.0)).collect();
+    apply(&mut s, &plot(&other), 61);
+    assert!(s.model().site.plot.as_ref().unwrap().marks.is_none());
+    // So is the plot next door, which lies at the other side of the edge with the road.
+    for back in [false, true] {
+        let mut s = with(&F2, &[side(1, Some("side"), Some(9.0))]);
+        let mut next = [(30.0, 0.0), (70.0, 0.0), (70.0, 40.0), (30.0, 40.0)];
+        if back {
+            next.reverse();
+        }
+        apply(&mut s, &plot(&next), 62);
+        assert!(read(&s).sides.iter().all(|x| x.road_width.is_none()));
+    }
+}
+
+#[test]
+fn b027_v4_a_plot_stored_before_the_sides_keeps_its_fingerprint() {
+    // The stored form of a plot of before B0.27, written by hand: opened and written again it is
+    // the same, letter for letter.
+    let old = r#"{"outline":[[0.0,0.0,0.0],[30.0,0.0,0.0],[30.0,40.0,0.0],[0.0,40.0,0.0]],"edges":[{"role":"front","road_width":12.0},{"role":"side","road_width":9.0},{"role":"rear","road_width":null},{"role":"side","road_width":null}]}"#;
+    let read: core_model::Plot = serde_json::from_str(old).unwrap();
+    assert_eq!(serde_json::to_string(&read).unwrap(), old);
+}

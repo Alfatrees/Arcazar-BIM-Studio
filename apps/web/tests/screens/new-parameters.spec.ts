@@ -12,7 +12,15 @@ import type {
   Entry,
   ObjectAnswer,
 } from "../../src/state/generated/core-api.js";
-import { ask, clickAt, commandCount, openPrepared, screenOf } from "../canvas.js";
+import {
+  ask,
+  clickAt,
+  commandCount,
+  openPrepared,
+  screenOf,
+  selected,
+  useTool,
+} from "../canvas.js";
 import { linkReady } from "../session.js";
 import { newTheme, SCREENS, toNewScreen } from "../workspace.js";
 
@@ -543,3 +551,66 @@ for (const { width, height, touch } of SIZES)
       }
     });
   });
+
+test("R16: floors are a whole number and nothing else, at the model and in Parameters", async ({
+  page,
+}) => {
+  const id = await openSized(page);
+  for (const text of ["850 cm", "26'-6 1/2\"", "3abc", "8.25"])
+    await refuses(page, "floors", text, "is not a whole number. Type one, such as 3.");
+  await refuses(page, "depth", "abc", "Try 12.5 m or 12′-6″");
+  // Each refusal stands under its own size.
+  await expect(page.locator(".model-sizes").getByRole("alert")).toHaveCount(2);
+  const floors = panel(page).getByLabel("Floors", { exact: true });
+  const [was, before] = [await held(page, id, "floors"), await commandCount(page)];
+  await floors.fill("850 cm");
+  await floors.press("Enter");
+  await expect(page.getByText(/"850 cm" is not a whole number/).last()).toBeVisible();
+  expect(await held(page, id, "floors")).toBe(was);
+  expect(await commandCount(page)).toBe(before);
+});
+
+test("R16: a new box has its floors to type, in the plan and in 3D", async ({ page }) => {
+  await openNew(page, "plot");
+  await useTool(page, "Box");
+  await clickAt(page, [15, 20]);
+  const id = await selected(page);
+  await useTool(page, "Select");
+  const floors = async () => {
+    const { parameters } = await ask<ObjectAnswer>(page, "object", { id });
+    const { shape } = parameters as { shape: Record<string, { floors?: number | null }> };
+    return Object.values(shape)[0]?.floors ?? null;
+  };
+  for (const where of ["plan", "3D"]) {
+    if (where === "3D") await to3d(page);
+    await expect(field(page, "floors")).toHaveValue("–");
+    await page.screenshot({ path: `${SCREENS}/sizes-new-box-${where}.png` });
+    await field(page, "floors").fill("3");
+    await field(page, "floors").press("Enter");
+    await expect.poll(floors).toBe(3);
+    await expect(field(page, "floors")).toHaveValue("3");
+    await undo(page);
+    await expect.poll(floors).toBeNull();
+  }
+});
+
+test("R16: what was refused is said also when the click chooses another element", async ({
+  page,
+}) => {
+  const id = await openSized(page);
+  const was = await held(page, id, "floors");
+  // A box beside it, from x = 1.5 to 11.5, and then the first one chosen again.
+  await useTool(page, "Box");
+  await clickAt(page, [6.5, 20]);
+  const other = await selected(page, id);
+  await useTool(page, "Select");
+  await clickAt(page, [15.5, 20.5]);
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(id);
+  await field(page, "floors").fill("3abc");
+  await clickAt(page, [7, 17]);
+  await expect.poll(() => page.evaluate(() => window.arcazar?.selection())).toBe(other);
+  await expect(page.getByText(/"3abc" is not a whole number/)).toBeVisible();
+  // Not at the other element, whose floors nobody typed.
+  await expect(page.locator(".model-sizes").getByRole("alert")).toHaveCount(0);
+  expect(await held(page, id, "floors")).toBe(was);
+});

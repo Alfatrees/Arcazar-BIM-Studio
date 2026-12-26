@@ -8,7 +8,7 @@
 
 use model::{ErrorCode, ModelError, Units};
 
-use crate::shapes::{QuantityAnswer, QuantityKind, QuantityRequest};
+use crate::shapes::{PlainNumber, QuantityAnswer, QuantityKind, QuantityRequest};
 use crate::{read, respond};
 
 /// Metres in one international foot.
@@ -46,6 +46,25 @@ fn quantity(r: &QuantityRequest) -> Result<QuantityAnswer, ModelError> {
         return Err(invalid(format!("\"{text}\" is too large.")));
     }
     Ok(QuantityAnswer { value })
+}
+
+/// A whole number or an angle as a person typed it (B0.27 R16): nothing may stand behind it but
+/// the sign of a degree.
+pub(crate) fn plain_number(text: &str, kind: PlainNumber) -> Result<f64, ModelError> {
+    let text = text.trim();
+    let (number, unit) = split(text);
+    let read = || without_commas(text, number).ok()?.parse::<f64>().ok();
+    let found = read().filter(|n| n.is_finite());
+    match (kind, found, unit.as_str()) {
+        (PlainNumber::Count, Some(n), "") if n.fract() == 0.0 => Ok(n),
+        (PlainNumber::Angle, Some(n), "" | "°" | "deg" | "degrees") => Ok(n.to_radians()),
+        (PlainNumber::Count, ..) => Err(invalid(format!(
+            "\"{text}\" is not a whole number. Type one, such as 3."
+        ))),
+        (PlainNumber::Angle, ..) => Err(invalid(format!(
+            "\"{text}\" is not an angle. Type degrees, such as 45."
+        ))),
+    }
 }
 
 /// The number at the start of the text, and the rest (the unit) lower-cased, with `²` as

@@ -4,8 +4,19 @@
  * when it used an unverified value. Draws through the 3D window's overlays; nothing else.
  */
 import { useEffect } from "react";
+import { layerShown } from "../shell/layers.js";
+import { useShell } from "../shell/useShell.js";
 import { useOverlays } from "../viewport3d/overlays.js";
+import { EnvelopeNote } from "./EnvelopeNote.js";
 import { useRules } from "./store.js";
+
+/** What the envelope rests on, in words, over the 3D window (B0.27 R13). */
+export function RulesNote3D() {
+  const results = useRules((s) => s.results);
+  const shown = useShell((s) => layerShown(s.layers, "envelope"));
+  if (results === null || !shown) return null;
+  return <EnvelopeNote results={results} x="var(--none)" y="var(--none)" />;
+}
 
 export function RulesOverlay3D() {
   const results = useRules((s) => s.results);

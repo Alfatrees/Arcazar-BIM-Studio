@@ -11,7 +11,7 @@ import { formatNumber } from "../format.js";
 import { plainRefusal } from "../panels/plain.js";
 import { sendSize } from "../panels/typedSize.js";
 import { fitInsets } from "../shell/insets.js";
-import { useShell } from "../shell/useShell.js";
+import { shellStore, useShell } from "../shell/useShell.js";
 import { useModelTools } from "../state/modelContext.js";
 import type { DrawnObject } from "../state/modelView.js";
 import { formatQuantity, useUnits } from "../state/units.js";
@@ -61,7 +61,7 @@ export function ModelSizes({
   // The names come a moment later.
   useSheet((s) => s.answer);
   const layer = useRef<HTMLDivElement>(null);
-  const [refused, setRefused] = useState<{ size: SizeName; words: string } | null>(null);
+  const [refused, setRefused] = useState<Partial<Record<SizeName, string>>>({});
 
   const shape = o.answer === undefined ? null : shapeOf(o.answer.parameters);
   const places = shape === null ? [] : sizePlaces(shape, o.base, o.height, place, solid);
@@ -70,8 +70,9 @@ export function ModelSizes({
     units === null ? "–" : formatQuantity(v, "length", units, "field");
   const texts: Partial<Record<SizeName, string>> = {
     ...(shape?.type === "box" ? { width: length(shape.width), depth: length(shape.depth) } : {}),
-    ...(floors == null ? {} : { floors: formatNumber(floors, 0) }),
-    ...(floor_height == null ? {} : { floor_height: length(floor_height) }),
+    // A new sketch has none yet: they are typed here, as in Parameters.
+    floors: floors == null ? "–" : formatNumber(floors, 0),
+    floor_height: floor_height == null ? "–" : length(floor_height),
   };
 
   // Set in their places once their own sizes are known, after every drawing.
@@ -117,15 +118,18 @@ export function ModelSizes({
           onCommit={(typed) => {
             sendSize(tools, o.id, LABELS[name], typed).then(
               () => {
-                setRefused(null);
+                setRefused({});
               },
               (e: unknown) => {
-                setRefused({ size: name, words: plainRefusal(e, LABELS[name], units) });
+                const words = plainRefusal(e, LABELS[name], units);
+                // Clicked away from the element: the sizes are gone, and the foot says it.
+                if (layer.current === null) shellStore.getState().setStatus(words);
+                else setRefused((r) => ({ ...r, [name]: words }));
               },
             );
           }}
         />
-        {refused?.size === name && <Notice role="alert">{refused.words}</Notice>}
+        {refused[name] !== undefined && <Notice role="alert">{refused[name]}</Notice>}
       </div>
     );
   };

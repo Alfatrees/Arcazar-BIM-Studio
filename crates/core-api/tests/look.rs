@@ -318,3 +318,22 @@ fn the_comparison_gives_the_ratio_used_and_allowed() {
         (&json!(1.0), &json!(1.5))
     );
 }
+
+#[test]
+fn b027_a_limit_that_is_a_persons_answer_says_so() {
+    let mut p = f2();
+    element(&mut p, [15.0, 20.0], [10.0, 10.0], 6, 3.0);
+    let said = |p: &Project| look(p)["broken"][0]["text"].as_str().unwrap().to_string();
+    assert_eq!(
+        said(&p),
+        "18.00 m, and 15.00 m is allowed (clause T-height.max)"
+    );
+    let args = json!({"question": "height", "answer": "14 metres.", "source": "Letter 7",
+        "name": "A. Architect", "date": "2026-12-26",
+        "figures": [{"sheet": "TEST-A", "key": "height.max", "value": 14.0}]});
+    apply(&mut p, "rules.answer", 1, args);
+    assert_eq!(
+        said(&p),
+        "18.00 m, and 14.00 m is allowed (clause T-height.max, by your answer)"
+    );
+}

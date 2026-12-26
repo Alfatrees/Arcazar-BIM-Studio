@@ -28,7 +28,9 @@ def _first(words: str) -> str:
     return words[:1].upper() + words[1:]
 
 
-async def ready(look: Look, name: str) -> dict[str, Any]:
+async def ready(look: Look, name: str, *, sources: bool = True) -> dict[str, Any]:
+    """`sources`: whether the list names where a person's answers come from. An agent's does not:
+    the form of the answers says that they are sent to no one (B0.27 R12)."""
     missing: list[dict[str, Any]] = []
     broken: list[dict[str, Any]] = []
     not_checked: list[dict[str, Any]] = []
@@ -44,7 +46,7 @@ async def ready(look: Look, name: str) -> dict[str, Any]:
             )
         )
     if model is not None:
-        await _rules(model, missing, broken, not_checked)
+        await _rules(model, missing, broken, not_checked, sources)
         await _programme(model, missing, broken, not_checked)
         await _elements(model, missing)
     await _report(look, missing, broken)
@@ -70,7 +72,7 @@ def _answered(rows: list[dict[str, Any]]) -> dict[str, list[str]]:
     return found
 
 
-async def _rules(model: Any, missing: Any, broken: Any, not_checked: Any) -> None:
+async def _rules(model: Any, missing: Any, broken: Any, not_checked: Any, sources: bool) -> None:
     if (await model.site())["plot"] is None:
         missing.append(_entry("The boundary of the plot", "core.model", "Site"))
     attached = ((await model.project_info()).get("rules") or {}).get("attached")
@@ -99,7 +101,8 @@ async def _rules(model: Any, missing: Any, broken: Any, not_checked: Any) -> Non
     for source, keys in _answered(rows).items():
         not_checked.append(
             _entry(
-                f"{', '.join(keys)}: by your answer, from {source}; the authority has not"
+                f"{', '.join(keys)}: by your answer{f', from {source}' if sources else ''};"
+                " the authority has not"
                 " confirmed it to the application",
                 "core.rules",
                 "Rules",

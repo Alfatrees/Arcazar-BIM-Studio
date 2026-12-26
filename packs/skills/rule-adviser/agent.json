@@ -6,6 +6,7 @@
     "option.check",
     "rules.results",
     "rules.table",
+    "site.sides",
     "children",
     "object",
     "object.set_parameter",

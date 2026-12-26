@@ -645,22 +645,27 @@ fn far_check(sheet: &Sheet, f: &Facts, site: &Site, used: f64) -> FarCheck {
     merge(&mut trace, factor.trace);
     merge(&mut trace, min_road.trace);
     check.trace = trace;
-    let Some(width) = f.road else {
-        check.outcome = Outcome::NotComputable;
-        check.reason = Some(RuleError::road_width_needed("far.purchasable.min_road"));
-        return check;
-    };
-    let met = width >= need || same_length(width, need);
-    check.obligations.push(Obligation {
-        kind: ObligationKind::SiteCondition,
-        text: format!("Purchasable FAR needs a road at least {need} m wide; the road is {width} m"),
-        clause: road_clause,
-        amount: None,
-        met: Some(met),
-    });
-    if !met {
-        check.outcome = Outcome::Fail;
-        return check;
+    // A road of 0 m is no condition: the width is not asked for.
+    if !same_length(need, 0.0) {
+        let Some(width) = f.road else {
+            check.outcome = Outcome::NotComputable;
+            check.reason = Some(RuleError::road_width_needed("far.purchasable.min_road"));
+            return check;
+        };
+        let met = width >= need || same_length(width, need);
+        check.obligations.push(Obligation {
+            kind: ObligationKind::SiteCondition,
+            text: format!(
+                "Purchasable FAR needs a road at least {need} m wide; the road is {width} m"
+            ),
+            clause: road_clause,
+            amount: None,
+            met: Some(met),
+        });
+        if !met {
+            check.outcome = Outcome::Fail;
+            return check;
+        }
     }
     let approval = Obligation {
         kind: ObligationKind::Approval,

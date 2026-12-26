@@ -204,14 +204,14 @@ pub fn near_bends(outline: &Outline, sides: &[Side]) -> Vec<Bend> {
     let p = pieces(&edges);
     let m = p.len();
     let near = |t: f64| t >= NEAR.0 - DIRECTION && t <= NEAR.1 + DIRECTION;
+    let mut piece = vec![None; n];
+    p.iter()
+        .enumerate()
+        .for_each(|(i, q)| piece[q.edge] = Some(i));
     // The pieces of each side, and the longest of them, which gives the side its direction.
     let of: Vec<Vec<usize>> = sides
         .iter()
-        .map(|s| {
-            s.edges(n)
-                .filter_map(|e| p.iter().position(|q| q.edge == e))
-                .collect()
-        })
+        .map(|s| s.edges(n).filter_map(|e| piece[e]).collect())
         .collect();
     let main = |own: &[usize]| {
         own.iter()
@@ -225,7 +225,7 @@ pub fn near_bends(outline: &Outline, sides: &[Side]) -> Vec<Bend> {
     for (k, own) in of.iter().enumerate() {
         let Some(a) = main(own) else { continue };
         let at = own.iter().position(|&i| i == a).unwrap_or(0);
-        for part in [&own[at..], &own[..=at]] {
+        for (part, onward) in [(&own[at..], true), (&own[..=at], false)] {
             let (Some(&from), Some(&to)) = (part.first(), part.last()) else {
                 continue;
             };
@@ -235,11 +235,10 @@ pub fn near_bends(outline: &Outline, sides: &[Side]) -> Vec<Bend> {
                 of(x).total_cmp(&of(y)).then(y[0].cmp(&x[0]))
             });
             // A bend that goes on into the next side is shown there, as a new side.
-            let end = sides[k].first + sides[k].count;
             let on = |a: f64| a.abs() > DIRECTION && a.abs() < NEAR.1;
-            let further = if part.len() > 1 && to == own[own.len() - 1] {
-                let e = p.iter().position(|q| q.edge == end % n);
-                e.is_some_and(|e| on(turn(middle(e) - middle(to))))
+            let further = if onward {
+                let e = (to + 1) % m;
+                on(turn(middle(e) - middle(to)))
             } else {
                 let e = (own[0] + m - 1) % m;
                 on(turn(middle(from) - middle(e)))
@@ -270,7 +269,87 @@ pub fn near_bends(outline: &Outline, sides: &[Side]) -> Vec<Bend> {
             }
         }
     }
+    // A bend between two long edges that is only a part of what a side bends, or of what lies
+    // between two: it is a choice of its own, and is shown as well.
+    let mut curve = vec![false; m];
+    for own in of.iter().filter(|s| main(s).is_none()) {
+        own.iter().for_each(|&i| curve[i] = true);
+    }
+    // One is the same bend as another when it is shown at one of its corners.
+    let mut told = vec![false; n];
+    out.iter().for_each(|b: &Bend| told[b.vertex] = true);
+    for (from, to) in long_bends(&p) {
+        let joints = || (0..(to + m - from) % m).map(|k| (from + k) % m);
+        // Every corner between the two, those of the short edges as well.
+        let (first, last) = (p[from].edge, p[to].edge);
+        let corners = || (0..(last + n - first) % n).map(|k| (first + k + 1) % n);
+        let whole = turn(p[to].heading - p[from].heading).abs();
+        if !near(whole) || curve[from] || curve[to] || corners().any(|e| told[e]) {
+            continue;
+        }
+        let split = corners().find(|&e| sides.len() > 1 && sides.iter().any(|s| s.first == e));
+        let sharpest = joints().max_by(|&x, &y| {
+            let of = |j: usize| turn(middle((j + 1) % m) - middle(j)).abs();
+            of(x).total_cmp(&of(y)).then(y.cmp(&x))
+        });
+        if let Some(vertex) = split.or(sharpest.map(|j| p[(j + 1) % m].edge)) {
+            out.push(Bend {
+                vertex,
+                turn: whole,
+                joined: split.is_none(),
+            });
+        }
+    }
     out.sort_by_key(|b| b.vertex);
+    out
+}
+
+/// The straight pieces that follow one another along a gentle bend, as pairs. What lies between
+/// two of them, arcs and edges under a quarter of the length of both, only draws the bend.
+fn long_bends(p: &[Piece]) -> Vec<(usize, usize)> {
+    let m = p.len();
+    let gentle = |i: usize, j: usize| {
+        turn(p[j].heading - p[i].heading - p[i].sweep).abs() <= NEAR.1 + DIRECTION
+    };
+    let straight = |i: usize| p[i].sweep.abs() <= DIRECTION;
+    // The longest straight piece on from each, one way round, as far as the outline bends gently.
+    // Twice round, so that what lies past the first piece is known as well.
+    let joined: Vec<bool> = (0..m).map(|i| gentle(i, (i + 1) % m)).collect();
+    let longest = |onward: bool| {
+        let mut out = vec![0.0_f64; m];
+        for k in 0..2 * m {
+            let (i, to, open) = if onward {
+                let i = (2 * m - 1 - k) % m;
+                (i, (i + 1) % m, joined[i])
+            } else {
+                let i = k % m;
+                let to = (i + m - 1) % m;
+                (i, to, joined[to])
+            };
+            let own = if straight(to) { p[to].length } else { 0.0 };
+            out[i] = if open { out[to].max(own) } else { 0.0 };
+        }
+        out
+    };
+    let (after, before) = (longest(true), longest(false));
+    let long: Vec<bool> = (0..m)
+        .map(|i| straight(i) && after[i].min(before[i]) <= p[i].length * 4.0)
+        .collect();
+    let mut out = Vec::new();
+    for i in (0..m).filter(|&i| long[i]) {
+        let mut at = i;
+        for _ in 1..m {
+            let to = (at + 1) % m;
+            if !joined[at] {
+                break;
+            }
+            if long[to] {
+                out.push((i, to));
+                break;
+            }
+            at = to;
+        }
+    }
     out
 }
 
