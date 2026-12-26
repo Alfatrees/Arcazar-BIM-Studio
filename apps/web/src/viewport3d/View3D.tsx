@@ -49,7 +49,7 @@ import { useSnapshot } from "../state/modelContext.js";
 import { useUnits } from "../state/units.js";
 import { cameraBus } from "./cameraBus.js";
 import { useDrawnProposal } from "../state/proposal.js";
-import { dropGhost, ghostLines } from "./ghosts3d.js";
+import { dropGhost, ghostLines, scaleGhosts } from "./ghosts3d.js";
 import { useOverlays } from "./overlays.js";
 import { AdaptiveResolution, AtNextDrawing } from "./resolution.js";
 import { dolly, eye, frame, onScreen, pan, SOUTH_EAST, turn, type Orbit } from "./orbit.js";
@@ -142,6 +142,7 @@ export function View3D() {
       t.frame = 0;
       t.resolution.drawing();
       t.ratio.apply();
+      scaleGhosts(t.scene.children, orbitRef.current.distance);
       t.renderer.render(t.scene, t.camera);
       t.resolution.drawn(time);
     });
@@ -309,9 +310,17 @@ export function View3D() {
     const lines = proposal.difference.changes.map((c) => ghostLines(c));
     if (lines.length === 0) return;
     t.scene.add(...lines);
+    // Told from the scene itself, so that a ghost that is not drawn is not said to be.
+    const tell = () => {
+      const held = t.scene.children.flatMap((o) => (o.userData.ghost as string | undefined) ?? []);
+      if (held.length === 0) root.current?.removeAttribute("data-ghosts");
+      else root.current?.setAttribute("data-ghosts", held.join(" "));
+    };
+    tell();
     render();
     return () => {
       for (const l of lines) dropGhost(l);
+      tell();
       render();
     };
   }, [proposal, newScreen, theme, render]);
@@ -531,9 +540,6 @@ export function View3D() {
       data-view3d
       data-style={style}
       data-shown={JSON.stringify(shown)}
-      {...(newScreen && proposal !== null
-        ? { "data-ghosts": proposal.difference.changes.map((c) => c.element.id).join(" ") }
-        : {})}
       data-overlays={Object.entries(overlays)
         .filter(([, o]) => layerShown(layers, o.layer))
         .map(([name]) => name)

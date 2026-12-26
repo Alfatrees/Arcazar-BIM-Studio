@@ -42,6 +42,7 @@ import { useGhost } from "./useGhost.js";
 import { findTools, type Found } from "./find.js";
 import { LONGEST, ReadyJobs, TOO_LONG } from "./Jobs.js";
 import { Log } from "./Log.js";
+import { RoomBeside } from "./RoomBeside.js";
 import { RunView } from "./RunView.js";
 import { useAi, useInvitation, type AiTab } from "./store.js";
 import { Team } from "./Team.js";
@@ -424,6 +425,7 @@ export function Chat({ sizes, onSettings }: Props) {
         )}
         {runLine && ghost !== null && !isOpen && (
           <>
+            <RoomBeside chat={box} />
             <ProposalBar
               proposal={ghost}
               result={shownTask?.result ?? null}

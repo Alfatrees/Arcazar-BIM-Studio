@@ -445,6 +445,11 @@ def test_b027_a_proposal_is_read_in_shapes_and_changes_nothing(agents):
     assert abs(shapes["figures"]["floor_area"] - figures["floor_area"]) < 1e-6
     assert any("Height" in f for f in run["tasks"][0]["result"]["findings"])
     assert agents.a("GET", f"{path}/7/shapes").status_code == 404
+    # The same run is not found by another account, nor through another project of this one.
+    other = agents.a.ok("POST", "/projects", json={"name": "Another"})["project"]["id"]
+    for caller, project in ((agents.person("agents-c"), agents.project), (agents.a, other)):
+        answer = caller("GET", f"/projects/{project}/agent-runs/{run['id']}/tasks/1/shapes")
+        assert answer.status_code == 404 and element["id"] not in answer.text
     # Reading it leaves the design that stands as it was.
     assert agents.current() == before
     assert agents.history(before) == history

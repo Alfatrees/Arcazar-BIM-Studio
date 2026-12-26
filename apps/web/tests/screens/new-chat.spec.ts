@@ -707,8 +707,32 @@ const elements = async (page: Page) =>
 
 /** Two options asked for and made; the chat is folded, so the proposal stands beside its ghost.
  * The answer is what the server said of the option that is drawn. */
-async function proposed(page: Page, sketch = false): Promise<object> {
-  await openNew(page, "plot", true);
+async function proposed(page: Page, sketch = false, real = false): Promise<object> {
+  await openNew(page, "plot", !real);
+  if (real) {
+    // A pin in Lucknow and its bye-law, whose values are not verified yet.
+    const panel = page.locator('[data-panel="left"]');
+    const rail = (name: RegExp) => page.locator(".rail").getByRole("button", { name });
+    await rail(/^Site/).click();
+    await panel.locator('[data-side="A"]').getByRole("radio", { name: "Front" }).click();
+    const road = panel.getByLabel("Side A: road width");
+    await road.fill("12");
+    await road.press("Enter");
+    await panel.getByRole("button", { name: "Set: Pin" }).click();
+    await panel.getByLabel("Latitude").fill("26.8467");
+    await panel.getByLabel("Longitude").fill("80.9462");
+    await panel.getByRole("button", { name: "Set the pin" }).click();
+    await expect(panel.locator('[data-site-line="pin"]')).toContainText("26.8467");
+    await rail(/^Rules/).click();
+    await panel
+      .getByLabel("Building use")
+      .selectOption({ label: "Residential plotted multi unit" });
+    await panel.getByRole("button", { name: "Apply these bye-laws" }).click();
+    await expect(panel.locator(".rules-sheet")).toContainText("Lucknow Development Authority");
+    await rail(/^Rules/).click();
+    await expect(panel).toBeHidden();
+    await page.getByRole("button", { name: "Leave the tool" }).click();
+  }
   if (sketch) {
     await useTool(page, "Bubble");
     await clickAt(page, [6, 34]);
@@ -759,6 +783,13 @@ async function asTheCoreSays(page: Page, proposal: object): Promise<Difference> 
     const cells = bar(page).locator(`[data-figure="${name}"] td`);
     await expect(cells.nth(0), name).toHaveAttribute("data-value", String(d.before[name]));
     await expect(cells.nth(1), name).toHaveAttribute("data-value", String(d.after[name]));
+    // And so is what is read: whole for elements, else with two decimals and its unit.
+    const read = (v: number) =>
+      name === "elements"
+        ? String(v)
+        : `${v.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${name === "height" ? "m" : "m²"}`;
+    await expect(cells.nth(0), name).toHaveText(read(d.before[name]));
+    await expect(cells.nth(1), name).toHaveText(read(d.after[name]));
   }
   // 18 m of 15 m, and nothing else: the floor area is held to what the sheet allows.
   await expect(bar(page).locator("[data-breaks]")).toHaveAttribute("data-breaks", "1");
@@ -874,10 +905,77 @@ test("V9: the ghost follows what stands: new, changed and going; Discard takes i
   const stored = await hash(page);
   await wordsClear(page);
   await page.screenshot({ path: `${SCREENS}/ghost-changed.png` });
+  // The three stand in the scene of the 3D view too, and leave it with the proposal.
+  const view = async (name: string) => {
+    await page.getByRole("button", { name: /^View: / }).click();
+    await page.getByRole("menuitemradio", { name, exact: true }).click();
+  };
+  await view("3D");
+  await expect(page.locator("[data-view3d]")).toHaveAttribute(
+    "data-ghosts",
+    d.changes.map((c) => c.element.id).join(" "),
+  );
+  await page.screenshot({ path: `${SCREENS}/ghost-changed-3d.png` });
   await bar(page).getByRole("button", { name: "Discard all" }).click();
-  await expect(ghosts(page)).toHaveCount(0);
+  await expect(page.locator("[data-view3d]")).not.toHaveAttribute("data-ghosts");
   await expect(bar(page)).toHaveCount(0);
+  await view("Plan");
+  await expect(page.locator("[data-plan][data-ready]")).toBeVisible();
+  await expect(ghosts(page)).toHaveCount(0);
   expect(await hash(page)).toBe(stored);
+});
+
+test("V9: on a real place the proposal hides no mark of the bye-law and no credit", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await proposed(page, false, true);
+  const note = page.locator("[data-envelope-label]");
+  const parts = [
+    note,
+    page.locator(".map-view .maplibregl-ctrl-attrib"),
+    page.locator(".map-view .maplibregl-ctrl-group"),
+    page.locator(".annotation-key"),
+    page.locator("[data-plan] [data-ghost-word]"),
+    bar(page),
+  ];
+  const clear = async (where: string) => {
+    await expect(note).toBeVisible();
+    // Two that stand over one another, by their class or their mark.
+    const over = async () => {
+      const boxes: { i: number; x: number; y: number; width: number; height: number }[] = [];
+      for (const p of parts) {
+        const b = (await p.count()) > 0 && (await p.isVisible()) ? await p.boundingBox() : null;
+        if (b !== null) boxes.push({ ...b, i: parts.indexOf(p) });
+      }
+      return boxes.flatMap((a, i) =>
+        boxes
+          .slice(i + 1)
+          .filter(
+            (b) =>
+              a.x + a.width > b.x + 1 &&
+              b.x + b.width > a.x + 1 &&
+              a.y + a.height > b.y + 1 &&
+              b.y + b.height > a.y + 1,
+          )
+          .map((b) => `${String(a.i)} over ${String(b.i)}`),
+      );
+    };
+    await expect.poll(over, where).toEqual([]);
+  };
+  for (const { width, height } of SIZES) {
+    await page.setViewportSize({ width, height });
+    await clear(String(width));
+    await page.screenshot({ path: `${SCREENS}/ghost-real-${String(width)}.png` });
+  }
+  // With a panel open there is less room beside the figures.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page
+    .locator(".rail")
+    .getByRole("button", { name: /^Rules/ })
+    .click();
+  await clear("1440 with Rules");
+  await page.screenshot({ path: `${SCREENS}/ghost-real-rules.png` });
 });
 
 test("V9: the ghost in 3D, and in light and dark at every size", async ({ page }) => {

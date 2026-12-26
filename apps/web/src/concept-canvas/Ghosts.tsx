@@ -60,6 +60,8 @@ const PATTERN = {
 const TAKEN =
   ".plan-handle, .sheet-label, .plan-north, .view-box, .view3d-modes, .model-sizes-place";
 
+const OVER = ".chat-box, .maplibregl-ctrl-attrib, .maplibregl-ctrl-group";
+
 /** The word beside each ghost, in the plan and in 3D. */
 export function GhostWords({ place }: { place: OnScreen }) {
   const shown = useDrawnProposal();
@@ -105,8 +107,9 @@ export function GhostWords({ place }: { place: OnScreen }) {
       }),
       room,
       edge,
-      // The folded chat, with the proposal's figures, stands over the drawing.
-      [...view.querySelectorAll(TAKEN), ...document.querySelectorAll(".chat-box")].map((e) => {
+      // The folded chat, with the proposal's figures, stands over the drawing; so does the map's
+      // credit.
+      [...view.querySelectorAll(TAKEN), ...document.querySelectorAll(OVER)].map((e) => {
         const r = e.getBoundingClientRect();
         return [r.left - seen.left, r.top - seen.top, r.right - seen.left, r.bottom - seen.top];
       }),

@@ -14,6 +14,7 @@ import {
   MeshBasicMaterial,
   DoubleSide,
   type Material,
+  type Object3D,
 } from "three";
 import type { ProposalDifference } from "../state/generated/core-api.js";
 import { tokenColour, tokenNumber } from "./sceneData.js";
@@ -38,7 +39,7 @@ export function ghostLines({ change, element }: Shown): LineSegments {
   const lines = new LineSegments(geometry, material);
   if (dash !== undefined) lines.computeLineDistances();
   lines.renderOrder = 1;
-  lines.name = `ghost ${element.id}`;
+  lines.userData.ghost = element.id;
   if (change !== "removed" && element.faces.length > 0) lines.add(sides(element));
   return lines;
 }
@@ -57,6 +58,15 @@ function sides({ faces }: Shown["element"]): Mesh {
       side: DoubleSide,
     }),
   );
+}
+
+/** Farther than this, m, the dashes grow with the distance: they never run into one line. */
+const NEAR = 80;
+
+export function scaleGhosts(among: readonly Object3D[], distance: number): void {
+  for (const o of among)
+    if (o instanceof LineSegments && o.material instanceof LineDashedMaterial)
+      o.material.scale = Math.min(1, NEAR / distance);
 }
 
 export function dropGhost(l: LineSegments): void {

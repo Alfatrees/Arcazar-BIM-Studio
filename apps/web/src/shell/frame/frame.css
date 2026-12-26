@@ -678,6 +678,23 @@
   top: calc(var(--space-12) * 2);
   bottom: auto;
 }
+/* A proposal's figures make the folded chat high. Where no room is left beside it, the note goes to
+   the head of the drawing, and what stands at the right goes above it (B0.27 R17). */
+.new-frame[data-note-up="true"] .rules-note {
+  top: calc(var(--space-12) * 2);
+  bottom: auto;
+}
+.new-frame[data-foot-up="true"]:not([data-phone="true"])
+  :is(.map-view .maplibregl-ctrl-bottom-right, .view3d-modes) {
+  margin-bottom: calc(var(--chat-height, var(--none)) + var(--space-5));
+}
+.new-frame[data-foot-up="true"] :is(.plan, .view3d) {
+  --key-lift: calc(var(--tool-height) * 2 + var(--chat-height, var(--none)) + var(--space-12) * 2);
+}
+/* On a phone there is no room for the key as well. */
+.new-frame[data-phone="true"]:has([data-proposal]) .annotation-key {
+  display: none;
+}
 /* The figures are never pressed under their neighbour; a long level name gives way. */
 .foot-figures,
 .foot-cell {

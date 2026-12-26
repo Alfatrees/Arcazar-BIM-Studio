@@ -5,7 +5,7 @@ type: status
 phase: B0
 status: living
 owner: Prakash
-updated: 2026-12-26
+updated: 2026-12-27
 summary: "Ideas and later work for phase B0, numbered; moved out of the status file (B0.6a). Read when planning a package."
 ---
 # Backlog: phase B0
@@ -220,3 +220,5 @@ Every number of the lists below stands here once: done, closed with its reason, 
 - **151.** **2026-12-26, from the fresh review of the ghosts (B0.27 part 4).** Where the bye-law allows coverage only inside the setbacks, the core fails the coverage as soon as a part lies outside, also when the area is under the limit. The server's check then says "Ground coverage is over the limit: 100 m², and 480 m² is allowed" (`verify` in `services/api/src/api/agents/checks.py`). The Rules panel already says "A part stands outside the setbacks" (`outsideSetbacks` in `apps/web/src/rules/view.ts`); the agents' check needs the same words, from the core.
 
 - **152.** **2026-12-26, from the second fresh review of the ghosts (B0.27 part 4).** When the rule check itself fails, `verify` in `services/api/src/api/agents/checks.py` puts the same message among the broken rules and among what was not checked. The card, Compare and the box beside the ghost then say it twice, once as a broken rule. It belongs only among what was not checked.
+
+- **153.** **2026-12-27, from the check of B0.27 part 4.** The box beside the ghost can say "Keeps every rule" while something that was asked for is missing: what is missing belongs beside it. It also does not say that Keep brings back the plot as it was in the option, when a person changed the plot meanwhile.

@@ -1,7 +1,7 @@
 /** B0.27 R17: each change of a proposal has lines of its own in 3D, the core's and no other. */
 import { LineBasicMaterial, LineDashedMaterial, Mesh } from "three";
 import { describe, expect, it, vi } from "vitest";
-import { dropGhost, ghostLines } from "./ghosts3d.js";
+import { dropGhost, ghostLines, scaleGhosts } from "./ghosts3d.js";
 
 vi.mock("./sceneData.js", () => ({ tokenColour: () => "#000000", tokenNumber: () => 0.5 }));
 
@@ -48,6 +48,19 @@ describe("a ghost in 3D", () => {
     expect(faces(ghost("changed", FACE))).toBe(1);
     expect(faces(ghost("removed", FACE))).toBe(0);
     expect(faces(ghost("added"))).toBe(0);
+  });
+  it("keeps a dash and a dot apart from far away", () => {
+    // Seen over 900 px at 40 degrees, a metre at 400 m is 900 / (2 × 400 × tan 20°) = 3.1 px. A
+    // dot of 0.2 m would be 0.6 px; five times as long it is 3.1 px, and a dash 12.4 px.
+    const [near, far] = [ghostLines(ghost("removed")), ghostLines(ghost("removed"))];
+    scaleGhosts([near], 40);
+    scaleGhosts([far], 400);
+    const dot = (l: typeof near) => {
+      const m = l.material as LineDashedMaterial;
+      return m.dashSize / m.scale;
+    };
+    expect(dot(near)).toBeCloseTo(0.2, 9);
+    expect(dot(far)).toBeCloseTo(1, 9);
   });
   it("gives back everything it took", () => {
     const l = ghostLines(ghost("added", FACE));
