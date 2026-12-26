@@ -267,6 +267,8 @@ export const NEW_SIGNS: readonly string[] = [
   "library",
   "more",
   "unverified",
+  "voice",
+  "earlier",
 ];
 
 /** The name of an icon of our set. */
