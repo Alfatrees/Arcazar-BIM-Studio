@@ -339,6 +339,9 @@ CASES: dict[str, Case] = {
     "GET /api/v1/projects/{project}/agent-runs/{run}": lambda c, i: c(
         "GET", f"/projects/{i['project']}/agent-runs/{i.get('run', NO_SUCH)}"
     ),
+    "GET /api/v1/projects/{project}/agent-runs/{run}/tasks/{number}/shapes": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/agent-runs/{i.get('run', NO_SUCH)}/tasks/1/shapes"
+    ),
     "GET /api/v1/projects/{project}/agent-runs/{run}/tasks/{number}/picture": lambda c, i: c(
         "GET", f"/projects/{i['project']}/agent-runs/{i.get('run', NO_SUCH)}/tasks/1/picture"
     ),

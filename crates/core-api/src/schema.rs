@@ -75,6 +75,10 @@ pub fn schema() -> Result<String, String> {
     add::<crate::massing::MetArgs>(&mut g, &mut shapes);
     add::<crate::massing::MetAnswer>(&mut g, &mut shapes);
     add::<crate::look::LookAnswer>(&mut g, &mut shapes);
+    // B0.27 R17: an agent's proposal as a ghost.
+    add::<crate::proposal::ProposalShapes>(&mut g, &mut shapes);
+    add::<crate::proposal::ProposalDifferenceArgs>(&mut g, &mut shapes);
+    add::<crate::proposal::ProposalDifference>(&mut g, &mut shapes);
     add::<core_rules::Envelope>(&mut g, &mut shapes);
     add::<core_rules::Permissible>(&mut g, &mut shapes);
     add::<core_rules::SiteCheck>(&mut g, &mut shapes);

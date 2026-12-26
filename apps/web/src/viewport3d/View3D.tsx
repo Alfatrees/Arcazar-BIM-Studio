@@ -36,6 +36,7 @@ import {
 } from "three";
 import { SheetKey } from "../annotations/SheetLayer.js";
 import { useSheet } from "../annotations/sheetStore.js";
+import { GhostWords } from "../concept-canvas/Ghosts.js";
 import { ModelSizes } from "../concept-canvas/ModelSizes.js";
 import { gridBus } from "../concept-canvas/scaleBus.js";
 import { gridStep } from "../concept-canvas/snap.js";
@@ -47,6 +48,8 @@ import { shellStore, useShell } from "../shell/useShell.js";
 import { useSnapshot } from "../state/modelContext.js";
 import { useUnits } from "../state/units.js";
 import { cameraBus } from "./cameraBus.js";
+import { useDrawnProposal } from "../state/proposal.js";
+import { dropGhost, ghostLines } from "./ghosts3d.js";
 import { useOverlays } from "./overlays.js";
 import { AdaptiveResolution, AtNextDrawing } from "./resolution.js";
 import { dolly, eye, frame, onScreen, pan, SOUTH_EAST, turn, type Orbit } from "./orbit.js";
@@ -111,6 +114,7 @@ export function View3D() {
   const chosen = useRef<LineSegments | null>(null);
   /** Lines other modules ask for, such as the rule sheet's envelope (B0.6 module J). */
   const overlays = useOverlays((s) => s.overlays);
+  const proposal = useDrawnProposal();
   const overlaid = useRef<LineSegments[]>([]);
   /** The text of the drawing, and the reference grid, on the new screen (B0.24 point 13). */
   const { answer, face } = useSheet();
@@ -297,6 +301,20 @@ export function View3D() {
     }
     render();
   }, [overlays, layers, theme, render]);
+
+  // The proposal of the agents, over the model: seen through it, each change in a line of its own.
+  useEffect(() => {
+    const t = three.current;
+    if (t === null || !newScreen || proposal === null) return;
+    const lines = proposal.difference.changes.map((c) => ghostLines(c));
+    if (lines.length === 0) return;
+    t.scene.add(...lines);
+    render();
+    return () => {
+      for (const l of lines) dropGhost(l);
+      render();
+    };
+  }, [proposal, newScreen, theme, render]);
 
   useEffect(() => {
     const t = three.current;
@@ -513,6 +531,9 @@ export function View3D() {
       data-view3d
       data-style={style}
       data-shown={JSON.stringify(shown)}
+      {...(newScreen && proposal !== null
+        ? { "data-ghosts": proposal.difference.changes.map((c) => c.element.id).join(" ") }
+        : {})}
       data-overlays={Object.entries(overlays)
         .filter(([, o]) => layerShown(layers, o.layer))
         .map(([name]) => name)
@@ -549,6 +570,15 @@ export function View3D() {
             place={(p) => onScreen(orbit, p, [wide, high], FOV)}
             solid
           />
+        </PanelBoundary>
+      )}
+      {newScreen && (
+        <PanelBoundary
+          code="web.view3d.ghost_failed"
+          message="The ghost of the proposal stopped working."
+          showError
+        >
+          <GhostWords place={(p) => onScreen(orbit, p, [wide, high], FOV)} />
         </PanelBoundary>
       )}
       {newScreen ? (

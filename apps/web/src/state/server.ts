@@ -14,6 +14,7 @@ import type {
   Row,
   SheetChange,
   Value,
+  ProposalShapes,
 } from "./generated/core-api.js";
 import type { ShownLength } from "./units.js";
 
@@ -1001,6 +1002,11 @@ export class ServerClient implements ProjectServer {
 
   agentPicture(project: string, run: string, task: number): Promise<Picture> {
     return this.call("GET", `/projects/${project}/agent-runs/${run}/tasks/${String(task)}/picture`);
+  }
+
+  /** What the core says of a task's option, to be drawn as a ghost (B0.27 R17). */
+  agentShapes(project: string, run: string, task: number): Promise<ProposalShapes> {
+    return this.call("GET", `/projects/${project}/agent-runs/${run}/tasks/${String(task)}/shapes`);
   }
 
   /** A research job's report. */

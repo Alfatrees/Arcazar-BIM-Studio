@@ -168,6 +168,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
       discard: (run, confirm) => server.endAgents(project, run, "discard", confirm),
       connect: (label) => server.connectAssistant(project, label),
       picture: (run, task) => server.agentPicture(project, run, task),
+      shapes: (run, task) => server.agentShapes(project, run, task),
       keep: async (run, task, confirm) => {
         await through(() => server.keepOption(project, run, task, confirm));
         reopen();
