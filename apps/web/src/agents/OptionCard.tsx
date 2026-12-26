@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Button } from "../design/controls.js";
 import { formatNumber } from "../format.js";
 import { useMeasure } from "../state/units.js";
+import { useDrawnProposal, useProposal } from "../state/proposal.js";
 import type { AgentTask, Picture } from "../state/server.js";
 import { Findings } from "./Findings.js";
 import { Said } from "./Said.js";
@@ -70,10 +71,14 @@ interface Props {
   read: (task: number) => Promise<Picture>;
   /** Undefined once nothing can be kept any more. */
   onKeep?: (task: number) => void;
+  /** The run whose options can be drawn as ghosts over the model (B0.27 R17). */
+  ghostOf?: string;
 }
 
-export function OptionCard({ task, read, onKeep }: Props) {
+export function OptionCard({ task, read, onKeep, ghostOf }: Props) {
   const { number } = task;
+  const shown = useDrawnProposal();
+  const ghost = shown !== null && shown.run === ghostOf && shown.task === number;
   const measure = useMeasure();
   const result = task.result;
   // Rows read from a brief change nothing that is drawn: no picture, and no figures of a design.
@@ -116,16 +121,31 @@ export function OptionCard({ task, read, onKeep }: Props) {
         </p>
       )}
       {result !== null && <Findings result={result} />}
-      {onKeep !== undefined && (
-        <Button
-          tone={task.recommended ? "accent" : "chip"}
-          label={`Keep ${task.title}`}
-          onClick={() => {
-            onKeep(number);
-          }}
-        >
-          Keep this
-        </Button>
+      {(onKeep !== undefined || (drawn && ghostOf !== undefined)) && (
+        <div className="actions">
+          {onKeep !== undefined && (
+            <Button
+              tone={task.recommended ? "accent" : "chip"}
+              label={`Keep ${task.title}`}
+              onClick={() => {
+                onKeep(number);
+              }}
+            >
+              Keep this
+            </Button>
+          )}
+          {drawn && ghostOf !== undefined && (
+            <Button
+              pressed={ghost}
+              label={`Show on the drawing: ${task.title}`}
+              onClick={() => {
+                useProposal.getState().choose(ghostOf, ghost ? null : number);
+              }}
+            >
+              Show on the drawing
+            </Button>
+          )}
+        </div>
       )}
     </li>
   );

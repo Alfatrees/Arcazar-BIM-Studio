@@ -10,6 +10,7 @@ import { Panel } from "../design/Panel.js";
 import { Table } from "../design/parts.js";
 import { formatNumber } from "../format.js";
 import { inNames } from "../rules/view.js";
+import type { ProposalFigures } from "../state/generated/core-api.js";
 import type { AgentTask, Picture } from "../state/server.js";
 import { formatQuantity, useUnits } from "../state/units.js";
 import { Massing } from "./OptionCard.js";
@@ -70,12 +71,14 @@ function notice(t: AgentTask, r: Result): string[] {
 interface Props {
   tasks: AgentTask[];
   read: Read;
+  /** The figures of the model as it stands, for a column of their own; none when not known. */
+  stands: ProposalFigures | null;
   /** Undefined while nothing can be kept. */
   onKeep: ((task: number) => void) | undefined;
   onClose: () => void;
 }
 
-export function Compare({ tasks, read, onKeep, onClose }: Props) {
+export function Compare({ tasks, read, stands, onKeep, onClose }: Props) {
   const place = useAi((s) => s.place);
   const units = useUnits();
   if (place === null) return null;
@@ -97,6 +100,16 @@ export function Compare({ tasks, read, onKeep, onClose }: Props) {
       </span>
     );
   };
+  /** What stands, in the rows that have a figure of it. */
+  const now: Record<string, string> =
+    stands === null
+      ? {}
+      : {
+          "Ground coverage": stands.coverage == null ? "Not known" : say(stands.coverage, "area"),
+          "Built-up area": say(stands.floor_area, "area"),
+          Height: say(stands.height, "length"),
+          Elements: formatNumber(stands.elements, 0),
+        };
   const rows: [title: string, cell: (r: Result, t: AgentTask) => ReactNode][] = [
     ["Rules", rules],
     ["Asked for", (r) => lines(r.unmet ?? [], r.met === false ? "Not met" : "Met")],
@@ -135,6 +148,7 @@ export function Compare({ tasks, read, onKeep, onClose }: Props) {
         <thead>
           <tr>
             <td />
+            {stands !== null && <td />}
             {tasks.map((t) => (
               <td key={t.number}>
                 <Massing task={t} read={read} />
@@ -143,6 +157,7 @@ export function Compare({ tasks, read, onKeep, onClose }: Props) {
           </tr>
           <tr>
             <th scope="row">Option</th>
+            {stands !== null && <th scope="col">As it stands</th>}
             {tasks.map((t) => (
               <th key={t.number} scope="col" data-compared={t.number}>
                 {t.title}
@@ -160,6 +175,7 @@ export function Compare({ tasks, read, onKeep, onClose }: Props) {
           {rows.map(([title, cell]) => (
             <tr key={title} data-row={title}>
               <th scope="row">{title}</th>
+              {stands !== null && <td data-stands={title}>{now[title] ?? "–"}</td>}
               {tasks.map((t) => (
                 <td key={t.number}>{t.result === null ? "Not known" : cell(t.result, t)}</td>
               ))}
@@ -168,6 +184,7 @@ export function Compare({ tasks, read, onKeep, onClose }: Props) {
           {onKeep !== undefined && (
             <tr data-row="Keep">
               <td />
+              {stands !== null && <td />}
               {tasks.map((t) => (
                 <td key={t.number}>
                   <Button

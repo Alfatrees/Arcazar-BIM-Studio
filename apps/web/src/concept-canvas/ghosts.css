@@ -1,0 +1,52 @@
+/* B0.27 R17: a proposal over what stands. New, changed and going differ in line and pattern too. */
+.ghosts {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ghost,
+.ghost-pattern path {
+  stroke: var(--sel);
+}
+.ghost {
+  stroke-width: var(--underline);
+}
+.ghost-pattern path {
+  stroke-width: var(--hairline);
+  fill: none;
+}
+.ghost[data-change="changed"] {
+  stroke-dasharray: 8 4;
+}
+.ghost[data-change="removed"] {
+  stroke: var(--muted);
+  stroke-dasharray: 2 4;
+}
+.ghost-pattern[data-change="removed"] path {
+  stroke: var(--muted);
+}
+.ghost-words {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ghost-words span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--glass);
+  box-shadow: inset 0 0 0 var(--hairline) var(--sel);
+  color: var(--text);
+  font-size: var(--font-xs);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ghost-words span[data-change="removed"] {
+  box-shadow: inset 0 0 0 var(--hairline) var(--muted);
+}

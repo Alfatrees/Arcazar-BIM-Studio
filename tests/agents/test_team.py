@@ -427,3 +427,29 @@ def test_a_run_on_an_empty_project_says_what_is_missing(agents):
     told = agents.log("reader")[0]["error"]["message"]
     assert "plot" in told.lower() or "bye-law" in told.lower() or "sheet" in told.lower(), told
     assert run["error"]["message"].endswith(f"It began with: {told}")
+
+
+def test_b027_a_proposal_is_read_in_shapes_and_changes_nothing(agents):
+    """R17, V9: the ghost's shapes and figures are the core's, of the agent's option alone."""
+    agents.site()
+    agents.script({"massing-designer": massing(1, 6)})
+    before = agents.current()
+    history = agents.history(before)
+    run = agents.run(task(blocks=1, floors=6))
+    path = f"/projects/{agents.project}/agent-runs/{run['id']}/tasks"
+    shapes = agents.a.ok("GET", f"{path}/1/shapes")
+    [element] = shapes["elements"]
+    figures = run["tasks"][0]["result"]["figures"]
+    # Six floors of 3 m are 18 m, and TEST-A allows 15 m.
+    assert (element["floors"], element["height"], shapes["figures"]["height"]) == (6, 18, 18)
+    assert abs(shapes["figures"]["floor_area"] - figures["floor_area"]) < 1e-6
+    assert any("Height" in f for f in run["tasks"][0]["result"]["findings"])
+    assert agents.a("GET", f"{path}/7/shapes").status_code == 404
+    # The same run is not found by another account, nor through another project of this one.
+    other = agents.a.ok("POST", "/projects", json={"name": "Another"})["project"]["id"]
+    for caller, project in ((agents.person("agents-c"), agents.project), (agents.a, other)):
+        answer = caller("GET", f"/projects/{project}/agent-runs/{run['id']}/tasks/1/shapes")
+        assert answer.status_code == 404 and element["id"] not in answer.text
+    # Reading it leaves the design that stands as it was.
+    assert agents.current() == before
+    assert agents.history(before) == history

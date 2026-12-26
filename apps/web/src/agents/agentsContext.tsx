@@ -3,6 +3,7 @@
  * them. Given by the project screen.
  */
 import { createContext, useContext, type ReactNode } from "react";
+import type { ProposalShapes } from "../state/generated/core-api.js";
 import type {
   AgentBody,
   AgentCall,
@@ -34,6 +35,8 @@ export interface AgentsServer {
   /** Connects the person's own assistant to this project (R22). */
   connect(label: string): Promise<Connected>;
   picture(run: string, task: number): Promise<Picture>;
+  /** A task's option in shapes and figures, for its ghost (B0.27 R17). */
+  shapes(run: string, task: number): Promise<ProposalShapes>;
 }
 
 const AgentsContext = createContext<AgentsServer | null>(null);

@@ -102,6 +102,10 @@ export function taskWords(task: AgentTask): string {
   return task.error?.message ?? "Could not finish";
 }
 
+/** Whether a task made an option that can be looked at. */
+export const offered = (t: AgentTask): boolean =>
+  t.number > 0 && t.option !== null && (t.state === "done" || t.result?.incomplete === true);
+
 export const isBusy = (run: AgentRun): boolean =>
   run.state === "running" || run.state === "stopping";
 

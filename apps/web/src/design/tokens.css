@@ -77,6 +77,7 @@
   --plan-fill: 0.55;
   --plan-plot-fill: 0.06;
   --wire-fill: 0.08;
+  --ghost-fill: 0.16;
   --bubble-dash: 4 3;
   --room-fill: 0.6;
   --on-room: #141414;

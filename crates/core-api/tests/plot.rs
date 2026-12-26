@@ -313,6 +313,9 @@ fn plot_query_names_are_all_answered() {
             "massing.met",
             // B0.7 repairs: what to look at before keeping a design.
             "massing.look",
+            // B0.27 R17: an agent's proposal as a ghost over the design.
+            "proposal.shapes",
+            "proposal.difference",
         ]
     );
     for name in QUERIES {

@@ -1,32 +1,23 @@
 /**
  * B0.7 module D: one run: what each agent is doing, Stop; then the options, Keep and Discard.
  */
-import { Notice, Question } from "../design/parts.js";
+import { Notice } from "../design/parts.js";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "../design/controls.js";
 import { formatNumber } from "../format.js";
-import { ServerError, type AgentRun, type AgentTask } from "../state/server.js";
+import { useProposal } from "../state/proposal.js";
+import { ServerError, type AgentRun } from "../state/server.js";
 import { useAgentsServer } from "./agentsContext.js";
 import { Compare } from "./Compare.js";
 import { Findings } from "./Findings.js";
 import { OptionCard } from "./OptionCard.js";
 import { useShell } from "../shell/useShell.js";
-import { inShort, isBusy, RUN_STATE, taskWords, UNSAVED } from "./words.js";
+import { inShort, isBusy, offered, RUN_STATE, taskWords } from "./words.js";
+import { useChoice, useSaved } from "./useChoice.js";
 import { Said } from "./Said.js";
 
 const NOT_SENT =
   "Stop could not be sent: the server cannot be reached. The agents may still be at work.";
-
-/** Another option is opened only when the server holds every change made on this one. */
-function useSaved(onFault: (e: unknown) => void) {
-  const unsent = useShell((s) => s.link.unsent);
-  return () => {
-    onFault(null);
-    if (unsent === 0) return true;
-    onFault(new Error(UNSAVED));
-    return false;
-  };
-}
 
 /** Takes a Keep back. What was kept stays with its run, and can be kept again. */
 export function GoBack({ run, onFault }: { run: AgentRun; onFault: (e: unknown) => void }) {
@@ -65,10 +56,8 @@ interface Props {
 
 export function RunView({ run, onRun, onFault, off = false }: Props) {
   const server = useAgentsServer();
-  const saved = useSaved(onFault);
-  /** A Keep, or a Discard (no task), the server asks about once more, with its reasons. */
-  const [asked, setAsked] = useState<{ task: number | null; reasons: string[] } | null>(null);
-  const [keeping, setKeeping] = useState(false);
+  const { keep, discard, keeping, question } = useChoice(run, onRun, onFault);
+  const ghost = useProposal((x) => (x.shown?.run === run.id ? x.shown : null));
   const picture = useCallback(
     (task: number) =>
       server === null ? Promise.reject(new Error("closed")) : server.picture(run.id, task),
@@ -76,6 +65,7 @@ export function RunView({ run, onRun, onFault, off = false }: Props) {
   );
   const comparing = useShell((s) => s.comparing);
   const compare = useShell((s) => s.compare);
+  const newScreen = useShell((s) => s.newScreen);
   // The comparison belongs to this work while it waits: leaving either ends it.
   const waits = run.state === "waiting";
   useEffect(
@@ -85,32 +75,8 @@ export function RunView({ run, onRun, onFault, off = false }: Props) {
     [compare, run.id, waits],
   );
   if (server === null) return null;
-  const askOnce = (task: number | null) => (e: unknown) => {
-    if (e instanceof ServerError && e.code === "agents.runtime.confirm_needed") {
-      const reasons = (e.details as { reasons?: string[] } | undefined)?.reasons;
-      setAsked({ task, reasons: reasons ?? [e.message] });
-    } else onFault(e);
-  };
-  const discard = (confirm: boolean) => {
-    setAsked(null);
-    onFault(null);
-    server.discard(run.id, confirm).then(onRun).catch(askOnce(null));
-  };
-  const keep = (task: number, confirm: boolean) => {
-    setAsked(null);
-    if (!saved()) return;
-    setKeeping(true);
-    server
-      .keep(run.id, task, confirm)
-      .catch(askOnce(task))
-      .finally(() => {
-        setKeeping(false);
-      });
-  };
   const tasks = run.tasks ?? [];
   const busy = isBusy(run);
-  const offered = (t: AgentTask) =>
-    t.number > 0 && t.option !== null && (t.state === "done" || t.result?.incomplete === true);
   const options = busy ? [] : tasks.filter(offered);
   // At work, every task; afterwards those with no option to look at, each with what it found.
   const listed = busy
@@ -188,7 +154,7 @@ export function RunView({ run, onRun, onFault, off = false }: Props) {
           ))}
         </ul>
       )}
-      {waiting && options.length > 1 && (
+      {waiting && (options.length > 1 || ghost !== null) && (
         <Button
           control="ai.compare"
           pressed={comparing}
@@ -203,6 +169,7 @@ export function RunView({ run, onRun, onFault, off = false }: Props) {
         <Compare
           tasks={options}
           read={picture}
+          stands={ghost?.difference.before ?? null}
           onKeep={onKeep}
           onClose={() => {
             compare(false);
@@ -218,41 +185,13 @@ export function RunView({ run, onRun, onFault, off = false }: Props) {
               key={t.number}
               task={t}
               read={picture}
+              {...(waiting && newScreen ? { ghostOf: run.id } : {})}
               {...(onKeep === undefined ? {} : { onKeep })}
             />
           ))}
         </ul>
       )}
-      {asked !== null && (
-        <Question label={asked.task === null ? "Discard all?" : "Keep this option?"}>
-          <p>Look at this before you {asked.task === null ? "discard" : "keep"} it:</p>
-          <ul>
-            {asked.reasons.map((r) => (
-              <li key={r}>
-                <Said>{r}</Said>
-              </li>
-            ))}
-          </ul>
-          <div className="actions">
-            <Button
-              tone="accent"
-              onClick={() => {
-                if (asked.task === null) discard(true);
-                else keep(asked.task, true);
-              }}
-            >
-              {asked.task === null ? "Discard all the same" : "Keep it all the same"}
-            </Button>
-            <Button
-              onClick={() => {
-                setAsked(null);
-              }}
-            >
-              Cancel
-            </Button>
-          </div>
-        </Question>
-      )}
+      {question}
       {off && waiting && (
         <p className="ai-quiet">
           An option can be kept again when Arcazar AI is switched on. You can discard them now.
