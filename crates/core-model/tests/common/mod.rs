@@ -694,7 +694,7 @@ fn rules_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
             .unwrap_or(Value::Null)
     };
     let held = rear(&serde_json::to_value(&a.sheet).unwrap());
-    match rng.int(0, 8) {
+    match rng.int(0, 7) {
         // Only what there is to put back, and only a value someone has checked.
         6 if held["value"].as_f64() != rear(&test_sheet())["value"].as_f64() => {
             json!({"name": "rules.restore", "version": 1, "args": {"key": "setback.rear", "value": rear(&test_sheet())}})
