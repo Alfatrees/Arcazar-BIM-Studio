@@ -16,7 +16,6 @@ import { CommandLine, type ActionLog } from "../../panels/CommandLine.js";
 import { FigureLimits, Figures } from "../../panels/Figures.js";
 import { Layers } from "../../panels/Layers.js";
 import { PanelBoundary } from "../../panels/PanelBoundary.js";
-import { SelectionProperties } from "../../panels/SelectionProperties.js";
 import { ChecksPanel } from "../../planning/ChecksPanel.js";
 import { usePlanning } from "../../planning/store.js";
 import { SITE_TOOLS } from "../../plot-entry/tools.js";
@@ -28,16 +27,13 @@ import { useShownResults } from "../../rules/store.js";
 import { verdict } from "../../rules/view.js";
 import { useSnapshot } from "../../state/modelContext.js";
 import { control, laterOf } from "../commands.js";
-import { docksShown, PANEL_LIMITS, type ProgrammeTab, type ShelfId } from "../store.js";
+import { docksShown, LEAST_SIDE, PANEL_LIMITS, type ProgrammeTab, type ShelfId } from "../store.js";
 import { isOff } from "../switches.js";
 import { useRunIssues } from "../useRunIssues.js";
 import { shellStore, useShell } from "../useShell.js";
 import { escapeShelf, foldShelf, isOpen, panelBoxes } from "./panels.js";
 import { SiteShelf } from "./SiteShelf.js";
 import { ViewsPanel } from "./ViewsPanel.js";
-
-/** Narrower, the rows of a panel would be cut. */
-const LEAST = 280;
 
 /** What a panel's own failure is reported under. */
 const CODES: Record<ShelfId, string> = {
@@ -61,32 +57,6 @@ function Planned({ ids }: { ids: [id: string, icon: IconName, label?: string][] 
       <PlannedRow key={id} icon={icon} label={label ?? c.label} later={later} control={id} />
     );
   });
-}
-
-function Elements() {
-  const tab = useShell((s) => s.propertiesTab);
-  return (
-    <div data-panel="properties" aria-label="Properties" className="dock-properties">
-      <Tabs
-        kind="body"
-        label="Properties panel"
-        selected={tab}
-        onSelect={(id) => {
-          shellStore.getState().setPropertiesTab(id as "values" | "elements");
-        }}
-        items={[
-          {
-            id: "values",
-            label: "Properties",
-            control:
-              "panels.properties.the-selected-object-s-values-each-editable-where-the-core-allows",
-          },
-          { id: "elements", label: "Elements" },
-        ]}
-      />
-      {tab === "values" ? <SelectionProperties /> : <ElementsPanel />}
-    </div>
-  );
 }
 
 const TABLES: { id: ProgrammeTab; label: string }[] = [
@@ -261,7 +231,7 @@ export function Shelf({ actionLog, site }: ShelfProps) {
       case "layers":
         return <Layers />;
       case "elements":
-        return <Elements />;
+        return <ElementsPanel />;
       case "rooms":
         return <Rooms />;
       case "rules":
@@ -282,10 +252,10 @@ export function Shelf({ actionLog, site }: ShelfProps) {
       title={title}
       open={open}
       width={width}
-      least={LEAST}
+      least={LEAST_SIDE}
       most={PANEL_LIMITS.maxWidth}
       onWidth={(w) => {
-        s.resize("left", Math.max(LEAST, w), PANEL_LIMITS.minHeight);
+        s.resize("left", Math.max(LEAST_SIDE, w), PANEL_LIMITS.minHeight);
       }}
       onEscape={escapeShelf}
       onClose={() => {

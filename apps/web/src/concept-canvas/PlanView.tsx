@@ -43,8 +43,9 @@ import { CoreRefusal } from "../state/worker/client.js";
 import { control } from "../shell/commands.js";
 import { fitInsets, panelInsets, type Insets } from "../shell/insets.js";
 import { layerOf, layerShown } from "../shell/layers.js";
+import { sideAt } from "../rules/edges.js";
 import { RulesLayer } from "../rules/RulesLayer.js";
-import { READY } from "../shell/store.js";
+import { READY, valuesPlace } from "../shell/store.js";
 import { useUnfinished } from "../shell/unfinished.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { cameraBus } from "../viewport3d/cameraBus.js";
@@ -182,10 +183,21 @@ function targetsOf(
   return t;
 }
 
+/** How near a side of the plot a press may fall, px. */
+const SIDE_REACH = 8;
+
+/** Whether what is chosen is drawn on the plan, and so can be deleted there: neither the plot nor
+ * a level, which holds rooms, goes by a key pressed on the drawing. */
+const onPlan = (id: string) =>
+  id !== "site" && !usePlanning.getState().levels.some((l) => l.id === id);
+
 export function PlanView() {
   const snapshot = useSnapshot();
   const tools = useModelTools();
   const site = useSite();
+  const newScreen = useShell((x) => x.newScreen);
+  const plotSide = useShell((x) => x.plotSide);
+  const plotCorners = site.info?.plot?.outline ?? null;
   const pin = usePin();
   const map = site.map;
   const activeTool = useShell((s) => s.activeTool);
@@ -565,12 +577,30 @@ export function PlanView() {
     [tools, s, refuse],
   );
 
+  /** Deletes what is drawn, and names the rooms that went with it. */
+  const deleteIt = useCallback(
+    (id: string) => {
+      const { spaces } = usePlanning.getState();
+      void run(remove(id), ({ removed }) => {
+        s().select(null);
+        const rooms = spaces.filter((r) => r.id !== id && removed.includes(r.id));
+        if (rooms.length > 0)
+          s().setStatus(
+            `Deleted, with ${rooms.length === 1 ? "its room" : "its rooms"}: ${rooms.map((r) => r.name).join(", ")}. Undo brings all back.`,
+          );
+      });
+    },
+    [run, s],
+  );
+
   const choose = useCallback(
     (id: string | null) => {
       s().select(id);
       if (id !== null) {
         const o = objects.find((x) => x.id === id);
-        s().setStatus(`Selected ${labelOf(o)}: drag it or its handles, or type in Properties.`);
+        s().setStatus(
+          `Selected ${labelOf(o)}: drag it or its handles, or type in ${valuesPlace(s())}.`,
+        );
       }
     },
     [objects, s],
@@ -579,12 +609,11 @@ export function PlanView() {
   // Delete and Promote act on the selection at once when it is chosen; else on the next pick.
   useEffect(() => {
     if ((tool !== "delete" && tool !== "promote") || selection === null) return;
+    // With the plot or a level chosen the tool waits for a pick.
+    if (!onPlan(selection)) return;
     const id = selection;
     s().use(control("concept.edit.select"));
-    if (tool === "delete")
-      void run(remove(id), () => {
-        s().select(null);
-      });
+    if (tool === "delete") deleteIt(id);
     else
       void run(promote(id), () => {
         choose(id);
@@ -857,15 +886,24 @@ export function PlanView() {
     const hit = scene.current?.pick(sx, sy, cam.current.width, cam.current.height) ?? null;
     if (tool === "delete" && hit !== null) {
       s().use(control("concept.edit.select"));
-      void run(remove(hit), () => {
-        s().select(null);
-      });
+      deleteIt(hit);
     } else if (tool === "promote" && hit !== null) {
       s().use(control("concept.edit.select"));
       void run(promote(hit), () => {
         choose(hit);
       });
-    } else choose(hit);
+    } else {
+      const side =
+        hit === null && newScreen && plotCorners !== null
+          ? sideAt(
+              plotCorners.map((q) => sp([q[0], q[1]])),
+              [sx, sy],
+              SIDE_REACH,
+            )
+          : null;
+      if (side === null) choose(hit);
+      else s().choose("site", `Edge ${String(side + 1)}`, side);
+    }
   };
 
   const startShapeDrag = (e: ReactPointerEvent, object: string, shape: Shape, handle: string) => {
@@ -1045,11 +1083,13 @@ export function PlanView() {
       else return;
     } else if (e.key === "Backspace" && (tool === "free" || planning === "room")) {
       setDrawing({ points: fresh(drawing).points.slice(0, -1) });
-    } else if ((e.key === "Delete" || e.key === "Backspace") && selection !== null) {
+    } else if (
+      (e.key === "Delete" || e.key === "Backspace") &&
+      selection !== null &&
+      onPlan(selection)
+    ) {
       const id = selection;
-      void run(remove(id), () => {
-        s().select(null);
-      });
+      deleteIt(id);
     } else if (e.key === "Escape") {
       // Unfinished work goes to the shell, which asks before it is dropped (D-152 item 3).
       if (work !== null) return;
@@ -1065,6 +1105,14 @@ export function PlanView() {
   const sp = (p: Point) => toScreen(c, p);
   const through = (id: string, p: Point): Point =>
     preview?.object === id && preview.outline === undefined ? applyAffine(preview.affine, p) : p;
+  // The plot, or the side of it, whose Parameters are open (B0.24 point 12).
+  const chosenLine =
+    newScreen && selection === "site" && plotCorners !== null
+      ? (plotSide === null
+          ? [...plotCorners, ...plotCorners.slice(0, 1)]
+          : [plotCorners[plotSide], plotCorners[(plotSide + 1) % plotCorners.length]]
+        ).flatMap((q) => (q === undefined ? [] : [sp([q[0], q[1]])]))
+      : null;
   const shownLayers = [
     ...new Set(objects.filter((o) => shown(o.kind)).map((o) => layerOf(o.kind))),
   ].sort();
@@ -1262,6 +1310,11 @@ export function PlanView() {
             envelope={!rulesOff && layerShown(layers, "envelope")}
           />
         </PanelBoundary>
+      )}
+      {chosenLine !== null && (
+        <svg aria-hidden="true" className="plan-chosen">
+          <polyline points={chosenLine.map((q) => q.join(",")).join(" ")} />
+        </svg>
       )}
       <div className="plan-labels">
         {measure.total !== undefined && measure.points.length === 2 && units !== null && (

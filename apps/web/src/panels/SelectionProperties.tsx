@@ -62,12 +62,13 @@ const tell = (e: unknown) => {
 };
 
 /** Change with AI: the box of Arcazar AI, with the chosen object named in it (B0.7). */
-function askAi(name: string | undefined): void {
+export function askAi(name: string | undefined): void {
   useAi.getState().setAsk(name === undefined ? "" : `Change "${name}": `);
   shellStore.getState().use(control("panels.properties.change-with-ai"));
 }
 
-export function SelectionProperties() {
+/** With `bare`, the values alone: Parameters has the questions and the tools apart. */
+export function SelectionProperties({ bare = false }: { bare?: boolean }) {
   const snapshot = useSnapshot();
   const tools = useModelTools();
   const selection = useShell((s) => s.selection);
@@ -227,10 +228,12 @@ export function SelectionProperties() {
   };
 
   return (
-    <Properties object={o.id} values={values} onCommit={commit} onAskAi={askAi}>
-      <PanelBoundary key={o.id} code="web.properties.failed">
-        <ElementQuestions element={o.id} />
-      </PanelBoundary>
+    <Properties object={o.id} values={values} onCommit={commit} onAskAi={askAi} bare={bare}>
+      {!bare && (
+        <PanelBoundary key={o.id} code="web.properties.failed">
+          <ElementQuestions element={o.id} />
+        </PanelBoundary>
+      )}
     </Properties>
   );
 }

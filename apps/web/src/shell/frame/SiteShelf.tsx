@@ -7,7 +7,7 @@
 import { useState, type ReactNode } from "react";
 import { Fold } from "../../design/boxes.js";
 import { Button } from "../../design/controls.js";
-import { Empty } from "../../design/parts.js";
+import { Empty, PlainButton } from "../../design/parts.js";
 import { formatAngle, formatPlace } from "../../format.js";
 import { PanelBoundary } from "../../panels/PanelBoundary.js";
 import { ProjectInfoForm } from "../../plot-entry/ProjectInfoForm.js";
@@ -89,6 +89,14 @@ export function SiteShelf({ form, shown }: { form: ReactNode; shown: boolean }) 
             {totals.plot_area === undefined ? "–" : measure.plotArea(totals.plot_area)}
           </strong>
           <span>Plot{plot.entry == null ? "" : `, ${ENTERED[plot.entry.method]}`}</span>
+          <PlainButton
+            className="link"
+            onClick={() => {
+              shellStore.getState().choose("site", "the plot");
+            }}
+          >
+            Parameters of the plot
+          </PlainButton>
         </p>
       )}
       {rules && (

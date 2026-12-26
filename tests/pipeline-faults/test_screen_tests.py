@@ -184,6 +184,7 @@ NOT_TRYOUT = tuple(
         "new-look",
         "new-frame",
         "new-panels",
+        "new-parameters",
     )
 )
 

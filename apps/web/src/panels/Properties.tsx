@@ -22,13 +22,22 @@ interface PropertiesProps {
   object?: string;
   values?: PropertyValue[];
   onCommit?: (label: string, text: string) => void;
+  /** Only the values: what else belongs to them stands elsewhere (Parameters, B0.24). */
+  bare?: boolean;
   /** Opens Arcazar AI with the chosen object named in its box (B0.7). */
   onAskAi?: (name: string | undefined) => void;
   /** More of the panel under the values: the levels and questions (B0.11 D1). */
   children?: ReactNode;
 }
 
-export function Properties({ object, values, onCommit, onAskAi, children }: PropertiesProps) {
+export function Properties({
+  object,
+  values,
+  onCommit,
+  onAskAi,
+  bare = false,
+  children,
+}: PropertiesProps) {
   const later = (id: string) => control(`panels.properties.${id}`);
   const composition = later("composition-and-quantities");
   const ai = later("change-with-ai");
@@ -55,19 +64,21 @@ export function Properties({ object, values, onCommit, onAskAi, children }: Prop
         ))
       )}
       {children}
-      <div className="panel-actions">
-        <Button later={composition.phase} control={composition.id}>
-          {composition.label}
-        </Button>
-        <Button
-          control={ai.id}
-          onClick={() => {
-            onAskAi?.(values?.find((v) => v.label === "Name")?.value);
-          }}
-        >
-          {ai.label}
-        </Button>
-      </div>
+      {!bare && (
+        <div className="panel-actions">
+          <Button later={composition.phase} control={composition.id}>
+            {composition.label}
+          </Button>
+          <Button
+            control={ai.id}
+            onClick={() => {
+              onAskAi?.(values?.find((v) => v.label === "Name")?.value);
+            }}
+          >
+            {ai.label}
+          </Button>
+        </div>
+      )}
     </>
   );
 }

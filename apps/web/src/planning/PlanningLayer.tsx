@@ -26,6 +26,7 @@ import type { MeasureAnswer } from "../state/generated/core-api.js";
 import { useModelTools } from "../state/modelContext.js";
 import { formatQuantity, useUnits } from "../state/units.js";
 import { layerShown } from "../shell/layers.js";
+import { valuesPlace } from "../shell/store.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import {
   DRAG_PX,
@@ -202,7 +203,9 @@ export function PlanningLayer({
     if (e.button !== 0) return;
     e.stopPropagation();
     select(id);
-    shellStore.getState().setStatus("Selected the grid: it shows in Properties.");
+    shellStore
+      .getState()
+      .setStatus(`Selected the grid: it shows in ${valuesPlace(shellStore.getState())}.`);
   };
   const pick = (r: { id: string; name: string }) => {
     if (selection === r.id) return;
@@ -210,7 +213,7 @@ export function PlanningLayer({
     shellStore
       .getState()
       .setStatus(
-        `Selected ${r.name}: drag it, a corner or a side; arrow keys on a grip; rename it in Properties.`,
+        `Selected ${r.name}: drag it, a corner or a side; arrow keys on a grip; rename it in ${valuesPlace(shellStore.getState())}.`,
       );
   };
   const press = (

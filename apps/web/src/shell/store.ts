@@ -85,6 +85,24 @@ export const SIDE_OF: Partial<Record<PanelId, Side>> = {
  * the width: 8 + 280 + 320 + 8 = 616 px of panels are half of 1,232 (D-180 item 1). */
 export const BOTH_SIDES_FROM = 1240;
 
+/** Narrower, the rows of a panel at an edge of the new screen would be cut. */
+export const LEAST_SIDE = 280;
+
+/** What the screen in use calls the place where the values of what is chosen are typed. */
+export const valuesPlace = (s: Pick<ShellState, "newScreen">): string =>
+  s.newScreen ? "Parameters" : "Properties";
+
+type Edges = Pick<ShellState, "newScreen" | "narrow" | "selection" | "front" | "panels">;
+
+/** Parameters stands at the right edge of the new screen while something is chosen; short of
+ * room it gives way to a panel at the left that was asked for later (B0.24 point 12). */
+export const parametersShown = (s: Edges): boolean =>
+  s.newScreen && s.selection !== null && !(s.narrow && s.front === "left" && s.panels.left.open);
+
+/** Whether the panel at the left edge of the new screen is in sight. */
+export const shelfShown = (s: Edges): boolean =>
+  s.panels.left.open && !(s.narrow && parametersShown(s));
+
 /** Where the new screen shows what is a panel of its own on the present one. */
 const SHELF_OF: Partial<Record<PanelId | PanelButton, ShelfId>> = {
   browser: "views",
@@ -240,6 +258,11 @@ export interface ShellState {
   discardAsked: boolean;
   /** The identity of the selected object, if any. */
   selection: string | null;
+  /** With the plot chosen (`site`), the side of it that is, from 0 (B0.24 point 12). */
+  plotSide: number | null;
+  /** On the new screen, which edge was asked for last: short of room only that one shows. */
+  front: "left" | "right";
+  parametersWidth: number;
   /** What the Layers panel lets the windows draw (display only, D-043). */
   layers: LayerChoice;
   /** Counts the Fit requests of each window: a window fits its drawing when its count changes. */
@@ -307,6 +330,9 @@ export interface ShellState {
   setLink: (link: LinkView) => void;
   /** Selects an object by its identity. */
   select: (id: string | null) => void;
+  setParametersWidth: (width: number) => void;
+  /** Chooses what the drawing does not draw as an object, by a name for the status line. */
+  choose: (id: string, name: string, plotSide?: number) => void;
   /** Ticks or unticks a layer; the panel then shows the ticked set. */
   toggleLayer: (layer: string) => void;
   setLayerScope: (scope: LayerScope) => void;
@@ -513,6 +539,9 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           held: null,
           historyMoves: 0,
           selection: null,
+          plotSide: null,
+          front: "left",
+          parametersWidth: 300,
           layers: { scope: "all", hidden: [], active: null },
           fits: { plan: 0, "3d": 0 },
           zooms: { plan: { factor: 1, count: 0 }, "3d": { factor: 1, count: 0 } },
@@ -559,13 +588,18 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           },
           openShelf: (shelf) => {
             const { shelfWidths, screen } = get();
-            set({ shelf, comparing: false, ...(screen === "viewOnly" ? { screen: "open" } : {}) });
+            set({
+              shelf,
+              front: "left",
+              comparing: false,
+              ...(screen === "viewOnly" ? { screen: "open" } : {}),
+            });
             const width = shelfWidths[shelf === "rooms" ? "rooms" : "usual"];
             setPanel("left", { open: true, minimised: false, width });
           },
           pressShelf: (shelf) => {
             const s = get();
-            if (s.shelf === shelf && docksShown(s) && panelShown(s, "left")) s.close("left");
+            if (s.shelf === shelf && docksShown(s) && shelfShown(s)) s.close("left");
             else s.openShelf(shelf);
           },
           pressPanelButton: (button) => {
@@ -944,7 +978,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             const changed = (get().project?.id ?? null) !== (project?.id ?? null);
             // The Programme belongs to the project left behind.
             if (changed) get().closeView("programme");
-            set({ project, editor, selection: null, held: null });
+            set({ project, editor, selection: null, plotSide: null, held: null });
             // So do the unfinished work and the queue (B0.19 R10).
             if (changed) {
               discards.clear();
@@ -959,7 +993,24 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set({ link });
           },
           select: (selection) => {
-            set({ selection, status: selection === null ? READY : `Selected ${selection}.` });
+            set({
+              selection,
+              plotSide: null,
+              ...(selection === null ? {} : { front: "right" }),
+              status: selection === null ? READY : `Selected ${selection}.`,
+            });
+          },
+          setParametersWidth: (width) => {
+            const L = PANEL_LIMITS;
+            set({ parametersWidth: clamp(Math.round(width), LEAST_SIDE, L.maxWidth) });
+          },
+          choose: (selection, name, plotSide) => {
+            set({
+              selection,
+              plotSide: plotSide ?? null,
+              front: "right",
+              status: `Selected ${name}.`,
+            });
           },
           toggleLayer: (layer) => {
             const hidden = get().layers.hidden;

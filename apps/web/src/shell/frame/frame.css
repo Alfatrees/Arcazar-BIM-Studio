@@ -22,7 +22,11 @@
 .new-frame > .docks {
   left: calc(var(--frame-left) + var(--shelf) + var(--dock-gap));
 }
+.new-frame[data-chosen="true"] > .docks {
+  right: calc(var(--params) + var(--dock-gap));
+}
 .new-frame[data-phone="true"] > .docks {
+  right: var(--dock-gap);
   left: var(--dock-gap);
 }
 /* One ground under every drawing. */
@@ -538,4 +542,104 @@
 .rules-edge-length {
   margin-left: var(--space-4);
   font-weight: var(--weight-strong);
+}
+
+/* Parameters, at the right edge (point 12) */
+.side-panel.is-right {
+  right: 0;
+  left: auto;
+}
+.side-panel.is-right .side-panel-edge {
+  inset: 0 auto 0 calc(var(--space-3) * -1);
+}
+.parameters-head {
+  display: flex;
+  gap: var(--space-5);
+  align-items: flex-start;
+}
+.parameters-head > .icon {
+  flex: none;
+  box-sizing: content-box;
+  padding: var(--space-3);
+  background: var(--sel-soft);
+  color: var(--sel-text);
+}
+.parameters-head h3 {
+  font-size: var(--font-lg);
+  overflow-wrap: anywhere;
+}
+.parameters-head p {
+  margin: 0;
+  color: var(--muted);
+}
+.parameters-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+}
+.parameters-tools {
+  display: flex;
+  flex-wrap: wrap;
+  margin: var(--space-4) calc(var(--space-3) * -1);
+}
+.parameters-big {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-7);
+  margin: var(--space-5) 0;
+}
+.parameters-big > div {
+  display: flex;
+  flex-direction: column;
+}
+.parameters-big dd {
+  margin: 0;
+  font-size: var(--font-xl);
+  font-weight: var(--weight-strong);
+}
+.parameters-big dt {
+  color: var(--muted);
+}
+.shelf-pair {
+  display: flex;
+  align-items: center;
+}
+.shelf-pair > .shelf-row {
+  flex: 1;
+}
+.shelf-row > strong {
+  margin-left: auto;
+}
+.plan-chosen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.plan-chosen polyline {
+  fill: none;
+  stroke: var(--sel);
+  stroke-width: var(--edge-bar);
+}
+/* A name that leads to the Parameters of what it names. */
+.new-frame .link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: var(--space-2);
+  cursor: pointer;
+}
+.new-frame .link:hover {
+  color: var(--sel-text);
+}
+@media (pointer: coarse) {
+  .new-frame .link {
+    min-width: var(--touch);
+    min-height: var(--touch);
+  }
 }

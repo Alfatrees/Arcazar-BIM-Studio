@@ -1,6 +1,6 @@
 /** The boxes at the left edge (B0.24 R16): which panel each opens, and whether it is open. */
 import type { IconName } from "../../design/icons.js";
-import { panelShown, type ShelfId, type ShellState } from "../store.js";
+import { shelfShown, type ShelfId, type ShellState } from "../store.js";
 import { isOff } from "../switches.js";
 import { shellStore } from "../useShell.js";
 
@@ -32,7 +32,7 @@ export const panelBoxes = (): PanelBox[] =>
       : b,
   );
 
-export const isOpen = (s: ShellState, id: ShelfId) => s.shelf === id && panelShown(s, "left");
+export const isOpen = (s: ShellState, id: ShelfId) => s.shelf === id && shelfShown(s);
 
 /**
  * Escape folds the panel, unless a tool in hand or work not finished is what Escape ends; the

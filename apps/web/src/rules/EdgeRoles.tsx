@@ -3,7 +3,7 @@
  * setbacks follow. The core proposes the roles; the designer can change any. Each change is
  * the published command `site.set_edge`, so it can be undone and an agent can do the same.
  */
-import { FormRow, TextInput } from "../design/parts.js";
+import { FormRow, PlainButton, TextInput } from "../design/parts.js";
 import { useEffect, useRef, useState } from "react";
 import type {
   EdgeData,
@@ -25,7 +25,7 @@ const say = (e: unknown) => {
 };
 
 /** The length of each edge, measured by the core; null until it has answered for this plot. */
-function useLengths(plot: Plot | null, wanted: boolean): number[] | null {
+export function useLengths(plot: Plot | null, wanted: boolean): number[] | null {
   const tools = useModelTools();
   const [found, setFound] = useState<{ plot: Plot; lengths: number[] } | null>(null);
   useEffect(() => {
@@ -42,7 +42,15 @@ function useLengths(plot: Plot | null, wanted: boolean): number[] | null {
   return found !== null && found.plot === plot ? found.lengths : null;
 }
 
-function Edge({ edge, index, length }: { edge: EdgeData; index: number; length?: number }) {
+interface EdgeProps {
+  edge: EdgeData;
+  index: number;
+  length?: number;
+  /** Opens the side's Parameters from its name. */
+  onChoose?: () => void;
+}
+
+export function Edge({ edge, index, length, onChoose }: EdgeProps) {
   const tools = useModelTools();
   const units = useUnits();
   const measure = useMeasure();
@@ -84,7 +92,13 @@ function Edge({ edge, index, length }: { edge: EdgeData; index: number; length?:
   return (
     <li className="rules-edge" data-edge={index}>
       <span>
-        {name}
+        {onChoose === undefined ? (
+          name
+        ) : (
+          <PlainButton className="link" aria-label={`Parameters of ${name}`} onClick={onChoose}>
+            {name}
+          </PlainButton>
+        )}
         {length !== undefined && (
           <span className="rules-edge-length">{measure.length(length, "m")}</span>
         )}
@@ -189,6 +203,13 @@ export function EdgeRoles({ shown = true, measured = false }: EdgeRolesProps) {
             key={i}
             edge={e}
             index={i}
+            {...(measured
+              ? {
+                  onChoose: () => {
+                    shellStore.getState().choose("site", `Edge ${String(i + 1)}`, i);
+                  },
+                }
+              : {})}
             {...(lengths?.[i] === undefined ? {} : { length: lengths[i] })}
           />
         ))}

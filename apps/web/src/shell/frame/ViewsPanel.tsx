@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Fold, PlannedRow } from "../../design/boxes.js";
-import { Icon } from "../../design/controls.js";
+import { Icon, IconButton } from "../../design/controls.js";
 import type { IconName } from "../../design/icons.js";
 import { Empty, ListItem, TextInput } from "../../design/parts.js";
 import { usePlanning } from "../../planning/store.js";
@@ -23,6 +23,8 @@ interface Row {
   /** Undefined for what comes later. */
   open?: () => void;
   on?: boolean;
+  /** A level of the model, which has Parameters of its own. */
+  level?: boolean;
   later?: string;
   control?: string;
 }
@@ -73,6 +75,7 @@ export function ViewsPanel() {
           ? [{ id: "ground", label: inPlan, icon: "planView", on: planShown, open: openPlan() }]
           : levels.map((l) => ({
               id: l.id,
+              level: true,
               label: l.label,
               icon: "planView" as const,
               on: planShown && (level === "" ? l.label === inPlan : l.id === level),
@@ -180,15 +183,26 @@ export function ViewsPanel() {
                 {...(r.control === undefined ? {} : { control: r.control })}
               />
             ) : (
-              <ListItem
-                key={r.id}
-                className="shelf-row"
-                aria-current={r.on === true ? "page" : undefined}
-                onClick={r.open}
-              >
-                <Icon name={r.icon} />
-                <span>{r.label}</span>
-              </ListItem>
+              <div key={r.id} className="shelf-pair">
+                <ListItem
+                  className="shelf-row"
+                  aria-current={r.on === true ? "page" : undefined}
+                  onClick={r.open}
+                >
+                  <Icon name={r.icon} />
+                  <span>{r.label}</span>
+                </ListItem>
+                {r.level === true && (
+                  <IconButton
+                    icon="settings"
+                    size="sm"
+                    label={`Parameters of ${r.label}`}
+                    onClick={() => {
+                      shellStore.getState().choose(r.id, r.label);
+                    }}
+                  />
+                )}
+              </div>
             ),
           )}
         </Fold>

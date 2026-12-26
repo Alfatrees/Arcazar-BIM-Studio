@@ -288,6 +288,7 @@ const listed = (page: Page) =>
 /** Where the work of each control is tested: the file, and words that stand in it. The contents
  * of the panels are the ones of the present screen, so the tests of those hold here too. */
 const HERE = "screens/new-panels.spec.ts";
+const PARAMETERS = "screens/new-parameters.spec.ts";
 const TESTED: Record<string, [name: RegExp, file: string, words: string][]> = {
   Site: [
     [
@@ -297,6 +298,7 @@ const TESTED: Record<string, [name: RegExp, file: string, words: string][]> = {
     ],
     [/^(Built-up area|Non-built-up area|Not known)$|^Circle rate/, HERE, "the facts of the site"],
     [/^(Set|Change|Search): |^Project information/, HERE, "each line of the place opens its form"],
+    [/^Parameters of (the plot|Edge \d+)$/, PARAMETERS, "Parameters of Edge 2"],
   ],
   Views: [
     [/^Search views$/, HERE, "a search in Views"],
@@ -306,6 +308,7 @@ const TESTED: Record<string, [name: RegExp, file: string, words: string][]> = {
       "a heading in Views",
     ],
     [/^Ground$/, HERE, "each level opens its plan"],
+    [/^Parameters of /, PARAMETERS, "and its level"],
     [/^(Whole project|Plan and 3D side by side)$/, HERE, "Whole project"],
     [/^(Area schedule|Room list|Area targets|Adjacency matrix)$/, HERE, "each table opens"],
   ],
@@ -314,8 +317,8 @@ const TESTED: Record<string, [name: RegExp, file: string, words: string][]> = {
     [/./, "tools/views.spec.ts", "Solo shows only the chosen layer"],
   ],
   Elements: [
-    [/^(Properties|Elements)$/, "tools/elements-table.spec.ts", "Elements"],
-    [/^Change with AI$/, "screens/controls.spec.ts", '"ai.change"'],
+    [/^Needs input$/, "tools/elements-table.spec.ts", "Needs input"],
+    [/^Parameters of /, PARAMETERS, "a row of the list of elements"],
   ],
   Rooms: [
     [
