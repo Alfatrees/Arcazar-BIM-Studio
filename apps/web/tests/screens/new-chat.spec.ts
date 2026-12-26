@@ -74,6 +74,11 @@ async function places(page: Page) {
     );
   return { plot: await screenOf(page, [0, 0]), rows };
 }
+// A look at the AI may be under way when a test ends: its stand-in ends with it.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 /** The answer about the AI, as the owner's own plan would give it. */
 async function standIn(page: Page, more: object) {
   await page.unroute("**/api/v1/ai-model");
@@ -320,6 +325,10 @@ test("fault 1 of the prototype: Enter in the line never keeps or discards what w
   await expect(run).toHaveAttribute("data-state", "waiting", { timeout: 120_000 });
   const first = await run.getAttribute("data-run");
   await page.screenshot({ path: `${SCREENS}/new-chat-waiting.png` });
+  // Keep stands in sight with its option: nobody has to look for it.
+  await expect(chat(page).getByRole("button", { name: /^Keep/ }).first()).toBeInViewport({
+    ratio: 1,
+  });
   // Side by side, the table ends above the chat.
   await button(page, "Compare side by side").click();
   const table = await page.locator(".dock-compare").boundingBox();

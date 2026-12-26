@@ -40,9 +40,12 @@ export function fitInsets(window: HTMLElement): Insets {
     // The new screen's windows have no bar: a tool's options stand at the head and the folded chat,
     // or what the tool asks for, at the foot, each a control high. An open chat does not count:
     // the drawing does not move for it.
-    const row = Number.parseFloat(getComputedStyle(window).getPropertyValue("--control-height"));
+    const style = getComputedStyle(window);
+    const row = Number.parseFloat(style.getPropertyValue("--control-height"));
+    // The chat's line has an edge about it, and stands a little above the foot.
+    const edge = Number.parseFloat(style.getPropertyValue("--space-3"));
     const over = panelInsets(window);
-    return { ...over, top: row, bottom: over.bottom + row };
+    return { ...over, top: row, bottom: over.bottom + row + edge };
   }
   const foot = Math.max(0, window.getBoundingClientRect().bottom - bar.top);
   // The bar stands above the command line, whose height belongs to the foot alone.

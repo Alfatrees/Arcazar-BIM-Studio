@@ -117,7 +117,11 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
     <div className="elements-groups">
       {kinds.map((kind) => (
         <section key={kind} className="elements-group" data-kind-group={kind} aria-label={kind}>
-          <h3 className="elements-kind">{kind.charAt(0).toUpperCase() + kind.slice(1)}</h3>
+          <h3 className="elements-kind">
+            {newScreen && kind === "block"
+              ? "Elements"
+              : kind.charAt(0).toUpperCase() + kind.slice(1)}
+          </h3>
           {rows
             .filter((r) => r.kind === kind)
             .map((r) => {
@@ -147,7 +151,7 @@ export function ElementsTable({ rows }: { rows: Row[] }) {
                       <span className="elements-name">{r.name}</span>
                     )}
                     <span>
-                      {"Level "}
+                      {newScreen ? "Detail " : "Level "}
                       <span data-level-reached>{stage(r.reached_lod)}</span>
                       {", target "}
                       <span data-level-target>{stage(r.target_lod)}</span>

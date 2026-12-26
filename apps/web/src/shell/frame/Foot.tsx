@@ -20,6 +20,7 @@ import { useShownResults } from "../../rules/store.js";
 import { limitRows } from "../../rules/view.js";
 import { useModelTools, useSnapshot } from "../../state/modelContext.js";
 import { formatQuantity, useUnits, type ProjectUnits } from "../../state/units.js";
+import { control } from "../commands.js";
 import { shownViews, VIEWS, type WindowKind } from "../store.js";
 import { isOff } from "../switches.js";
 import { shellStore, useShell } from "../useShell.js";
@@ -44,6 +45,8 @@ const ROOMY = 1200;
 
 /** One press of the zoom buttons. */
 const CLOSER = 1.25;
+/** From this width the foot has room for the limits beside the figures; a press shows them all. */
+const LIMITS_FROM = 1240;
 
 /** The window the foot's controls work on: the chosen one, or the only drawing on the screen. */
 function useDrawing(): WindowKind | null {
@@ -105,7 +108,7 @@ function Figures({ sizes }: { sizes: FrameSizes }) {
           >
             {f.over && <Icon name="warn" size="sm" />}
             {f.word} <b>{f.value}</b>
-            {f.of !== null && !sizes.short && <span> of {f.of}</span>}
+            {f.of !== null && sizes.width >= LIMITS_FROM && <span> of {f.of}</span>}
           </span>
         ),
       )}
@@ -179,7 +182,7 @@ const labelSettings = () => {
   shellStore.setState({ focusRequest: ANNOTATION_SETTINGS });
 };
 const unitSettings = () => {
-  shellStore.getState().runScreenAction("settings.units");
+  shellStore.getState().use(control("manage.manage.project-information-and-units"));
 };
 
 export function Foot({ sizes }: { sizes: FrameSizes }) {

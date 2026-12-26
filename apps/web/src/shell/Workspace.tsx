@@ -69,6 +69,9 @@ export function Workspace({ slots, actionLog, onSettings, panels }: WorkspacePro
       else if (e.key === "Escape" && s.screen === "viewOnly") s.setScreen("open");
       // Escape with unfinished work asks once, then discards it (B0.19, D-152 item 3).
       else if (e.key === "Escape" && s.discard()) e.stopPropagation();
+      // On the new screen it then leaves the tool, wherever the focus is but in a box.
+      else if (e.key === "Escape" && s.newScreen && s.activeTool !== null && !typing(e.target))
+        s.stopTool();
       else return;
       e.preventDefault();
     };

@@ -110,7 +110,8 @@ function Tool({ c, sizes }: { c: Control; sizes: FrameSizes }) {
       word={word}
       label={c.label}
       control={c.id}
-      inHand={state.activeTool === c.id}
+      // With no tool in hand a click selects, and Select says so.
+      inHand={state.activeTool === c.id || (c.id === SELECT && state.activeTool === null)}
       {...(on === undefined ? {} : { on })}
       {...(later === undefined ? {} : { later })}
       onClick={() => {
@@ -120,12 +121,13 @@ function Tool({ c, sizes }: { c: Control; sizes: FrameSizes }) {
   );
 }
 
+const SELECT = "home.select.select";
 const EDIT_GROUPS = ["Clipboard", "Select", "Modify", "Measure"];
 
 /** Select, Move, and the list of the other tools that work on what is chosen. */
 function EditGroup({ sizes }: { sizes: FrameSizes }) {
   const activeTool = useShell((s) => s.activeTool);
-  const inRow = ["home.select.select", "home.modify.move"];
+  const inRow = [SELECT, "home.modify.move"];
   const held =
     activeTool?.startsWith("home.") === true && !inRow.includes(activeTool)
       ? control(activeTool)

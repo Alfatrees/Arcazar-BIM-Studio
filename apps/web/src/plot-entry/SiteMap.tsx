@@ -50,6 +50,8 @@ export function SiteMap() {
   const measure = useMeasure();
   const site = useSite();
   const theme = useShell((s) => s.theme);
+  // The new screen's plan draws the plot itself: drawn by the map too, it would stand there twice.
+  const byPlan = useShell((s) => s.newScreen);
   const tool = SITE_TOOLS[useShell((s) => s.activeTool) ?? ""];
   const { map, info, totals, preview, trace, core } = site;
   const pin = usePin();
@@ -66,7 +68,7 @@ export function SiteMap() {
     centred.current = map;
   }, [map, loaded, pin]);
 
-  const plotOutline = info?.plot?.outline ?? null;
+  const plotOutline = byPlan ? null : (info?.plot?.outline ?? null);
   useEffect(() => drawLocal(core, map, pin, "plot", plotOutline), [core, map, pin, plotOutline]);
   useEffect(() => drawLocal(core, map, pin, "preview", preview), [core, map, pin, preview]);
 

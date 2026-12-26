@@ -219,3 +219,7 @@
 .new-frame[data-phone="true"] :is(.view3d-modes, .view-box, .maplibregl-ctrl-bottom-right) {
   margin-bottom: var(--chat-height, var(--none));
 }
+/* The picture leaves room for the figures and for Keep beneath it. */
+.chat .ai-picture {
+  height: calc(var(--picture) * 0.4);
+}

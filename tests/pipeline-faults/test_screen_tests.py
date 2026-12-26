@@ -188,6 +188,7 @@ NOT_TRYOUT = tuple(
         "new-labels",
         "new-chat",
         "new-settings",
+        "new-real-project",
     )
 )
 

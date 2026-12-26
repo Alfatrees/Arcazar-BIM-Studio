@@ -552,6 +552,16 @@ export function PlanView() {
     // `windowWidth`: a plan shown again has its model before it knows its size.
   }, [snapshot, following, fitView, bounds, windowWidth]);
 
+  // On the new screen a project with a pin opens fitted to its plot too, once for each map: the
+  // map alone would show the street, with the plot too small for its names (judge's fault 1).
+  const fittedMap = useRef<unknown>(null);
+  useEffect(() => {
+    if (!newScreen || !following || fittedMap.current === map || cam.current.width <= 1) return;
+    if (snapshot?.objects.some((o) => o.kind === "plot") !== true) return;
+    fittedMap.current = map;
+    fitView();
+  }, [newScreen, following, map, snapshot, fitView, windowWidth]);
+
   // The new screen's foot comes closer or goes further, about the middle (B0.24 R16).
   const asked = useShell((s) => s.zooms.plan);
   const zoomed = useRef(asked.count);
@@ -1152,6 +1162,7 @@ export function PlanView() {
       // Unfinished work goes to the shell, which asks before it is dropped (D-152 item 3).
       if (work !== null) return;
       if (measure.points.length > 0) setMeasure({ points: [] });
+      else if (newScreen && s().activeTool !== null) s().stopTool();
       else s().select(null);
     } else return;
     e.preventDefault();
@@ -1183,13 +1194,15 @@ export function PlanView() {
   const panels = useShell((s) => s.panels);
   const screenState = useShell((s) => s.screen);
   const side = useShell((s) => (s.narrow ? s.side : null));
+  const shelf = useShell((s) => s.shelf);
   const [freeInsets, setFreeInsets] = useState<Insets | null>(null);
   useLayoutEffect(() => {
     const now = hasOptions && root.current !== null ? panelInsets(root.current) : null;
     setFreeInsets((was) =>
       now !== null && was !== null && now.left === was.left && now.right === was.right ? was : now,
     );
-  }, [hasOptions, panels, screenState, side, c.width]);
+    // `selection`, `shelf`: on the new screen what is chosen opens Parameters at the right.
+  }, [hasOptions, panels, screenState, side, c.width, selection, shelf]);
   // With room to spare the planning tools' options stand in one line above the drawing (D-171).
   const optionsInLine =
     freeInsets !== null && c.width - freeInsets.left - freeInsets.right >= OPTIONS_LINE;

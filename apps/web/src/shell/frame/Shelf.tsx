@@ -4,7 +4,7 @@
  * is still there when it is opened again (D-180 item 2).
  */
 import { useState, type ReactNode } from "react";
-import { Fold, PlannedRow } from "../../design/boxes.js";
+import { Fold, PlannedRow, SwitchButton } from "../../design/boxes.js";
 import { Button } from "../../design/controls.js";
 import type { IconName } from "../../design/icons.js";
 import { Notice } from "../../design/parts.js";
@@ -13,7 +13,7 @@ import { Tabs } from "../../design/Tabs.js";
 import { ElementsPanel } from "../../elements/ElementsPanel.js";
 import { IssuesPanel } from "../../issues/IssuesPanel.js";
 import { CommandLine, type ActionLog } from "../../panels/CommandLine.js";
-import { FigureLimits, Figures } from "../../panels/Figures.js";
+import { Figures } from "../../panels/Figures.js";
 import { Layers } from "../../panels/Layers.js";
 import { PanelBoundary } from "../../panels/PanelBoundary.js";
 import { ChecksPanel } from "../../planning/ChecksPanel.js";
@@ -34,6 +34,8 @@ import { shellStore, useShell } from "../useShell.js";
 import { escapeShelf, foldShelf, isOpen, panelBoxes } from "./panels.js";
 import { SiteShelf } from "./SiteShelf.js";
 import { ViewsPanel } from "./ViewsPanel.js";
+
+const LIMITS = control("panels.figures.limits-from-the-rule-sheet");
 
 /** What a panel's own failure is reported under. */
 const CODES: Record<ShelfId, string> = {
@@ -119,8 +121,15 @@ function FiguresPart() {
       <Figures />
       {!isOff("web.rules") && (
         <div className="shelf-switch">
-          <span>Limits from the rule sheet</span>
-          <FigureLimits />
+          <SwitchButton
+            icon={LIMITS.icon}
+            word={LIMITS.label}
+            on={limits}
+            control={LIMITS.id}
+            onClick={() => {
+              shellStore.getState().runScreenAction("figures.limits");
+            }}
+          />
         </div>
       )}
       {limits && !isOff("web.rules") && (

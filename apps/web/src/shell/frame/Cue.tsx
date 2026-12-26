@@ -15,7 +15,8 @@ export function useCueSpeaks(): boolean {
   const busy = useShell(
     (s) => s.activeTool !== null || Object.keys(s.works).length > 0 || s.queue.length > 0,
   );
-  return busy || !(status === READY || status === `Selected ${selection ?? ""}.`);
+  // What is chosen is said by its Parameters: the chat's field keeps its place.
+  return busy || !(status === READY || (selection !== null && status.startsWith("Selected ")));
 }
 
 export function Cue() {

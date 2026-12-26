@@ -54,6 +54,13 @@ describe("a width with a grouping comma", () => {
   });
 });
 
+test("plain metric widths may stand with spaces; what may be one number is refused", () => {
+  expect(readBays("Bays across", "5 4 5", units("m"))).toEqual([5, 4, 5]);
+  expect(readBays("Bays across", " 4200 3600.5 ", units("mm"))).toHaveLength(2);
+  expect(() => readBays("Bays across", "4 200", units("mm"))).toThrow(/^Bays across: /);
+  expect(() => readBays("Bays across", "4.2 m wide", units("m"))).toThrow(/^Bays across: /);
+});
+
 test("a width that does not read is refused with its field's name", () => {
   expect(() => readBays("Bays along", "wide", units("m"))).toThrow(/^Bays along: /);
 });

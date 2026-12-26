@@ -111,24 +111,34 @@ export function SheetKey() {
   const answer = useSheet((s) => s.answer);
   const lines = (answer?.labels ?? []).filter((l) => l.marker != null);
   const without = answer?.left_out ?? 0;
+  // Labels that say the same share one line, with every number.
+  const said = new Map<string, typeof lines>();
+  for (const l of lines) {
+    const words = [...l.name, "", ...l.figures].join("\n");
+    said.set(words, [...(said.get(words) ?? []), l]);
+  }
   if (lines.length === 0 && without === 0) return null;
   return (
     <div className="annotation-key-place">
       <div className="annotation-key" role="group" aria-label="Key of the labels" tabIndex={0}>
         <ol>
-          {lines.map((l) => (
-            <li key={l.item} data-sheet-key={l.item}>
-              <span className="annotation-number">{l.marker}</span>
-              <span>
-                <span className="annotation-name">{l.name.join(" ")}</span>
-                {l.figures.map((f) => (
-                  <span key={f} className="annotation-figure">
-                    {f}
-                  </span>
-                ))}
-              </span>
-            </li>
-          ))}
+          {[...said].map(([words, [l, ...same]]) =>
+            l === undefined ? null : (
+              <li key={words} data-sheet-key={[l, ...same].map((x) => x.item).join(" ")}>
+                <span className="annotation-number">
+                  {[l, ...same].map((x) => x.marker).join(", ")}
+                </span>
+                <span>
+                  <span className="annotation-name">{l.name.join(" ")}</span>
+                  {l.figures.map((f) => (
+                    <span key={f} className="annotation-figure">
+                      {f}
+                    </span>
+                  ))}
+                </span>
+              </li>
+            ),
+          )}
         </ol>
         {without > 0 && (
           <p data-sheet-left-out>

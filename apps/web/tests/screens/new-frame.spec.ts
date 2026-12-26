@@ -59,14 +59,14 @@ const TABS = [
   "Concept",
   "Architecture",
   "Structure",
+  "Mechanical",
+  "Electrical",
+  "Plumbing and Fire",
   "Annotate",
   "Analyze",
   "Render",
   "View",
   "Manage",
-  "Mechanical",
-  "Electrical",
-  "Plumbing and Fire",
 ];
 
 /** Opens a discipline from its tab, or from the list where the row has no room for it. */

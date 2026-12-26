@@ -249,6 +249,7 @@ export function MapView(props: MapViewProps) {
       },
       setShape: (id, places, closed) => {
         shapes.set(id, places === null ? null : { places, closed });
+        element.dataset.shapes = [...shapes].flatMap(([k, v]) => (v === null ? [] : [k])).join(" ");
         draw(id);
       },
       setCorners: (places) => {
