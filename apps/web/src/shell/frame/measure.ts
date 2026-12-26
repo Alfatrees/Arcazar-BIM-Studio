@@ -3,6 +3,7 @@
  * tokens, and how wide a word is in them. Read from the page, so no size is written here.
  */
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { useShell } from "../useShell.js";
 
 let context: CanvasRenderingContext2D | null = null;
@@ -61,13 +62,17 @@ export function useFrameSizes(): FrameSizes {
     const again = () => {
       setSeen((n) => n + 1);
     };
+    // At once: a window made narrow is never drawn in the form of a wide one.
+    const resized = () => {
+      flushSync(again);
+    };
     const pointer = window.matchMedia("(pointer: coarse)");
-    window.addEventListener("resize", again);
+    window.addEventListener("resize", resized);
     pointer.addEventListener("change", again);
     // The widths are those of our own type, once it is there.
     void document.fonts.ready.then(again);
     return () => {
-      window.removeEventListener("resize", again);
+      window.removeEventListener("resize", resized);
       pointer.removeEventListener("change", again);
     };
   }, []);
