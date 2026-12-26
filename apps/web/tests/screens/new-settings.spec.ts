@@ -123,11 +123,13 @@ test("with nothing connected, the ways to connect stand first", async ({ page })
 
 test("the server out of reach is said, and asked again", async ({ page }) => {
   await openSettings(page);
+  const attention = body(page).getByRole("region", { name: "Needs attention" });
+  // The first look has its answer before the server goes.
+  await expect(attention).toContainText("Nothing needs attention.");
   await page.route("**/api/v1/ai-model", (route) => route.abort());
   await page.evaluate(() => {
     window.dispatchEvent(new Event("focus"));
   });
-  const attention = body(page).getByRole("region", { name: "Needs attention" });
   await expect(attention).toContainText("Arcazar AI cannot be reached.");
   await page.unroute("**/api/v1/ai-model");
   await attention.getByRole("button", { name: "Try again" }).click();
