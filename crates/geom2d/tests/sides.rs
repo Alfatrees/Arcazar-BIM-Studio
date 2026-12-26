@@ -845,3 +845,88 @@ fn b027_v3_a_round_plot_of_many_corners_costs_as_its_corners() {
     let (small, large) = (cost(4000), cost(32_000));
     assert!(large < small * 24.0, "{small} s, then {large} s");
 }
+
+/// The bends of a plot as places, in one order, whichever corner it starts at.
+fn shown(q: &[Pt]) -> Vec<(Pt, i64, bool)> {
+    let o = outline(q);
+    let mut all: Vec<_> = near_bends(&o, &sides(&o, SIDE_LIMIT))
+        .iter()
+        .map(|b| (q[b.vertex], (b.turn * 1e6).round() as i64, b.joined))
+        .collect();
+    all.sort_by(|a, b| a.0.0.total_cmp(&b.0.0).then(a.0.1.total_cmp(&b.0.1)));
+    all
+}
+
+/// The plot from every start, both ways round.
+fn every_way(p: &[Pt]) -> Vec<Vec<Pt>> {
+    let mut out = Vec::new();
+    for start in 0..p.len() {
+        let mut q = p.to_vec();
+        q.rotate_left(start);
+        out.push(q.clone());
+        q.reverse();
+        out.push(q);
+    }
+    out
+}
+
+#[test]
+fn b027_v3_a_bend_with_a_short_edge_in_it_is_shown_once() {
+    // From the second review of 2026-12-27: 2.75 and 2.75 degrees with a short edge between are
+    // one bend of 5.5 degrees, two sides. It is one choice, not "two sides" and "one side".
+    for short in [0.05, 0.001] {
+        let mut p = gentle(&[20.0, short, 25.0], &[2.75, 2.75]);
+        let n = p.len();
+        p[n - 1].1 = 90.0;
+        p[n - 2].1 = 90.0;
+        for q in every_way(&p) {
+            let found = shown(&q);
+            assert_eq!(found.len(), 1, "{short}: {found:?}");
+            assert_eq!(found[0].1, (5.5_f64.to_radians() * 1e6).round() as i64);
+            assert!(!found[0].2);
+        }
+    }
+}
+
+#[test]
+fn b027_v3_what_is_shown_does_not_depend_on_the_start_or_the_direction() {
+    // The plot of the second review of 2026-12-27: nothing one way round, a bend the other way.
+    let mut plots = vec![vec![
+        (0.0, 0.0),
+        (30.60, 0.0),
+        (56.65, 1.03),
+        (70.49, 2.43),
+        (103.15, 7.29),
+        (103.15, 120.0),
+        (0.0, 120.0),
+    ]];
+    // And fronts of three to six edges of 10 to 38 m, one of them of centimetres now and then.
+    let mut r = Seed(2712);
+    for round in 0..1500 {
+        let k = 3 + round % 4;
+        let mut lengths: Vec<f64> = (0..k).map(|_| 10.0 + 28.0 * r.next()).collect();
+        if round % 3 == 0 {
+            lengths[1] = 0.002 + 0.09 * r.next();
+        }
+        let bends: Vec<f64> = (1..k).map(|_| 14.0 * r.next() - 7.0).collect();
+        let mut p = gentle(&lengths, &bends);
+        let n = p.len();
+        p[n - 1].1 = 120.0;
+        p[n - 2].1 = 120.0;
+        plots.push(p);
+    }
+    for (i, p) in plots.iter().enumerate() {
+        let first = shown(p);
+        for q in every_way(p) {
+            let now = shown(&q);
+            // A bend with a short edge in it stands at one end of that edge or the other, which
+            // is no longer than 92 mm.
+            let same = now.len() == first.len()
+                && now.iter().zip(&first).all(|(a, b)| {
+                    let apart = (a.0.0 - b.0.0).hypot(a.0.1 - b.0.1);
+                    apart < 0.1 && (a.1 - b.1).abs() <= 1 && a.2 == b.2
+                });
+            assert!(same, "plot {i}, seed 2712: {first:?}, then {now:?}, {p:?}");
+        }
+    }
+}

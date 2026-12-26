@@ -225,7 +225,7 @@ pub fn near_bends(outline: &Outline, sides: &[Side]) -> Vec<Bend> {
     for (k, own) in of.iter().enumerate() {
         let Some(a) = main(own) else { continue };
         let at = own.iter().position(|&i| i == a).unwrap_or(0);
-        for part in [&own[at..], &own[..=at]] {
+        for (part, onward) in [(&own[at..], true), (&own[..=at], false)] {
             let (Some(&from), Some(&to)) = (part.first(), part.last()) else {
                 continue;
             };
@@ -235,10 +235,10 @@ pub fn near_bends(outline: &Outline, sides: &[Side]) -> Vec<Bend> {
                 of(x).total_cmp(&of(y)).then(y[0].cmp(&x[0]))
             });
             // A bend that goes on into the next side is shown there, as a new side.
-            let end = sides[k].first + sides[k].count;
             let on = |a: f64| a.abs() > DIRECTION && a.abs() < NEAR.1;
-            let further = if part.len() > 1 && to == own[own.len() - 1] {
-                piece[end % n].is_some_and(|e| on(turn(middle(e) - middle(to))))
+            let further = if onward {
+                let e = (to + 1) % m;
+                on(turn(middle(e) - middle(to)))
             } else {
                 let e = (own[0] + m - 1) % m;
                 on(turn(middle(from) - middle(e)))
@@ -280,13 +280,14 @@ pub fn near_bends(outline: &Outline, sides: &[Side]) -> Vec<Bend> {
     out.iter().for_each(|b: &Bend| told[b.vertex] = true);
     for (from, to) in long_bends(&p) {
         let joints = || (0..(to + m - from) % m).map(|k| (from + k) % m);
+        // Every corner between the two, those of the short edges as well.
+        let (first, last) = (p[from].edge, p[to].edge);
+        let corners = || (0..(last + n - first) % n).map(|k| (first + k + 1) % n);
         let whole = turn(p[to].heading - p[from].heading).abs();
-        if !near(whole) || curve[from] || curve[to] || joints().any(|j| told[p[(j + 1) % m].edge]) {
+        if !near(whole) || curve[from] || curve[to] || corners().any(|e| told[e]) {
             continue;
         }
-        let split = joints()
-            .map(|j| p[(j + 1) % m].edge)
-            .find(|&e| sides.len() > 1 && sides.iter().any(|s| s.first == e));
+        let split = corners().find(|&e| sides.len() > 1 && sides.iter().any(|s| s.first == e));
         let sharpest = joints().max_by(|&x, &y| {
             let of = |j: usize| turn(middle((j + 1) % m) - middle(j)).abs();
             of(x).total_cmp(&of(y)).then(y.cmp(&x))
