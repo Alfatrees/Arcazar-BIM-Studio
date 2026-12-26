@@ -8,8 +8,12 @@ import { Breaks } from "./Proposal.js";
 // The project's units are not the matter here: the words stand as the server gave them.
 vi.mock("./Said.js", () => ({ Said: ({ children }: { children: ReactNode }) => children }));
 
+/** The words of each paragraph, one after the other; a tag within a paragraph would show. */
 const said = (result: Parameters<typeof Breaks>[0]["result"]) =>
-  renderToStaticMarkup(createElement(Breaks, { result })).replace(/<[^>]*>/g, "");
+  renderToStaticMarkup(createElement(Breaks, { result }))
+    .split("</p>")
+    .map((paragraph) => paragraph.slice(paragraph.indexOf(">") + 1))
+    .join("");
 
 describe("what a proposal breaks", () => {
   it("names the first and counts the others", () => {
