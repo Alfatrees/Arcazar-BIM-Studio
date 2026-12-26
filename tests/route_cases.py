@@ -161,11 +161,9 @@ CASES: dict[str, Case] = {
         "GET", "/bye-laws/IN-UP-DA-2025-commercial-office"
     ),
     "GET /api/v1/bye-law-questions": lambda c, i: c("GET", "/bye-law-questions"),
-    "GET /api/v1/bye-law-orders/{order}": lambda c, i: c(
-        "GET", "/bye-law-orders/up-da-clarification-2026-06-18"
-    ),
+    "GET /api/v1/bye-law-orders/{order}": lambda c, i: c("GET", "/bye-law-orders/kennels"),
     "GET /api/v1/bye-law-orders/{order}/pages/{page}": lambda c, i: c(
-        "GET", "/bye-law-orders/up-da-clarification-2026-06-18/pages/1"
+        "GET", "/bye-law-orders/kennels/pages/1"
     ),
     "GET /api/v1/rule-sheets/{sheet}/versions/{version}": lambda c, i: c(
         "GET", f"/rule-sheets/{i.get('sheet', NO_SUCH)}/versions/1"
