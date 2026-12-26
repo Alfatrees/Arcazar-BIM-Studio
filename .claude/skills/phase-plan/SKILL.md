@@ -19,7 +19,7 @@ This writes specifications. It writes no product code.
 1. The phase before has passed its **phase gate** (D-118 item 3; rule 14 of `docs/core-build-plan/12-phases-and-packages.md` § 12.2, applied here by rule 10). Its status file must show all three, with evidence:
    1. every package of that phase is `done`;
    2. its exit test has passed;
-   3. the owner has used its capabilities on real work in at least three sittings on three different days, with no serious fault left open.
+   3. the owner has used its capabilities on real work in at least three sittings on three different days (for phase B0 they may follow each other on one day, D-202), with no serious fault left open.
 
    If any of the three is missing, refuse. Write no specification for this phase. Tell the owner which condition is not met.
 2. `docs/phases/$ARGUMENTS.md` exists.

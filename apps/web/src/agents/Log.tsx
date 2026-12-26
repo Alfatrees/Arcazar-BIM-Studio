@@ -58,6 +58,15 @@ export function Log({ onFault }: { onFault: (e: unknown) => void }) {
           <option value={OUTSIDE}>Your own assistants</option>
         </Select>
       </FormRow>
+      <LogList log={log} />
+    </>
+  );
+}
+
+/** What an agent did, newest first. */
+export function LogList({ log }: { log: AgentCall[] | null }) {
+  return (
+    <>
       {log?.length === 0 && <Empty>Nothing done yet.</Empty>}
       {log !== null && log.length > 0 && (
         <ol className="list" aria-label="What it did">

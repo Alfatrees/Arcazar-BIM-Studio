@@ -4,7 +4,7 @@ title: "Decision index"
 type: index
 status: living
 owner: Prakash
-updated: 2026-12-26
+updated: 2026-12-27
 summary: "One line per decision record, generated from the decision log by `just decision-index`. Read this first; open a record in the log only when it bears on the work."
 ---
 # Decision index
@@ -199,3 +199,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-199 | 2026-12-25 | What the chat shows when no AI is connected |  |
 | D-200 | 2026-12-26 | One pull request at a time, and the rest of the row merged as one |  |
 | D-201 | 2026-12-26 | An answer to an open question of the bye-law belongs to the project's own record |  |
+| D-202 | 2026-12-27 | The three sittings of B0's exit test may follow each other on one day |  |

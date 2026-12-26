@@ -232,3 +232,5 @@ Every number of the lists below stands here once: done, closed with its reason, 
 - **157.** **2026-12-27, from the second review of the repairs of B0.27.** A curve drawn in 2 to 4 long chords shows a choice at each corner of 4 to 6 degrees; one drawn in 5 chords or more is read as a curve and shows none. Both follow a rule, but the step between them is sudden.
 
 - **158.** **2026-12-27, from the same review.** The mark of a side does not say whether a person chose its role or only typed a road there. So a road typed and taken away leaves "Set by a person", and a width typed where the rear is asked for answers that question as "side". It needs a field in the stored mark.
+
+- **159.** **2026-12-27, from the security review of the agents' workspaces (B0.27).** When a newer program brings new instructions for an agent that a person has changed, the agent keeps the person's version and its original, which is right, but the workspace does not say that a newer original exists. It could say so and offer it as a version to read and take.

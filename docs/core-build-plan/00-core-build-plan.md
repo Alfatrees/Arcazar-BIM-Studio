@@ -43,7 +43,7 @@ Taken from § 12.2. The exit tests are shortened here; the full wording is there
 
 ## When a phase ends
 
-- **The phase gate (D-118).** A phase ends, and the next begins, only when every package of the phase is done, or waits only for go-live or key checks (D-179 item 8), its exit test has passed, and the owner has used the phase's capabilities on real work in at least three sittings on three different days, with no serious fault left open. Faults found in a sitting are fixed in the same or the next session, inside their module, with a test.
+- **The phase gate (D-118).** A phase ends, and the next begins, only when every package of the phase is done, or waits only for go-live or key checks (D-179 item 8), its exit test has passed, and the owner has used the phase's capabilities on real work in at least three sittings on three different days (for phase B0 they may follow each other on one day, D-202), with no serious fault left open. Faults found in a sitting are fixed in the same or the next session, inside their module, with a test.
 - **The package try-out (D-107).** Inside a phase, every package that changes a screen ends with a short try-out: five to ten steps, about ten minutes. Claude runs it in the browser, and the owner may try any package at any time (D-121). Built and checked work waiting for a try-out, for go-live, for the owner's key or for his own check is "in review", not "done". It holds back no later package (D-145, D-148, D-153); his own checks do hold back the end of the phase.
 
 ## Map of the plan files

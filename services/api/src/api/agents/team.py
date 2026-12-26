@@ -137,15 +137,17 @@ async def start(
     person: str,
     request: str,
     tasks: list[dict[str, Any]],
+    trial: Agent | None = None,
 ) -> str:
     """Starts a run. Tasks chosen by the person need no plan of the supervisor, and a single
-    one needs no supervisor at all: there is nothing to compare it with."""
+    one needs no supervisor at all: there is nothing to compare it with. `trial`: an agent with
+    changes that are not saved, which works in this run in place of the saved one (B0.27 R10)."""
     base = await option_row(c, project, None, lock=False)
     run = uuid.uuid4().hex
     await c.execute(
         "INSERT INTO app.agent_runs (account_id, project_id, run_id, person, request, base_option,"
-        " base_sequence, source, state) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5,"
-        " $6::uuid, $7, 'panel', 'running')",
+        " base_sequence, source, state, trial) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5,"
+        " $6::uuid, $7, 'panel', 'running', $8)",
         account,
         project,
         run,
@@ -153,9 +155,12 @@ async def start(
         request,
         base["option_id"],
         base["last_sequence"],
+        None if trial is None else trial.id,
     )
     if len(tasks) != 1:
         team = await profiles.team(c, settings, project)
+        if trial is not None:
+            team[trial.id] = trial
         supervisor = next((a for a in team.values() if a.role == profiles.SUPERVISOR), None)
         if supervisor is None:
             raise profiles.unknown(SUPERVISOR)
@@ -174,8 +179,18 @@ async def start(
         if not tasks:
             await queue_step(c, account, project, lead)
     if tasks:
-        await assign(c, settings, account, await run_row(c, project, run), tasks)
+        await assign(c, settings, account, await run_row(c, project, run), tasks, trial=trial)
     return run
+
+
+def trial_tasks(agent: Agent, request: str) -> list[dict[str, Any]]:
+    """What a run that tries `agent` begins with: one task for a worker; none for the
+    supervisor, which plans the run itself."""
+    if agent.role == profiles.SUPERVISOR:
+        return []
+    # A reader of briefs is sent the person's own text beside its task.
+    text = "Read the brief." if toolbox.FROM_BRIEF in agent.tools else request
+    return [{"agent": agent.id, "title": f"Trial of {agent.name}", "text": text}]
 
 
 async def assign(
@@ -186,6 +201,7 @@ async def assign(
     wanted: list[dict[str, Any]],
     rounds: int = ROUNDS,
     most: int = TASKS,
+    trial: Agent | None = None,
 ) -> list[dict[str, Any]]:
     """A round of tasks, each begun at once or when the task it follows is done. Refused past the
     run's limits."""
@@ -206,7 +222,12 @@ async def assign(
                 f"Task {number} cannot follow task {after}: name an earlier task that is not"
                 " failed.",
             )
-    agents = [await profiles.worker(c, settings, project, t["agent"]) for t in wanted]
+    agents = [
+        trial
+        if trial is not None and t["agent"] == trial.id
+        else await profiles.worker(c, settings, project, t["agent"])
+        for t in wanted
+    ]
     await c.execute(
         "UPDATE app.agent_runs SET round = round + 1 WHERE run_id = $1::uuid", run["run_id"]
     )
@@ -577,7 +598,12 @@ async def back(svc: Services, account: str, project: str, run: str) -> str:
 
 
 async def ready(
-    svc: Services, c: Conn, account: str, project: str, tasks: list[dict[str, Any]]
+    svc: Services,
+    c: Conn,
+    account: str,
+    project: str,
+    tasks: list[dict[str, Any]],
+    trial: Agent | None = None,
 ) -> None:
     """Refuses a run that cannot come to anything, before it is made and any model is asked: the
     core says what is missing. An agent a person added may have work that needs none of it."""
@@ -599,6 +625,8 @@ async def ready(
             f"{RUNS} pieces of work are under way in your projects. Wait for one, or stop one.",
         )
     agents = await profiles.team(c, svc.settings, project)
+    if trial is not None:
+        agents[trial.id] = trial
     chosen = [agents[t["agent"]] for t in tasks if t["agent"] in agents]
     places = any("massing.propose" in a.tools for a in chosen)
     # Reading a brief needs none of it either (B0.15 R23).

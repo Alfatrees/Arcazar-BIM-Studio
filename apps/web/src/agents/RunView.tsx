@@ -109,6 +109,12 @@ export function RunView({ run, onRun, onFault, off = false }: Props) {
           </Button>
         )}
       </div>
+      {run.trial != null && (
+        <p>
+          A try of {tasks.find((t) => t.agent === run.trial)?.agent_name ?? "an agent"}, as it was
+          being written. The agent itself is not changed by it.
+        </p>
+      )}
       {inShort(run.request) === run.request ? (
         <p className="ai-quiet">{run.request}</p>
       ) : (

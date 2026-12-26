@@ -188,6 +188,7 @@ NOT_TRYOUT = tuple(
         "new-labels",
         "new-chat",
         "new-settings",
+        "agents-page",
         "new-real-project",
         # B0.27: the sides of a plot, with bends of exact angles.
         "new-sides",
