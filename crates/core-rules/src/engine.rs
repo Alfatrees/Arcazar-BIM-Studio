@@ -330,7 +330,11 @@ fn envelope_with(sheet: &Sheet, site: &Site, f: &Facts) -> Result<(Envelope, Sha
             }
         }
     }
-    let out = geom2d::offset_per_edge(&region(&site.outline), &setbacks)
+    // A side has one setback, the deepest its edges ask for (B0.27 R5, R7), and says so.
+    let plot = region(&site.outline);
+    let sides = geom2d::sides(plot.outer(), geom2d::SIDE_LIMIT);
+    let setbacks = geom2d::side_distances(plot.outer(), &sides, &setbacks);
+    let out = geom2d::setback(&plot, &setbacks, geom2d::SIDE_LIMIT)
         .map_err(|e| RuleError::plot_invalid(&e.message))?;
     trace.notes = sheet
         .header

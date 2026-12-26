@@ -237,3 +237,35 @@ fn b022_v2_a_role_the_person_set_is_kept() {
     );
     assert_eq!(propose_roles(&s), [Front, Rear, Side, Side]);
 }
+
+#[test]
+fn b027_v3_a_slightly_bent_front_has_one_setback() {
+    // The front of a plot of 1,222 m² bends by 4 degrees at half its length and only its first
+    // half is marked. Before B0.27 the second half took the side's 1.5 m; now both take 6 m, and
+    // the envelope says so.
+    let rise = 15.0 * 4.0_f64.to_radians().tan();
+    let s = site(
+        &[
+            (0.0, 0.0),
+            (15.0, 0.0),
+            (30.0, rise),
+            (30.0, 41.0),
+            (0.0, 41.0),
+        ],
+        &[
+            (Front, Some(12.0)),
+            (Side, None),
+            (Side, None),
+            (Rear, None),
+            (Side, None),
+        ],
+    );
+    let e = core_rules::envelope(&up(HOUSE), &s).unwrap();
+    assert_eq!(e.setbacks, [6.0, 6.0, 1.5, 6.0, 1.5]);
+    // By hand: x from 1.5 to 28.5 and y from 6 to 35, less the wedge above y = 6 under the bent
+    // half's line moved in by 6 m: y = 6 / cos 4 + (x - 15) tan 4, which meets y = 6 at
+    // x = 15 - 6 tan 2.
+    let base = 13.5 + 6.0 * 2.0_f64.to_radians().tan();
+    let wedge = base * base * 4.0_f64.to_radians().tan() / 2.0;
+    close("one setback", 27.0 * 29.0 - wedge, e.area, 0.01);
+}
