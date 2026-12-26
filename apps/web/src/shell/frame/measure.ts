@@ -32,7 +32,7 @@ export interface FrameSizes {
 /** Under this width the rows take the form of a phone. */
 const PHONE = 700;
 /** Under this width the foot keeps its switches in a list. */
-const SHORT = 1000;
+export const SHORT = 1000;
 
 function measure(): FrameSizes {
   const style = getComputedStyle(document.documentElement);

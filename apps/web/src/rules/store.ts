@@ -5,6 +5,7 @@
  */
 import { create } from "zustand";
 import type {
+  RuleAnswer,
   Plot,
   PlotSides,
   RuleResults,
@@ -29,6 +30,8 @@ export interface RulesState {
   sides: PlotSides | null;
   results: RuleResults | null;
   none: NoResults | null;
+  /** Every answer a person gave to an open question, in the order given (B0.27 R12). */
+  answers: RuleAnswer[];
   /** The core's check of a block while it is dragged (R13), until the drag ends. */
   live: SiteCheck | null;
   /** The panel lists the plot's edges, so the plan shows their numbers (B0.22). */
@@ -40,6 +43,7 @@ export interface RulesState {
     sides: PlotSides | null;
     results: RuleResults | null;
     none: NoResults | null;
+    answers?: RuleAnswer[];
   }) => void;
   showLive: (check: SiteCheck | null) => void;
   /** Forgets everything: the project is left. */
@@ -52,19 +56,20 @@ export const useRules = create<RulesState>((set) => ({
   sides: null,
   results: null,
   none: null,
+  answers: [],
   live: null,
   edgesListed: false,
   listEdges: (edgesListed) => {
     set({ edgesListed });
   },
   show: (found) => {
-    set({ ...found, live: null });
+    set({ answers: [], ...found, live: null });
   },
   showLive: (live) => {
     set({ live });
   },
   clear: () => {
-    set({ rules: {}, plot: null, sides: null, results: null, none: null, live: null });
+    set({ rules: {}, plot: null, sides: null, results: null, none: null, answers: [], live: null });
   },
 }));
 

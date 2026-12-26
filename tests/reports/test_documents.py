@@ -11,7 +11,7 @@ import re
 
 import pytest
 from api import documents
-from api.documents.build import Layout
+from api.documents.build import Layout, _mark
 from openpyxl import load_workbook
 from pypdf import PdfReader
 from reports.report_kit import (
@@ -245,6 +245,73 @@ def test_v4_unverified_marks_on_every_page_and_beside_coverage_only():
     for text in _pages(report.pdf):
         assert banner not in text and f"({mark})" not in text
     assert not any(f["marked"] for f in report.manifest["figures"])
+
+
+def test_b027_a_figure_that_rests_on_an_answer_says_so_and_never_verified():
+    template = json.loads(TEMPLATE.read_text(encoding="utf-8"))
+    project = p1("TEST-C")
+    sheet = sheet_named("TEST-C")
+    answer = {
+        "question": "test-coverage",
+        "answer": "Half of the plot.",
+        "source": "Letter 7 of the test authority",
+        "name": AUTHOR,
+        "date": "2026-12-26",
+        "figures": [{"sheet": sheet["header"]["id"], "key": "coverage.max", "value": 0.5}],
+    }
+    command = {"name": "rules.answer", "version": 1, "args": answer}
+    told = {"command": command, "author": KIT_AUTHOR, "time": 9}
+    assert "ok" in json.loads(project.apply(json.dumps(told)))
+    data, report = _make(project)
+    text = "\n".join(_pages(report.pdf))
+    assert f"({template['answer_mark']})" in text
+    assert "Letter 7 of the test authority" in " ".join(text.split())
+    # It was the only open value: nothing is unverified, and nothing calls it verified.
+    assert template["unverified_banner"] not in text
+    [coverage] = [f for f in figures(data) if f["id"] == "limit.coverage"]
+    assert (coverage["by_answer"], coverage["unverified"]) == (True, False)
+    held = {f["id"]: f for f in report.manifest["figures"]}
+    assert (held["limit.coverage"]["by_answer"], held["limit.coverage"]["marked"]) == (True, False)
+    assert not held["limit.built_up"]["by_answer"]
+    assert documents.marks(report.pdf, report.xlsx, template["answer_mark"])["xlsx"] > 0
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+
+
+def test_b027_a_row_of_both_kinds_says_both():
+    template = json.loads(TEMPLATE.read_text(encoding="utf-8"))
+    open_one = {"unverified": True, "by_answer": False}
+    answered = {"unverified": False, "by_answer": True}
+    both = f"{template['unverified_mark']}, {template['answer_mark']}"
+    assert _mark(template, open_one, None, answered) == both
+    assert _mark(template, answered) == template["answer_mark"]
+    assert _mark(template, None) is None
+
+
+@pytest.mark.parametrize(("unverified", "by_answer"), [(False, True), (True, True)])
+def test_b027_a_long_word_beside_a_mark_stays_off_the_clause(monkeypatch, unverified, by_answer):
+    """The row "Floor area ratio check" of a house above its base ratio, with no circle rate."""
+    laid = []
+    text = Layout.text
+    words = "Not checked: Enter the circle rate to apply far.purchasable.factor"
+
+    def spy(lay, x, said, kind="body", bold=False, colour=None, align="start", y=None):
+        width = lay.measure(said, kind)
+        start = x - width if align == "end" else x
+        laid.append((len(lay.pages), lay.y if y is None else y, start, start + width, said))
+        more = {} if colour is None else {"colour": colour}
+        text(lay, x, said, kind, bold=bold, align=align, y=y, **more)
+
+    def change(data):
+        rules = next(s for s in data["sections"] if any(i.get("clause") for i in s["items"]))
+        entry = next(i for i in rules["items"] if i.get("clause"))
+        entry.update(text=words, clause="3.2.3", unverified=unverified, by_answer=by_answer)
+
+    monkeypatch.setattr(Layout, "text", spy)
+    _make(p1(), change)
+    clause = next(t for t in laid if t[4] == " 3.2.3")
+    row = [t for t in laid if t[0] == clause[0] and len(t[4]) > 2 and t[4] in words]
+    assert len(row) > 2, "the words take several lines"
+    assert min(t[2] for t in row) >= clause[3], row
 
 
 def test_v13_the_same_state_gives_the_same_report():

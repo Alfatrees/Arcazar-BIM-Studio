@@ -34,7 +34,7 @@ async function read(tools: ModelTools) {
     const message = e instanceof Error ? e.message : String(e);
     none = { code, message, quiet: QUIET.includes(code) };
   }
-  return { rules, plot, sides, results, none };
+  return { rules, plot, sides, results, none, answers: project.rule_answers ?? [] };
 }
 
 export function RulesData() {

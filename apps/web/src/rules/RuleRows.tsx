@@ -5,11 +5,13 @@
 import type { GoverningRule } from "../state/generated/core-api.js";
 import type { Reviewed } from "../state/server.js";
 import { useInUnits } from "../state/units.js";
-import { because, byKey, keyLabel, reference, ruleReview } from "./view.js";
+import { because, BY_ANSWER, byKey, keyLabel, oneAnswer, reference, ruleReview } from "./view.js";
 
 /** The rows of one value: what each is for, the figure, and where it stands. */
 export function Rows({ rules }: { rules: GoverningRule[] }) {
   const shown = useInUnits();
+  // Where one answer stands under every row, the value says so once.
+  const whole = oneAnswer(rules) !== null;
   return (
     <ul className="rules-rows">
       {rules.map((r, i) => (
@@ -20,6 +22,11 @@ export function Rows({ rules }: { rules: GoverningRule[] }) {
               <span>{shown(r.applies_to ?? "Always")}</span>
               <span className="rules-value-amount">{r.text}</span>
               <span className="rules-reference">{reference(r)}</span>
+              {r.by_answer != null && !whole && (
+                <span className="rules-by-answer" data-by-answer={r.by_answer.question}>
+                  {BY_ANSWER}: {r.by_answer.source}
+                </span>
+              )}
             </>
           ) : (
             <span className="rules-reference">
@@ -37,7 +44,7 @@ export function RuleRows({ rules, values }: { rules: GoverningRule[]; values: Re
   return (
     <dl className="rules-governing">
       {byKey(rules).map(([key, rows]) => {
-        const unverified = rows[0]?.status === "unverified";
+        const unverified = rows.some((r) => r.status === "unverified" && r.by_answer == null);
         const { status, said } = ruleReview(
           rows,
           values.find((v) => v.key === key),

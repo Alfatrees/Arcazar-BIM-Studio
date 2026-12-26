@@ -10,11 +10,14 @@ import type {
   GoverningChoice,
   JobRecord,
   LibrarySheet,
+  OpenQuestion,
   ResearchAsk,
   ResearchReport,
 } from "../state/server.js";
 
 export interface RulesServer {
+  /** The project that is open. */
+  project: string;
   /** The signed-in person's name, written on a confirmation or a correction. */
   person: string;
   /** What governs the project, and what a person may choose (B0.20). */
@@ -22,6 +25,8 @@ export interface RulesServer {
   /** Records the person's choice, then re-reads the model. */
   govern(choice: GoverningChoice): Promise<void>;
   byeLaws(): Promise<ByeLawState[]>;
+  /** The open questions of the bye-law, with their readings (B0.27). */
+  questions(): Promise<OpenQuestion[]>;
   sheets(): Promise<LibrarySheet[]>;
   store(sheet: unknown): Promise<{ id: string; version: number }>;
   version(sheet: string, version: number): Promise<unknown>;

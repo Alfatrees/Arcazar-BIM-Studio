@@ -502,6 +502,16 @@ async def keep(
         reasons += result.get("not_looked_at", [])
         if (now["option_id"], now["last_sequence"]) != (row["base_option"], row["base_sequence"]):
             reasons.append("The current option has changed since the agents started from it")
+            # Each option keeps its own answers (D-201), so a newer one could be left behind.
+            answers = []
+            for o in (now, option):
+                m = await fresh(c, svc.storage, project, o["option_id"], o["last_sequence"])
+                answers.append((await m.project_info()).get("rule_answers", []))
+            reasons += [
+                f"Your answer to a question of the bye-law is not in it: “{a['answer']}”"
+                for a in answers[0]
+                if a not in answers[1]
+            ]
         if reasons and not confirmed:
             raise AgentError(
                 409,

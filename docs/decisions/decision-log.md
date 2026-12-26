@@ -3936,3 +3936,23 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 6. **B0.24 point 14 builds the states** that do not need a key, with a small addition to the server, which today cannot say why no AI answers; B0.29 adds those of keys and caps, and the three steps to add a key. No paid call, a test included, is made before the cap is confirmed.
 **Alternatives considered.** A window at the first sign-in: it stands in the way of a person who wants to draw. Hiding the chat until something is connected: nobody would learn that it exists. Leaving all of it to B0.29: the new chat would be tried without knowing what it may say.
 **Consequences.** B0.24 R36 to R40 and V23; B0.29 R19 to R21 and V11; `docs/design/design-system.md` section 5; plan 09. No test is changed by this record.
+
+## D-200: One pull request at a time, and the rest of the row merged as one
+
+**Date.** 2026-12-26. **Package.** All. **Decided** by Prakash: pull requests are not stacked, the rest of this row is merged together because that is faster and costs no quality, and Claude judges the second test run for the sake of the pipeline (items 3 and 4).
+**Context.** B0.24 step 3 and B0.27 step 1 were built as eight pull requests, 250 to 257, each on the one before it, while an answer of the owner was awaited. Each then needed main brought in and a full run of 16 to 20 minutes, one after the other, and after each merge the run of main took machines from the next.
+**Decision.**
+1. **A pull request is opened from main, and merged before the next one is opened.** While one waits for its checks or for an answer, work goes on in the working folder or on its branch; no second pull request is opened on top of it.
+2. **253 to 257 are merged as one, 257.** It holds every change of 253 to 256, which are closed as included. All checks run on it once.
+3. **The run of main after each merge stays** (D-131 item 1), and the pipeline's file is not changed. It costs time only where pull requests are stacked, which item 1 ends.
+4. **A failed job is started again once at most, and only when its one failure is a fault of a test that is already understood and written down.** Anything else stops the merges.
+**Alternatives considered.** 253 to 257 one by one: about 80 minutes longer, with the gain that each step could be undone by itself. He chose it first, and took it back when told that it is the slower way. No run of main at all: then two pull requests that are each green could break main together without notice.
+**Consequences.** The logs of B0.24 and B0.27, and `docs/status/B0.md`.
+
+## D-201: An answer to an open question of the bye-law belongs to the project's own record
+
+**Date.** 2026-12-26. **Package.** B0.27 (R12, R13). **Decided** by Claude.
+**Context.** The module map of B0.27 names a table of the server for the answers.
+**Decision.** An answer is a command, `rules.answer`, for a person only, kept with the project in its history. The attached sheet is not changed: the core lays the figures of the answers over a copy of it when it works out results, and marks each figure that rests on one. Each design option keeps its own answers, like its plot and its sheet.
+**Alternatives considered.** A table on the server: the envelope, the limits, the report and the exports are all worked out from the model, so an answer kept elsewhere could disagree with them, and would need an undo, a history and rules of access of its own. A new status "answered" for a value: it would change the recorded form of old commands.
+**Consequences.** No migration. B0.27 module map at its close.

@@ -20,8 +20,18 @@ import { ElementRules } from "./ElementRules.js";
 import { Governing } from "./Governing.js";
 import { showFigure } from "./shown.js";
 import { useRules, useShownResults } from "./store.js";
+import { Questions } from "./Questions.js";
 import { ValueList } from "./ValueList.js";
-import { because, brokenFirst, conditions, limitRows, OUTCOME, outsideBlocks } from "./view.js";
+import {
+  answerOf,
+  because,
+  BY_ANSWER,
+  brokenFirst,
+  conditions,
+  limitRows,
+  OUTCOME,
+  outsideBlocks,
+} from "./view.js";
 
 const say = (e: unknown) => {
   shellStore.getState().setStatus(e instanceof Error ? e.message : String(e));
@@ -102,6 +112,7 @@ export function SiteFacts() {
 function Permission({ results }: { results: RuleResults }) {
   const { outcome, trace } = results.check.permission;
   const clauses = [...new Set(trace.used.map((u) => u.clause))].join(", ");
+  const answer = answerOf(trace);
   // The answer stands out; its reason follows in plain letters.
   const [said, ...why] = useInUnits()(results.permission).split(": ");
   return (
@@ -116,6 +127,11 @@ function Permission({ results }: { results: RuleResults }) {
       {why.length > 0 && ` ${why.join(": ")}.`}
       {clauses !== "" && ` Clause ${clauses}.`}
       {trace.unverified && <span className="rules-mark"> unverified</span>}
+      {answer !== undefined && (
+        <span className="rules-by-answer" data-by-answer={answer.question}>
+          {BY_ANSWER}: {answer.source}
+        </span>
+      )}
     </Notice>
   );
 }
@@ -169,6 +185,11 @@ function Results() {
               )}
             </span>
             {l.clause !== undefined && <span className="rules-clause">Clause {l.clause}</span>}
+            {l.answer !== undefined && (
+              <span className="rules-by-answer" data-by-answer={l.answer.question}>
+                {BY_ANSWER}: {l.answer.source}
+              </span>
+            )}
             {l.reason !== undefined && <span className="rules-reason">{shown(l.reason)}</span>}
           </li>
         ))}
@@ -179,6 +200,7 @@ function Results() {
           <span>
             Inside the setbacks
             {envelope.trace.unverified && <span className="rules-mark"> unverified</span>}
+            {answerOf(envelope.trace) !== undefined && ` ${BY_ANSWER}`}
           </span>
           <strong>{showFigure(envelope.area, "area", units)}</strong>
         </p>
@@ -234,6 +256,7 @@ export function RulesPanel({ site = true, children }: { site?: boolean; children
       <Governing />
       <Results />
       {children}
+      {!site && <Questions />}
       {site ? <SiteFactsIfAttached /> : <ElementRulesIfAttached />}
       <ValueList />
     </div>

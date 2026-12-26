@@ -535,6 +535,8 @@ pub enum Command {
     RulesRestore(crate::rules::Restore),
     /// `rules.mark_unverified` (B0.9).
     RulesMarkUnverified(crate::rules::MarkUnverified),
+    /// `rules.answer` (B0.27).
+    RulesAnswer(crate::rules::AnswerQuestion),
     /// `test.label` (test kit).
     TestLabel(TestLabel),
 }
@@ -1142,6 +1144,7 @@ impl Command {
             Self::RulesDetach(_) => crate::rules::plan_detach(m, author),
             Self::RulesRestore(a) => crate::rules::plan_restore(m, a, author),
             Self::RulesMarkUnverified(a) => crate::rules::plan_mark_unverified(m, a, author),
+            Self::RulesAnswer(a) => crate::rules::plan_answer(m, a, author),
             Self::SetInfo(a) => {
                 if a.number_format.decimals > 6 {
                     return Err(invalid(format!(

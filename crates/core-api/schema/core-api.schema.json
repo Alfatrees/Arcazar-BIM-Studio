@@ -207,6 +207,147 @@
       },
       "type": "object"
     },
+    "AnswerFigure": {
+      "additionalProperties": false,
+      "description": "One figure an answer sets: a value of a sheet, or the row of its table with exactly these\nconditions. A row is named by its conditions and not by its number, so a version with another\nrow in the table cannot send an answer to the wrong figure.",
+      "properties": {
+        "area_class": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AreaClass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The row's area class."
+        },
+        "condition": {
+          "description": "What the figure depends on that the application cannot see, in the reading's words.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "height": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The row's building height range, m."
+        },
+        "key": {
+          "description": "The value's key.",
+          "type": "string"
+        },
+        "method": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Working"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the table is worked; none when the answer is a figure."
+        },
+        "plot_area": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The row's plot area range, m²."
+        },
+        "road_width": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The row's road width range, m."
+        },
+        "sheet": {
+          "description": "The sheet's identifier.",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Amount"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The figure, in the value's unit; none when the answer is how the table is worked."
+        }
+      },
+      "required": [
+        "sheet",
+        "key"
+      ],
+      "type": "object"
+    },
+    "AnswerQuestion": {
+      "additionalProperties": false,
+      "description": "`rules.answer`: a person answers an open question of the bye-law (B0.27 R12). The figures\nare those of the reading chosen, as the library's list of questions gives them.",
+      "properties": {
+        "answer": {
+          "description": "The answer in words, 1 to 2,000 characters.",
+          "type": "string"
+        },
+        "date": {
+          "description": "When, ISO 8601 date `YYYY-MM-DD`.",
+          "type": "string"
+        },
+        "figures": {
+          "default": [],
+          "description": "The figures it sets; none leaves the sheet as it is.",
+          "items": {
+            "$ref": "#/$defs/AnswerFigure"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "Who answers, 1 to 80 characters.",
+          "type": "string"
+        },
+        "question": {
+          "description": "The question, 1 to 80 characters.",
+          "type": "string"
+        },
+        "reading": {
+          "description": "The reading chosen; none when the answer is in words only.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "description": "Where it comes from, such as a letter with its date, 1 to 500 characters.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question",
+        "answer",
+        "source",
+        "name",
+        "date"
+      ],
+      "type": "object"
+    },
     "ApplyAnswer": {
       "description": "The answer to `apply`, `undo` and `redo`.",
       "properties": {
@@ -1004,6 +1145,35 @@
       },
       "required": [
         "files"
+      ],
+      "type": "object"
+    },
+    "ByAnswer": {
+      "additionalProperties": false,
+      "description": "The answer a figure rests on: who gave it, when, and the source they named (B0.27 R12).",
+      "properties": {
+        "by": {
+          "description": "Who answered.",
+          "type": "string"
+        },
+        "on": {
+          "description": "When, ISO 8601 date.",
+          "type": "string"
+        },
+        "question": {
+          "description": "The question it answers.",
+          "type": "string"
+        },
+        "source": {
+          "description": "The source they named.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question",
+        "by",
+        "on",
+        "source"
       ],
       "type": "object"
     },
@@ -3056,6 +3226,14 @@
             "null"
           ]
         },
+        "base_ratio": {
+          "description": "The base as a ratio of the plot: for a table worked in slices, that of this plot (B0.27).",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "charge": {
           "description": "The charge for it, ₹, unrounded (UP bye-laws 2025 § 9.2.5: C = Le × Rc × P).",
           "format": "double",
@@ -3066,6 +3244,14 @@
         },
         "max": {
           "description": "Allowed at the maximum ratio, m².",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max_ratio": {
+          "description": "The maximum as a ratio of the plot.",
           "format": "double",
           "type": [
             "number",
@@ -3466,6 +3652,17 @@
             "null"
           ]
         },
+        "by_answer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ByAnswer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The person's answer the figure rests on (B0.27 R13)."
+        },
         "clause": {
           "description": "Its clause.",
           "type": [
@@ -3504,7 +3701,7 @@
               "type": "null"
             }
           ],
-          "description": "Its status."
+          "description": "Its status in the sheet; where `by_answer` stands, the figure is the answer's."
         },
         "text": {
           "description": "The value as shown, in the project's units; empty when there is none.",
@@ -4493,6 +4690,14 @@
           "$ref": "#/$defs/Outcome",
           "description": "The outcome."
         },
+        "ratio": {
+          "description": "The limit as a share of the plot, for the ground coverage; none for a height (B0.27).",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "reason": {
           "anyOf": [
             {
@@ -4767,6 +4972,10 @@
     "MassingAnswer": {
       "description": "`massing.propose`'s answer.",
       "properties": {
+        "by_answer": {
+          "description": "True when a figure used rests on a person's answer (B0.27 R13).",
+          "type": "boolean"
+        },
         "candidates": {
           "description": "The candidates, most floor area first. At most three.",
           "items": {
@@ -4795,6 +5004,7 @@
         "candidates",
         "permitted_floor_area",
         "unverified",
+        "by_answer",
         "notes"
       ],
       "type": "object"
@@ -5446,6 +5656,29 @@
       },
       "required": [
         "north_angle_deg"
+      ],
+      "type": "object"
+    },
+    "NotUsed": {
+      "description": "A figure of an answer in force that changes nothing, and why.",
+      "properties": {
+        "key": {
+          "description": "The value's key.",
+          "type": "string"
+        },
+        "question": {
+          "description": "The question answered.",
+          "type": "string"
+        },
+        "why": {
+          "description": "Why, in words that follow the value's name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question",
+        "key",
+        "why"
       ],
       "type": "object"
     },
@@ -6882,6 +7115,13 @@
           "description": "Property values (B0.11). Not written when empty, so older state hashes stay.",
           "type": "object"
         },
+        "rule_answers": {
+          "description": "The answers to the open questions of the bye-law, oldest first (B0.27 R12): the\nproject's, so they stay when the sheet changes. Not written when empty.",
+          "items": {
+            "$ref": "#/$defs/RuleAnswer"
+          },
+          "type": "array"
+        },
         "rules": {
           "anyOf": [
             {
@@ -7837,6 +8077,10 @@
             "null"
           ]
         },
+        "by_answer": {
+          "description": "True when any rule value it used rests on a person's answer (B0.27 R13).",
+          "type": "boolean"
+        },
         "clause": {
           "description": "The clauses it rests on and their sources in the sheet, `3.2.2.3 (S1, S4)` (B0.20).",
           "type": [
@@ -7899,6 +8143,7 @@
         "unit",
         "text",
         "unverified",
+        "by_answer",
         "trace",
         "core_version"
       ],
@@ -7913,6 +8158,10 @@
             "string",
             "null"
           ]
+        },
+        "by_answer": {
+          "description": "True when it rests on a person's answer, as a figure's.",
+          "type": "boolean"
         },
         "clause": {
           "description": "The clauses it rests on and their sources, as a figure's.",
@@ -7937,7 +8186,8 @@
       "required": [
         "id",
         "text",
-        "unverified"
+        "unverified",
+        "by_answer"
       ],
       "type": "object"
     },
@@ -8669,6 +8919,54 @@
       ],
       "type": "object"
     },
+    "RuleAnswer": {
+      "additionalProperties": false,
+      "description": "A person's answer to an open question of a bye-law (B0.27 R12). It is kept for good: a later\nanswer to the same question is added after it, and the last one is in force.",
+      "properties": {
+        "answer": {
+          "description": "The answer in the person's words.",
+          "type": "string"
+        },
+        "by": {
+          "description": "Who answered.",
+          "type": "string"
+        },
+        "figures": {
+          "description": "The figures it sets, in any sheet; none leaves every sheet as it is.",
+          "items": {
+            "$ref": "#/$defs/AnswerFigure"
+          },
+          "type": "array"
+        },
+        "on": {
+          "description": "When, ISO 8601 date.",
+          "type": "string"
+        },
+        "question": {
+          "description": "The question.",
+          "type": "string"
+        },
+        "reading": {
+          "description": "The reading chosen, when the question offers readings and one was chosen.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "description": "Where it comes from.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question",
+        "answer",
+        "source",
+        "by",
+        "on"
+      ],
+      "type": "object"
+    },
     "RuleEdgeRole": {
       "description": "The role of a plot edge (B0.6 section 5).",
       "oneOf": [
@@ -8785,6 +9083,13 @@
     "RuleResults": {
       "description": "The rule results of the model: the site as the rules read it, the envelope, the\npermissible figures and every check of the counted objects (blocks, and sketch boxes and\nfree shapes with floors). Advice only.",
       "properties": {
+        "answers_not_used": {
+          "description": "The figures of a person's answers that change nothing here, with why (B0.27 R12).",
+          "items": {
+            "$ref": "#/$defs/NotUsed"
+          },
+          "type": "array"
+        },
         "area_by_edge": {
           "description": "The buildable area as it was before bends under 5 degrees were read as one side, m²; none\nwhen it is the same (B0.27 R8).",
           "format": "double",
@@ -11877,6 +12182,17 @@
           "$ref": "#/$defs/Assurance",
           "description": "Its assurance."
         },
+        "by_answer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ByAnswer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The person's answer the figure rests on (B0.27 R13)."
+        },
         "clause": {
           "description": "Its clause.",
           "type": "string"
@@ -11918,7 +12234,7 @@
         },
         "status": {
           "$ref": "#/$defs/Status",
-          "description": "Its status."
+          "description": "Its status in the sheet. Where `by_answer` stands, the figure is the answer's and not\nthe sheet's, so it is neither unverified nor verified."
         },
         "value": {
           "$ref": "#/$defs/Amount",
@@ -12125,6 +12441,21 @@
         }
       ]
     },
+    "Working": {
+      "description": "How the base floor area ratio is worked over the slices of the plot: the two readings of the\nsame clause.",
+      "oneOf": [
+        {
+          "const": "every_slice",
+          "description": "Every slice from zero, each at its own rate.",
+          "type": "string"
+        },
+        {
+          "const": "one_below",
+          "description": "The plot up to the start of its own row at the rate of the row before, the rest at its own.",
+          "type": "string"
+        }
+      ]
+    },
     "WriteTableRequest": {
       "additionalProperties": false,
       "description": "`write_table`: the answer of `programme.table` as a file.",
@@ -12232,6 +12563,9 @@
     },
     "property.retire": {
       "$ref": "#/$defs/Retire"
+    },
+    "rules.answer": {
+      "$ref": "#/$defs/AnswerQuestion"
     },
     "rules.attach": {
       "$ref": "#/$defs/Attach"

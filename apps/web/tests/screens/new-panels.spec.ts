@@ -323,6 +323,8 @@ const TESTED: Record<string, [name: RegExp, file: string, words: string][]> = {
   Elements: [
     [/^Needs input$/, "tools/elements-table.spec.ts", "Needs input"],
     [/^Parameters of /, PARAMETERS, "a row of the list of elements"],
+    // The fields of each row, "House: Width".
+    [/^[^:]+: [^:]+$/, "tools/elements-table.spec.ts", "answer, edit and undo in the table"],
   ],
   Rooms: [
     [
@@ -357,6 +359,8 @@ test("V22: every control of every panel is tested by name, or grey with its phas
     const body = panel(page).locator(".shelf-body:not([hidden])");
     await expect(body).not.toBeEmpty();
     if (name === "Rooms") await expect(body.getByLabel("Template")).toBeVisible();
+    // The list comes from the server.
+    if (name === "Elements") await expect(body.locator("[data-cell]").first()).toBeVisible();
     const before = await names(page);
     for (const c of await listed(page)) {
       if (c.grey) {

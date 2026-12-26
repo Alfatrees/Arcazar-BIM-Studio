@@ -4,6 +4,9 @@
  */
 import type { AgentRun, AgentTask } from "../state/server.js";
 
+/** Beside figures that rest on an answer of a person (B0.27 R13). */
+export const ON_AN_ANSWER = "Some limits used here rest on your answer to an open question";
+
 const TOOL: Record<string, string> = {
   "rules.permissible": "Reading what the bye-law allows",
   "rules.results": "Reading the rule results",

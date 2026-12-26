@@ -381,3 +381,21 @@ fn review_8_a_name_that_reads_like_its_figure_keeps_its_own_width() {
     assert!((r - l - 90.0).abs() < 1e-6, "{a}");
     assert_eq!(said(&a, A2).0, "16.00 m²");
 }
+
+/// The front setback of 6 m answered as 4.5 m: it, and the envelope that rests on it, say so.
+/// 30 x 40 m: 24 wide, 40 - 4.5 - 3 = 32.5 deep = 780 m2.
+#[test]
+fn b027_a_figure_by_an_answer_says_so_on_the_drawing() {
+    let mut p = project(Some(sheet()));
+    let r = json!({"command": {"name": "rules.answer", "version": 1, "args": {
+        "question": "front", "answer": "4.5 m", "source": "Letter of 3 December",
+        "name": "A. Architect", "date": "2026-12-26",
+        "figures": [{"sheet": "TEST-A", "key": "setback.front", "value": 4.5}]}},
+        "author": {"person": "0193d000000070008000000000000003"}, "time": 90});
+    let done: Value = serde_json::from_str(&p.apply(&r.to_string())).unwrap();
+    assert!(done.get("ok").is_some(), "{done}");
+    let a = labels(&p, view());
+    assert_eq!(said(&a, "setback.1").1, "4.50 m, by your answer");
+    assert_eq!(said(&a, "setback.3").1, "3.00 m");
+    assert_eq!(said(&a, "envelope").1, "780.00 m², by your answer");
+}

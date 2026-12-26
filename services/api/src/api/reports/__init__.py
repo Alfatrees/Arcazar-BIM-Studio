@@ -248,7 +248,7 @@ class Again:
     """A stored report as the model gives it now, at the report's own change."""
 
     report: documents.Report
-    mark: str  # the word printed at an unverified value
+    marks: tuple[str, ...]  # the words printed at a figure: unverified, by an answer, both
 
 
 async def again(
@@ -287,7 +287,8 @@ async def again(
     option = str(row["option_id"])
     model = await model_at(c, storage, project, option, int(row["sequence"]), damaged)
     _, made = await _make(model, option, template, author, str(arguments.get("date", "")))
-    return Again(made, str(template["unverified_mark"]))
+    unverified, answer = str(template["unverified_mark"]), str(template["answer_mark"])
+    return Again(made, (unverified, answer, f"{unverified}, {answer}"))
 
 
 async def prepare_again(

@@ -32,6 +32,30 @@ export type AngleAnswer = { degrees: number; radians: number };
 /** `angle`: one angle, in degrees or in radians (exactly one of the two). */
 export type AngleRequest = { degrees?: number | null; radians?: number | null };
 
+/** One figure an answer sets: a value of a sheet, or the row of its table with exactly these conditions. A row is named by its conditions and not by its number, so a version with another row in the table cannot send an answer to the wrong figure. */
+export type AnswerFigure = {
+  area_class?: AreaClass | null;
+  condition?: string | null;
+  height?: Range | null;
+  key: string;
+  method?: Working | null;
+  plot_area?: Range | null;
+  road_width?: Range | null;
+  sheet: string;
+  value?: Amount | null;
+};
+
+/** `rules.answer`: a person answers an open question of the bye-law (B0.27 R12). The figures are those of the reading chosen, as the library's list of questions gives them. */
+export type AnswerQuestion = {
+  answer: string;
+  date: string;
+  figures?: AnswerFigure[];
+  name: string;
+  question: string;
+  reading?: string | null;
+  source: string;
+};
+
 /** The answer to `apply`, `undo` and `redo`. */
 export type ApplyAnswer = {
   changed: string[];
@@ -156,6 +180,9 @@ export type BuildingType = "single_unit" | "multi_unit";
 
 /** A catalogue bundle's files, by their paths (B0.14, R40). */
 export type BundleFiles = { files: string[][] };
+
+/** The answer a figure rests on: who gave it, when, and the source they named (B0.27 R12). */
+export type ByAnswer = { by: string; on: string; question: string; source: string };
 
 /** One cell: a number, a text, or nothing. */
 export type Cell = number | string | null;
@@ -511,8 +538,10 @@ export type Facts = {
 /** The floor area ratio check, with purchasable FAR. */
 export type FarCheck = {
   base?: number | null;
+  base_ratio?: number | null;
   charge?: number | null;
   max?: number | null;
+  max_ratio?: number | null;
   obligations: Obligation[];
   outcome: Outcome;
   purchasable: number;
@@ -577,6 +606,7 @@ export type GoverningAnswer = {
 export type GoverningRule = {
   amended_by?: string | null;
   applies_to?: string | null;
+  by_answer?: ByAnswer | null;
   clause?: string | null;
   key: string;
   order?: string | null;
@@ -742,6 +772,7 @@ export type LevelAdd = { elevation: number; id: Id; name: string; parent: Parent
 export type LimitCheck = {
   limit?: number | null;
   outcome: Outcome;
+  ratio?: number | null;
   reason?: RuleError | null;
   trace: Trace;
   used: number;
@@ -793,6 +824,7 @@ export type Marks = { bends?: BendMark[]; front?: number | null; sides?: SideMar
 
 /** `massing.propose`'s answer. */
 export type MassingAnswer = {
+  by_answer: boolean;
   candidates: MassingCandidate[];
   notes: string[];
   permitted_floor_area: number;
@@ -919,6 +951,9 @@ export type NorthAngleAnswer = { north_angle: number };
 
 /** `north_angle`: the angle of north as the person typed it. */
 export type NorthAngleRequest = { north_angle_deg: number };
+
+/** A figure of an answer in force that changes nothing, and why. */
+export type NotUsed = { key: string; question: string; why: string };
 
 /** A note on the instrument: an inconsistency and the reading followed, or a part not expressed. */
 export type Note = { clause: string; text: string };
@@ -1166,6 +1201,7 @@ export type ProjectInfo = {
   number_format: NumberFormat;
   programme?: Programme | null;
   properties?: Record<string, PropRecord>;
+  rule_answers?: RuleAnswer[];
   rules?: Rules | null;
   stage?: string;
   units: Units;
@@ -1329,6 +1365,7 @@ export type ReportData = {
 /** One figure of the report. */
 export type ReportFigure = {
   applies_to?: string | null;
+  by_answer: boolean;
   clause?: string | null;
   core_version: string;
   id: string;
@@ -1344,6 +1381,7 @@ export type ReportFigure = {
 /** A piece of text in a section, such as a name or a check's outcome in words. */
 export type ReportItem = {
   applies_to?: string | null;
+  by_answer: boolean;
   clause?: string | null;
   id: string;
   text: string;
@@ -1472,6 +1510,17 @@ export type RowTotal = {
 /** One property of a row. */
 export type RowValue = { computed: boolean; given?: Given | null; value: unknown };
 
+/** A person's answer to an open question of a bye-law (B0.27 R12). It is kept for good: a later answer to the same question is added after it, and the last one is in force. */
+export type RuleAnswer = {
+  answer: string;
+  by: string;
+  figures?: AnswerFigure[];
+  on: string;
+  question: string;
+  reading?: string | null;
+  source: string;
+};
+
 /** The role of a plot edge (B0.6 section 5). */
 export type RuleEdgeRole = "front" | "rear" | "side";
 
@@ -1494,6 +1543,7 @@ export type RuleResult = {
 
 /** The rule results of the model: the site as the rules read it, the envelope, the permissible figures and every check of the counted objects (blocks, and sketch boxes and free shapes with floors). Advice only. */
 export type RuleResults = {
+  answers_not_used?: NotUsed[];
   area_by_edge?: number | null;
   authority?: string | null;
   blocks: Id[];
@@ -1987,6 +2037,7 @@ export type UpgradeCatalogue = {
 export type Used = {
   amended_by?: string | null;
   assurance: Assurance;
+  by_answer?: ByAnswer | null;
   clause: string;
   condition?: string | null;
   guidance?: Guidance | null;
@@ -2028,6 +2079,9 @@ export type VersionedLayer = { file: string; text: string; version: number };
 /** Why a cell holds something that was not read. */
 export type Why = "formula" | "error" | "date";
 
+/** How the base floor area ratio is worked over the slices of the plot: the two readings of the same clause. */
+export type Working = "every_slice" | "one_below";
+
 /** `write_table`: the answer of `programme.table` as a file. */
 export type WriteTableRequest = { kind: TableFile; tables: ProgrammeTable };
 
@@ -2066,6 +2120,7 @@ export interface CommandArgs {
   "property.confirm": Confirm;
   "property.define": Define;
   "property.retire": Retire;
+  "rules.answer": AnswerQuestion;
   "rules.attach": Attach;
   "rules.confirm": ConfirmValue;
   "rules.correct": Correct;

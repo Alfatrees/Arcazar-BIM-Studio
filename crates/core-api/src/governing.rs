@@ -5,7 +5,7 @@
 //! A condition keeps the bye-law's own metres and square metres in every project, because it
 //! names a line of the bye-law's table.
 
-use core_rules::{AreaClass, Method, Range, Row, RuleError, Sheet, Status, Trace, Used};
+use core_rules::{AreaClass, ByAnswer, Method, Range, Row, RuleError, Sheet, Status, Trace, Used};
 use model::{Body, Session};
 use serde::Serialize;
 use units::{AreaUnit, Context, Grouping, LengthUnit, Quantity, UnitChoice};
@@ -28,8 +28,11 @@ pub struct GoverningRule {
     pub order: Option<String>,
     /// The later order that changed when or where it applies.
     pub amended_by: Option<String>,
-    /// Its status.
+    /// Its status in the sheet; where `by_answer` stands, the figure is the answer's.
     pub status: Option<Status>,
+    /// The person's answer the figure rests on (B0.27 R13).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by_answer: Option<ByAnswer>,
     /// Why there is no value.
     pub reason: Option<RuleError>,
 }
@@ -164,7 +167,13 @@ pub(crate) fn applies_to(sheet: &Sheet, used: &Used, area: Option<f64>) -> Optio
     let first = !rows
         .iter()
         .any(|r| from.is_some() && r.plot_area.and_then(|p| p.1) == from);
-    let telescopic = value.method == Some(Method::Telescopic);
+    // Worked by one row below, the row before the plot's own counts from nothing to its end.
+    let below = value.method == Some(Method::OneBelow) && area.is_some();
+    let to = row.plot_area.and_then(|r| r.1);
+    let first = first
+        || below
+            && matches!((to, area), (Some(to), Some(a)) if a > to || core_rules::same_area(a, to));
+    let telescopic = below || value.method == Some(Method::Telescopic);
     let mut words = row_words(row, telescopic, first);
     if telescopic
         && !first
@@ -242,6 +251,7 @@ fn rule(sheet: &Sheet, units: &UnitChoice, used: &Used, area: Option<f64>) -> Go
         order: order(sheet, &used.source),
         amended_by: used.amended_by.as_deref().and_then(|s| order(sheet, s)),
         status: Some(used.status),
+        by_answer: used.by_answer.clone(),
         reason: None,
     }
 }
@@ -256,6 +266,7 @@ fn none(key: &str, reason: Option<RuleError>) -> GoverningRule {
         order: None,
         amended_by: None,
         status: None,
+        by_answer: None,
         reason,
     }
 }
@@ -356,17 +367,14 @@ pub(crate) fn table(sheet: &Sheet, units: &UnitChoice) -> Vec<GoverningRule> {
     out
 }
 
-/// The attached sheet's [`table`] in the project's units.
+/// The attached sheet's [`table`] in the project's units, with the project's answers.
 ///
 /// # Errors
 ///
 /// `core.rules.no_sheet` when no bye-law governs the project yet.
 pub(crate) fn attached_table(session: &Session) -> Result<Vec<GoverningRule>, RuleError> {
-    let rules = session.model().project.rules.as_ref();
-    let at = rules
-        .and_then(|r| r.attached.as_ref())
-        .ok_or_else(RuleError::no_sheet)?;
-    Ok(table(&at.sheet, &session.unit_choice()))
+    let sheet = model::rules::in_force(session.model()).ok_or_else(RuleError::no_sheet)?;
+    Ok(table(&sheet, &session.unit_choice()))
 }
 
 /// One line of a sheet that another version changes, as shown.
@@ -404,10 +412,13 @@ pub struct SheetChange {
 ///
 /// `core.rules.no_sheet` when no bye-law governs the project yet.
 pub(crate) fn changes(session: &Session, new: &Sheet) -> Result<Vec<SheetChange>, RuleError> {
-    let (now, next) = (attached_table(session)?, table(new, &session.unit_choice()));
     let found = model::rules::update_preview(session.model(), new)?;
+    // An answer is the project's and stays, so the two sheets are compared without them.
     let old = session.model().project.rules.as_ref();
     let old = old.and_then(|r| r.attached.as_ref()).map(|at| &at.sheet);
+    let units = session.unit_choice();
+    let now = old.map(|s| table(s, &units)).unwrap_or_default();
+    let next = table(new, &units);
     let unit = |s: &Sheet, key: &str| {
         let v = s.values.iter().find(|v| v.key == key);
         quantity_of(v.map_or("", |v| v.unit.as_str()))
@@ -498,7 +509,8 @@ pub(crate) fn governing(session: &Session, element: &str) -> Result<GoverningAns
         .as_ref()
         .and_then(|r| r.attached.as_ref())
         .ok_or_else(RuleError::no_sheet)?;
-    let sheet = &at.sheet;
+    let sheet = model::rules::in_force(m).ok_or_else(RuleError::no_sheet)?;
+    let sheet = sheet.as_ref();
     let counted = model::rules::counted(m).0;
     let rules = if element == model::SITE || counted.iter().any(|id| id.as_str() == element) {
         building(sheet, session)?

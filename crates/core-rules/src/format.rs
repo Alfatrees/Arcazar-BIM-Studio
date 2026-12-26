@@ -164,6 +164,26 @@ pub struct Value {
     /// A note shown with the value.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// The answers its figures rest on, each with its row, or none for the value as a whole.
+    /// Never written to or read from a file: only [`crate::answered`] sets it, so no sheet can
+    /// arrive with one (B0.27 R13).
+    #[serde(skip)]
+    pub answers: Vec<(Option<usize>, ByAnswer)>,
+}
+
+/// The answer a figure rests on: who gave it, when, and the source they named (B0.27 R12).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ByAnswer {
+    /// The question it answers.
+    pub question: String,
+    /// Who answered.
+    pub by: String,
+    /// When, ISO 8601 date.
+    pub on: String,
+    /// The source they named.
+    pub source: String,
 }
 
 /// A figure shown beside a statutory value as guidance only.
@@ -187,6 +207,11 @@ pub enum Method {
     /// The plot is cut into slices at the rows' upper bounds, from zero; each slice is
     /// multiplied by its row's value and the products summed (UP bye-laws 2025 § 3.2.2).
     Telescopic,
+    /// The plot up to the lower bound of its own row at the rate of the row before it, and the
+    /// rest at its own: the other reading of the same clause (B0.27, open question 1). Only a
+    /// person's answer sets it, so no sheet carries it.
+    #[serde(skip)]
+    OneBelow,
     /// Every row whose conditions hold is read and the largest value is taken: a setback by
     /// the use's own table and by the building's height (UP bye-laws 2025 § 3.2.4.9 Note-5).
     Largest,

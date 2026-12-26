@@ -12,3 +12,24 @@ export function byeLawsFrom(): string {
   const from = (history.state as { from?: unknown } | null)?.from;
   return typeof from === "string" ? from : "/";
 }
+
+/** An order in English beside its original has a page of its own (B0.27 R15). */
+const ORDER = /^\/bye-laws\/orders\/([^/]+)$/;
+
+export function orderOf(path: string): string | null {
+  const id = ORDER.exec(path)?.[1];
+  if (id === undefined) return null;
+  try {
+    return decodeURIComponent(id);
+  } catch {
+    return null; // Not an address of ours.
+  }
+}
+
+/** Opens an order, at one of its items where one is named. */
+export function openOrder(order: string, item?: number): void {
+  const at = item === undefined ? "" : `#item-${String(item)}`;
+  const address = `${BYE_LAWS}/orders/${encodeURIComponent(order)}${at}`;
+  history.pushState({ from: location.pathname }, "", address);
+  dispatchEvent(new PopStateEvent("popstate"));
+}

@@ -14,7 +14,7 @@ import { useRulesServer } from "./rulesContext.js";
 import { Rows } from "./RuleRows.js";
 import { showAmount, today } from "./shown.js";
 import { useRules } from "./store.js";
-import { valueRows, type ValueRow } from "./view.js";
+import { allAnswered, oneAnswer, valueRows, type ValueRow } from "./view.js";
 
 const failed = (e: unknown) => {
   shellStore.getState().setStatus(e instanceof Error ? e.message : String(e));
@@ -94,10 +94,15 @@ function Value({ row, table }: { row: ValueRow; table: GoverningRule[] }) {
   const units = useUnits();
   const [open, setOpen] = useState(false);
   const [correcting, setCorrecting] = useState(false);
+  const answer = oneAnswer(table);
+  const answered = allAnswered(table);
   const amount =
-    row.amount === null
-      ? `a table of ${String(row.rows)} rows`
-      : showAmount(row.amount, row.unit, units);
+    answered && row.amount !== null
+      ? table[0]?.text
+      : row.amount === null
+        ? `a table of ${String(row.rows)} rows`
+        : showAmount(row.amount, row.unit, units);
+  const marked = row.marked && !answered;
   const confirm = () => {
     tools
       ?.apply({
@@ -108,7 +113,7 @@ function Value({ row, table }: { row: ValueRow; table: GoverningRule[] }) {
       .catch(failed);
   };
   return (
-    <li className="rules-value" data-value={row.key} data-unverified={row.marked || undefined}>
+    <li className="rules-value" data-value={row.key} data-unverified={marked || undefined}>
       <ListItem
         className="rules-value-head"
         aria-expanded={open}
@@ -118,7 +123,9 @@ function Value({ row, table }: { row: ValueRow; table: GoverningRule[] }) {
       >
         <span className="rules-value-label">{row.label}</span>
         <span className="rules-value-amount">{amount}</span>
-        <span className={`rules-status${row.marked ? " is-unverified" : ""}`}>{row.status}</span>
+        <span className={`rules-status${marked ? " is-unverified" : ""}`}>
+          {answered ? "By your answer" : row.status}
+        </span>
       </ListItem>
       {open && (
         <div className="rules-value-detail">
@@ -147,6 +154,12 @@ function Value({ row, table }: { row: ValueRow; table: GoverningRule[] }) {
             <dd>{row.read}</dd>
             <dt>Read again by</dt>
             <dd>{row.recheck}</dd>
+            {answer !== null && (
+              <>
+                <dt>By your answer</dt>
+                <dd data-by-answer={answer.question}>{answer.source}</dd>
+              </>
+            )}
             {row.reviewed !== null && (
               <>
                 <dt>Reviewed</dt>
@@ -183,6 +196,11 @@ function Value({ row, table }: { row: ValueRow; table: GoverningRule[] }) {
                 setCorrecting(false);
               }}
             />
+          ) : table.some((t) => t.by_answer != null) ? (
+            // Both act on the sheet's own figure, which is not the one shown here.
+            <p className="panel-note">
+              To confirm or correct the figure of the sheet itself, undo your answer first.
+            </p>
           ) : (
             <div className="actions">
               {row.confirmable && (
@@ -230,7 +248,8 @@ export function ValueList() {
   const table = useTable(rules.attached != null);
   const rows = valueRows(rules);
   if (rows.length === 0) return null;
-  const marked = rows.filter((r) => r.marked).length;
+  const of = (key: string) => table.filter((t) => t.key === key);
+  const marked = rows.filter((r) => r.marked && !allAnswered(of(r.key))).length;
   return (
     <section className="rules-section" aria-label="Values of the sheet">
       <h3>Values</h3>
@@ -243,7 +262,7 @@ export function ValueList() {
       )}
       <ul className="rules-values">
         {rows.map((r) => (
-          <Value key={r.key} row={r} table={table.filter((t) => t.key === r.key)} />
+          <Value key={r.key} row={r} table={of(r.key)} />
         ))}
       </ul>
     </section>

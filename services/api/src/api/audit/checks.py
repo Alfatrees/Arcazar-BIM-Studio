@@ -414,8 +414,10 @@ async def unverified_marked(look: Look) -> list[Finding]:
         return []
     report, files, made = found
 
-    def count(pdf: bytes, xlsx: bytes) -> dict[str, int]:
-        return documents.marks(pdf, xlsx, made.mark)
+    def count(pdf: bytes, xlsx: bytes) -> dict[tuple[str, str], int]:
+        return {
+            (mark, k): n for mark in made.marks for k, n in documents.marks(pdf, xlsx, mark).items()
+        }
 
     want = await asyncio.to_thread(count, made.report.pdf, made.report.xlsx)
     have = await asyncio.to_thread(count, files["pdf"], files["xlsx"])
@@ -425,8 +427,8 @@ async def unverified_marked(look: Look) -> list[Finding]:
     return [
         Finding(
             "report",
-            few([f"{want[k]} marks “{made.mark}” in the {FILE_NAMES[k]}" for k in short]),
-            few([f"{have[k]} in the {FILE_NAMES[k]}" for k in short]),
+            few([f"{want[m, k]} marks “{m}” in the {FILE_NAMES[k]}" for m, k in short]),
+            few([f"{have[m, k]} in the {FILE_NAMES[k]}" for m, k in short]),
             subject=report,
         )
     ]

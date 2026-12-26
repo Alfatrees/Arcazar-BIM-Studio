@@ -69,6 +69,8 @@ export function wordsOf(command: RawCommand, write?: Write): string {
       return "Mark the front";
     case "site.set_side":
       return a.role == null ? "Work out a side's role again" : `Mark a side as ${text(a.role)}`;
+    case "rules.answer":
+      return "Answer a question of the bye-law";
     case "site.set_bend":
       return a.joined === true
         ? "Join two sides"

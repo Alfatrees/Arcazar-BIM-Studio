@@ -191,6 +191,8 @@ NOT_TRYOUT = tuple(
         "new-real-project",
         # B0.27: the sides of a plot, with bends of exact angles.
         "new-sides",
+        # B0.27: the open questions of the bye-law, and an order in English.
+        "new-questions",
     )
 )
 
@@ -430,6 +432,13 @@ ALLOW: tuple[Exempt, ...] = (
         "at ${String(width)} px › the sides, light and dark",
         f"{_MEASURE}: screenshots of a plot with a bend of exactly 4.5 degrees.",
         only=("link.apply",),
+    ),
+    Exempt(
+        "new-questions.spec.ts",
+        "R15: the order in English beside its original, at five sizes, and the way back",
+        "An invented order in place of a real one, whose wording stays outside the repository "
+        "(D-111); the real route is tested on the server.",
+        only=("route.own-path",),
     ),
     Exempt(
         "new-labels.spec.ts",

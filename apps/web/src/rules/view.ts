@@ -6,6 +6,7 @@
 import type {
   Amount,
   Assurance,
+  ByAnswer,
   Correction,
   GoverningRule,
   Outcome,
@@ -32,11 +33,24 @@ export const STATUS: Record<Status, string> = {
   verified: "Verified",
 };
 
+/** Said of a figure that rests on a person's answer to an open question, never "verified" (B0.27
+ * R13). */
+export const BY_ANSWER = "by your answer";
+
+/** The answer a figure rests on, if any. */
+export const answerOf = (trace: Trace): ByAnswer | undefined =>
+  trace.used.find((u) => u.by_answer != null)?.by_answer ?? undefined;
+
+const answered = (trace: Trace): { answer?: ByAnswer } => {
+  const answer = answerOf(trace);
+  return answer === undefined ? {} : { answer };
+};
+
 /** Who the sheet names at a value Claude's second reading verified (the core's `SECOND_READING`). */
 const SECOND_READING = "Claude, second reading";
 
 /** A sheet's date in words: 2026-12-25 is "25 Dec 2026". */
-function day(iso: string): string {
+export function day(iso: string): string {
   const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
   const [year, month, date] = iso.split("-").map(Number);
   return `${String(date)} ${months[(month ?? 0) - 1] ?? ""} ${String(year)}`;
@@ -54,13 +68,28 @@ export function statusWords(v: Reviewed): string {
   return secondReview(v) === null ? STATUS[v.status] : "Reviewed by Claude";
 }
 
+/** Every row of a value rests on an answer; none stands as the sheet has it. */
+export function allAnswered(rows: GoverningRule[]): boolean {
+  return rows.length > 0 && rows.every((r) => r.by_answer != null);
+}
+
+/** The one answer that every row of a value rests on, if there is one. */
+export function oneAnswer(rows: GoverningRule[]): ByAnswer | null {
+  const first = rows[0]?.by_answer ?? null;
+  return rows.every((r) => r.by_answer?.question === first?.question) ? first : null;
+}
+
 /** What a rule says of its value: the status, and who reviewed it or why it is open. A rule with
  * no value for the plot has nothing that anybody reviewed, so Claude is not named there. */
 export function ruleReview(
   rows: GoverningRule[],
   value: Reviewed | undefined,
 ): { status: string | null; said: string | null } {
-  const status = rows[0]?.status;
+  if (allAnswered(rows)) {
+    const answer = oneAnswer(rows);
+    return { status: "By your answer", said: answer && `Source: ${answer.source}` };
+  }
+  const status = rows.find((r) => r.by_answer == null)?.status;
   if (value === undefined) return { status: status == null ? null : STATUS[status], said: null };
   const reviewed = secondReview(value);
   if (reviewed !== null && rows.every((r) => r.reason != null)) return { status: null, said: null };
@@ -186,6 +215,8 @@ export interface LimitRow {
   limit: number | null;
   outcome: Outcome;
   marked: boolean;
+  /** The person's answer it rests on, if any. */
+  answer?: ByAnswer;
   /** The clause or clauses the limit comes from. */
   clause?: string;
   /** Why the core could not compute it, in words. */
@@ -239,6 +270,7 @@ export function limitRows(results: RuleResults): LimitRow[] {
       limit: coverage.limit ?? null,
       outcome: coverage.outcome,
       marked: coverage.trace.unverified,
+      ...answered(coverage.trace),
       ...clauses(coverage.trace),
       ...because(coverage.reason),
       ...outsideSetbacks(coverage),
@@ -251,6 +283,7 @@ export function limitRows(results: RuleResults): LimitRow[] {
       limit: far.base ?? null,
       outcome: far.outcome,
       marked: far.trace.unverified,
+      ...answered(far.trace),
       ...clauses(far.trace),
       ...because(far.reason),
     },
@@ -262,6 +295,7 @@ export function limitRows(results: RuleResults): LimitRow[] {
       limit: height.limit ?? null,
       outcome: height.outcome,
       marked: height.trace.unverified,
+      ...answered(height.trace),
       ...clauses(height.trace),
       ...because(height.reason),
     },
@@ -302,10 +336,16 @@ export function verdict(results: RuleResults): { broken: boolean; says: string }
     rows.some((l) => l.marked) ||
     permission.trace.unverified ||
     results.envelope?.trace.unverified === true;
+  const { envelope } = results;
+  const answered =
+    rows.some((l) => l.answer !== undefined) ||
+    answerOf(permission.trace) !== undefined ||
+    (envelope != null && answerOf(envelope.trace) !== undefined);
   const says = [
     found.length > 0 ? found.join(". ") : "No limit is broken",
     ...(open === 0 ? [] : [`${String(open)} of ${String(rows.length)} limits not worked out`]),
     ...(unverified ? ["unverified"] : []),
+    ...(answered ? [BY_ANSWER] : []),
   ];
   return { broken: found.length > 0, says: says.join(", ") };
 }

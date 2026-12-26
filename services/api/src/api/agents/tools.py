@@ -39,6 +39,7 @@ COMMANDS: dict[str, str] = {
     "property.confirm": PERSON,
     "property.define": PARAMETER,
     "property.retire": PARAMETER,
+    "rules.answer": PERSON,
     "rules.attach": PERSON,
     "rules.confirm": PERSON,
     "rules.correct": PERSON,

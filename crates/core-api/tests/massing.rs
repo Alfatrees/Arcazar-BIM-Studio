@@ -659,3 +659,20 @@ fn b022_v1_no_front_no_massing_and_the_results_propose_the_roles() {
         json!([{"index": 1, "role": "front"}, {"index": 3, "role": "rear"}])
     );
 }
+
+#[test]
+fn b027_a_proposal_on_a_person_s_answer_says_so() {
+    let mut p = f2();
+    let q = json!({"name": "massing.propose", "args": {"blocks": 1, "floors": 3, "share": 0.5}});
+    let ask = |p: &Project| -> Value { serde_json::from_str(&p.query(&q.to_string())).unwrap() };
+    assert_eq!(ask(&p)["ok"]["by_answer"], false, "{}", ask(&p));
+    apply(
+        &mut p,
+        &json!({"name": "rules.answer", "version": 1, "args": {"question": "front",
+            "answer": "4.5 m", "source": "Letter of 3 December", "name": "A. Architect",
+            "date": "2026-12-26",
+            "figures": [{"sheet": "TEST-A", "key": "setback.front", "value": 4.5}]}}),
+    );
+    assert_eq!(ask(&p)["ok"]["by_answer"], true);
+    assert_eq!(ask(&p)["ok"]["unverified"], false);
+}

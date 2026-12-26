@@ -139,9 +139,8 @@ pub(crate) fn answer(name: &str, a: &Value, project: Option<&Model>) -> Result<V
     let s: SheetArgs = read_args(name, a)?;
     let attached = || -> Result<core_rules::Sheet, ModelError> {
         project
-            .and_then(|m| m.project.rules.as_ref())
-            .and_then(|r| r.attached.as_ref())
-            .map(|at| at.sheet.clone())
+            .and_then(model::rules::in_force)
+            .map(std::borrow::Cow::into_owned)
             .ok_or_else(|| rule_error(&core_rules::RuleError::no_sheet()))
     };
     let sheet = match &s.sheet {

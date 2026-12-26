@@ -174,6 +174,10 @@ pub struct ProjectInfo {
     // Boxed: a sheet is large, and the project record is moved often.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rules: Option<Box<crate::rules::Rules>>,
+    /// The answers to the open questions of the bye-law, oldest first (B0.27 R12): the
+    /// project's, so they stay when the sheet changes. Not written when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rule_answers: Vec<crate::rules::RuleAnswer>,
 }
 
 /// The stage a project starts at.
@@ -203,6 +207,7 @@ impl Default for ProjectInfo {
             drawing_scale: None,
             upgrade: None,
             rules: None,
+            rule_answers: Vec::new(),
         }
     }
 }

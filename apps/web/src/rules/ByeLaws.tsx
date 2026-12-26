@@ -7,16 +7,18 @@
 import { FileButton, FormRow, Notice, Select } from "../design/parts.js";
 import { useCallback, useEffect, useState } from "react";
 import "./rules.css";
-import { Brand } from "../design/controls.js";
+import { Brand, Button } from "../design/controls.js";
 import {
   ServerError,
   type ByeLawSheet,
   type ByeLawState,
+  type OrderNamed,
   type ServerClient,
 } from "../state/server.js";
+import { openOrder } from "./byeLawsPage.js";
 import { Notes } from "./Notes.js";
 import { RuleRows } from "./RuleRows.js";
-import { buildingUse, byCategory } from "./view.js";
+import { buildingUse, byCategory, day } from "./view.js";
 
 const words = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -102,6 +104,7 @@ export function ByeLaws({
   const [chosen, setChosen] = useState("");
   const [sheet, setSheet] = useState<ByeLawSheet | null>(null);
   const [said, setSaid] = useState<string | null>(null);
+  const [orders, setOrders] = useState<OrderNamed[]>([]);
   const [tick, setTick] = useState(0);
   const say = useCallback(
     (e: unknown) => {
@@ -119,6 +122,15 @@ export function ByeLaws({
       live = false;
     };
   }, [server, tick, say]);
+  useEffect(() => {
+    let live = true;
+    server.openQuestions().then((q) => {
+      if (live) setOrders(q.orders);
+    }, say);
+    return () => {
+      live = false;
+    };
+  }, [server, say]);
   useEffect(() => {
     if (chosen === "") return;
     let live = true;
@@ -209,6 +221,28 @@ export function ByeLaws({
           {said !== null && <Notice>{said}</Notice>}
         </section>
         {sheet !== null && <Sheet sheet={sheet} />}
+        {orders.length > 0 && (
+          <section className="settings-card" aria-labelledby="h-orders">
+            <h2 id="h-orders">Orders in English</h2>
+            <ul className="list">
+              {orders.map((o) => (
+                <li key={o.id}>
+                  {o.title}
+                  <span className="rules-reference">
+                    {o.order}, {day(o.date)}, from the {o.language}
+                  </span>
+                  <Button
+                    onClick={() => {
+                      openOrder(o.id);
+                    }}
+                  >
+                    Read it beside the original
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {state !== undefined && (
           <section className="settings-card" aria-labelledby="h-authorities">
             <h2 id="h-authorities">Authorities in {state.name}</h2>

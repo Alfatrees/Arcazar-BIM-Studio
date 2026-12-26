@@ -773,3 +773,43 @@ fn b027_the_report_names_the_sides_as_the_plan_does() {
     assert_eq!(report(&p)["plot_sides"], json!(["C", "D", "A", "B"]));
     assert_eq!(report(&project(None, false))["plot_sides"], json!([]));
 }
+
+/// `TEST-A` has the front 6 m; a person answers 4.5 m. The report prints 4.5 with the mark of an
+/// answer, names its source, and calls it neither unverified nor verified (B0.27 R13).
+#[test]
+fn b027_a_figure_by_an_answer_says_so_with_its_source() {
+    let mut p = project(Some(sheet("TEST-A")), true);
+    let figures = json!([{"sheet": "TEST-A", "key": "setback.front", "value": 4.5}]);
+    apply(
+        &mut p,
+        json!({"name": "rules.answer", "version": 1, "args": {"question": "front",
+            "reading": "a", "answer": "4.5 m", "source": "Letter of 3 December, page 2",
+            "name": "A. Architect", "date": "2026-12-26", "figures": figures}}),
+        50,
+    );
+    let r = report(&p);
+    let f = figure(&r, "rules.setback.1");
+    assert_eq!(f["value"], 4.5);
+    assert_eq!(f["by_answer"], true);
+    assert_eq!(f["unverified"], false);
+    assert_eq!(figure(&r, "rules.setback.3")["by_answer"], false);
+    let items = section(&r, 3)["items"].as_array().unwrap();
+    let said = items
+        .iter()
+        .find(|i| i["id"] == "rules.answer.front")
+        .unwrap();
+    assert_eq!(
+        said["text"],
+        "Letter of 3 December, page 2; A. Architect, 26 Dec 2026"
+    );
+    // The rules panel reads the same figure.
+    let rule = |name: &str, args: Value| query(&p, name, args);
+    let g = rule("rules.governing", json!({"id": "site"}));
+    let front = g["ok"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|x| x["key"] == "setback.front");
+    let front = front.unwrap();
+    assert_eq!(front["by_answer"]["source"], "Letter of 3 December, page 2");
+}

@@ -59,6 +59,32 @@ class AngleRequest(TypedDict):
     radians: NotRequired[float | None]
 
 
+class AnswerFigure(TypedDict):
+    """One figure an answer sets: a value of a sheet, or the row of its table with exactly these conditions. A row is named by its conditions and not by its number, so a version with another row in the table cannot send an answer to the wrong figure."""
+
+    area_class: NotRequired[AreaClass | None]
+    condition: NotRequired[str | None]
+    height: NotRequired[Range | None]
+    key: str
+    method: NotRequired[Working | None]
+    plot_area: NotRequired[Range | None]
+    road_width: NotRequired[Range | None]
+    sheet: str
+    value: NotRequired[Amount | None]
+
+
+class AnswerQuestion(TypedDict):
+    """`rules.answer`: a person answers an open question of the bye-law (B0.27 R12). The figures are those of the reading chosen, as the library's list of questions gives them."""
+
+    answer: str
+    date: str
+    figures: NotRequired[list[AnswerFigure]]
+    name: str
+    question: str
+    reading: NotRequired[str | None]
+    source: str
+
+
 class ApplyAnswer(TypedDict):
     """The answer to `apply`, `undo` and `redo`."""
 
@@ -256,6 +282,15 @@ class BundleFiles(TypedDict):
     """A catalogue bundle's files, by their paths (B0.14, R40)."""
 
     files: list[list[str]]
+
+
+class ByAnswer(TypedDict):
+    """The answer a figure rests on: who gave it, when, and the source they named (B0.27 R12)."""
+
+    by: str
+    on: str
+    question: str
+    source: str
 
 
 # One cell: a number, a text, or nothing.
@@ -749,8 +784,10 @@ class FarCheck(TypedDict):
     """The floor area ratio check, with purchasable FAR."""
 
     base: NotRequired[float | None]
+    base_ratio: NotRequired[float | None]
     charge: NotRequired[float | None]
     max: NotRequired[float | None]
+    max_ratio: NotRequired[float | None]
     obligations: list[Obligation]
     outcome: Outcome
     purchasable: float
@@ -854,6 +891,7 @@ class GoverningRule(TypedDict):
 
     amended_by: NotRequired[str | None]
     applies_to: NotRequired[str | None]
+    by_answer: NotRequired[ByAnswer | None]
     clause: NotRequired[str | None]
     key: str
     order: NotRequired[str | None]
@@ -1100,6 +1138,7 @@ class LimitCheck(TypedDict):
 
     limit: NotRequired[float | None]
     outcome: Outcome
+    ratio: NotRequired[float | None]
     reason: NotRequired[RuleError | None]
     trace: Trace
     used: float
@@ -1181,6 +1220,7 @@ class Marks(TypedDict):
 class MassingAnswer(TypedDict):
     """`massing.propose`'s answer."""
 
+    by_answer: bool
     candidates: list[MassingCandidate]
     notes: list[str]
     permitted_floor_area: float
@@ -1350,6 +1390,14 @@ class NorthAngleRequest(TypedDict):
     """`north_angle`: the angle of north as the person typed it."""
 
     north_angle_deg: float
+
+
+class NotUsed(TypedDict):
+    """A figure of an answer in force that changes nothing, and why."""
+
+    key: str
+    question: str
+    why: str
 
 
 class Note(TypedDict):
@@ -1726,6 +1774,7 @@ class ProjectInfo(TypedDict):
     number_format: NumberFormat
     programme: NotRequired[Programme | None]
     properties: NotRequired[dict[str, PropRecord]]
+    rule_answers: NotRequired[list[RuleAnswer]]
     rules: NotRequired[Rules | None]
     stage: NotRequired[str]
     units: Units
@@ -1975,6 +2024,7 @@ class ReportFigure(TypedDict):
     """One figure of the report."""
 
     applies_to: NotRequired[str | None]
+    by_answer: bool
     clause: NotRequired[str | None]
     core_version: str
     id: str
@@ -1991,6 +2041,7 @@ class ReportItem(TypedDict):
     """A piece of text in a section, such as a name or a check's outcome in words."""
 
     applies_to: NotRequired[str | None]
+    by_answer: bool
     clause: NotRequired[str | None]
     id: str
     text: str
@@ -2152,6 +2203,18 @@ class RowValue(TypedDict):
     value: object
 
 
+class RuleAnswer(TypedDict):
+    """A person's answer to an open question of a bye-law (B0.27 R12). It is kept for good: a later answer to the same question is added after it, and the last one is in force."""
+
+    answer: str
+    by: str
+    figures: NotRequired[list[AnswerFigure]]
+    on: str
+    question: str
+    reading: NotRequired[str | None]
+    source: str
+
+
 # The role of a plot edge (B0.6 section 5).
 type RuleEdgeRole = Literal["front"] | Literal["rear"] | Literal["side"]
 
@@ -2187,6 +2250,7 @@ class RuleResult(TypedDict):
 class RuleResults(TypedDict):
     """The rule results of the model: the site as the rules read it, the envelope, the permissible figures and every check of the counted objects (blocks, and sketch boxes and free shapes with floors). Advice only."""
 
+    answers_not_used: NotRequired[list[NotUsed]]
     area_by_edge: NotRequired[float | None]
     authority: NotRequired[str | None]
     blocks: list[Id]
@@ -2990,6 +3054,7 @@ class Used(TypedDict):
 
     amended_by: NotRequired[str | None]
     assurance: Assurance
+    by_answer: NotRequired[ByAnswer | None]
     clause: str
     condition: NotRequired[str | None]
     guidance: NotRequired[Guidance | None]
@@ -3039,6 +3104,10 @@ class VersionedLayer(TypedDict):
 
 # Why a cell holds something that was not read.
 type Why = Literal["formula"] | Literal["error"] | Literal["date"]
+
+
+# How the base floor area ratio is worked over the slices of the plot: the two readings of the same clause.
+type Working = Literal["every_slice"] | Literal["one_below"]
 
 
 class WriteTableRequest(TypedDict):
@@ -3098,6 +3167,7 @@ CommandArgs = TypedDict(
         "property.confirm": "Confirm",
         "property.define": "Define",
         "property.retire": "Retire",
+        "rules.answer": "AnswerQuestion",
         "rules.attach": "Attach",
         "rules.confirm": "ConfirmValue",
         "rules.correct": "Correct",
@@ -3145,6 +3215,7 @@ type CommandName = Literal[
     "property.confirm",
     "property.define",
     "property.retire",
+    "rules.answer",
     "rules.attach",
     "rules.confirm",
     "rules.correct",

@@ -4,10 +4,10 @@ is `POST /projects/{project}/rule-sheet`, served beside the history it writes.""
 
 from typing import Any
 
-from fastapi import APIRouter, Path, Request
+from fastapi import APIRouter, Path, Request, Response
 from pydantic import BaseModel, ConfigDict
 
-from api import governing, rule_sheets
+from api import governing, questions, rule_sheets
 from api.errors import ApiError, identity
 from api.routes import Signed
 from api.web import services
@@ -64,3 +64,29 @@ async def bye_law(
     svc = services(request)
     async with svc.db.tx(account.account) as c:
         return await governing.library_sheet(c, svc.settings, sheet)
+
+
+@router.get("/bye-law-questions")
+async def open_questions(account: Signed) -> dict[str, Any]:
+    """The open questions of the bye-law with their readings (B0.27 R12), and the orders held in
+    English. A person's answers are in their project's history."""
+    listed = [{k: o[k] for k in questions.SAID} for o in questions.orders()]
+    return {"questions": questions.questions()["questions"], "orders": listed}
+
+
+@router.get("/bye-law-orders/{order}")
+async def order(account: Signed, order: str = Path(max_length=100)) -> dict[str, Any]:
+    """An order with its English text, and who translated it (B0.27 R15)."""
+    return questions.order(order)
+
+
+@router.get("/bye-law-orders/{order}/pages/{page}")
+async def order_page(
+    account: Signed, order: str = Path(max_length=100), page: int = Path(ge=0, le=1000)
+) -> Response:
+    """One page of the order's original, as a picture."""
+    return Response(
+        questions.page(order, page),
+        media_type="image/png",
+        headers={"X-Content-Type-Options": "nosniff"},
+    )

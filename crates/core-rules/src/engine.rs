@@ -2,7 +2,7 @@
 //! Ordinary tested code; every output carries its trace (B0.6 section 5).
 
 use crate::error::RuleError;
-use crate::format::{Amount, Method, Range, Row, Sheet, Status, Value};
+use crate::format::{Amount, Method, Range, Row, Sheet, Value};
 use crate::results::{
     BlockCheck, Envelope, FarCheck, Figure, LimitCheck, Need, Obligation, ObligationKind, Outcome,
     Permissible, Permission, Permitted, Resolved, RoomMinimum, SiteCheck, Trace, Used,
@@ -85,6 +85,11 @@ fn find<'a>(sheet: &'a Sheet, key: &str) -> Option<&'a Value> {
 pub fn used(v: &Value, row: Option<usize>, value: &Amount) -> Used {
     // A row quoted on its own cites its own clause.
     let at = row.and_then(|i| v.rows.as_ref()?.get(i));
+    let answer = v
+        .answers
+        .iter()
+        .rev()
+        .find(|(r, _)| r.is_none() || *r == row);
     let row_clause = at
         .and_then(|r| r.clause.clone())
         .filter(|c| !c.trim().is_empty());
@@ -99,13 +104,14 @@ pub fn used(v: &Value, row: Option<usize>, value: &Amount) -> Used {
         amended_by: at.and_then(|r| r.amended_by.clone()),
         condition: at.and_then(|r| r.condition.clone()),
         status: v.status,
+        by_answer: answer.map(|(_, a)| a.clone()),
         assurance: v.assurance,
         guidance: v.guidance.clone(),
     }
 }
 
 fn trace_of(items: Vec<Used>) -> Trace {
-    let unverified = items.iter().any(|u| u.status == Status::Unverified);
+    let unverified = items.iter().any(Used::is_unverified);
     Trace {
         used: items,
         unverified,
@@ -406,7 +412,7 @@ fn base_area(sheet: &Sheet, f: &Facts) -> Result<(f64, f64, Trace), RuleError> {
     let Some(v) = find(sheet, "far.base") else {
         return Err(RuleError::no_rule("far.base"));
     };
-    if v.method != Some(Method::Telescopic) {
+    if !matches!(v.method, Some(Method::Telescopic | Method::OneBelow)) {
         let (row, a) = pick(v, f)?;
         let Amount::Number(ratio) = a else {
             return Err(RuleError::sheet_invalid("far.base", "a number is needed"));
@@ -436,6 +442,9 @@ fn base_area(sheet: &Sheet, f: &Facts) -> Result<(f64, f64, Trace), RuleError> {
     {
         return Err(RuleError::no_rule("far.base"));
     }
+    if v.method == Some(Method::OneBelow) {
+        return one_below(v, f, &slabs);
+    }
     let (mut sum, mut from, mut nominal, mut items) = (0.0, 0.0_f64, None, Vec::new());
     for (i, range, ratio) in &slabs {
         let to = range.1.unwrap_or(f64::INFINITY);
@@ -460,6 +469,28 @@ fn base_area(sheet: &Sheet, f: &Facts) -> Result<(f64, f64, Trace), RuleError> {
         Some(n) if from >= f.area || same_area(from, f.area) => Ok((sum, n, trace_of(items))),
         _ => Err(RuleError::no_rule("far.base")),
     }
+}
+
+/// Floor area by the row the plot falls in and the one before it: up to where its own row starts
+/// at the rate before, the rest at its own.
+fn one_below(
+    v: &Value,
+    f: &Facts,
+    slabs: &[(usize, Range, f64)],
+) -> Result<(f64, f64, Trace), RuleError> {
+    let own = slabs
+        .iter()
+        .position(|(_, range, _)| within(f.area, *range, same_area))
+        .ok_or_else(|| RuleError::no_rule("far.base"))?;
+    let (row, range, ratio) = slabs[own];
+    let item = |row: usize, ratio: f64| used(v, Some(row), &Amount::Number(ratio));
+    let Some((below, _, before)) = own.checked_sub(1).map(|i| slabs[i]) else {
+        return Ok((f.area * ratio, ratio, trace_of(vec![item(row, ratio)])));
+    };
+    let from = range.0.unwrap_or(0.0);
+    let sum = from * before + (f.area - from) * ratio;
+    let items = vec![item(below, before), item(row, ratio)];
+    Ok((sum, ratio, trace_of(items)))
 }
 
 fn amount_figure(sheet: &Sheet, key: &str, f: &Facts, times: Option<f64>) -> Figure {
@@ -519,6 +550,7 @@ fn limit(
     LimitCheck {
         used,
         limit,
+        ratio: None,
         outcome,
         reason,
         trace,
@@ -534,6 +566,8 @@ fn far_not_computable(used: f64, e: RuleError) -> FarCheck {
         used,
         base: None,
         max: None,
+        base_ratio: None,
+        max_ratio: None,
         purchasable: 0.0,
         charge: None,
         outcome: Outcome::NotComputable,
@@ -558,6 +592,8 @@ fn far_check(sheet: &Sheet, f: &Facts, site: &Site, used: f64) -> FarCheck {
         used,
         base: Some(base),
         max: max_area,
+        base_ratio: Some(base / f.area),
+        max_ratio: max_area.map(|m| m / f.area),
         purchasable: 0.0,
         charge: None,
         outcome: Outcome::Pass,
@@ -890,7 +926,10 @@ pub fn check(sheet: &Sheet, site: &Site, blocks: &[Block]) -> SiteCheck {
         permission: permission(sheet, site, &f),
         blocks: block_checks,
         envelope_reason: env.as_ref().err().cloned(),
-        coverage,
+        coverage: LimitCheck {
+            ratio: coverage.limit.map(|l| l / area),
+            ..coverage
+        },
         far: match bad_area {
             Some(e) => far_not_computable(floor_area, e),
             None => far_check(sheet, &f, site, floor_area),
