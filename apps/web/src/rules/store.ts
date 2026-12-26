@@ -4,7 +4,13 @@
  * Rules panel, the envelope layers and the figures card; filled by `RulesData` only.
  */
 import { create } from "zustand";
-import type { Plot, RuleResults, Rules, SiteCheck } from "../state/generated/core-api.js";
+import type {
+  Plot,
+  PlotSides,
+  RuleResults,
+  Rules,
+  SiteCheck,
+} from "../state/generated/core-api.js";
 
 /** Why the core gave no results: nothing to show yet, or a fault to show with its words. */
 export interface NoResults {
@@ -19,6 +25,8 @@ export interface RulesState {
   rules: Rules;
   /** The plot, for its edges' roles and road widths; none until it is drawn. */
   plot: Plot | null;
+  /** The plot's sides by letter, with their roles (B0.27). */
+  sides: PlotSides | null;
   results: RuleResults | null;
   none: NoResults | null;
   /** The core's check of a block while it is dragged (R13), until the drag ends. */
@@ -29,6 +37,7 @@ export interface RulesState {
   show: (found: {
     rules: Rules;
     plot: Plot | null;
+    sides: PlotSides | null;
     results: RuleResults | null;
     none: NoResults | null;
   }) => void;
@@ -40,6 +49,7 @@ export interface RulesState {
 export const useRules = create<RulesState>((set) => ({
   rules: {},
   plot: null,
+  sides: null,
   results: null,
   none: null,
   live: null,
@@ -54,7 +64,7 @@ export const useRules = create<RulesState>((set) => ({
     set({ live });
   },
   clear: () => {
-    set({ rules: {}, plot: null, results: null, none: null, live: null });
+    set({ rules: {}, plot: null, sides: null, results: null, none: null, live: null });
   },
 }));
 

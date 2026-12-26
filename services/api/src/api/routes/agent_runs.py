@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from api import agents, gateway
+from api.accounts import Account
 from api.agents import checks, connections, door, team
 from api.agents.tokens import AgentCaller
 from api.db import Conn
@@ -96,7 +97,19 @@ def _error(row: dict[str, Any]) -> dict[str, str] | None:
     return {"code": row["error_code"], "message": row["error_message"]}
 
 
-def _shown(r: dict[str, Any]) -> dict[str, Any]:
+async def _calls(c: Conn, rows: list[dict[str, Any]]) -> dict[str, int]:
+    """How many calls each open connection of an outside assistant has made."""
+    mine = [r["run_id"] for r in rows if r["source"] == "outside"]
+    found = await c.fetch(
+        "SELECT t.run_id, max(k.step) AS calls FROM app.agent_tasks t"
+        " JOIN app.agent_calls k USING (account_id, project_id, task_id)"
+        " WHERE t.run_id = ANY ($1::uuid[]) GROUP BY t.run_id",
+        mine,
+    )
+    return {r["run_id"]: r["calls"] for r in found}
+
+
+def _shown(r: dict[str, Any], calls: int = 0) -> dict[str, Any]:
     result = _json(r["result"]) or {}
     return {
         "id": r["run_id"],
@@ -107,6 +120,9 @@ def _shown(r: dict[str, Any]) -> dict[str, Any]:
         "expired": r["source"] == "outside"
         and r["state"] == "running"
         and r["created_at"] < datetime.now(UTC) - timedelta(days=connections.DAYS),
+        # Of a connection: whether the assistant ever called, and whether it may call again.
+        "used": calls > 0,
+        "used_up": calls >= connections.CALLS,
         "round": r["round"],
         "summary": result.get("summary"),
         "headline": result.get("headline"),
@@ -159,7 +175,7 @@ async def whole(c: Conn, request: Request, project: str, run: str) -> dict[str, 
             }
         )
     return {
-        **_shown(row),
+        **_shown(row, (await _calls(c, [row])).get(row["run_id"], 0)),
         "base_option": row["base_option"],
         "can_go_back": await team.may_go_back(c, project, row) is not None,
         "tasks": tasks,
@@ -179,8 +195,13 @@ async def ai_model(request: Request, account: Signed) -> dict[str, Any]:
     """Which AI model the server has, and the limits every run keeps (R4). Never its key."""
     on(request, account)
     settings = services(request).settings
+    reason, until = gateway.not_ready(settings)
     return {
         "kind": gateway.model_kind(settings),
+        # Whether it can answer now, as far as the server knows (B0.24 R36).
+        "ready": reason is None,
+        "reason": reason,
+        "until": None if until is None else datetime.fromtimestamp(until, UTC).isoformat(),
         "limits": {
             "run_tokens": settings.run_tokens,
             "run_rupees": settings.run_rupees,
@@ -219,6 +240,17 @@ async def listed(request: Request, account: Signed, project: str) -> dict[str, A
     """The project's runs, newest first, at most fifty. The open connections of outside
     assistants come before all others, so that each can always be ended."""
     on(request, account)
+    return await _work(request, account, project)
+
+
+@router.get("/projects/{project}/agent-work")
+async def work(request: Request, account: Signed, project: str) -> dict[str, Any]:
+    """The same list, also while Arcazar AI is switched off: what was made stays readable, and
+    what waits can be stopped or discarded (B0.24 R40)."""
+    return await _work(request, account, project)
+
+
+async def _work(request: Request, account: Account, project: str) -> dict[str, Any]:
     project = identity(project)
     async with services(request).db.tx(account.account, project) as c:
         await one(c, project)
@@ -229,10 +261,15 @@ async def listed(request: Request, account: Signed, project: str) -> dict[str, A
             project,
         )
         back = [await team.may_go_back(c, project, r) is not None for r in rows]
+        calls = await _calls(c, rows)
     # A request may be a whole brief: the list has its beginning, the run itself all of it.
     return {
         "runs": [
-            {**_shown(r), "request": r["request"][:400], "can_go_back": b}
+            {
+                **_shown(r, calls.get(r["run_id"], 0)),
+                "request": r["request"][:400],
+                "can_go_back": b,
+            }
             for r, b in zip(rows, back, strict=True)
         ]
     }
@@ -240,7 +277,6 @@ async def listed(request: Request, account: Signed, project: str) -> dict[str, A
 
 @router.get("/projects/{project}/agent-runs/{run}")
 async def shown(request: Request, account: Signed, project: str, run: str) -> dict[str, Any]:
-    on(request, account)
     project = identity(project)
     async with services(request).db.tx(account.account, project) as c:
         await one(c, project)
@@ -252,7 +288,6 @@ async def picture(
     request: Request, account: Signed, project: str, run: str, number: int
 ) -> dict[str, Any]:
     """The core's small drawing of a task's option, for its card (R11)."""
-    on(request, account)
     project = identity(project)
     svc = services(request)
     async with svc.db.tx(account.account, project) as c:
@@ -317,8 +352,8 @@ async def back(request: Request, account: Signed, project: str, run: str) -> dic
 async def discard(
     request: Request, account: Signed, project: str, run: str, body: DiscardBody | None = None
 ) -> dict[str, Any]:
-    """Leaves the current option as it is. The agents' options stay in the list of options."""
-    on(request, account)
+    """Leaves the current option as it is. The agents' options stay in the list of options. Also
+    while Arcazar AI is switched off, as reading a run is (B0.24 R40)."""
     project = identity(project)
     async with services(request).db.tx(account.account, project) as c:
         await one(c, project)

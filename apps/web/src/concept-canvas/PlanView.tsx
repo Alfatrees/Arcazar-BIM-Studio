@@ -44,6 +44,8 @@ import { control } from "../shell/commands.js";
 import { fitInsets, panelInsets, type Insets } from "../shell/insets.js";
 import { layerOf, layerShown } from "../shell/layers.js";
 import { sideAt } from "../rules/edges.js";
+import { sideName, sideOf } from "../rules/PlotSides.js";
+import { useRules } from "../rules/store.js";
 import { RulesLayer } from "../rules/RulesLayer.js";
 import { READY, valuesPlace } from "../shell/store.js";
 import { useUnfinished } from "../shell/unfinished.js";
@@ -61,7 +63,7 @@ import {
   type Bounds,
   type PlanCamera,
 } from "./camera.js";
-import { scaleBus } from "./scaleBus.js";
+import { gridBus, scaleBus } from "./scaleBus.js";
 import {
   applyAffine,
   dragResult,
@@ -88,6 +90,8 @@ import {
 } from "../planning/tools.js";
 import { isOff } from "../shell/switches.js";
 import { AnnotationLayer } from "../annotations/AnnotationLayer.js";
+import { SheetLayer } from "../annotations/SheetLayer.js";
+import { useSheet } from "../annotations/sheetStore.js";
 import { useAnnotations } from "../annotations/store.js";
 import { gridStep, snapPoint, type Point, type SnapTargets } from "./snap.js";
 import {
@@ -191,12 +195,18 @@ const SIDE_REACH = 8;
 const onPlan = (id: string) =>
   id !== "site" && !usePlanning.getState().levels.some((l) => l.id === id);
 
+/** Whether a person has left the camera where Fit put it. */
+const asFitted = (was: PlanCamera, now: PlanCamera) =>
+  Math.hypot(now.cx - was.cx, now.cy - was.cy) * now.ppm < 2 &&
+  Math.abs(now.ppm / was.ppm - 1) < 0.01;
+
 export function PlanView() {
   const snapshot = useSnapshot();
   const tools = useModelTools();
   const site = useSite();
   const newScreen = useShell((x) => x.newScreen);
   const plotSide = useShell((x) => x.plotSide);
+  const plotSides = useRules((x) => x.sides);
   const plotCorners = site.info?.plot?.outline ?? null;
   const pin = usePin();
   const map = site.map;
@@ -217,7 +227,7 @@ export function PlanView() {
   const focus = usePlanning((p) => p.focus);
   const roomShape = usePlanning((p) => p.choice.shape);
   // B0.21: annotations, off until the person switches them on.
-  const annotated = useAnnotations((a) => a.on);
+  const annotated = useAnnotations((a) => a.on) && !newScreen;
   const levels = usePlanning((p) => p.levels);
   const spaces = usePlanning((p) => p.spaces);
   const level = usePlanning((p) => p.choice.level);
@@ -319,7 +329,16 @@ export function PlanView() {
   const passive = tool === null && planning === null;
   const following = follow && pin !== null && map !== null;
   const ppm = cam.current.ppm;
-  const step = snapOn ? gridStep(ppm) : null;
+  // On the new screen a project in feet has its grid, and so its Snap, in feet and inches.
+  const inFeet = useUnits()?.system === "imperial" && newScreen;
+  const spacing = gridStep(ppm, inFeet);
+  const step = snapOn ? spacing : null;
+  useEffect(() => {
+    gridBus.plan.set(spacing);
+    return () => {
+      gridBus.plan.set(null);
+    };
+  }, [spacing]);
 
   const setCamera = useCallback((c: PlanCamera) => {
     cam.current = c;
@@ -467,15 +486,48 @@ export function PlanView() {
         b.maxY = Math.max(b.maxY, y);
       }
     }
-    return Number.isFinite(b.minX) ? b : null;
-  }, [snapshot]);
+    if (!Number.isFinite(b.minX)) return null;
+    // The new screen fits the drawing with the text and the bubbles that belong to it.
+    const sheet = newScreen ? useSheet.getState().answer : null;
+    const around = (at: number[], reach: number) => {
+      const [x = 0, y = 0] = at;
+      b.minX = Math.min(b.minX, x - reach);
+      b.minY = Math.min(b.minY, y - reach);
+      b.maxX = Math.max(b.maxX, x + reach);
+      b.maxY = Math.max(b.maxY, y + reach);
+    };
+    for (const l of sheet?.labels ?? []) {
+      const a = (l.angle * Math.PI) / 180;
+      const [w, h] = [l.size[0] / 2, l.size[1] / 2];
+      for (const [i, j] of [
+        [w, h],
+        [w, -h],
+        [-w, h],
+        [-w, -h],
+      ] as const)
+        around(
+          [
+            l.at[0] + i * Math.cos(a) - j * Math.sin(a),
+            l.at[1] + i * Math.sin(a) + j * Math.cos(a),
+          ],
+          0,
+        );
+    }
+    for (const bubble of sheet?.bubbles ?? []) around(bubble.at, sheet?.bubble_radius ?? 0);
+    return b;
+  }, [snapshot, newScreen]);
 
   const lastFit = useRef<PlanCamera | null>(null);
   const fitView = useCallback(() => {
     const b = bounds();
     const el = root.current;
     if (b === null || el === null) return;
-    const target = fitTo(cam.current, b, fitInsets(el), FIT_MARGIN);
+    // Text about the drawing is part of what is fitted, so it needs no margin of its own; above
+    // it a tool's options stand.
+    const insets = fitInsets(el);
+    const target = newScreen
+      ? fitTo(cam.current, b, { ...insets, top: insets.top + FIT_MARGIN / 2 }, FIT_MARGIN / 2)
+      : fitTo(cam.current, b, insets, FIT_MARGIN);
     lastFit.current = target;
     if (!following) {
       setCamera(target);
@@ -485,7 +537,7 @@ export function PlanView() {
     map.zoomAround({ x: c.width / 2, y: c.height / 2 }, target.ppm / c.ppm);
     const [px, py] = toScreen(cam.current, [target.cx, target.cy]);
     map.panBy(c.width / 2 - px, c.height / 2 - py);
-  }, [bounds, following, map, setCamera]);
+  }, [bounds, following, map, setCamera, newScreen]);
 
   // The plot opens fitted, when there is no map to follow. A project that opens with objects
   // and no plot opens fitted to its objects, clear of the panels (B0.18 R50, note N1).
@@ -502,6 +554,16 @@ export function PlanView() {
     }
     // `windowWidth`: a plan shown again has its model before it knows its size.
   }, [snapshot, following, fitView, bounds, windowWidth]);
+
+  // On the new screen a project with a pin opens fitted to its plot too, once for each map: the
+  // map alone would show the street, with the plot too small for its names (judge's fault 1).
+  const fittedMap = useRef<unknown>(null);
+  useEffect(() => {
+    if (!newScreen || !following || fittedMap.current === map || cam.current.width <= 1) return;
+    if (snapshot?.objects.some((o) => o.kind === "plot") !== true) return;
+    fittedMap.current = map;
+    fitView();
+  }, [newScreen, following, map, snapshot, fitView, windowWidth]);
 
   // The new screen's foot comes closer or goes further, about the middle (B0.24 R16).
   const asked = useShell((s) => s.zooms.plan);
@@ -526,10 +588,19 @@ export function PlanView() {
     const was = lastFit.current;
     const now = cam.current;
     if (was === null || was.width === now.width) return;
-    const off = Math.hypot(now.cx - was.cx, now.cy - was.cy) * now.ppm;
-    if (off < 2 && Math.abs(now.ppm / was.ppm - 1) < 0.01) fitView();
+    if (asFitted(was, now)) fitView();
     else lastFit.current = null;
   }, [windowWidth, fitView]);
+  // The text comes a moment after the drawing: a plan still as it was fitted takes it in, once.
+  const hasText = useSheet((x) => x.answer !== null) && newScreen;
+  const fitNow = useRef(fitView);
+  useEffect(() => {
+    fitNow.current = fitView;
+  });
+  useEffect(() => {
+    const was = lastFit.current;
+    if (hasText && was !== null && asFitted(was, cam.current)) fitNow.current();
+  }, [hasText]);
 
   // The test hooks (D-045): where a point of the grid is on the page, and the camera.
   useEffect(
@@ -822,7 +893,7 @@ export function PlanView() {
     return [e.clientX - (r?.left ?? 0), e.clientY - (r?.top ?? 0)];
   };
   const snapped = (p: Point, except: string | null = null): Point =>
-    snapPoint(p, targetsOf(objects, plotOutline, except, ppm), ppm, snapOn).point;
+    snapPoint(p, targetsOf(objects, plotOutline, except, ppm), ppm, snapOn, inFeet).point;
 
   const named = (base: string) => freshName(base, namesOf(objects));
 
@@ -902,7 +973,10 @@ export function PlanView() {
             )
           : null;
       if (side === null) choose(hit);
-      else s().choose("site", `Edge ${String(side + 1)}`, side);
+      else {
+        const known = sideOf(useRules.getState().sides, side);
+        s().choose("site", known === undefined ? "a side of the plot" : sideName(known), side);
+      }
     }
   };
 
@@ -1094,6 +1168,7 @@ export function PlanView() {
       // Unfinished work goes to the shell, which asks before it is dropped (D-152 item 3).
       if (work !== null) return;
       if (measure.points.length > 0) setMeasure({ points: [] });
+      else if (newScreen && s().activeTool !== null) s().stopTool();
       else s().select(null);
     } else return;
     e.preventDefault();
@@ -1110,7 +1185,10 @@ export function PlanView() {
     newScreen && selection === "site" && plotCorners !== null
       ? (plotSide === null
           ? [...plotCorners, ...plotCorners.slice(0, 1)]
-          : [plotCorners[plotSide], plotCorners[(plotSide + 1) % plotCorners.length]]
+          : [
+              ...(sideOf(plotSides, plotSide)?.edges ?? [plotSide]),
+              ((sideOf(plotSides, plotSide)?.edges.at(-1) ?? plotSide) + 1) % plotCorners.length,
+            ].map((i) => plotCorners[i])
         ).flatMap((q) => (q === undefined ? [] : [sp([q[0], q[1]])]))
       : null;
   const shownLayers = [
@@ -1125,13 +1203,15 @@ export function PlanView() {
   const panels = useShell((s) => s.panels);
   const screenState = useShell((s) => s.screen);
   const side = useShell((s) => (s.narrow ? s.side : null));
+  const shelf = useShell((s) => s.shelf);
   const [freeInsets, setFreeInsets] = useState<Insets | null>(null);
   useLayoutEffect(() => {
     const now = hasOptions && root.current !== null ? panelInsets(root.current) : null;
     setFreeInsets((was) =>
       now !== null && was !== null && now.left === was.left && now.right === was.right ? was : now,
     );
-  }, [hasOptions, panels, screenState, side, c.width]);
+    // `selection`, `shelf`: on the new screen what is chosen opens Parameters at the right.
+  }, [hasOptions, panels, screenState, side, c.width, selection, shelf]);
   // With room to spare the planning tools' options stand in one line above the drawing (D-171).
   const optionsInLine =
     freeInsets !== null && c.width - freeInsets.left - freeInsets.right >= OPTIONS_LINE;
@@ -1147,7 +1227,7 @@ export function PlanView() {
       ? handlesOf(selectedShape, ppm)
       : [];
   const origin = sp([0, 0]);
-  const grid = (step ?? gridStep(ppm)) * ppm;
+  const grid = spacing * ppm;
   const marker = camera3d === null ? null : { at: eye(camera3d), target: camera3d.target };
 
   // What the annotations name: the elements shown and the rooms of their level, but not one
@@ -1171,7 +1251,9 @@ export function PlanView() {
       data-plan
       data-tool={tool ?? "site"}
       data-shown={JSON.stringify(shownLayers)}
-      {...(snapshot === null ? {} : { "data-hash": snapshot.hash })}
+      {...(snapshot === null
+        ? {}
+        : { "data-hash": snapshot.hash, "data-revision": snapshot.revision })}
       {...(ready ? { "data-ready": "" } : {})}
       tabIndex={0}
       role="application"
@@ -1193,9 +1275,11 @@ export function PlanView() {
         <SiteMap />
       </div>
       <div
-        className="plan-grid"
+        className={`plan-grid${newScreen ? " is-reference" : ""}`}
         style={{
-          backgroundSize: `${String(grid)}px ${String(grid)}px`,
+          backgroundSize: (newScreen ? [grid * 5, grid * 5, grid, grid] : [grid])
+            .map((g) => `${String(g)}px ${String(g)}px`)
+            .join(", "),
           backgroundPosition: `${String(origin[0])}px ${String(origin[1])}px`,
         }}
       />
@@ -1203,7 +1287,7 @@ export function PlanView() {
       {noGraphics && <NoGraphics what="plan" />}
       {!planningOff && (
         <div className="planning-host">
-          <PlanningData />
+          {!newScreen && <PlanningData />}
           <PanelBoundary code="web.planning.failed" message="This panel stopped working." showError>
             <PlanningLayer
               sp={sp}
@@ -1295,6 +1379,22 @@ export function PlanView() {
           </g>
         )}
       </svg>
+      {newScreen && snapshot !== null && (
+        <PanelBoundary
+          code="web.canvas.labels_failed"
+          message="The labels stopped working."
+          showError
+        >
+          <SheetLayer
+            sp={sp}
+            ppm={ppm}
+            rooms={spaces.map((r) => r.id)}
+            hidden={(item) =>
+              item === preview?.object || (carry !== null && spaces.some((r) => r.id === item))
+            }
+          />
+        </PanelBoundary>
+      )}
       {annotated && snapshot !== null && (
         <PanelBoundary
           code="web.canvas.annotations_failed"

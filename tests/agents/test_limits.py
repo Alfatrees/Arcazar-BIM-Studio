@@ -355,3 +355,36 @@ def test_v31_agents_a_person_adds_and_a_supervisor_proposes(agents):
     agents.script({"namer": [finish("Done.")]})
     done = agents.run(task(agent="namer"))["tasks"][0]
     assert (done["state"], done["agent_version"]) == ("done", "2")
+
+
+def test_b024_v23_what_is_open_while_switched_off(agents, monkeypatch):
+    """R40: a person still reads, stops and discards; nothing is started, kept or connected."""
+    agents.site()
+    agents.script({"massing-designer": massing(1, 4)})
+    waits = agents.run(task())["id"]
+    works = agents.start(task(title="Another"))
+    services = agents.app.state.services
+    off = dataclasses.replace(services.settings, modules_off=("web.chat",))
+    monkeypatch.setattr(services, "settings", off)
+    path = f"/projects/{agents.project}"
+    listed = agents.a.ok("GET", f"{path}/agent-work")["runs"]
+    assert {r["id"]: r["state"] for r in listed} == {waits: "waiting", works: "running"}
+    assert agents.a.ok("GET", f"{path}/agent-runs/{waits}")["run"]["tasks"]
+    assert agents.a.ok("GET", f"{path}/agent-runs/{waits}/tasks/1/picture")["faces"]
+    assert agents.act(works, "stop").status_code == 200
+    body = {"request": "x"}
+    for end, sent in (
+        ("/agent-runs", body),
+        (f"/agent-runs/{waits}/keep", {}),
+        ("/agent-connections", {"label": "Mine"}),
+    ):
+        answer = agents.a("POST", path + end, json=sent)
+        assert answer.json()["error"]["code"] == "agents.runtime.switched_off", end
+    state = agents.a("GET", "/ai-model")
+    assert (state.status_code, state.json()["error"]["code"]) == (
+        503,
+        "agents.runtime.switched_off",
+    )
+    assert agents.act(waits, "discard").status_code == 200
+    # Nobody else finds the work.
+    assert agents.person("other")("GET", f"{path}/agent-work").status_code == 404

@@ -40,6 +40,15 @@ pub struct SetStage {
     pub stage: String,
 }
 
+/// `project.set_drawing_scale`: the scale the text on the drawing is written for (B0.24 R26).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SetDrawingScale {
+    /// 100 for 1:100, from 10 to 50,000; none: the proposed one.
+    pub scale: Option<u32>,
+}
+
 /// `project.upgrade_catalogue`: records an approved catalogue upgrade in the history
 /// (B0.14, D-135). Only the server sends it, after a person's approval of the preview. The
 /// project keeps it whole as its last upgrade ([`crate::ProjectInfo::upgrade`]). The core
@@ -98,6 +107,44 @@ pub struct SetEdge {
     pub role: Role,
     /// Road width, metres.
     pub road_width: Option<f64>,
+}
+
+/// `site.set_front` (B0.27 R2): a person marks the side that is the front; the core gives every
+/// other side its role.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SetFront {
+    /// Any edge of the side, from 0.
+    pub edge: usize,
+    /// The width of the road it faces, metres, where known.
+    pub road_width: Option<f64>,
+}
+
+/// `site.set_side` (B0.27 R3, R4): a person corrects a side's role, or says that it faces a
+/// second road; without a role, the side goes back to the role the core works out.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SetSide {
+    /// Any edge of the side, from 0.
+    pub edge: usize,
+    /// The role; none for the one worked out.
+    pub role: Option<Role>,
+    /// The width of the road it faces, metres; only with a role.
+    pub road_width: Option<f64>,
+}
+
+/// `site.set_bend` (B0.27 R6): a person joins the two sides that meet at a corner into one, or
+/// splits a side there; without a reading, the corner goes back to the rule of 5 degrees.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SetBend {
+    /// The corner, from 0.
+    pub vertex: usize,
+    /// One side there (true), a new one (false), or as the rule reads it (none).
+    pub joined: Option<bool>,
 }
 
 /// `zone.add`.
@@ -410,6 +457,8 @@ pub enum Command {
     SetInfo(SetInfo),
     /// `project.set_stage`.
     SetStage(SetStage),
+    /// `project.set_drawing_scale`.
+    SetDrawingScale(SetDrawingScale),
     /// `project.upgrade_catalogue`.
     UpgradeCatalogue(UpgradeCatalogue),
     /// `space.link`.
@@ -420,6 +469,12 @@ pub enum Command {
     SetPlot(SetPlot),
     /// `site.set_edge`.
     SetEdge(SetEdge),
+    /// `site.set_front`.
+    SetFront(SetFront),
+    /// `site.set_side`.
+    SetSide(SetSide),
+    /// `site.set_bend`.
+    SetBend(SetBend),
     /// `zone.add`.
     ZoneAdd(ZoneAdd),
     /// `block.add`.
@@ -1168,6 +1223,23 @@ impl Command {
                 };
                 Ok(Change::project(m.project.clone(), after))
             }
+            Self::SetDrawingScale(a) => {
+                if author.agent_run.is_some() {
+                    return Err(ModelError::new(
+                        crate::ErrorCode::InvalidArgument,
+                        "a person chooses the drawing scale",
+                    )
+                    .with_module_code("core.model.scale_needs_a_person"));
+                }
+                if a.scale.is_some_and(|s| !(10..=50_000).contains(&s)) {
+                    return Err(invalid("a drawing scale is from 1:10 to 1:50,000"));
+                }
+                let after = ProjectInfo {
+                    drawing_scale: a.scale,
+                    ..m.project.clone()
+                };
+                Ok(Change::project(m.project.clone(), after))
+            }
             Self::SetLocation(a) => {
                 finite(a.latitude, "latitude", -90.0, 90.0)?;
                 finite(a.longitude, "longitude", -180.0, 180.0)?;
@@ -1194,11 +1266,14 @@ impl Command {
                     entry_ok(e)?;
                 }
                 let mut after = m.site.clone();
-                after.plot = Some(Plot {
+                let mut plot = Plot {
                     outline: a.outline.clone(),
                     edges: a.edges.clone(),
                     entry: a.entry,
-                });
+                    marks: None,
+                };
+                crate::sides::carry(m.site.plot.as_ref(), &mut plot);
+                after.plot = Some(plot);
                 Ok(Change::site(m.site.clone(), after))
             }
             Self::SetEdge(a) => {
@@ -1217,12 +1292,36 @@ impl Command {
                     road_width: a.road_width,
                 };
                 edges_ok(&[e])?;
+                if plot.marks.is_some() {
+                    // On a plot whose front was marked, an edge belongs to its side.
+                    let side = SetSide {
+                        edge: a.index,
+                        role: Some(a.role),
+                        road_width: a.road_width,
+                    };
+                    return crate::sides::plan_side(m, &side, author);
+                }
                 let mut after = m.site.clone();
                 if let Some(p) = after.plot.as_mut() {
                     p.edges[a.index] = e;
                 }
                 Ok(Change::site(m.site.clone(), after))
             }
+            Self::SetFront(a) => {
+                edges_ok(&[EdgeData {
+                    role: Role::Front,
+                    road_width: a.road_width,
+                }])?;
+                crate::sides::plan_front(m, a, author)
+            }
+            Self::SetSide(a) => {
+                edges_ok(&[EdgeData {
+                    role: a.role.unwrap_or(Role::Side),
+                    road_width: a.road_width,
+                }])?;
+                crate::sides::plan_side(m, a, author)
+            }
+            Self::SetBend(a) => crate::sides::plan_bend(m, a, author),
             Self::ZoneAdd(a) => add(
                 m,
                 &a.id.any(),

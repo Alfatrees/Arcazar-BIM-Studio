@@ -17,6 +17,7 @@ import { parseQuantity, useMeasure, useUnits } from "../state/units.js";
 import { shellStore } from "../shell/useShell.js";
 import { Button, SegmentedControl } from "../design/controls.js";
 import { frontMissing, ROLE_WORDS, setRoles } from "./edges.js";
+import { OneSideNotice } from "./PlotSides.js";
 import { showAmount } from "./shown.js";
 import { useRules } from "./store.js";
 
@@ -196,6 +197,7 @@ export function EdgeRoles({ shown = true, measured = false }: EdgeRolesProps) {
       ) : (
         <p className="panel-note">The edges are numbered on the plan.</p>
       )}
+      <OneSideNotice />
       {proposed.length > 0 && <Proposal plot={plot} proposed={proposed} />}
       <ul className="rules-edges">
         {plot.edges.map((e, i) => (

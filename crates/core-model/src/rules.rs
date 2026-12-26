@@ -259,6 +259,7 @@ fn rule_code(code: &str) -> &'static str {
         "core.rules.pack_invalid" => "core.rules.pack_invalid",
         "core.rules.block_invalid" => "core.rules.block_invalid",
         "core.rules.front_needed" => "core.rules.front_needed",
+        "core.rules.rear_needed" => "core.rules.rear_needed",
         "core.rules.share_not_stated" => "core.rules.share_not_stated",
         "core.rules.premium_charge" => "core.rules.premium_charge",
         "core.rules.place_invalid" => "core.rules.place_invalid",
@@ -829,6 +830,10 @@ pub struct RuleResults {
     pub blocks: Vec<ObjectId>,
     /// The edges whose role would change if the person accepts the proposal (B0.22 R2).
     pub proposed_roles: Vec<ProposedRole>,
+    /// The buildable area as it was before bends under 5 degrees were read as one side, m²; none
+    /// when it is the same (B0.27 R8).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub area_by_edge: Option<f64>,
     /// `check.permission` in plain words and the project's units: the one wording that the
     /// screen, the report and the agents give (B0.22 R3).
     pub permission: String,
@@ -955,6 +960,8 @@ fn site_of(m: &Model, facts: &Facts, height: Option<f64>) -> Result<core_rules::
         area_class: facts.area_class,
         building_height: height,
         circle_rate: facts.circle_rate,
+        bends: crate::sides::bends(plot),
+        rear_unclear: crate::sides::rear_unclear(plot),
     })
 }
 
@@ -1110,6 +1117,7 @@ pub fn results(m: &Model) -> Result<RuleResults, RuleError> {
     let (ids, blocks) = blocks_of(m);
     let height = blocks.iter().map(|b| b.height).reduce(f64::max);
     let site = site_of(m, &facts, height)?;
+    let by_edge = m.site.plot.as_ref().is_some_and(|p| p.marks.is_none());
     let sheet = &at.sheet;
     let check = core_rules::check(sheet, &site, &blocks);
     Ok(RuleResults {
@@ -1121,7 +1129,17 @@ pub fn results(m: &Model) -> Result<RuleResults, RuleError> {
         permission: permission_words(&check.permission, &crate::property::unit_choice(m)),
         check,
         blocks: ids,
-        proposed_roles: proposed_roles(&site),
+        // On a plot whose front was marked the roles are worked out, not proposed (B0.27).
+        proposed_roles: if by_edge {
+            proposed_roles(&site)
+        } else {
+            Vec::new()
+        },
+        area_by_edge: if by_edge {
+            core_rules::area_by_edge(sheet, &site)
+        } else {
+            None
+        },
         not_checked: core_rules::not_checked(sheet)
             .into_iter()
             .map(String::from)

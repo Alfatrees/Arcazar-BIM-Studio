@@ -68,6 +68,7 @@ pub fn schema() -> Result<String, String> {
     // B0.21: the plan's labels.
     add::<crate::annotations::PlanLabelsArgs>(&mut g, &mut shapes);
     add::<crate::annotations::PlanLabels>(&mut g, &mut shapes);
+    // B0.24: the text of the drawing.
     // B0.7: the massing proposed.
     add::<crate::massing::MassingArgs>(&mut g, &mut shapes);
     add::<crate::massing::MassingAnswer>(&mut g, &mut shapes);
@@ -102,6 +103,7 @@ pub fn schema() -> Result<String, String> {
     add::<NorthAngleRequest>(&mut g, &mut shapes);
     add::<NorthAngleAnswer>(&mut g, &mut shapes);
     add::<SiteAnswer>(&mut g, &mut shapes);
+    add::<model::sides::PlotSides>(&mut g, &mut shapes);
     add::<MeasureRequest>(&mut g, &mut shapes);
     add::<MeasureAnswer>(&mut g, &mut shapes);
     add::<AngleRequest>(&mut g, &mut shapes);
@@ -157,6 +159,9 @@ pub fn schema() -> Result<String, String> {
     add::<model::ErrorCode>(&mut g, &mut shapes);
     // The project's units, as `formatQuantity` and `parseQuantity` take them (B0.18).
     add::<units::UnitChoice>(&mut g, &mut shapes);
+    // After the coordinates, so that the two kinds of `Axis` keep their names in the types.
+    add::<crate::annotations_sheet::SheetTextArgs>(&mut g, &mut shapes);
+    add::<crate::annotations_sheet::SheetText>(&mut g, &mut shapes);
     let commands = model::argument_schemas(&mut g);
     let defs: BTreeMap<String, Value> = g.take_definitions(true).into_iter().collect();
     let doc = json!({

@@ -1,0 +1,27 @@
+{
+  "$defs": {
+    "SetBend": {
+      "additionalProperties": false,
+      "properties": {
+        "joined": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "vertex": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "vertex"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/SetBend"
+  }
+}

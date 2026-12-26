@@ -13,8 +13,8 @@ import { ListItem, PlainButton } from "../../design/parts.js";
 import { SidePanel } from "../../design/SidePanel.js";
 import { PropertyCell, readable, useSpaceTypes } from "../../elements/PropertyCell.js";
 import { usePlanning } from "../../planning/store.js";
-import { useSite } from "../../plot-entry/site.js";
-import { Edge, useLengths } from "../../rules/EdgeRoles.js";
+import { Side, sideName, sideOf } from "../../rules/PlotSides.js";
+import { useRules } from "../../rules/store.js";
 import { control, laterOf } from "../../shell/commands.js";
 import { docksShown, LEAST_SIDE, PANEL_LIMITS, parametersShown } from "../../shell/store.js";
 import { isOff } from "../../shell/switches.js";
@@ -403,48 +403,44 @@ function Thing({ found }: { found: Found }) {
   );
 }
 
-const sideName = (i: number) => `Edge ${String(i + 1)}`;
-
 function Sides() {
-  const plot = useSite().info?.plot ?? null;
-  const lengths = useLengths(plot, true);
+  const sides = useRules((s) => s.sides)?.sides ?? [];
   const measure = useMeasure();
-  if (plot === null) return null;
+  if (sides.length === 0) return null;
   return (
-    <Part title="Sides" note={String(plot.edges.length)}>
-      {plot.edges.map((_, i) => (
+    <Part title="Sides" note={String(sides.length)}>
+      {sides.map((s) => (
         <ListItem
-          key={i}
+          key={s.letter}
           className="shelf-row"
           onClick={() => {
-            shellStore.getState().choose("site", sideName(i), i);
+            shellStore.getState().choose("site", sideName(s), s.edges[0]);
           }}
         >
-          {sideName(i)}
-          <strong>{lengths?.[i] === undefined ? "–" : measure.length(lengths[i], "m")}</strong>
+          {sideName(s)}
+          <strong>{measure.length(s.length, "m")}</strong>
         </ListItem>
       ))}
     </Part>
   );
 }
 
-function Side({ index }: { index: number }) {
-  const plot = useSite().info?.plot ?? null;
-  const lengths = useLengths(plot, true);
+function PlotSide({ edge }: { edge: number }) {
+  const sides = useRules((s) => s.sides);
   const measure = useMeasure();
-  const edge = plot?.edges[index];
-  if (edge === undefined) return <Gone />;
-  const length = lengths?.[index];
+  if (sides === null) return <p className="panel-note">Reading its values…</p>;
+  const side = sideOf(sides, edge);
+  if (side === undefined) return <Gone />;
   return (
     <>
       <Head
         kind={{ ...SITE, word: "Side of the plot" }}
-        name={sideName(index)}
+        name={sideName(side)}
         path={[{ id: "site", name: "Plot" }]}
-        big={[{ label: "Length", text: length === undefined ? "–" : measure.length(length, "m") }]}
+        big={[{ label: "Length", text: measure.length(side.length, "m") }]}
       />
       <ul className="rules-edges">
-        <Edge key={index} edge={edge} index={index} />
+        <Side key={edge} side={side} />
       </ul>
       <p className="panel-note">
         The length follows from the plot as it was entered. To change it, enter the plot again in
@@ -459,7 +455,7 @@ const Gone = () => <p className="panel-note">This is no longer in the design.</p
 function Chosen({ id }: { id: string }) {
   const side = useShell((s) => s.plotSide);
   const found = useFound(id);
-  if (id === "site" && side !== null) return <Side key={side} index={side} />;
+  if (id === "site" && side !== null) return <PlotSide edge={side} />;
   if (found === null) return <p className="panel-note">Reading its values…</p>;
   if (found === "gone") return <Gone />;
   return <Thing key={id} found={found} />;

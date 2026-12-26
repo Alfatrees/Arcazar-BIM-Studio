@@ -86,6 +86,33 @@ export interface Drawer {
   setPixelRatio(ratio: number): void;
 }
 
+/** What draws a view, as this module needs it from the 3D library. */
+export interface Canvas extends Drawer {
+  getPixelRatio(): number;
+}
+
+/**
+ * Keeps a new ratio until the view is drawn next (B0.24 point 13). The 3D library empties the
+ * canvas when the ratio changes, so a change between two drawings showed an empty view until the
+ * next one.
+ */
+export class AtNextDrawing implements Drawer {
+  private next: number;
+
+  constructor(private readonly canvas: Canvas) {
+    this.next = canvas.getPixelRatio();
+  }
+
+  setPixelRatio(ratio: number): void {
+    this.next = ratio;
+  }
+
+  /** The view is drawn now. */
+  apply(): void {
+    if (this.canvas.getPixelRatio() !== this.next) this.canvas.setPixelRatio(this.next);
+  }
+}
+
 /**
  * Follows one view's frames: call `drawn` each time the view draws, inside the frame it draws
  * in. `full` draws the view at once, at the ratio now set; it is called once when the view

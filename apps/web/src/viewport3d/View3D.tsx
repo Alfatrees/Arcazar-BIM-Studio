@@ -34,13 +34,19 @@ import {
   WebGLRenderer,
   type Material,
 } from "three";
+import { SheetKey } from "../annotations/SheetLayer.js";
+import { useSheet } from "../annotations/sheetStore.js";
+import { gridBus } from "../concept-canvas/scaleBus.js";
+import { gridStep } from "../concept-canvas/snap.js";
 import { Button } from "../design/controls.js";
+import { usePlanning } from "../planning/store.js";
 import { layerOf, layerShown } from "../shell/layers.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { useSnapshot } from "../state/modelContext.js";
+import { useUnits } from "../state/units.js";
 import { cameraBus } from "./cameraBus.js";
 import { useOverlays } from "./overlays.js";
-import { AdaptiveResolution } from "./resolution.js";
+import { AdaptiveResolution, AtNextDrawing } from "./resolution.js";
 import { dolly, eye, frame, pan, SOUTH_EAST, turn, type Orbit } from "./orbit.js";
 import {
   batches,
@@ -51,6 +57,14 @@ import {
   type Batch,
 } from "./batches.js";
 import { KIND_TOKEN, tokenColour, tokenNumber } from "./sceneData.js";
+import {
+  dropGrid,
+  dropLabels,
+  faceLabels,
+  gridLines,
+  labelMeshes,
+  type Placed,
+} from "./sheet3d.js";
 import { NoGraphics } from "./NoGraphics.js";
 import { ViewBox } from "./ViewBox.js";
 import { ViewCube } from "./ViewCube.js";
@@ -87,6 +101,7 @@ export function View3D() {
     model: Group;
     frame: number;
     resolution: AdaptiveResolution;
+    ratio: AtNextDrawing;
   } | null>(null);
   const drawn = useRef<Drawn[]>([]);
   /** The selected object's lines, drawn over its batch in the selection colour. */
@@ -94,6 +109,11 @@ export function View3D() {
   /** Lines other modules ask for, such as the rule sheet's envelope (B0.6 module J). */
   const overlays = useOverlays((s) => s.overlays);
   const overlaid = useRef<LineSegments[]>([]);
+  /** The text of the drawing, and the reference grid, on the new screen (B0.24 point 13). */
+  const { answer, face } = useSheet();
+  const spaces = usePlanning((s) => s.spaces);
+  const labels = useRef<Placed[]>([]);
+  const inFeet = useUnits()?.system === "imperial";
   const [orbit, setOrbit] = useState<Orbit>({
     target: [15, 20, 0],
     ...SOUTH_EAST,
@@ -114,6 +134,7 @@ export function View3D() {
     t.frame = requestAnimationFrame((time) => {
       t.frame = 0;
       t.resolution.drawing();
+      t.ratio.apply();
       t.renderer.render(t.scene, t.camera);
       t.resolution.drawn(time);
     });
@@ -141,10 +162,12 @@ export function View3D() {
     scene.add(new AmbientLight(0xffffff, 1.1), sun);
     const model = new Group();
     scene.add(model);
-    const resolution = new AdaptiveResolution(renderer, () => {
+    const ratio = new AtNextDrawing(renderer);
+    const resolution = new AdaptiveResolution(ratio, () => {
+      ratio.apply();
       renderer.render(scene, camera);
     });
-    three.current = { renderer, scene, camera, model, frame: 0, resolution };
+    three.current = { renderer, scene, camera, model, frame: 0, resolution, ratio };
     return () => {
       cancelAnimationFrame(three.current?.frame ?? 0);
       resolution.dispose();
@@ -161,6 +184,7 @@ export function View3D() {
       const t = three.current;
       const { width, height } = el.getBoundingClientRect();
       if (t === null || width === 0 || height === 0) return;
+      setHigh(height);
       t.renderer.setSize(width, height, false);
       t.camera.aspect = width / height;
       t.camera.updateProjectionMatrix();
@@ -271,6 +295,47 @@ export function View3D() {
     render();
   }, [overlays, layers, theme, render]);
 
+  useEffect(() => {
+    const t = three.current;
+    dropLabels(labels.current);
+    labels.current = [];
+    if (t === null || !newScreen || answer === null || face === null) return;
+    const css = getComputedStyle(document.documentElement);
+    const colour = (name: string) => css.getPropertyValue(name).trim();
+    labels.current = labelMeshes(
+      answer.labels,
+      face,
+      { text: colour("--text"), ground: colour("--win") },
+      (item) => spaces.find((r) => r.id === item)?.elevation ?? 0,
+    );
+    if (labels.current.length > 0) t.scene.add(...labels.current.map((l) => l.mesh));
+    render();
+  }, [answer, face, spaces, newScreen, theme, render]);
+
+  // The grid is as dense as in the plan where the camera looks, but at least twice as wide apart:
+  // seen at an angle its lines come together.
+  const [high, setHigh] = useState(1);
+  const spacing = gridStep(high / (4 * orbit.distance * Math.tan((FOV * Math.PI) / 360)), inFeet);
+  const about = orbit.target.slice(0, 2).map((v) => Math.round(v / (5 * spacing)) * 5 * spacing);
+  const [aboutX = 0, aboutY = 0] = about;
+  useEffect(() => {
+    const t = three.current;
+    if (t === null || !newScreen) return;
+    const grid = gridLines(
+      spacing,
+      [aboutX, aboutY],
+      tokenColour("--grid"),
+      tokenColour("--grid-strong"),
+    );
+    t.scene.add(grid);
+    gridBus["3d"].set(spacing);
+    render();
+    return () => {
+      dropGrid(grid);
+      gridBus["3d"].set(null);
+    };
+  }, [spacing, aboutX, aboutY, newScreen, theme, render]);
+
   // The camera follows the orbit; the plan's marker follows the camera.
   useEffect(() => {
     const t = three.current;
@@ -285,6 +350,15 @@ export function View3D() {
     cameraBus.set(orbit);
     render();
   }, [orbit, render]);
+  // After the camera has moved: the labels face it.
+  useEffect(() => {
+    const t = three.current;
+    if (t === null || labels.current.length === 0) return;
+    t.camera.updateMatrixWorld();
+    const right = new Vector3().setFromMatrixColumn(t.camera.matrixWorld, 0);
+    faceLabels(labels.current, t.camera, right, high);
+    render();
+  }, [orbit, answer, face, spaces, newScreen, theme, high, render]);
 
   const fitModel = useCallback(() => {
     const t = three.current;
@@ -321,6 +395,16 @@ export function View3D() {
         objectCount: () => drawn.current.reduce((n, d) => n + d.batch.ids.length, 0),
         drawingBytes: () =>
           drawingBytes(drawn.current.flatMap((d) => [d.batch.fill, d.batch.lines])),
+        labels: () =>
+          labels.current.map((l) => ({
+            item: l.item,
+            words: l.words,
+            height: l.height,
+            turn: l.mesh.rotation.z,
+            at: l.mesh.position.toArray(),
+            size: [l.mesh.geometry.parameters.width, l.mesh.geometry.parameters.height],
+            seen: l.mesh.visible,
+          })),
         camera: () => ({
           azimuth: orbitRef.current.azimuth,
           elevation: orbitRef.current.elevation,
@@ -449,6 +533,7 @@ export function View3D() {
     >
       <canvas ref={canvas} className="view3d-canvas" />
       {noGraphics && <NoGraphics what="3D view" />}
+      {newScreen && <SheetKey />}
       {newScreen ? (
         <ViewBox orbit={orbit} centre={centre} onChoose={look} />
       ) : (

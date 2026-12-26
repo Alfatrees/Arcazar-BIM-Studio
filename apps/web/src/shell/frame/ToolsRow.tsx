@@ -3,7 +3,7 @@
  * the groups of the open tab. What finds no room stands behind its group's arrow (`fit.ts`); a
  * planned tool is always in sight or one press away, grey, with its phase.
  */
-import { useAnnotations } from "../../annotations/store.js";
+import { useSheetChoice } from "../../annotations/store.js";
 import { ToolBox } from "../../design/boxes.js";
 import { IconButton } from "../../design/controls.js";
 import type { MenuItem } from "../../design/Menu.js";
@@ -83,7 +83,7 @@ const plannedList = (): MenuItem[] =>
 /** One tool with its word. */
 function Tool({ c, sizes }: { c: Control; sizes: FrameSizes }) {
   const state = useShell((s) => s);
-  useAnnotations((s) => s.on);
+  useSheetChoice((s) => s.on);
   const later = laterOf(c);
   const word = twoLines(SHORT[c.id] ?? c.label, sizes.small);
   if (c.id === PLANNED)
@@ -110,7 +110,8 @@ function Tool({ c, sizes }: { c: Control; sizes: FrameSizes }) {
       word={word}
       label={c.label}
       control={c.id}
-      inHand={state.activeTool === c.id}
+      // With no tool in hand a click selects, and Select says so.
+      inHand={state.activeTool === c.id || (c.id === SELECT && state.activeTool === null)}
       {...(on === undefined ? {} : { on })}
       {...(later === undefined ? {} : { later })}
       onClick={() => {
@@ -120,12 +121,13 @@ function Tool({ c, sizes }: { c: Control; sizes: FrameSizes }) {
   );
 }
 
+const SELECT = "home.select.select";
 const EDIT_GROUPS = ["Clipboard", "Select", "Modify", "Measure"];
 
 /** Select, Move, and the list of the other tools that work on what is chosen. */
 function EditGroup({ sizes }: { sizes: FrameSizes }) {
   const activeTool = useShell((s) => s.activeTool);
-  const inRow = ["home.select.select", "home.modify.move"];
+  const inRow = [SELECT, "home.modify.move"];
   const held =
     activeTool?.startsWith("home.") === true && !inRow.includes(activeTool)
       ? control(activeTool)

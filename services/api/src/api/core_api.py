@@ -165,6 +165,21 @@ class BearingsRequest(TypedDict):
     start: list[float]
 
 
+class BendMark(TypedDict):
+    """A corner as a person reads it."""
+
+    by: str
+    joined: bool
+    vertex: int
+
+
+class BendRead(TypedDict):
+    """How a person reads a corner of the plot: one side there, or a new one."""
+
+    joined: bool
+    vertex: int
+
+
 class Block(TypedDict):
     """A block of the design, as the checks need it."""
 
@@ -1155,6 +1170,14 @@ class MarkUnverified(TypedDict):
     key: str
 
 
+class Marks(TypedDict):
+    """What a person marked on a plot."""
+
+    bends: NotRequired[list[BendMark]]
+    front: NotRequired[int | None]
+    sides: NotRequired[list[SideMark]]
+
+
 class MassingAnswer(TypedDict):
     """`massing.propose`'s answer."""
 
@@ -1580,7 +1603,18 @@ class Plot(TypedDict):
 
     edges: list[EdgeData]
     entry: NotRequired[PlotEntry | None]
+    marks: NotRequired[Marks | None]
     outline: list[list[float]]
+
+
+class PlotBend(TypedDict):
+    """A bend near the limit of 5 degrees, or one a person decided."""
+
+    at: list[float]
+    by: NotRequired[str | None]
+    degrees: NotRequired[float | None]
+    joined: bool
+    vertex: int
 
 
 # How a traverse that did not return to its start was closed.
@@ -1595,6 +1629,29 @@ class PlotEntry(TypedDict):
     misclosure: float
     rotation: NotRequired[float | None]
     source_units: NotRequired[SourceUnits | None]
+
+
+class PlotSide(TypedDict):
+    """One side of the plot, for the screen, the report and the agents (`site.sides`)."""
+
+    along: list[float]
+    at: list[float]
+    by: NotRequired[str | None]
+    edges: list[int]
+    length: float
+    letter: str
+    road_width: NotRequired[float | None]
+    role: NotRequired[Role | None]
+    worked_out: bool
+
+
+class PlotSides(TypedDict):
+    """The answer to `site.sides`."""
+
+    bends: list[PlotBend]
+    front_needed: bool
+    rear_needed: bool
+    sides: list[PlotSide]
 
 
 class PreviewAnswer(TypedDict):
@@ -1664,6 +1721,7 @@ class ProjectInfo(TypedDict):
     """The project's own parameters."""
 
     adjacency: NotRequired[list[PairRule]]
+    drawing_scale: NotRequired[int | None]
     name: str
     number_format: NumberFormat
     programme: NotRequired[Programme | None]
@@ -1907,6 +1965,7 @@ class ReportData(TypedDict):
 
     format: int
     option: str
+    plot_sides: list[str]
     sections: list[ReportSection]
     sequence: int
     state_hash: str
@@ -2128,6 +2187,7 @@ class RuleResult(TypedDict):
 class RuleResults(TypedDict):
     """The rule results of the model: the site as the rules read it, the envelope, the permissible figures and every check of the counted objects (blocks, and sketch boxes and free shapes with floors). Advice only."""
 
+    area_by_edge: NotRequired[float | None]
     authority: NotRequired[str | None]
     blocks: list[Id]
     check: SiteCheck
@@ -2209,6 +2269,19 @@ class SectionError(TypedDict):
     message: str
 
 
+class SetBend(TypedDict):
+    """`site.set_bend` (B0.27 R6): a person joins the two sides that meet at a corner into one, or splits a side there; without a reading, the corner goes back to the rule of 5 degrees."""
+
+    joined: NotRequired[bool | None]
+    vertex: int
+
+
+class SetDrawingScale(TypedDict):
+    """`project.set_drawing_scale`: the scale the text on the drawing is written for (B0.24 R26)."""
+
+    scale: NotRequired[int | None]
+
+
 class SetEdge(TypedDict):
     """`site.set_edge`."""
 
@@ -2221,6 +2294,13 @@ class SetFacts(TypedDict):
     """`rules.set_facts`: replaces the site facts."""
 
     facts: Facts
+
+
+class SetFront(TypedDict):
+    """`site.set_front` (B0.27 R2): a person marks the side that is the front; the core gives every other side its role."""
+
+    edge: int
+    road_width: NotRequired[float | None]
 
 
 class SetInfo(TypedDict):
@@ -2268,6 +2348,14 @@ class SetProperties(TypedDict):
     lines: list[PropertyLine]
 
 
+class SetSide(TypedDict):
+    """`site.set_side` (B0.27 R3, R4): a person corrects a side's role, or says that it faces a second road; without a role, the side goes back to the role the core works out."""
+
+    edge: int
+    road_width: NotRequired[float | None]
+    role: NotRequired[Role | None]
+
+
 class SetStage(TypedDict):
     """`project.set_stage`: the design stage the project is now in (R36)."""
 
@@ -2304,6 +2392,15 @@ class SheetArgs(TypedDict):
     site: NotRequired[Site | None]
 
 
+class SheetBubble(TypedDict):
+    """The place of a grid line's bubble."""
+
+    at: list[float]
+    axis: Axis2
+    grid: Id
+    label: str
+
+
 class SheetChange(TypedDict):
     """One value another version of the sheet changes (`rules.update_preview`), line by line, so a change in one row of a table is seen (B0.20 R9)."""
 
@@ -2318,6 +2415,58 @@ class SheetRef(TypedDict):
 
     id: str
     version: str
+
+
+class SheetText(TypedDict):
+    """`annotations.sheet`'s answer."""
+
+    bubble_radius: float
+    bubbles: list[SheetBubble]
+    height: float
+    labels: list[SheetTextLabel]
+    left_out: int
+    proposed: bool
+    scale: int
+    unmeasured_figures: list[str]
+    unmeasured_names: list[str]
+
+
+class SheetTextArgs(TypedDict):
+    """`annotations.sheet`'s arguments."""
+
+    figure_widths: dict[str, float]
+    grids: list[Id]
+    items: list[Id]
+    name_widths: dict[str, float]
+    show: SheetTextShown
+    text_mm: float
+
+
+class SheetTextLabel(TypedDict):
+    """A text of the drawing."""
+
+    angle: float
+    at: list[float]
+    figures: list[str]
+    height: float
+    item: str
+    marker: NotRequired[int | None]
+    name: list[str]
+    size: list[float]
+
+
+class SheetTextShown(TypedDict):
+    """Which texts a person wants."""
+
+    areas: bool
+    envelope: bool
+    heights: bool
+    names: bool
+    plot: bool
+    ratios: bool
+    setbacks: bool
+    sides: bool
+    sizes: bool
 
 
 class ShowAnswer(TypedDict):
@@ -2354,6 +2503,15 @@ class ShownProperty(TypedDict):
     text: str
 
 
+class SideMark(TypedDict):
+    """A side's role as a person gave it."""
+
+    by: NotRequired[str | None]
+    edge: int
+    road_width: NotRequired[float | None]
+    role: Role
+
+
 class SidesAnglesRequest(TypedDict):
     """`traverse_sides_angles`: a plot typed as sides and interior angles, counter-clockwise."""
 
@@ -2367,10 +2525,12 @@ class Site(TypedDict):
     """A site: the plot and the facts the rules need."""
 
     area_class: NotRequired[AreaClass | None]
+    bends: NotRequired[list[BendRead]]
     building_height: NotRequired[float | None]
     circle_rate: NotRequired[float | None]
     edges: list[EdgeFacts]
     outline: list[list[float]]
+    rear_unclear: NotRequired[bool]
 
 
 class SiteAnswer(TypedDict):
@@ -2931,6 +3091,7 @@ CommandArgs = TypedDict(
         "object.set_properties": "SetProperties",
         "object.transform": "Transform",
         "programme.set": "ProgrammeSet",
+        "project.set_drawing_scale": "SetDrawingScale",
         "project.set_info": "SetInfo",
         "project.set_stage": "SetStage",
         "project.upgrade_catalogue": "UpgradeCatalogue",
@@ -2946,9 +3107,12 @@ CommandArgs = TypedDict(
         "rules.restore": "Restore",
         "rules.set_facts": "SetFacts",
         "rules.update": "Update",
+        "site.set_bend": "SetBend",
         "site.set_edge": "SetEdge",
+        "site.set_front": "SetFront",
         "site.set_location": "SetLocation",
         "site.set_plot": "SetPlot",
+        "site.set_side": "SetSide",
         "sketch.add": "SketchAdd",
         "sketch.promote": "Promote",
         "space.add": "SpaceAdd",
@@ -2974,6 +3138,7 @@ type CommandName = Literal[
     "object.set_properties",
     "object.transform",
     "programme.set",
+    "project.set_drawing_scale",
     "project.set_info",
     "project.set_stage",
     "project.upgrade_catalogue",
@@ -2989,9 +3154,12 @@ type CommandName = Literal[
     "rules.restore",
     "rules.set_facts",
     "rules.update",
+    "site.set_bend",
     "site.set_edge",
+    "site.set_front",
     "site.set_location",
     "site.set_plot",
+    "site.set_side",
     "sketch.add",
     "sketch.promote",
     "space.add",

@@ -15,6 +15,8 @@ only here, it offers:
   item 5). A new project of that person, made by the server's own routes from the saved commands
   of `apps/web/tests/fixtures/<fixture>.json`, each one checked by the core as a click would be.
   Answers `{"project": <id>}`.
+- `POST /dev/no-model` with the person's token: the server answers this sign-in as one with no
+  AI set up (B0.24 V23).
 - the built web application from `--web`, with every other address answered by its `index.html`,
   so the application's own addresses (`/projects/<id>`) load on reload.
 
@@ -251,6 +253,25 @@ def build(settings: Any, issuer: Any, web: Path | None, admin: str | None = None
         )
         return JSONResponse({"off": None})
 
+    # Accounts for which this server has no AI set up (B0.24 V23), and the application that
+    # answers them: the same one on the same database, its settings without a model.
+    bare = create_app(settings, key_source=issuer.key_source())
+    without_model: set[str] = set()
+
+    @dev.post("/dev/no-model")
+    async def no_model(request: Request) -> Response:
+        """No AI is set up for the signed-in account, or it is again with `?again=1`. Only this
+        account: tests running beside it are not touched."""
+        pair = await _switch_pair(request)
+        if isinstance(pair, Response):
+            return pair
+        token = request.headers["authorization"]
+        if "again" in request.query_params:
+            without_model.discard(token)
+        else:
+            without_model.add(token)
+        return JSONResponse({"model": token not in without_model})
+
     @dev.post("/dev/fixture")
     async def fixture(request: Request, body: FixtureBody) -> Response:
         path = FIXTURES / f"{body.fixture}.json"
@@ -311,7 +332,15 @@ def build(settings: Any, issuer: Any, web: Path | None, admin: str | None = None
 
     async def app(scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "lifespan" or str(scope.get("path", "")).startswith("/api/"):
-            await api(scope, receive, send)
+            token = dict(scope.get("headers", ())).get(b"authorization", b"").decode("latin-1")
+            if token not in without_model:
+                await api(scope, receive, send)
+                return
+            now = api.state.services
+            bare.state.services = dataclasses.replace(
+                now, settings=dataclasses.replace(now.settings, ai_provider="")
+            )
+            await bare(scope, receive, send)
         else:
             await dev(scope, receive, send)
 

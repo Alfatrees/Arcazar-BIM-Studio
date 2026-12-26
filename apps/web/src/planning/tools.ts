@@ -238,11 +238,15 @@ export function promoteRoom(id: string): RawCommand {
  * comma (6,096 mm), the list is written with semicolons, and a list with a semicolon is read
  * by semicolons. A list without one, where a comma is followed by three digits (4,200), is
  * refused: it is never split into 4 and 200. */
-function splitBays(name: string, text: string): string[] {
+function splitBays(name: string, text: string, units: ProjectUnits): string[] {
   if (!text.includes(";") && /,\d{3}/.test(text))
     throw new Error(
       `${name}: A width has a comma in it: separate the widths with ; (for example 4,200 mm; 4,200 mm).`,
     );
+  // Plain numbers may stand with a space between them. A group of exactly three digits may be the
+  // end of one number (4 200), and in feet 12 6 may be 12′-6″: such lines are refused as before.
+  if (units.system === "metric" && /^\s*\d+(\.\d+)?(\s+(?!\d{3}(\s|$))\d+(\.\d+)?)+\s*$/.test(text))
+    return text.trim().split(/\s+/);
   return text
     .split(text.includes(";") ? ";" : ",")
     .map((t) => t.trim())
@@ -263,7 +267,7 @@ export function exampleBays(units: ProjectUnits): string {
 /** Bays typed in a field, each read by the core in the project's units: metres. A width that
  * does not read throws the core's words, after the field's name. */
 export function readBays(name: string, text: string, units: ProjectUnits): number[] {
-  const parts = splitBays(name, text);
+  const parts = splitBays(name, text, units);
   if (parts.length === 0)
     throw new Error(`${name}: type the bay widths, such as ${exampleBays(units)}.`);
   return parts.map((t) => {

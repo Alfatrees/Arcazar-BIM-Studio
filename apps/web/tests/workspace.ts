@@ -47,6 +47,8 @@ export async function toNewScreen(page: Page): Promise<void> {
   await page.goto(project);
   await page.locator(".new-frame[data-shell-ready]").waitFor();
   await page.locator("[data-plan][data-ready]").waitFor();
+  // The text of the drawing comes a moment later, and the plan is fitted with it.
+  await page.locator("[data-sheet]").waitFor({ state: "attached" });
 }
 
 /** Chooses a theme of the new screen from its one settings button. */

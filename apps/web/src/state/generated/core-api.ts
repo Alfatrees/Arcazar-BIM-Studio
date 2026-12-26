@@ -107,6 +107,12 @@ export type BearingsRequest = {
   start: [number, number];
 };
 
+/** A corner as a person reads it. */
+export type BendMark = { by: string; joined: boolean; vertex: number };
+
+/** How a person reads a corner of the plot: one side there, or a new one. */
+export type BendRead = { joined: boolean; vertex: number };
+
 /** A block of the design, as the checks need it. */
 export type Block = { floor_area: number; footprint: [number, number, number][]; height: number };
 
@@ -782,6 +788,9 @@ export type LookAnswer = {
 /** `rules.mark_unverified`: a value goes back to `unverified` and names no confirmer (B0.9). */
 export type MarkUnverified = { key: string };
 
+/** What a person marked on a plot. */
+export type Marks = { bends?: BendMark[]; front?: number | null; sides?: SideMark[] };
+
 /** `massing.propose`'s answer. */
 export type MassingAnswer = {
   candidates: MassingCandidate[];
@@ -1071,7 +1080,17 @@ export type PlanLabelsShown = {
 export type Plot = {
   edges: EdgeData[];
   entry?: PlotEntry | null;
+  marks?: Marks | null;
   outline: [number, number, number][];
+};
+
+/** A bend near the limit of 5 degrees, or one a person decided. */
+export type PlotBend = {
+  at: [number, number];
+  by?: string | null;
+  degrees?: number | null;
+  joined: boolean;
+  vertex: number;
 };
 
 /** How a traverse that did not return to its start was closed. */
@@ -1084,6 +1103,27 @@ export type PlotEntry = {
   misclosure: number;
   rotation?: number | null;
   source_units?: SourceUnits | null;
+};
+
+/** One side of the plot, for the screen, the report and the agents (`site.sides`). */
+export type PlotSide = {
+  along: [number, number];
+  at: [number, number];
+  by?: string | null;
+  edges: number[];
+  length: number;
+  letter: string;
+  road_width?: number | null;
+  role?: Role | null;
+  worked_out: boolean;
+};
+
+/** The answer to `site.sides`. */
+export type PlotSides = {
+  bends: PlotBend[];
+  front_needed: boolean;
+  rear_needed: boolean;
+  sides: PlotSide[];
 };
 
 /** The answer to `preview_layers`. */
@@ -1121,6 +1161,7 @@ export type ProgrammeTable = { rows: Table; settings: Table };
 /** The project's own parameters. */
 export type ProjectInfo = {
   adjacency?: PairRule[];
+  drawing_scale?: number | null;
   name: string;
   number_format: NumberFormat;
   programme?: Programme | null;
@@ -1279,6 +1320,7 @@ export type ReportArgs = { option: string };
 export type ReportData = {
   format: number;
   option: string;
+  plot_sides: string[];
   sections: ReportSection[];
   sequence: number;
   state_hash: string;
@@ -1452,6 +1494,7 @@ export type RuleResult = {
 
 /** The rule results of the model: the site as the rules read it, the envelope, the permissible figures and every check of the counted objects (blocks, and sketch boxes and free shapes with floors). Advice only. */
 export type RuleResults = {
+  area_by_edge?: number | null;
   authority?: string | null;
   blocks: Id[];
   check: SiteCheck;
@@ -1491,11 +1534,20 @@ export type ScriptStep = { command: RawCommand; op: "apply" } | { op: "undo" } |
 /** Why a section could not be prepared. */
 export type SectionError = { code: string; message: string };
 
+/** `site.set_bend` (B0.27 R6): a person joins the two sides that meet at a corner into one, or splits a side there; without a reading, the corner goes back to the rule of 5 degrees. */
+export type SetBend = { joined?: boolean | null; vertex: number };
+
+/** `project.set_drawing_scale`: the scale the text on the drawing is written for (B0.24 R26). */
+export type SetDrawingScale = { scale?: number | null };
+
 /** `site.set_edge`. */
 export type SetEdge = { index: number; road_width?: number | null; role: Role };
 
 /** `rules.set_facts`: replaces the site facts. */
 export type SetFacts = { facts: Facts };
+
+/** `site.set_front` (B0.27 R2): a person marks the side that is the front; the core gives every other side its role. */
+export type SetFront = { edge: number; road_width?: number | null };
 
 /** `project.set_info`. */
 export type SetInfo = { name: string; number_format: NumberFormat; units: Units };
@@ -1519,6 +1571,9 @@ export type SetPlot = {
 /** `object.set_properties`: every line or none. */
 export type SetProperties = { lines: PropertyLine[] };
 
+/** `site.set_side` (B0.27 R3, R4): a person corrects a side's role, or says that it faces a second road; without a role, the side goes back to the role the core works out. */
+export type SetSide = { edge: number; road_width?: number | null; role?: Role | null };
+
 /** `project.set_stage`: the design stage the project is now in (R36). */
 export type SetStage = { stage: string };
 
@@ -1541,6 +1596,9 @@ export type SheetArgs = {
   site?: Site | null;
 };
 
+/** The place of a grid line's bubble. */
+export type SheetBubble = { at: [number, number]; axis: Axis2; grid: Id; label: string };
+
 /** One value another version of the sheet changes (`rules.update_preview`), line by line, so a change in one row of a table is seen (B0.20 R9). */
 export type SheetChange = {
   also?: string[];
@@ -1551,6 +1609,54 @@ export type SheetChange = {
 
 /** The rule sheet a figure came from. */
 export type SheetRef = { id: string; version: string };
+
+/** `annotations.sheet`'s answer. */
+export type SheetText = {
+  bubble_radius: number;
+  bubbles: SheetBubble[];
+  height: number;
+  labels: SheetTextLabel[];
+  left_out: number;
+  proposed: boolean;
+  scale: number;
+  unmeasured_figures: string[];
+  unmeasured_names: string[];
+};
+
+/** `annotations.sheet`'s arguments. */
+export type SheetTextArgs = {
+  figure_widths: Record<string, number>;
+  grids: Id[];
+  items: Id[];
+  name_widths: Record<string, number>;
+  show: SheetTextShown;
+  text_mm: number;
+};
+
+/** A text of the drawing. */
+export type SheetTextLabel = {
+  angle: number;
+  at: [number, number];
+  figures: string[];
+  height: number;
+  item: string;
+  marker?: number | null;
+  name: string[];
+  size: [number, number];
+};
+
+/** Which texts a person wants. */
+export type SheetTextShown = {
+  areas: boolean;
+  envelope: boolean;
+  heights: boolean;
+  names: boolean;
+  plot: boolean;
+  ratios: boolean;
+  setbacks: boolean;
+  sides: boolean;
+  sizes: boolean;
+};
 
 /** The answer to `show`: each value as text, in the order asked. */
 export type ShowAnswer = { texts: string[] };
@@ -1574,6 +1680,9 @@ export type ShownProperty = {
   text: string;
 };
 
+/** A side's role as a person gave it. */
+export type SideMark = { by?: string | null; edge: number; road_width?: number | null; role: Role };
+
 /** `traverse_sides_angles`: a plot typed as sides and interior angles, counter-clockwise. */
 export type SidesAnglesRequest = {
   first_bearing_deg: number;
@@ -1585,10 +1694,12 @@ export type SidesAnglesRequest = {
 /** A site: the plot and the facts the rules need. */
 export type Site = {
   area_class?: AreaClass | null;
+  bends?: BendRead[];
   building_height?: number | null;
   circle_rate?: number | null;
   edges: EdgeFacts[];
   outline: [number, number, number][];
+  rear_unclear?: boolean;
 };
 
 /** The answer to the `site` question: the stored location and plot. */
@@ -1948,6 +2059,7 @@ export interface CommandArgs {
   "object.set_properties": SetProperties;
   "object.transform": Transform;
   "programme.set": ProgrammeSet;
+  "project.set_drawing_scale": SetDrawingScale;
   "project.set_info": SetInfo;
   "project.set_stage": SetStage;
   "project.upgrade_catalogue": UpgradeCatalogue;
@@ -1963,9 +2075,12 @@ export interface CommandArgs {
   "rules.restore": Restore;
   "rules.set_facts": SetFacts;
   "rules.update": Update;
+  "site.set_bend": SetBend;
   "site.set_edge": SetEdge;
+  "site.set_front": SetFront;
   "site.set_location": SetLocation;
   "site.set_plot": SetPlot;
+  "site.set_side": SetSide;
   "sketch.add": SketchAdd;
   "sketch.promote": Promote;
   "space.add": SpaceAdd;
@@ -1986,6 +2101,7 @@ export type QueryName =
   | "history"
   | "options"
   | "site"
+  | "site.sides"
   | "steps"
   | "project"
   | "elements"
@@ -2030,6 +2146,7 @@ export type QueryName =
   | "rules.governing"
   | "rules.table"
   | "annotations.plan"
+  | "annotations.sheet"
   | "massing.propose"
   | "massing.met"
   | "massing.look";

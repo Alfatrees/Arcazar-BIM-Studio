@@ -294,6 +294,32 @@
   align-items: center;
   gap: var(--space-3) var(--space-5);
 }
+.rules-side-note {
+  grid-column: 1 / -1;
+  margin: var(--none);
+  color: var(--text-2);
+  font-size: var(--font-sm);
+}
+.rules-side-note:empty {
+  display: none;
+}
+.rules-bends {
+  margin: var(--none);
+  padding: var(--none);
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.rules-bends li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.rules-bends li > span {
+  flex: 1 0 100%;
+}
 .rules-ask {
   margin: var(--none);
   font-weight: var(--weight-medium);

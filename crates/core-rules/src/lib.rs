@@ -14,6 +14,7 @@ mod load;
 pub mod place;
 pub mod results;
 mod roles;
+pub mod sides;
 pub mod site;
 
 pub use error::RuleError;
@@ -26,13 +27,13 @@ pub use results::{
     Permissible, Permission, Permitted, Resolved, RoomMinimum, SiteCheck, Trace, Used,
 };
 pub use roles::propose_roles;
-pub use site::{Block, EdgeFacts, Role, Site};
+pub use site::{BendRead, Block, EdgeFacts, Role, Site};
 
 pub use geom2d::tolerance::same_area;
 
 pub use engine::{
-    check, edge_setback, envelope, not_checked, permissible, resolve, room_minimum, setback_key,
-    used,
+    area_by_edge, check, edge_setback, envelope, not_checked, permissible, resolve, room_minimum,
+    setback_key, used,
 };
 pub use load::{FileFault, SheetSet, faults, load, load_set};
 pub use place::{Authority, AuthorityKind, NearState, PlaceAnswer, Places};

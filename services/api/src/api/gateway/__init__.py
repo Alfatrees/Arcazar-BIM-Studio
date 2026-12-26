@@ -219,6 +219,18 @@ def model_kind(settings: Settings) -> str:
     return {"fake": "test", "claude-code": "own-plan"}.get(name, "real")
 
 
+def not_ready(settings: Settings) -> tuple[str | None, float | None]:
+    """Why the model cannot answer now, as far as this server knows, and when that ends, in
+    seconds since 1970. Nothing when it can. It asks no provider (B0.24 R36)."""
+    if model_kind(settings) == "none":
+        return key_missing().code, None
+    if settings.ai_provider == "claude-code":
+        from api.gateway import claude_code
+
+        return claude_code.not_ready(settings)
+    return None, None
+
+
 def provider_for(settings: Settings) -> Provider:
     """The configured provider; `key_missing` when none is set up."""
     if settings.ai_provider == "fake" and settings.fake_model:
@@ -366,10 +378,11 @@ async def converse(
         raw = await asyncio.wait_for(provider.converse(turn), settings.ai_seconds)
         answer = _answer(raw)
     except BaseException as error:
-        # A model that was not reached, or a plan at its limit, used nothing. After any other fault nobody knows what it
-        # used, and it may be charged for: the amount set aside stays counted.
+        # A model that was not reached, or a plan at its limit or signed out, used nothing. After any other
+        # fault nobody knows what it used, and it may be charged for: the amount set aside stays counted.
         nothing = isinstance(error, ProviderDown) or (
-            isinstance(error, GatewayError) and error.code == "server.gateway.plan_limit"
+            isinstance(error, GatewayError)
+            and error.code in ("server.gateway.plan_limit", "server.gateway.signed_out")
         )
         used = (0, 0) if nothing else (tokens_in, tokens_out)
         await asyncio.shield(_settle(db, settings, account, project, job, call, None, used))

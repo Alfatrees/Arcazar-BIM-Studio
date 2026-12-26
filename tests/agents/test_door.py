@@ -395,7 +395,7 @@ def test_v3_the_door_of_another_project_and_the_routes_find_nothing(agents, plan
     b = agents.person("agents-b")
     a2_ids = {**planted["ids"], "project": agents.project}
     keys = [k for k in CASES if "/agent" in k or "/trace/" in k]
-    assert len(keys) == 16
+    assert len(keys) == 17
     for key in keys:
         for caller, ids in ((b, planted["ids"]), (agents.a, a2_ids)):
             answer = CASES[key](caller, ids)

@@ -160,6 +160,10 @@ pub struct ProjectInfo {
     /// only by `project.set_stage`. Not written at `P0`, so older state hashes stay.
     #[serde(default = "first_stage", skip_serializing_if = "is_first_stage")]
     pub stage: String,
+    /// The scale its text and symbols are drawn for: 100 for 1:100 (B0.24 R26). None: the one
+    /// [`crate::Model::drawing_scale`] proposes. Not written when none, so older state hashes stay.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drawing_scale: Option<u32>,
     /// The project's last approved catalogue upgrade, as `project.upgrade_catalogue` carried
     /// it: the catalogue version its layers record, the layer versions and the preview
     /// (D-135); none before any. Not written when none, so older state hashes stay.
@@ -196,6 +200,7 @@ impl Default for ProjectInfo {
             programme: None,
             adjacency: Vec::new(),
             stage: first_stage(),
+            drawing_scale: None,
             upgrade: None,
             rules: None,
         }
@@ -238,6 +243,11 @@ pub struct Plot {
     /// written at all, so their state hash is unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entry: Option<PlotEntry>,
+    /// What a person marked on its sides (B0.27). Absent, and not written, until they mark the
+    /// front, correct a side or split or join one with the commands of B0.27; then the roles in
+    /// `edges` are worked out from it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marks: Option<crate::sides::Marks>,
 }
 
 /// The way a plot was entered (B0.5 specification section 5, "Plot entry").

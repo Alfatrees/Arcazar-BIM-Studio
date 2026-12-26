@@ -27,8 +27,15 @@ const use = (name: string) => () => {
 };
 
 /** File and Home are no tabs here: their tools stand in the project's list and in Edit. */
-export const disciplines = () =>
-  tabsShown(() => true).filter((t) => t.name !== "File" && t.name !== "Home");
+export const disciplines = () => {
+  const all = tabsShown(() => true).filter((t) => t.name !== "File" && t.name !== "Home");
+  // The services stand after Structure (D-196 item 3); the present screen has them last.
+  const services = all.filter((t) => SERVICES.includes(t.name));
+  const others = all.filter((t) => !SERVICES.includes(t.name));
+  const after = others.findIndex((t) => t.name === "Structure") + 1;
+  return [...others.slice(0, after), ...services, ...others.slice(after)];
+};
+const SERVICES = ["Mechanical", "Electrical", "Plumbing and Fire"];
 
 function projectItems(): MenuItem[] {
   const s = shellStore.getState();

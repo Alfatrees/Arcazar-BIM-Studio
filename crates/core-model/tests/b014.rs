@@ -611,6 +611,24 @@ fn an_agent_run_cannot_change_the_length_unit_through_project_set_info() {
     h.apply(&person, &info("mm")).unwrap();
 }
 
+#[test]
+fn b024_an_agent_run_cannot_choose_the_drawing_scale() {
+    let mut h = Host::new(Bundle::standard());
+    let person = author();
+    let agent = Author::agent_run(
+        core_model::AgentRunId::parse("0193d0000000700080000000000000aa").unwrap(),
+        person.person.clone(),
+    );
+    let c = json!({"name": "project.set_drawing_scale", "version": 1, "args": {"scale": 200}});
+    let e = h.apply(&agent, &c).unwrap_err();
+    assert_eq!(
+        e.module_code,
+        Some("core.model.scale_needs_a_person"),
+        "{e}"
+    );
+    h.apply(&person, &c).unwrap();
+}
+
 // Review of the core.model pull request -------------------------------------------------
 
 #[test]

@@ -50,6 +50,20 @@
 .plan.is-ground:not(.is-passive) .plan-grid {
   display: block;
 }
+/* The new screen's reference grid (B0.24 point 13): each fifth line a little stronger, and over
+   the map without a ground of its own. */
+.plan-grid.is-reference {
+  background-image:
+    linear-gradient(to right, var(--grid-strong) var(--hairline), transparent var(--hairline)),
+    linear-gradient(to bottom, var(--grid-strong) var(--hairline), transparent var(--hairline)),
+    linear-gradient(to right, var(--grid) var(--hairline), transparent var(--hairline)),
+    linear-gradient(to bottom, var(--grid) var(--hairline), transparent var(--hairline));
+}
+.plan:not(.is-ground, .is-passive) .plan-grid.is-reference {
+  display: block;
+  background-color: transparent;
+  opacity: var(--grid-over-map);
+}
 /* Over the plain ground the map's own controls would move a map no one sees. */
 .plan.is-ground:not(.is-passive) .maplibregl-control-container {
   visibility: hidden;

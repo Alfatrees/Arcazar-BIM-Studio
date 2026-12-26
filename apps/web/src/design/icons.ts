@@ -30,6 +30,9 @@ export const ICONS = {
   ai: "M10 2l1.8 5.2L17 9l-5.2 1.8L10 16l-1.8-5.2L3 9l5.2-1.8z",
   settings:
     "M10 7.5a2.5 2.5 0 110 5 2.5 2.5 0 010-5zM10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6",
+  voice:
+    "M10 2.5a2.5 2.5 0 012.5 2.5v4.5a2.5 2.5 0 01-5 0V5A2.5 2.5 0 0110 2.5zM5 9.5a5 5 0 0010 0M10 14.5v3M7 17.5h6",
+  earlier: "M3.5 10a6.5 6.5 0 102-4.7M3 3.5v3.3h3.3M10 6.5V10l2.5 1.7",
   send: "M10 16V4M5 9l5-5 5 5",
   attach: "M14 9l-5 5a3 3 0 01-4-4l6-6a2 2 0 013 3l-6 6",
   speak:
@@ -264,6 +267,8 @@ export const NEW_SIGNS: readonly string[] = [
   "library",
   "more",
   "unverified",
+  "voice",
+  "earlier",
 ];
 
 /** The name of an icon of our set. */

@@ -216,7 +216,7 @@ test("fault 2: a plot typed in the panel Site is kept exactly, and its sides say
 test("fault 5: the first press after typing is not lost", async ({ page }) => {
   await openNew(page, "plot");
   await box(page, "Site").click();
-  const road = panel(page).getByLabel("Edge 1: road width");
+  const road = panel(page).getByLabel("Side A: road width");
   await road.fill("12");
   // The press that leaves the box also chooses the role: both arrive.
   await panel(page).locator('[data-edge="0"]').getByRole("radio", { name: "Front" }).click();
@@ -288,6 +288,7 @@ const listed = (page: Page) =>
 /** Where the work of each control is tested: the file, and words that stand in it. The contents
  * of the panels are the ones of the present screen, so the tests of those hold here too. */
 const HERE = "screens/new-panels.spec.ts";
+const SIDES = "screens/new-sides.spec.ts";
 const PARAMETERS = "screens/new-parameters.spec.ts";
 const TESTED: Record<string, [name: RegExp, file: string, words: string][]> = {
   Site: [
@@ -298,7 +299,10 @@ const TESTED: Record<string, [name: RegExp, file: string, words: string][]> = {
     ],
     [/^(Built-up area|Non-built-up area|Not known)$|^Circle rate/, HERE, "the facts of the site"],
     [/^(Set|Change|Search): |^Project information/, HERE, "each line of the place opens its form"],
-    [/^Parameters of (the plot|Edge \d+)$/, PARAMETERS, "Parameters of Edge 2"],
+    [/^Parameters of (the plot|Side [A-Z]+)$/, PARAMETERS, "Parameters of Side B"],
+    [/^Side [A-Z]+: work it out again$/, SIDES, "work it out again"],
+    [/^(Split here|Join them|By the rule)$/, SIDES, "Split here"],
+    [/^Understood$/, SIDES, "told of it once"],
   ],
   Views: [
     [/^Search views$/, HERE, "a search in Views"],
@@ -319,6 +323,8 @@ const TESTED: Record<string, [name: RegExp, file: string, words: string][]> = {
   Elements: [
     [/^Needs input$/, "tools/elements-table.spec.ts", "Needs input"],
     [/^Parameters of /, PARAMETERS, "a row of the list of elements"],
+    // The fields of each row, "House: Width".
+    [/^[^:]+: [^:]+$/, "tools/elements-table.spec.ts", "answer, edit and undo in the table"],
   ],
   Rooms: [
     [
@@ -353,6 +359,8 @@ test("V22: every control of every panel is tested by name, or grey with its phas
     const body = panel(page).locator(".shelf-body:not([hidden])");
     await expect(body).not.toBeEmpty();
     if (name === "Rooms") await expect(body.getByLabel("Template")).toBeVisible();
+    // The list comes from the server.
+    if (name === "Elements") await expect(body.locator("[data-cell]").first()).toBeVisible();
     const before = await names(page);
     for (const c of await listed(page)) {
       if (c.grey) {

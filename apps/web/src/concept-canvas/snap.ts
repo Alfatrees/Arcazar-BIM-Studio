@@ -19,9 +19,18 @@ export const REACH_PX = 10;
 /** The grid's lines are at least this many px apart. */
 const MIN_GRID_PX = 8;
 const STEPS = [1, 2.5, 5];
+const FOOT = 0.3048;
+/** The steps of a project in feet and inches (B0.24 point 13): parts of an inch, then of a foot,
+ * then feet. Each is a part of the next larger but one or two, as on a scale rule. */
+const IMPERIAL = [
+  ...[1 / 8, 1 / 4, 1 / 2, 1, 3, 6].map((inches) => (inches * FOOT) / 12),
+  ...[1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000].map((feet) => feet * FOOT),
+];
 
-/** The smallest round grid step (1, 2.5 or 5 times a power of ten) at least 8 px apart. */
-export function gridStep(ppm: number): number {
+/** The smallest round grid step (1, 2.5 or 5 times a power of ten) at least 8 px apart; in feet
+ * and inches when `imperial`. */
+export function gridStep(ppm: number, imperial = false): number {
+  if (imperial) return IMPERIAL.find((s) => s * ppm >= MIN_GRID_PX) ?? 10_000 * FOOT;
   for (let k = -3; k <= 6; k++) {
     for (const s of STEPS) {
       const step = k < 0 ? s / 10 ** -k : s * 10 ** k;
@@ -34,11 +43,20 @@ export function gridStep(ppm: number): number {
 /** `v` rounded to a multiple of `step`, written as a decimal would be (0.3, not 0.30000000000000004). */
 function roundTo(v: number, step: number): number {
   const n = Math.round(v / step);
-  if (step >= 1) return n * step;
-  return n / Math.round(1 / step);
+  const parts = Math.round(1 / step);
+  // A foot is no round part of a metre: its multiples are kept to a billionth of one.
+  if (step < 1 && Math.abs(1 / step - parts) > 1e-6) return Number((n * step).toFixed(9));
+  if (step >= 1) return Number.isInteger(step * 2) ? n * step : Number((n * step).toFixed(9));
+  return n / parts;
 }
 
-export function snapPoint(p: Point, t: SnapTargets, ppm: number, enabled: boolean): SnapResult {
+export function snapPoint(
+  p: Point,
+  t: SnapTargets,
+  ppm: number,
+  enabled: boolean,
+  imperial = false,
+): SnapResult {
   if (!enabled) return { point: p, kind: "none" };
   const reach = REACH_PX / ppm;
   let best: Point | null = null;
@@ -51,7 +69,7 @@ export function snapPoint(p: Point, t: SnapTargets, ppm: number, enabled: boolea
     }
   }
   if (best !== null) return { point: [best[0], best[1]], kind: "vertex" };
-  const step = gridStep(ppm);
+  const step = gridStep(ppm, imperial);
   let edge: Point | null = null;
   bestD = reach;
   for (const [a, b] of t.edges) {

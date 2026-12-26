@@ -248,6 +248,8 @@ fn plot_query_names_are_all_answered() {
             "history",
             "options",
             "site",
+            // B0.27: the sides of the plot.
+            "site.sides",
             "steps",
             "project",
             // B0.11 module B3 (D-091): the register rows and the levels.
@@ -305,6 +307,7 @@ fn plot_query_names_are_all_answered() {
             "rules.table",
             // B0.21: the plan's labels.
             "annotations.plan",
+            "annotations.sheet",
             // B0.7: the massing proposed.
             "massing.propose",
             "massing.met",

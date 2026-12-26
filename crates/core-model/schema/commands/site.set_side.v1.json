@@ -1,0 +1,54 @@
+{
+  "$defs": {
+    "Role": {
+      "oneOf": [
+        {
+          "const": "front",
+          "type": "string"
+        },
+        {
+          "const": "rear",
+          "type": "string"
+        },
+        {
+          "const": "side",
+          "type": "string"
+        }
+      ]
+    },
+    "SetSide": {
+      "additionalProperties": false,
+      "properties": {
+        "edge": {
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "road_width": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "role": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Role"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "edge"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/SetSide"
+  }
+}

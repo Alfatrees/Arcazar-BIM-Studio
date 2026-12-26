@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   AdaptiveResolution,
+  AtNextDrawing,
   afterFrame,
   fullResolution,
   RETRY_FRAMES,
@@ -23,6 +24,26 @@ function frames(s: Resolution, ms: number, n: number, device: number): Resolutio
   for (let i = 0; i < n; i++) r = afterFrame(r, ms, device);
   return r;
 }
+
+describe("a new ratio waits for the next drawing", () => {
+  test("the canvas is not emptied between two drawings", () => {
+    let now = 1;
+    let emptied = 0;
+    const at = new AtNextDrawing({
+      getPixelRatio: () => now,
+      setPixelRatio: (r) => {
+        now = r;
+        emptied++;
+      },
+    });
+    at.setPixelRatio(0.75);
+    expect(emptied).toBe(0);
+    at.apply();
+    expect([now, emptied]).toEqual([0.75, 1]);
+    at.apply();
+    expect(emptied).toBe(1);
+  });
+});
 
 describe("drawing resolution while a view moves", () => {
   test("slow frames step down by 0.75 to half the device's ratio, and no lower", () => {

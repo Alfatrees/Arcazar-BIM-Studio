@@ -7,6 +7,7 @@
 //! saved state, and store what is returned.
 
 mod annotations;
+mod annotations_sheet;
 mod audit;
 pub mod bridge;
 pub mod canvas;
@@ -56,6 +57,8 @@ pub const QUERIES: &[&str] = &[
     "history",
     "options",
     "site",
+    // B0.27: the sides of the plot, with their letters and roles.
+    "site.sides",
     "steps",
     "project",
     "elements",
@@ -107,6 +110,8 @@ pub const QUERIES: &[&str] = &[
     "rules.table",
     // B0.21: the plan's labels (`annotations`).
     "annotations.plan",
+    // B0.24: the text of the drawing, on the sheet at the project's scale (`annotations_sheet`).
+    "annotations.sheet",
     // B0.7: equal elements inside the buildable shape (`massing`).
     "massing.propose",
     "massing.met",
@@ -549,6 +554,9 @@ impl Project {
                         plot: site.plot.clone(),
                     }))
                 }
+                "site.sides" => to(serde_json::to_value(model::sides::sides(
+                    self.session.model(),
+                ))),
                 // The site's derived values, and the footprint they imply: the area the
                 // counted objects cover on the plot, coverage × plot area (B0.5 Figures). It
                 // is worked out here, not stored, so the model and its state hash are as before.
@@ -943,6 +951,14 @@ impl Project {
                 "drawing" => {
                     let a: report::DrawingArgs = read_args("drawing", &args)?;
                     to(serde_json::to_value(report::drawing(&self.session, &a)?))
+                }
+                "annotations.sheet" => {
+                    let a: annotations_sheet::SheetTextArgs =
+                        read_args("annotations.sheet", &args)?;
+                    to(serde_json::to_value(annotations_sheet::sheet(
+                        &self.session,
+                        &a,
+                    )?))
                 }
                 "annotations.plan" => {
                     let a: annotations::PlanLabelsArgs = read_args("annotations.plan", &args)?;

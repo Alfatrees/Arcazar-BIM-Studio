@@ -230,7 +230,7 @@
   align-self: center;
   gap: var(--space-4);
   max-width: 100%;
-  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-6);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-6);
   border-radius: var(--radius-panel);
   background: var(--surface);
   box-shadow:
@@ -368,6 +368,11 @@
   bottom: var(--space-7);
 }
 
+/* The key of the labels stands clear of the buttons beneath it (B0.24 R28). */
+.new-frame .view3d {
+  --key-lift: calc(var(--space-12) + var(--space-7));
+}
+
 /* The one panel at the left edge (R35) */
 .side-panel {
   position: absolute;
@@ -492,6 +497,9 @@
   color: var(--muted);
 }
 .shelf-line dd {
+  display: contents;
+}
+.shelf-line dd > span {
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -642,4 +650,47 @@
     min-width: var(--touch);
     min-height: var(--touch);
   }
+}
+
+/* On a real project the map adds its buttons, its credit and the note of the bye-law. The buttons
+   and the credit stand above the line of the chat, the key above them, the note at the left. */
+.new-frame:not([data-phone="true"]) .map-view .maplibregl-ctrl-bottom-right {
+  margin-bottom: calc(var(--control-height) + var(--space-5));
+}
+.new-frame .plan:has(.maplibregl-ctrl-group) {
+  --key-lift: calc(var(--tool-height) * 2 + var(--control-height) + var(--space-12) * 2);
+}
+.new-frame[data-phone="true"] .plan:has(.maplibregl-ctrl-group) {
+  --key-lift: calc(var(--tool-height) * 2 + var(--chat-height, var(--none)) + var(--space-12) * 2);
+}
+.new-frame .rules-note {
+  top: auto;
+  bottom: calc(var(--control-height) + var(--space-7) * 2);
+  left: calc(var(--inset-left, var(--none)) + var(--space-7));
+  transform: none;
+}
+.new-frame[data-phone="true"] .rules-note {
+  top: calc(var(--space-12) * 2);
+  bottom: auto;
+}
+/* The figures are never pressed under their neighbour; a long level name gives way. */
+.foot-figures,
+.foot-cell {
+  flex: none;
+}
+.foot-button:has(> .foot-level-name) {
+  flex: 0 1 auto;
+  min-width: var(--status-item);
+}
+.foot-level-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A tool's options are never wider than the part of the drawing that is free. */
+.new-frame .plan-options.planning-options:not(.is-line) {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.new-frame .plan-options .select {
+  min-width: 0;
+  max-width: 100%;
 }

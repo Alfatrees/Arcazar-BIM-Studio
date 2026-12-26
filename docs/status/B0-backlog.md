@@ -5,7 +5,7 @@ type: status
 phase: B0
 status: living
 owner: Prakash
-updated: 2026-12-25
+updated: 2026-12-26
 summary: "Ideas and later work for phase B0, numbered; moved out of the status file (B0.6a). Read when planning a package."
 ---
 # Backlog: phase B0
@@ -210,3 +210,9 @@ Every number of the lists below stands here once: done, closed with its reason, 
 - **146.** **2026-12-25, from the GitHub run of pull request 250.** The test "Undo pressed right after a room's second corner keeps the next first corner" (`apps/web/tests/tools/rooms-by-hand.spec.ts`) fails now and then on GitHub: the room is not placed within 5 seconds. It failed the same way in two earlier runs, one of them on main (51711036983, 51775364901), before the new screen's frame existed, and passed 12 of 12 times here. Whether the test or the application loses the room when Undo comes at once is not known. It must be found, not repeated until green.
 
 - **147.** **2026-12-26, from point 12 of B0.24.** Prototype C2 has sliders in Parameters that stop at the limit of the bye-law, for example for the width of an element. The core has no question that gives the limit of one size with the others kept, and the screen may not work it out. It needs such a question first. The same holds for "change all of this type".
+
+- **148.** **2026-12-26, from the fresh judge of B0.24.** The foot of the new screen shows a limit for the height only. C2 shows "0.92 of 1.80" for the floor area ratio and a limit for the coverage. The core gives both limits as areas (`FarCheck.base`, `LimitCheck.limit`), and the screen may not divide them by the plot. The core should give the two limits as ratios with the results of the rules. Belongs with B0.27.
+
+- **149.** **2026-12-26, from the GitHub run of pull request 255.** The older test "V9: a form that fails while holding typed values leaves no record" (`apps/web/tests/screens/unfinished-fault.spec.ts`) ran out of time once on GitHub while typing in the form that it makes fail. The same code passed in the run of 256 and 10 of 10 times on this computer. Like backlog 146: a test that fails now and then; to be looked at if it comes back.
+
+- **150.** **2026-12-26, from the second fresh review of the sides of a plot (B0.27).** (a) A curve longer than its setback is still cut less when it is drawn in short edges than as a true arc: this is backlog 144a, with new figures (radius 300 m, 8 degrees, setbacks 6 and 1.5 m: 156 m² too much of 5,214). (b) The plot of backlog 145 changes by 46 m² when the edges of its odd corner grow from just under to just over 10 cm: it follows from the limit of 10 cm. (c) The site fact "side 2" keeps the number of its edge when the front moves, so it can point at the front. (d) Where the rear is not clear, no envelope is drawn, and the report says why, but the list of governing rules still reads that side as a side.

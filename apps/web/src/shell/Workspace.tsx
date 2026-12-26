@@ -4,10 +4,14 @@
  * With the new screen on (B0.24) another frame stands around the same windows and panels.
  */
 import { useEffect, useLayoutEffect, type CSSProperties, type ReactNode } from "react";
+import { Chat } from "../agents/Chat.js";
+import { SheetData } from "../annotations/SheetData.js";
 import { Button } from "../design/controls.js";
 import { TooltipLayer } from "../design/Tooltip.js";
 import type { ActionLog } from "../panels/CommandLine.js";
+import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { Parameters } from "../panels/parameters/Parameters.js";
+import { PlanningData } from "../planning/PlanningData.js";
 import { control } from "./commands.js";
 import { Docks } from "./Docks.js";
 import { Cue } from "./frame/Cue.js";
@@ -22,6 +26,7 @@ import { Ribbon } from "./Ribbon.js";
 import { ShellStatusBar } from "./ShellStatusBar.js";
 import { TopBar } from "./TopBar.js";
 import { BOTH_SIDES_FROM, docksShown, parametersShown, shelfShown } from "./store.js";
+import { isOff } from "./switches.js";
 import { shellStore, useShell } from "./useShell.js";
 import { WindowHost, type WindowSlots } from "./WindowHost.js";
 
@@ -64,6 +69,9 @@ export function Workspace({ slots, actionLog, onSettings, panels }: WorkspacePro
       else if (e.key === "Escape" && s.screen === "viewOnly") s.setScreen("open");
       // Escape with unfinished work asks once, then discards it (B0.19, D-152 item 3).
       else if (e.key === "Escape" && s.discard()) e.stopPropagation();
+      // On the new screen it then leaves the tool, wherever the focus is but in a box.
+      else if (e.key === "Escape" && s.newScreen && s.activeTool !== null && !typing(e.target))
+        s.stopTool();
       else return;
       e.preventDefault();
     };
@@ -80,6 +88,7 @@ export function Workspace({ slots, actionLog, onSettings, panels }: WorkspacePro
         data-screen={screen}
         data-phone={sizes.phone}
         data-chosen={parameters > 0}
+        data-covered={parameters > 0 || shelf > 0}
         style={
           {
             "--shelf": `${String(shelf)}px`,
@@ -92,9 +101,23 @@ export function Workspace({ slots, actionLog, onSettings, panels }: WorkspacePro
         {screen === "open" && <ToolsRow sizes={sizes} />}
         {framed && !sizes.phone && <Rail />}
         <WindowHost slots={slots} />
+        {!isOff("web.planning") && <PlanningData />}
+        <SheetData />
         {framed && <Shelf actionLog={actionLog} site={panels} />}
         {framed && <Parameters />}
-        {framed && <Docks actionLog={actionLog} cue={<Cue />} />}
+        {framed && <Docks actionLog={actionLog} />}
+        {framed && (
+          <div className="foot-stack">
+            <Cue />
+            <PanelBoundary
+              code="web.chat.panel_failed"
+              message="The chat stopped working."
+              showError
+            >
+              <Chat sizes={sizes} onSettings={onSettings} />
+            </PanelBoundary>
+          </div>
+        )}
         {framed && statusBar && <Foot sizes={sizes} />}
         {!framed && (
           <span className="show-tools">

@@ -21,6 +21,7 @@ PERMISSION = "permission"
 # Ordinary states of a project before the rules can be checked.
 NOT_YET = ("core.rules.no_sheet", "core.rules.plot_invalid")
 NO_FRONT = "core.rules.front_needed"
+NO_REAR = "core.rules.rear_needed"
 
 
 def _clause(trace: dict[str, Any]) -> str | None:

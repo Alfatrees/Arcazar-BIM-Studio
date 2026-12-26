@@ -26,6 +26,7 @@ mod normalise;
 mod offset;
 mod offset_per_edge;
 mod polyline;
+mod sides;
 pub mod survey;
 pub mod tolerance;
 mod triangulate;
@@ -48,6 +49,9 @@ pub use normalise::normalise;
 pub use offset::offset;
 pub use offset_per_edge::{MAX_PIECES, offset_per_edge};
 pub use polyline::{MAX_ARCS, Polyline, offset_polyline};
+pub use sides::{
+    Bend, ByHand, SIDE_LIMIT, Side, near_bends, setback, side_distances, sides, sides_by_hand,
+};
 pub use triangulate::triangulate;
 pub use types::{Bounds, Containment, Join, Mesh2, Outline, Point2, Region, Shape, Vertex};
 pub use units::LengthUnit;

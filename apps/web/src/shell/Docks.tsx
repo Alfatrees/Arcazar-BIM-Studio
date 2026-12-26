@@ -101,12 +101,10 @@ function Checks({ shown }: { shown: Check }) {
 
 interface DocksProps {
   actionLog: ActionLog;
-  /** The new screen's line with what the tool in hand asks for, over the command line. */
-  cue?: ReactNode;
   children?: ReactNode;
 }
 
-export function Docks({ actionLog, cue, children }: DocksProps) {
+export function Docks({ actionLog, children }: DocksProps) {
   const panels = useShell((s) => s.panels);
   const figureLimits = useShell((s) => s.figureLimits);
   const leftTab = useShell((s) => s.leftTab);
@@ -250,7 +248,6 @@ export function Docks({ actionLog, cue, children }: DocksProps) {
       {/* B0.23 R15: the agents' options side by side, drawn here by Arcazar AI. */}
       <div className="dock-compare-place" ref={useAi.getState().setPlace} hidden={!comparing} />
       <div className="dock-column dock-column-middle" hidden={comparing}>
-        {cue}
         {!newScreen && panels.commandLine.open && (
           <Panel {...frame("commandLine", TITLES.commandLine, "top-right")}>
             <CommandLine
@@ -290,7 +287,7 @@ export function Docks({ actionLog, cue, children }: DocksProps) {
             <Checks shown={checks} />
           </Panel>
         )}
-        {panels.ai.open && (
+        {!newScreen && panels.ai.open && (
           <Panel {...frame("ai", TITLES.ai, "top-left")}>
             <PanelBoundary
               code="web.chat.panel_failed"

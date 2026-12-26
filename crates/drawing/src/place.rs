@@ -89,13 +89,13 @@ fn grown(b: Bx, by: f64) -> Bx {
     [b[0] - by, b[1] + by, b[2] - by, b[3] + by]
 }
 
-fn overlap(a: Bx, b: Bx) -> bool {
+pub(crate) fn overlap(a: Bx, b: Bx) -> bool {
     a[0] < b[1] - LENGTH && b[0] < a[1] - LENGTH && a[2] < b[3] - LENGTH && b[2] < a[3] - LENGTH
 }
 
 /// True when the segment `p`–`q` passes through the inside of `b` (its edges excepted):
 /// the segment clipped to the box, Liang and Barsky's way, keeps a length.
-fn crosses(b: Bx, p: [f64; 2], q: [f64; 2]) -> bool {
+pub(crate) fn crosses(b: Bx, p: [f64; 2], q: [f64; 2]) -> bool {
     // Wholly to one side of the box, as most lines are.
     if (p[0] <= b[0] && q[0] <= b[0])
         || (p[0] >= b[1] && q[0] >= b[1])
@@ -203,7 +203,7 @@ fn holds(outline: &[[f64; 2]], b: Bx) -> bool {
 
 /// True when the middle of `b` lies inside the outline, by even and odd: the sides a ray from
 /// the middle to the right goes through.
-fn middle_in(outline: &[[f64; 2]], b: Bx) -> bool {
+pub(crate) fn middle_in(outline: &[[f64; 2]], b: Bx) -> bool {
     let (x, y) = ((b[0] + b[1]) / 2.0, (b[2] + b[3]) / 2.0);
     let n = outline.len();
     (0..n)
@@ -253,7 +253,7 @@ fn box_shape(b: Bx) -> Option<geom2d::Shape> {
 /// Points of a 1 mm grid over `region`, nearest to `centre` first; on a tie, lower rows first,
 /// then left to right, so the order never varies. The grid starts at a whole millimetre, or
 /// `through` its centre, so that a narrow region has its middle column wherever it lies.
-fn grid(region: Bx, centre: [f64; 2], most: f64, through: bool) -> Vec<[f64; 2]> {
+pub(crate) fn grid(region: Bx, centre: [f64; 2], most: f64, through: bool) -> Vec<[f64; 2]> {
     // At most about `most` points: a region larger than that is searched on a coarser
     // grid, so a large frame cannot make the search run long (review of revision 2).
     let area = (region[1] - region[0]) * (region[3] - region[2]);

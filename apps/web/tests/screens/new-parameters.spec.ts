@@ -164,17 +164,17 @@ test("the plot and a side of it, from the drawing and from Site", async ({ page 
   await everyValue(page, "site");
   await change(page, "arc.site.survey_reference", "Khasra 12");
   await expect(page.locator(".plan-chosen polyline")).toHaveCount(1);
-  await left(page).getByRole("button", { name: "Parameters of Edge 2" }).click();
-  await expect(title(page)).toHaveText("Edge 2");
+  await left(page).getByRole("button", { name: "Parameters of Side B" }).click();
+  await expect(title(page)).toHaveText("Side B");
   await expect(panel(page).locator(".parameters-big")).toContainText("40.000 m");
   await page.keyboard.press("Escape");
   await box(page, "Site").click();
   // On the drawing: a press on the side from (0, 0) to (30, 0), away from its number.
   await clickAt(page, [24, 0]);
-  await expect(title(page)).toHaveText("Edge 1");
+  await expect(title(page)).toHaveText("Side A");
   const before = await names(page);
   await panel(page).getByRole("radio", { name: "Front" }).click();
-  await expect.poll(() => names(page)).toEqual([...before, "site.set_edge"]);
+  await expect.poll(() => names(page)).toEqual([...before, "site.set_front"]);
   await page.screenshot({ path: `${SCREENS}/parameters-side.png` });
   // Nothing under the press: nothing chosen, and the panel goes.
   await clickAt(page, [15, 20]);

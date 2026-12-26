@@ -57,6 +57,7 @@ const TOOL: Record<string, string> = {
   templates: "Reading the templates",
   relations: "Reading how elements are related",
   space_types: "Reading the types of room",
+  "site.sides": "Reading the sides of the plot",
   "rules.envelope": "Reading the buildable shape",
   "rules.check": "Comparing the design with the bye-law",
   "rules.governing": "Reading which bye-law governs",

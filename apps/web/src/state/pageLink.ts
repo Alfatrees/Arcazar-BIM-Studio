@@ -48,6 +48,16 @@ export interface View3DHook {
   objectCount(): number;
   /** Bytes of drawing data the 3D view gave the graphics library (check V19). */
   drawingBytes(): number;
+  /** The text of the drawing as it lies in the scene (B0.24 check V18): metres and radians. */
+  labels(): {
+    item: string;
+    words: string;
+    height: number;
+    turn: number;
+    at: number[];
+    size: number[];
+    seen: boolean;
+  }[];
 }
 
 export interface PageLink {

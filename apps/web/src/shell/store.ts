@@ -11,7 +11,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import type { ScreenAction } from "./actions.js";
 import { control, laterOf, type Control } from "./commands.js";
 import type { LayerChoice, LayerScope } from "./layers.js";
-import { useAnnotations } from "../annotations/store.js";
+import { useAnnotations, useSheetChoice } from "../annotations/store.js";
 import { openByeLaws } from "../rules/byeLawsPage.js";
 import { SITE_TOOLS } from "../plot-entry/tools.js";
 import { isOff } from "./switches.js";
@@ -122,8 +122,9 @@ export function panelShown(
   s: Pick<ShellState, "panels" | "narrow" | "side" | "comparing" | "newScreen" | "shelf">,
   id: PanelId,
 ): boolean {
-  if (s.newScreen && id !== "left" && id !== "ai")
-    return s.shelf === SHELF_OF[id] && panelShown(s, "left");
+  // The chat of the new screen stands over the drawing, beside no panel.
+  if (s.newScreen && id === "ai") return s.panels.ai.open;
+  if (s.newScreen && id !== "left") return s.shelf === SHELF_OF[id] && panelShown(s, "left");
   const side = SIDE_OF[id];
   // The comparison of options stands in the place of the left side and the command line.
   if (s.comparing && side !== "right") return false;
@@ -946,7 +947,9 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
                 if (!isOff("web.rules")) openByeLaws();
                 return;
               case "annotations.show":
-                useAnnotations.getState().choose({ on: !useAnnotations.getState().on });
+                if (s.newScreen)
+                  useSheetChoice.getState().choose({ on: !useSheetChoice.getState().on });
+                else useAnnotations.getState().choose({ on: !useAnnotations.getState().on });
                 return;
               case "figures.limits":
                 set({ figureLimits: !s.figureLimits });

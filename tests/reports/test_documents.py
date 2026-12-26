@@ -526,7 +526,7 @@ def test_b020_v8_each_rule_value_has_its_clause_and_what_it_is_for():
     book = load_workbook(io.BytesIO(report.xlsx))
     rows = {r[0]: r for r in book["Rules"].iter_rows(values_only=True)}
     assert list(book["Rules"].iter_rows(values_only=True))[0][5:7] == ("Clause", "For")
-    assert rows["Setback from side 1"][5] == "3.2.4.1 (S1)"
+    assert rows["Setback from side A"][5] == "3.2.4.1 (S1)"
     # Every clause is on the rules' page: none is on a page with a drawing.
     for number in (1, 3):
         page = _pages(report.pdf)[number - 1]

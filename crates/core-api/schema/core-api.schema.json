@@ -672,6 +672,53 @@
       ],
       "type": "object"
     },
+    "BendMark": {
+      "additionalProperties": false,
+      "description": "A corner as a person reads it.",
+      "properties": {
+        "by": {
+          "description": "Who said so.",
+          "type": "string"
+        },
+        "joined": {
+          "description": "One side there, or a new one.",
+          "type": "boolean"
+        },
+        "vertex": {
+          "description": "The corner.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "vertex",
+        "joined",
+        "by"
+      ],
+      "type": "object"
+    },
+    "BendRead": {
+      "additionalProperties": false,
+      "description": "How a person reads a corner of the plot: one side there, or a new one.",
+      "properties": {
+        "joined": {
+          "description": "One side there.",
+          "type": "boolean"
+        },
+        "vertex": {
+          "description": "The corner, counted from 0.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "vertex",
+        "joined"
+      ],
+      "type": "object"
+    },
     "Block": {
       "additionalProperties": false,
       "description": "A block of the design, as the checks need it.",
@@ -4687,6 +4734,36 @@
       ],
       "type": "object"
     },
+    "Marks": {
+      "additionalProperties": false,
+      "description": "What a person marked on a plot.",
+      "properties": {
+        "bends": {
+          "description": "The corners a person split or joined.",
+          "items": {
+            "$ref": "#/$defs/BendMark"
+          },
+          "type": "array"
+        },
+        "front": {
+          "description": "An edge of the side marked as the front, where one is: letter A stands there.",
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sides": {
+          "description": "The sides whose role a person gave, the front among them.",
+          "items": {
+            "$ref": "#/$defs/SideMark"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "MassingAnswer": {
       "description": "`massing.propose`'s answer.",
       "properties": {
@@ -6307,6 +6384,17 @@
           ],
           "description": "How the plot was entered (B0.5). Absent for plots set before B0.5, and then not\nwritten at all, so their state hash is unchanged."
         },
+        "marks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Marks"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a person marked on its sides (B0.27). Absent, and not written, until they mark the\nfront, correct a side or split or join one with the commands of B0.27; then the roles in\n`edges` are worked out from it."
+        },
         "outline": {
           "description": "The outline as given.",
           "items": {
@@ -6324,6 +6412,52 @@
       "required": [
         "outline",
         "edges"
+      ],
+      "type": "object"
+    },
+    "PlotBend": {
+      "description": "A bend near the limit of 5 degrees, or one a person decided.",
+      "properties": {
+        "at": {
+          "description": "Where it is, m.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "by": {
+          "description": "Who decided it; none for the rule.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "degrees": {
+          "description": "The whole bend, degrees; none for a corner decided by hand away from the limit.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "joined": {
+          "description": "Read as one side.",
+          "type": "boolean"
+        },
+        "vertex": {
+          "description": "The corner, counted from 0.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "vertex",
+        "at",
+        "joined"
       ],
       "type": "object"
     },
@@ -6388,6 +6522,122 @@
         "method",
         "misclosure",
         "closing"
+      ],
+      "type": "object"
+    },
+    "PlotSide": {
+      "description": "One side of the plot, for the screen, the report and the agents (`site.sides`).",
+      "properties": {
+        "along": {
+          "description": "Its direction there, of length one, with the plot on its left.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "at": {
+          "description": "The middle of the side, m.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "by": {
+          "description": "Who gave the role, where it is known.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "edges": {
+          "description": "Its edges, counted from 0, in the outline's order.",
+          "items": {
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "length": {
+          "description": "Its length along its edges, m.",
+          "format": "double",
+          "type": "number"
+        },
+        "letter": {
+          "description": "Its letter: A at the front, then anticlockwise.",
+          "type": "string"
+        },
+        "road_width": {
+          "description": "The width of the road it faces, m.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "role": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Role"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its role; none where the rear is not clear and a person must say."
+        },
+        "worked_out": {
+          "description": "The role was worked out from the front, not given by a person.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "letter",
+        "edges",
+        "length",
+        "worked_out",
+        "at",
+        "along"
+      ],
+      "type": "object"
+    },
+    "PlotSides": {
+      "description": "The answer to `site.sides`.",
+      "properties": {
+        "bends": {
+          "description": "The bends a person should see.",
+          "items": {
+            "$ref": "#/$defs/PlotBend"
+          },
+          "type": "array"
+        },
+        "front_needed": {
+          "description": "The front is not marked yet.",
+          "type": "boolean"
+        },
+        "rear_needed": {
+          "description": "The front is marked and the rear is not clear.",
+          "type": "boolean"
+        },
+        "sides": {
+          "description": "The sides in the order of their letters; none without a plot.",
+          "items": {
+            "$ref": "#/$defs/PlotSide"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "sides",
+        "bends",
+        "front_needed",
+        "rear_needed"
       ],
       "type": "object"
     },
@@ -6596,6 +6846,15 @@
             "$ref": "#/$defs/PairRule"
           },
           "type": "array"
+        },
+        "drawing_scale": {
+          "description": "The scale its text and symbols are drawn for: 100 for 1:100 (B0.24 R26). None: the one\n[`crate::Model::drawing_scale`] proposes. Not written when none, so older state hashes stay.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "name": {
           "description": "Name.",
@@ -7533,6 +7792,13 @@
           "description": "The option.",
           "type": "string"
         },
+        "plot_sides": {
+          "description": "The side each edge of the plot belongs to, as on the plan (B0.27 R1): `A`, or\n`A, part 1` where a side has several edges. Empty without a plot.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "sections": {
           "description": "Sections 1 to 7.",
           "items": {
@@ -7556,6 +7822,7 @@
         "option",
         "sequence",
         "state_hash",
+        "plot_sides",
         "sections"
       ],
       "type": "object"
@@ -8518,6 +8785,14 @@
     "RuleResults": {
       "description": "The rule results of the model: the site as the rules read it, the envelope, the\npermissible figures and every check of the counted objects (blocks, and sketch boxes and\nfree shapes with floors). Advice only.",
       "properties": {
+        "area_by_edge": {
+          "description": "The buildable area as it was before bends under 5 degrees were read as one side, m²; none\nwhen it is the same (B0.27 R8).",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "authority": {
           "description": "The authority the project named, when any.",
           "type": [
@@ -8789,6 +9064,45 @@
       ],
       "type": "object"
     },
+    "SetBend": {
+      "additionalProperties": false,
+      "description": "`site.set_bend` (B0.27 R6): a person joins the two sides that meet at a corner into one, or\nsplits a side there; without a reading, the corner goes back to the rule of 5 degrees.",
+      "properties": {
+        "joined": {
+          "description": "One side there (true), a new one (false), or as the rule reads it (none).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "vertex": {
+          "description": "The corner, from 0.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "vertex"
+      ],
+      "type": "object"
+    },
+    "SetDrawingScale": {
+      "additionalProperties": false,
+      "description": "`project.set_drawing_scale`: the scale the text on the drawing is written for (B0.24 R26).",
+      "properties": {
+        "scale": {
+          "description": "100 for 1:100, from 10 to 50,000; none: the proposed one.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "SetEdge": {
       "additionalProperties": false,
       "description": "`site.set_edge`.",
@@ -8829,6 +9143,30 @@
       },
       "required": [
         "facts"
+      ],
+      "type": "object"
+    },
+    "SetFront": {
+      "additionalProperties": false,
+      "description": "`site.set_front` (B0.27 R2): a person marks the side that is the front; the core gives every\nother side its role.",
+      "properties": {
+        "edge": {
+          "description": "Any edge of the side, from 0.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "road_width": {
+          "description": "The width of the road it faces, metres, where known.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "edge"
       ],
       "type": "object"
     },
@@ -8993,6 +9331,41 @@
       ],
       "type": "object"
     },
+    "SetSide": {
+      "additionalProperties": false,
+      "description": "`site.set_side` (B0.27 R3, R4): a person corrects a side's role, or says that it faces a\nsecond road; without a role, the side goes back to the role the core works out.",
+      "properties": {
+        "edge": {
+          "description": "Any edge of the side, from 0.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "road_width": {
+          "description": "The width of the road it faces, metres; only with a role.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "role": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Role"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The role; none for the one worked out."
+        }
+      },
+      "required": [
+        "edge"
+      ],
+      "type": "object"
+    },
     "SetStage": {
       "additionalProperties": false,
       "description": "`project.set_stage`: the design stage the project is now in (R36).",
@@ -9139,6 +9512,40 @@
       },
       "type": "object"
     },
+    "SheetBubble": {
+      "description": "The place of a grid line's bubble.",
+      "properties": {
+        "at": {
+          "description": "Its middle, m.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "axis": {
+          "$ref": "#/$defs/Axis2",
+          "description": "Which set of lines it belongs to: both may be numbered from 1."
+        },
+        "grid": {
+          "$ref": "#/$defs/Id",
+          "description": "The grid."
+        },
+        "label": {
+          "description": "The line's label.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "grid",
+        "label",
+        "axis",
+        "at"
+      ],
+      "type": "object"
+    },
     "SheetChange": {
       "description": "One value another version of the sheet changes (`rules.update_preview`), line by line, so a\nchange in one row of a table is seen (B0.20 R9).",
       "properties": {
@@ -9187,6 +9594,257 @@
       "required": [
         "id",
         "version"
+      ],
+      "type": "object"
+    },
+    "SheetText": {
+      "description": "`annotations.sheet`'s answer.",
+      "properties": {
+        "bubble_radius": {
+          "description": "The radius of a bubble, m.",
+          "format": "double",
+          "type": "number"
+        },
+        "bubbles": {
+          "description": "The bubbles of the grids.",
+          "items": {
+            "$ref": "#/$defs/SheetBubble"
+          },
+          "type": "array"
+        },
+        "height": {
+          "description": "The height of capitals on the site as asked for, m. A label with little room is lower.",
+          "format": "double",
+          "type": "number"
+        },
+        "labels": {
+          "description": "The labels; those with a number are the key's lines.",
+          "items": {
+            "$ref": "#/$defs/SheetTextLabel"
+          },
+          "type": "array"
+        },
+        "left_out": {
+          "description": "Items with no room even for a number.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "proposed": {
+          "description": "Whether the scale is only proposed, from the size of the plot.",
+          "type": "boolean"
+        },
+        "scale": {
+          "description": "The drawing scale: 100 for 1:100.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unmeasured_figures": {
+          "description": "The lines `figure_widths` did not give.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "unmeasured_names": {
+          "description": "The words `name_widths` did not give. While there are any, or any in\n`unmeasured_figures`, no label is placed: measure them and ask again.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "scale",
+        "proposed",
+        "height",
+        "unmeasured_names",
+        "unmeasured_figures",
+        "labels",
+        "left_out",
+        "bubbles",
+        "bubble_radius"
+      ],
+      "type": "object"
+    },
+    "SheetTextArgs": {
+      "additionalProperties": false,
+      "description": "`annotations.sheet`'s arguments.",
+      "properties": {
+        "figure_widths": {
+          "additionalProperties": {
+            "format": "double",
+            "type": "number"
+          },
+          "description": "The width of each line of figures as drawn, for capitals 1 high.",
+          "type": "object"
+        },
+        "grids": {
+          "description": "The grids drawn, whose bubbles no label covers.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "items": {
+          "description": "The elements and rooms to label.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "name_widths": {
+          "additionalProperties": {
+            "format": "double",
+            "type": "number"
+          },
+          "description": "The width of each word of a name as drawn, for capitals 1 high.",
+          "type": "object"
+        },
+        "show": {
+          "$ref": "#/$defs/SheetTextShown",
+          "description": "Which texts are wanted."
+        },
+        "text_mm": {
+          "description": "The height of capitals on the sheet, mm: 2.5, 3.5, 5 or 7.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "text_mm",
+        "name_widths",
+        "figure_widths",
+        "items",
+        "grids",
+        "show"
+      ],
+      "type": "object"
+    },
+    "SheetTextLabel": {
+      "description": "A text of the drawing.",
+      "properties": {
+        "angle": {
+          "description": "The way its lines run, degrees counter-clockwise from the site's x axis.",
+          "format": "double",
+          "type": "number"
+        },
+        "at": {
+          "description": "Its middle on the site, m.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "figures": {
+          "description": "The lines of its figures. A side's stand on the line of its name.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "height": {
+          "description": "The height of its capitals, m.",
+          "format": "double",
+          "type": "number"
+        },
+        "item": {
+          "description": "Whose it is: an element's or a room's identity, `plot`, `envelope`, `far`, `coverage`,\n`plot.edge.<n>` or `setback.<n>`.",
+          "type": "string"
+        },
+        "marker": {
+          "description": "The number drawn in its place, when it had no room.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The lines of its name, in capitals; the whole name for one that stands as a number.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "size": {
+          "description": "Its box along its lines and across them, m.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "item",
+        "name",
+        "figures",
+        "at",
+        "size",
+        "height",
+        "angle"
+      ],
+      "type": "object"
+    },
+    "SheetTextShown": {
+      "additionalProperties": false,
+      "description": "Which texts a person wants.",
+      "properties": {
+        "areas": {
+          "description": "The areas of elements and rooms.",
+          "type": "boolean"
+        },
+        "envelope": {
+          "description": "The envelope's area.",
+          "type": "boolean"
+        },
+        "heights": {
+          "description": "The heights of elements.",
+          "type": "boolean"
+        },
+        "names": {
+          "description": "The names of elements and rooms.",
+          "type": "boolean"
+        },
+        "plot": {
+          "description": "The plot's area.",
+          "type": "boolean"
+        },
+        "ratios": {
+          "description": "The floor area ratio and the ground coverage.",
+          "type": "boolean"
+        },
+        "setbacks": {
+          "description": "The setback of each side.",
+          "type": "boolean"
+        },
+        "sides": {
+          "description": "The sides of the plot: letter, front, length.",
+          "type": "boolean"
+        },
+        "sizes": {
+          "description": "The width and depth of rooms; the area of a room that is no rectangle.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "names",
+        "sizes",
+        "areas",
+        "heights",
+        "sides",
+        "plot",
+        "envelope",
+        "setbacks",
+        "ratios"
       ],
       "type": "object"
     },
@@ -9313,6 +9971,42 @@
       ],
       "type": "object"
     },
+    "SideMark": {
+      "additionalProperties": false,
+      "description": "A side's role as a person gave it.",
+      "properties": {
+        "by": {
+          "description": "Who gave it; none for a role the plot had before anyone marked its sides.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "edge": {
+          "description": "An edge of the side.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "road_width": {
+          "description": "The width of the road it faces, m.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "role": {
+          "$ref": "#/$defs/Role",
+          "description": "The role."
+        }
+      },
+      "required": [
+        "edge",
+        "role"
+      ],
+      "type": "object"
+    },
     "SidesAnglesRequest": {
       "additionalProperties": false,
       "description": "`traverse_sides_angles`: a plot typed as sides and interior angles, counter-clockwise.",
@@ -9372,6 +10066,13 @@
           ],
           "description": "Built-up or non-built-up area under the master plan, where known."
         },
+        "bends": {
+          "description": "The corners a person split or joined by hand (B0.27 R6).",
+          "items": {
+            "$ref": "#/$defs/BendRead"
+          },
+          "type": "array"
+        },
         "building_height": {
           "description": "The building's height, m, where a value depends on it.",
           "format": "double",
@@ -9407,6 +10108,10 @@
             "type": "array"
           },
           "type": "array"
+        },
+        "rear_unclear": {
+          "description": "The front is marked and the rear is not clear from the outline (B0.27 R2): no envelope\nuntil a person marks it.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -11507,6 +12212,9 @@
     "programme.set": {
       "$ref": "#/$defs/ProgrammeSet"
     },
+    "project.set_drawing_scale": {
+      "$ref": "#/$defs/SetDrawingScale"
+    },
     "project.set_info": {
       "$ref": "#/$defs/SetInfo"
     },
@@ -11552,14 +12260,23 @@
     "rules.update": {
       "$ref": "#/$defs/Update"
     },
+    "site.set_bend": {
+      "$ref": "#/$defs/SetBend"
+    },
     "site.set_edge": {
       "$ref": "#/$defs/SetEdge"
+    },
+    "site.set_front": {
+      "$ref": "#/$defs/SetFront"
     },
     "site.set_location": {
       "$ref": "#/$defs/SetLocation"
     },
     "site.set_plot": {
       "$ref": "#/$defs/SetPlot"
+    },
+    "site.set_side": {
+      "$ref": "#/$defs/SetSide"
     },
     "sketch.add": {
       "$ref": "#/$defs/SketchAdd"
@@ -11640,6 +12357,7 @@
     "history",
     "options",
     "site",
+    "site.sides",
     "steps",
     "project",
     "elements",
@@ -11684,6 +12402,7 @@
     "rules.governing",
     "rules.table",
     "annotations.plan",
+    "annotations.sheet",
     "massing.propose",
     "massing.met",
     "massing.look"
@@ -11878,6 +12597,9 @@
     "PlanLabelsArgs": {
       "$ref": "#/$defs/PlanLabelsArgs"
     },
+    "PlotSides": {
+      "$ref": "#/$defs/PlotSides"
+    },
     "PreviewAnswer": {
       "$ref": "#/$defs/PreviewAnswer"
     },
@@ -11958,6 +12680,12 @@
     },
     "SheetChange": {
       "$ref": "#/$defs/SheetChange"
+    },
+    "SheetText": {
+      "$ref": "#/$defs/SheetText"
+    },
+    "SheetTextArgs": {
+      "$ref": "#/$defs/SheetTextArgs"
     },
     "ShowAnswer": {
       "$ref": "#/$defs/ShowAnswer"

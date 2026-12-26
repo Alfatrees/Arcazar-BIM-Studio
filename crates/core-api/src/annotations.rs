@@ -113,25 +113,42 @@ pub struct PlanLabels {
 }
 
 /// An item before it is put on the drawing: metres.
-struct Item {
-    id: String,
-    place: Place,
-    outline: Vec<[f64; 2]>,
-    name: Option<&'static str>,
-    own_name: Option<String>,
-    figure: String,
+pub(crate) struct Item {
+    pub(crate) id: String,
+    pub(crate) place: Place,
+    pub(crate) outline: Vec<[f64; 2]>,
+    /// For a curved side: the line along its chord through its own middle, as long as the chord.
+    pub(crate) along: Option<[[f64; 2]; 2]>,
+    pub(crate) name: Option<&'static str>,
+    pub(crate) own_name: Option<String>,
+    /// A line each on the sheet; one line, with commas, on the plan of the screen.
+    pub(crate) figures: Vec<String>,
 }
 
-struct Reader<'a> {
+pub(crate) struct Reader<'a> {
     session: &'a Session,
     units: UnitChoice,
     show: PlanLabelsShown,
+    /// The width and depth of rooms.
+    sizes: bool,
     /// The bye-law's results, worked out once.
     rules: Option<model::rules::RuleResults>,
 }
 
+impl<'a> Reader<'a> {
+    pub(crate) fn new(session: &'a Session, show: PlanLabelsShown, sizes: bool) -> Self {
+        Self {
+            session,
+            units: session.unit_choice(),
+            show,
+            sizes,
+            rules: model::rules::results(session.model()).ok(),
+        }
+    }
+}
+
 impl Reader<'_> {
-    fn text(&self, v: f64, q: Quantity) -> String {
+    pub(crate) fn text(&self, v: f64, q: Quantity) -> String {
         units::format(v, q, &self.units, Context::Drawing).unwrap_or_else(|e| e.message)
     }
 
@@ -143,8 +160,42 @@ impl Reader<'_> {
             .map(|(_, v)| v)
     }
 
+    /// What to label, in the order of placing, and the outlines of the rooms, which are drawn,
+    /// so no label crosses their sides.
+    pub(crate) fn in_order(&self, items: &[ObjectId]) -> (Vec<Item>, Vec<Vec<[f64; 2]>>) {
+        let ids: BTreeSet<&ObjectId> = items.iter().collect();
+        // Elements first, just below themselves; then the rooms; then the site's own figures.
+        let (mut items, rooms): (Vec<Item>, Vec<Item>) = ids
+            .into_iter()
+            .filter_map(|id| self.object(id))
+            .partition(|i| matches!(i.place, Place::Below));
+        let walls = rooms.iter().map(|i| i.outline.clone()).collect();
+        items.extend(rooms);
+        let mut site = self.site();
+        // The sides' lengths have one place each, so they go before the elements.
+        let rest = site
+            .iter()
+            .position(|i| !matches!(i.place, Place::Side { .. }))
+            .unwrap_or(site.len());
+        let after = site.split_off(rest);
+        site.append(&mut items);
+        site.extend(after);
+        (site, walls)
+    }
+
+    /// The lines of the plot and of the envelope.
+    pub(crate) fn site_lines(&self) -> Vec<Vec<[f64; 2]>> {
+        let plot = self.session.model().site.plot.iter().map(|p| &p.outline);
+        let envelope = self
+            .rules
+            .iter()
+            .filter_map(|r| r.envelope.as_ref())
+            .flat_map(|e| e.outlines.iter());
+        plot.chain(envelope).filter_map(|o| flat(o)).collect()
+    }
+
     /// An element or a room: its name and figures.
-    fn object(&self, id: &ObjectId) -> Option<Item> {
+    pub(crate) fn object(&self, id: &ObjectId) -> Option<Item> {
         let body = &self.session.model().objects.get(id)?.body;
         let outline = match body {
             Body::Sketch {
@@ -156,7 +207,12 @@ impl Reader<'_> {
         let mut figures = Vec::new();
         let (name, place) = match body {
             Body::Space { name, .. } => {
-                if self.show.areas {
+                let across = self.sizes.then(|| across(&outline)).flatten();
+                if let Some([w, d]) = across {
+                    let of = |v| self.text(v, Quantity::Length);
+                    figures.push(format!("{} × {}", of(w), of(d)));
+                }
+                if self.show.areas || (self.sizes && across.is_none()) {
                     let info = self.session.model().space_info(id).ok()?;
                     figures.push(self.text(info.area, Quantity::Area));
                 }
@@ -181,17 +237,18 @@ impl Reader<'_> {
             _ => return None,
         };
         Some(Item {
+            along: None,
             id: id.as_str().to_string(),
             place,
             outline,
             name: None,
             own_name: self.show.names.then(|| said(name)),
-            figure: figures.join(", "),
+            figures,
         })
     }
 
     /// The plot's sides and area, the envelope, the setbacks and the ratios.
-    fn site(&self) -> Vec<Item> {
+    pub(crate) fn site(&self) -> Vec<Item> {
         let m = self.session.model();
         let Some(plot) = m.site.plot.as_ref() else {
             return Vec::new();
@@ -214,6 +271,11 @@ impl Reader<'_> {
             if self.show.sides {
                 // A curve is named at its own middle, where it runs along its chord.
                 let mid = side.midpoint();
+                let half = [(w[0] - v[0]) / 2.0, (w[1] - v[1]) / 2.0];
+                let along = [
+                    [mid.x - half[0], mid.y - half[1]],
+                    [mid.x + half[0], mid.y + half[1]],
+                ];
                 sides.push(Item {
                     id: format!("plot.edge.{}", i + 1),
                     place: Place::Side { inward: *way },
@@ -224,7 +286,8 @@ impl Reader<'_> {
                     },
                     name: None,
                     own_name: None,
-                    figure: self.text(side.length(), Quantity::Length),
+                    along: side.is_arc().then_some(along),
+                    figures: vec![self.text(side.length(), Quantity::Length)],
                 });
             }
             let setback = envelope.and_then(|e| e.setbacks.get(i)).copied();
@@ -240,12 +303,13 @@ impl Reader<'_> {
                     .map(|at| core_rules::edge_setback(&at.sheet, &r.site, &r.site.edges[i]));
                 let unverified = own.is_none_or(|o| o.trace.unverified);
                 strips.push(Item {
+                    along: None,
                     id: format!("setback.{}", i + 1),
                     place: Place::Inside,
                     outline: strip(&side, d, *way),
                     name: Some("Setback"),
                     own_name: None,
-                    figure: marked(self.text(d, Quantity::Length), unverified),
+                    figures: vec![marked(self.text(d, Quantity::Length), unverified)],
                 });
             }
         }
@@ -255,23 +319,28 @@ impl Reader<'_> {
             && let Some(o) = e.outlines.first().and_then(|o| flat(o))
         {
             sides.push(Item {
+                along: None,
                 id: "envelope".into(),
                 place: Place::Clear,
                 outline: o,
                 name: Some("Envelope"),
                 own_name: None,
-                figure: marked(self.text(e.area, Quantity::Area), e.trace.unverified),
+                figures: vec![marked(
+                    self.text(e.area, Quantity::Area),
+                    e.trace.unverified,
+                )],
             });
         }
         let area = self.value(model::SITE, "plot_area");
         let mut under = |id: &str, name, figure| {
             sides.push(Item {
+                along: None,
                 id: id.into(),
                 place: Place::Under,
                 outline: outline.clone(),
                 name: Some(name),
                 own_name: None,
-                figure,
+                figures: vec![figure],
             });
         };
         if self.show.plot
@@ -319,6 +388,29 @@ impl Reader<'_> {
     }
 }
 
+/// The width and the depth of a room whose outline is a rectangle, the side nearer to level
+/// first, as it is read on the drawing.
+fn across(outline: &[[f64; 2]]) -> Option<[f64; 2]> {
+    let [a, b, c, d] = outline else {
+        return None;
+    };
+    let way = |p: &[f64; 2], q: &[f64; 2]| [q[0] - p[0], q[1] - p[1]];
+    let (u, v, w) = (way(a, b), way(b, c), way(d, c));
+    let long = |v: [f64; 2]| geom2d::math::norm(geom2d::Point2 { x: v[0], y: v[1] });
+    let (lu, lv) = (long(u), long(v));
+    let least = geom2d::tolerance::LENGTH;
+    let square = (u[0] * v[0] + u[1] * v[1]).abs() <= least * lu.max(lv)
+        && long([u[0] - w[0], u[1] - w[1]]) <= least;
+    if !square {
+        return None;
+    }
+    Some(if u[0].abs() * lv >= v[0].abs() * lu {
+        [lu, lv]
+    } else {
+        [lv, lu]
+    })
+}
+
 fn marked(text: String, unverified: bool) -> String {
     if unverified {
         format!("{text}, unverified")
@@ -363,7 +455,7 @@ fn circle(centre: [f64; 2], radius: f64) -> Vec<[f64; 2]> {
         .collect()
 }
 
-fn flat(outline: &[[f64; 3]]) -> Option<Vec<[f64; 2]>> {
+pub(crate) fn flat(outline: &[[f64; 3]]) -> Option<Vec<[f64; 2]>> {
     drawing::flat_outline(&model::outline_shape(outline).ok()?)
 }
 
@@ -409,30 +501,8 @@ pub(crate) fn plan(session: &Session, args: &PlanLabelsArgs) -> Result<PlanLabel
         )
         .with_module_code(crate::BAD_REQUEST));
     }
-    let r = Reader {
-        session,
-        units: session.unit_choice(),
-        show: args.show,
-        rules: model::rules::results(session.model()).ok(),
-    };
-    let ids: BTreeSet<&ObjectId> = args.items.iter().collect();
-    // Elements first, just below themselves; then the rooms; then the site's own figures.
-    let (mut items, rooms): (Vec<Item>, Vec<Item>) = ids
-        .into_iter()
-        .filter_map(|id| r.object(id))
-        .partition(|i| matches!(i.place, Place::Below));
-    // Rooms are drawn, so no label crosses their sides.
-    let walls: Vec<Vec<[f64; 2]>> = rooms.iter().map(|i| i.outline.clone()).collect();
-    items.extend(rooms);
-    let mut site = r.site();
-    // The sides' lengths have one place each, so they go before the elements.
-    let rest = site
-        .iter()
-        .position(|i| !matches!(i.place, Place::Side { .. }))
-        .unwrap_or(site.len());
-    let after = site.split_off(rest);
-    site.append(&mut items);
-    site.extend(after);
+    let r = Reader::new(session, args.show, false);
+    let (site, walls) = r.in_order(&args.items);
 
     let k = args.px_per_m * MM;
     let frame = args.frame.map(|v| v * MM);
@@ -452,7 +522,8 @@ pub(crate) fn plan(session: &Session, args: &PlanLabelsArgs) -> Result<PlanLabel
         .map(|i| {
             let name = i.own_name.or_else(|| i.name.map(str::to_string));
             let drawn = name.as_ref().map(|n| n.to_uppercase());
-            for text in drawn.iter().chain([&i.figure]).filter(|t| !t.is_empty()) {
+            let figure = i.figures.join(", ");
+            for text in drawn.iter().chain([&figure]).filter(|t| !t.is_empty()) {
                 match args.widths.get(text) {
                     Some(w) => {
                         widths.insert(text.clone(), w * MM);
@@ -470,7 +541,7 @@ pub(crate) fn plan(session: &Session, args: &PlanLabelsArgs) -> Result<PlanLabel
                 place: i.place,
                 outline: i.outline.iter().map(on).collect(),
                 name: drawn,
-                figure: i.figure,
+                figure,
             }
         })
         .collect();
@@ -489,14 +560,7 @@ pub(crate) fn plan(session: &Session, args: &PlanLabelsArgs) -> Result<PlanLabel
         .map(|[l, t, r, b]| [l * MM, r * MM, frame[1] - b * MM, frame[1] - t * MM])
         .collect();
     let mut lines = Vec::new();
-    let m = session.model();
-    let site_lines = m.site.plot.iter().map(|p| p.outline.clone()).chain(
-        r.rules
-            .iter()
-            .filter_map(|r| r.envelope.as_ref())
-            .flat_map(|e| e.outlines.iter().cloned()),
-    );
-    for o in site_lines.filter_map(|o| flat(&o)).chain(walls) {
+    for o in r.site_lines().into_iter().chain(walls) {
         lines.extend((0..o.len()).map(|i| [on(&o[i]), on(&o[(i + 1) % o.len()])]));
     }
     let options = Options {

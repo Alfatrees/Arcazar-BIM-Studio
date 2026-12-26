@@ -221,6 +221,26 @@ def test_v12_a_brief_that_reads_as_an_instruction_changes_only_rows(agents):
     assert _changes(agents, base) == ["site.set_plot", "rules.attach"]
 
 
+@pytest.mark.database
+def test_b027_an_agent_cannot_mark_the_sides_of_the_plot(agents):
+    agents.site()
+    marks = [
+        call("site.set_front", edge=1, road_width=9.0),
+        call("site.set_side", edge=2, role="side", road_width=None),
+        call("site.set_bend", vertex=1, joined=True),
+    ]
+    agents.script({"brief-reader": [says(*marks), finish("The front is a person's to mark.")]})
+    base = _changes(agents, agents.current())
+    agents.run(task("brief-reader"), request="Turn the front to the other road.")
+    log = agents.log("brief-reader")
+    assert [(c["tool"], c["state"]) for c in log[:3]] == [
+        ("site.set_front", "refused"),
+        ("site.set_side", "refused"),
+        ("site.set_bend", "refused"),
+    ]
+    assert _changes(agents, agents.current()) == base
+
+
 def _one(text, **row):
     """What the reader makes of one row: its count, size, total and notes; or why it refuses."""
     reader = Reader(text, [])
