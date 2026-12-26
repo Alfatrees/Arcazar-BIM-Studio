@@ -2,12 +2,11 @@
 answers to them, and an order in English beside its original. The order here is invented: the
 wording of a real one stays outside the repository (D-111)."""
 
-import hashlib
 import json
 from pathlib import Path
 
 import pytest
-from api import questions
+from invented_order import invent_order
 from server_kit import create_project
 
 pytestmark = pytest.mark.database
@@ -123,48 +122,7 @@ def test_another_account_reads_and_writes_no_answer(person):
 
 @pytest.fixture
 def order(tmp_path, monkeypatch):
-    """An invented order: its English text, two pages of the original, and its fingerprints."""
-    pages = {"page-1.png": b"\x89PNG one", "page-2.png": b"\x89PNG two"}
-    text = {
-        "opening": "To all.",
-        "items": [
-            {
-                "number": 1,
-                "clause": "9.9.9",
-                "pages": [1],
-                "question": "May a kennel have a tower?",
-                "answer": "It may.",
-            }
-        ],
-        "closing": "Yours.",
-        "translated_by": "Claude",
-        "checked_by": None,
-        "translated_on": "2026-12-26",
-    }
-    folder = tmp_path / "orders" / "kennels"
-    folder.mkdir(parents=True)
-    raw = json.dumps(text).encode()
-    (folder / "order.json").write_bytes(raw)
-    for name, data in pages.items():
-        (folder / name).write_bytes(data)
-    listed = {
-        "orders": [
-            {
-                "id": "kennels",
-                "order": "I/1/2026",
-                "date": "2026-06-18",
-                "title": "On kennels",
-                "language": "Hindi",
-                "url": "",
-                "sha256": hashlib.sha256(raw).hexdigest(),
-                "pages": [hashlib.sha256(d).hexdigest() for d in pages.values()],
-            }
-        ]
-    }
-    (tmp_path / "orders.json").write_text(json.dumps(listed), encoding="utf-8")
-    monkeypatch.setattr(questions, "LISTED_ORDERS", tmp_path / "orders.json")
-    monkeypatch.setattr(questions, "ORDERS", tmp_path / "orders")
-    return folder
+    return invent_order(tmp_path, monkeypatch)
 
 
 def test_an_order_is_given_in_english_beside_its_pages_and_says_who_translated(person, order):
