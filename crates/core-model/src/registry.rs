@@ -197,6 +197,11 @@ impl Registry {
             ));
         }
         let mut a = raw.args.clone();
+        if raw.name == PLOT && raw.version == 1 && a.get("from_edges").is_some() {
+            return Err(crate::error::invalid(
+                "site.set_plot says where its edges came from (from_edges) from version 2 on",
+            ));
+        }
         let same_arguments = reads_older(&raw.name);
         if !same_arguments {
             for from in raw.version..current {

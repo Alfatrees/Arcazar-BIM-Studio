@@ -82,7 +82,7 @@ test("V12: a plot traced by hand without a pin; its first corner becomes the pin
   expect(location).not.toBeNull();
   // The first corner is the pin itself.
   expect(Math.hypot(plot?.outline[0]?.[0] ?? NaN, plot?.outline[0]?.[1] ?? NaN)).toBeLessThan(1e-3);
-  expect(await commandCount(page)).toBe(before + 2);
+  await expect.poll(() => commandCount(page)).toBe(before + 2);
 });
 
 test("V12: the held plot corrected: a corner dragged, one added, one removed, one undo", async ({
@@ -126,7 +126,7 @@ test("V12: the held plot corrected: a corner dragged, one added, one removed, on
 
   await applyButton(page).click();
   await expect.poll(async () => (await plotOf(page))?.outline[1]?.[0]).toBeGreaterThan(30.5);
-  expect(await commandCount(page)).toBe(before + 1);
+  await expect.poll(() => commandCount(page)).toBe(before + 1);
   // The front and its road are carried over, so nothing has to be marked again.
   const after = await ask<PlotSides>(page, "site.sides");
   expect(after.sides.map((s) => s.role)).toEqual(sides.sides.map((s) => s.role));
@@ -187,8 +187,11 @@ test("V12: the front pulled out in its middle stays the front, with its road, on
   const from = { x: (one.x + two.x) / 2, y: one.y };
   await drag(page, from, { x: from.x, y: from.y + 40 });
   await expect(corner(page, 5)).toBeVisible();
-  await applyButton(page).click();
+  // Pressed twice in one breath, it is applied once.
+  const before = await commandCount(page);
+  await applyButton(page).dblclick();
   await expect.poll(async () => (await plotOf(page))?.outline.length).toBe(5);
+  await expect.poll(() => commandCount(page)).toBe(before + 1);
   const edges = (await plotOf(page))?.edges ?? [];
   for (const e of edges.slice(0, 2)) expect(e).toMatchObject({ role: "front", road_width: 9 });
   await expect(panel(page).locator('[data-side="A"]')).toContainText("Front");
@@ -219,6 +222,14 @@ test("V12: the keys stay with the corner in hand", async ({ page }) => {
   await heldPlot(page);
   await correct(page).click();
   await expect(corner(page, 4)).toBeVisible();
+  // After a drag, Enter on a small mark still adds a corner.
+  const top = await middle(page, 3);
+  await drag(page, top, { x: top.x + 20, y: top.y });
+  await add(page, 3).focus();
+  await page.keyboard.press("Enter");
+  await expect(corner(page, 4)).toBeFocused();
+  await page.keyboard.press("Delete");
+  await expect(corner(page, 5)).toHaveCount(0);
   // An arrow on the small mark adds the corner and goes on moving it.
   const start = await middle(page, 1);
   await add(page, 1).focus();

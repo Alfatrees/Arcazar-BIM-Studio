@@ -100,13 +100,24 @@ export function moveCorner(t: TraceState, corner: number, to: Place): TraceState
   );
 }
 
-/** A new corner on the side that begins at `corner`; both halves keep the side's role. */
+/** A new corner on the side that begins at `corner`; both halves keep the side's role. A side
+ * that was joined from two is divided into them again. */
 export function addCorner(t: TraceState, corner: number, place: Place): TraceState {
   const own = t.held?.[corner];
+  const [first = [], rest = []] =
+    own === undefined || own.from.length < 2
+      ? [own?.from, own?.from]
+      : [own.from.slice(0, 1), own.from.slice(1)];
   return changed(
     t,
     inserted(t.places, corner + 1, place),
-    own && t.held && inserted(t.held, corner + 1, { ...own, at: null }),
+    own &&
+      t.held &&
+      inserted(
+        t.held.map((h) => (h === own ? { ...h, from: first } : h)),
+        corner + 1,
+        { ...own, at: null, from: rest },
+      ),
     corner + 1,
   );
 }
@@ -120,7 +131,9 @@ export function dropCorner(t: TraceState, corner: number): TraceState {
     t.places.filter((_, i) => i !== corner),
     t.held
       ?.map((h, i) =>
-        i === before ? { ...h, bulge: 0, from: [...h.from, ...(t.held?.[corner]?.from ?? [])] } : h,
+        i === before
+          ? { ...h, bulge: 0, from: [...new Set([...h.from, ...(t.held?.[corner]?.from ?? [])])] }
+          : h,
       )
       .filter((_, i) => i !== corner),
   );

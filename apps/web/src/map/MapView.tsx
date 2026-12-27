@@ -286,7 +286,8 @@ export function MapView(props: MapViewProps) {
       });
       e.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        if (dragged) return;
+        // A press of a key is a click too, with a count of 0.
+        if (dragged && ev.detail > 0) return;
         if (does === "add") tell(true);
         else if ("traceFirst" in e.dataset) first.current?.();
         else {

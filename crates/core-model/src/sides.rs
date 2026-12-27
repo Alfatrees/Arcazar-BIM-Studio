@@ -407,9 +407,13 @@ pub(crate) fn follow(
 ) -> Result<(), ModelError> {
     let old = before.ok_or_else(|| invalid("there is no plot yet that the edges came from"))?;
     let n = now.outline.len();
-    if from.len() != n || from.iter().flatten().any(|&e| e >= old.edges.len()) {
+    let names = |own: &Vec<usize>| {
+        let each: std::collections::BTreeSet<_> = own.iter().collect();
+        each.len() == own.len() && own.iter().all(|&e| e < old.edges.len())
+    };
+    if from.len() != n || !from.iter().all(names) {
         return Err(invalid(format!(
-            "from_edges names, for each of the {n} edges, edges of the plot before, from 0 to {}",
+            "from_edges names, for each of the {n} edges, edges of the plot before, each once, from 0 to {}",
             old.edges.len() - 1
         )));
     }
@@ -458,7 +462,13 @@ pub(crate) fn follow(
             .into_iter()
             .map(|(edge, _)| SideMark { edge, ..k.clone() })
     });
-    let sides = sides.collect();
+    // One mark for each side, the one that counts there, so that they never pile up.
+    let all = Marks {
+        sides: sides.collect(),
+        ..Marks::default()
+    };
+    let counts = worked(&all, &outline(now), &is);
+    let sides = counts.into_iter().filter_map(|(k, _)| k.cloned()).collect();
     let front = marks.front.and_then(|f| {
         let all = on(f).into_iter();
         all.reduce(|a, b| if b.1 > a.1 { b } else { a })

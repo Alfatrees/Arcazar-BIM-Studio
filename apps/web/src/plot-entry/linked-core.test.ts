@@ -65,6 +65,30 @@ test("the plot area comes from the core's site totals", async () => {
   expect((await plot.siteTotals()).plot_area).toBe(1200);
 });
 
+test("a corrected plot says which sides its sides came from, and the front stays", async () => {
+  const core = await loadCore(await readFile(wasm));
+  const server = new MemoryServer(core);
+  const plot = testPlotCore(core, server);
+  const side = { role: "side" } as const;
+  const front = { role: "front", road_width: 9 } as const;
+  const outline: [number, number, number][] = [
+    [0, 0, 0],
+    [30, 0, 0],
+    [30, 40, 0],
+    [0, 40, 0],
+  ];
+  await plot.apply("site.set_plot", { outline, edges: [front, side, side, side] });
+  const bent: typeof outline = [[0, 0, 0], [15, -3, 0], ...outline.slice(1)];
+  await plot.apply("site.set_plot", {
+    outline: bent,
+    edges: bent.map(() => side),
+    from_edges: [[0], [0], [1], [2], [3]],
+  });
+  const roads = (await plot.site()).plot?.edges.map((e) => e.road_width ?? null);
+  expect(roads).toEqual([9, 9, null, null, null]);
+  expect((await server.state()).entries.at(-1)?.command?.version).toBe(2);
+});
+
 test("typed degrees become the radians the core stores, in the core", async () => {
   // Moved from format.test.ts: 90 × π / 180 = π / 2, and −180 × π / 180 = −π.
   const plot = testPlotCore(await loadCore(await readFile(wasm)));

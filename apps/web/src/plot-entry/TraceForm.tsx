@@ -8,7 +8,7 @@
  * Every corner can be dragged, added and removed, before Apply and on the plot the project holds
  * (B0.27 R21). Without a site pin the first corner sets it.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMeasure } from "../state/units.js";
 import type { CloseAnswer, Place } from "../state/generated/core-api.js";
 import { useUnfinished } from "../shell/unfinished.js";
@@ -36,8 +36,7 @@ export function TraceForm() {
   const [pixel, setPixel] = useState<number | null>(null);
   const [made, setMade] = useState<{ of: Place[]; answer: CloseAnswer } | null>(null);
   const closed = made?.answer ?? null;
-  // Until the core has read the last correction, the outline it made is one step behind.
-  const ready = made !== null && made.of === trace.places && trace.untouched !== true;
+  const ready = made !== null && trace.untouched !== true;
   const [problem, setProblem] = useState<string | null>(null);
   // Corners clicked and not applied are unfinished work (B0.19): another tool waits for Apply,
   // and Escape asks before they are dropped. The held plot, not touched yet, is none.
@@ -140,11 +139,27 @@ export function TraceForm() {
   const { places, chosen } = trace;
   // Read again with each move of the map, which also measures the pixel anew.
   const far = places.length === 0 && map !== null && map.zoom() < TRACE_ZOOM;
+  const applying = useRef(false);
   const apply = async () => {
-    if (!ready || from === null) return;
-    setProblem((pin === null ? await site.setLocation(from, false) : null) ?? (await store()));
+    // Pressed twice, the second would be read against the plot the first has just stored.
+    if (!ready || from === null || applying.current) return;
+    applying.current = true;
+    try {
+      // Until the core has read the last correction, the outline it made is one step behind.
+      const outline =
+        made.of === trace.places
+          ? made.answer
+          : await closeTrace(core, from, trace.places, trace.held).catch(() => null);
+      // Corners that make no plot: the panel says why.
+      if (outline === null) return;
+      setProblem(
+        (pin === null ? await site.setLocation(from, false) : null) ??
+          (await site.setPlot(tracePlotCommand(outline, trace))),
+      );
+    } finally {
+      applying.current = false;
+    }
   };
-  const store = () => (closed === null ? null : site.setPlot(tracePlotCommand(closed, trace)));
   return (
     <div className="site-form">
       {trace.closed ? (

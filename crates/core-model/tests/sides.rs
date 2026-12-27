@@ -750,12 +750,35 @@ fn b027_v12_a_plot_marked_edge_by_edge_keeps_its_roles_too() {
 }
 
 #[test]
+fn b027_v12_marks_never_pile_up_over_many_corrections() {
+    // Each new side is said to come from every old one, ten times: still one mark for a side.
+    let mut s = with(
+        &HELD,
+        &[front(0, Some(9.0)), side(1, Some("side"), Some(6.0))],
+    );
+    let all: &[usize] = &[0, 1, 2, 3];
+    for i in 0..10 {
+        apply(&mut s, &corrected(&HELD, &[all, all, all, all]), 9 + i);
+    }
+    let marks = s.model().site.plot.as_ref().unwrap().marks.clone().unwrap();
+    assert_eq!(marks.sides.len(), 4);
+}
+
+#[test]
 fn b027_v12_edges_that_cannot_be_read_are_refused() {
     let mut s = with(&HELD, &[front(0, None)]);
     let who = author;
+    refused(
+        &mut s,
+        &corrected(&HELD, &[&[0, 0], &[1], &[2], &[3]]),
+        who(),
+    );
     for from in [&[&[0][..], &[1], &[2]][..], &[&[0], &[1], &[2], &[4]]] {
         refused(&mut s, &corrected(&HELD, from), who());
     }
+    let mut early = corrected(&HELD, &[&[0], &[1], &[2], &[3]]);
+    early["version"] = json!(1);
+    refused(&mut s, &early, who());
     let mut both = corrected(&HELD, &[&[0], &[1], &[2], &[3]]);
     both["args"]["edges"][1] = json!({"role": "front", "road_width": null});
     refused(&mut s, &both, who());

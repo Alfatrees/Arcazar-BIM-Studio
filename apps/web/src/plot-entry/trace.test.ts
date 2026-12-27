@@ -172,6 +172,16 @@ describe("the corners corrected by hand", () => {
     expect(dropCorner(await held(), 0).held?.map((h) => h.from)).toEqual([[1], [2], [3, 0]]);
   });
 
+  test("a corner taken out and put back gives both sides back what they were", async () => {
+    const less = dropCorner(await held(), 1);
+    expect(less.held?.map((h) => h.from)).toEqual([[0, 1], [2], [3]]);
+    const again = addCorner(less, 0, p(1, 1));
+    expect(again.held?.map((h) => h.from)).toEqual([[0], [1], [2], [3]]);
+    // One added and taken out again: its side is named once.
+    const same = dropCorner(addCorner(await held(), 2, p(1, 1)), 3);
+    expect(same.held?.map((h) => h.from)).toEqual([[0], [1], [2], [3]]);
+  });
+
   test("a surveyed plot stays a surveyed one until its last corner is moved", async () => {
     const entry = { method: "bearings", misclosure: 0.04, closing: "compass" } as const;
     let t = await held({ ...plot, entry });
