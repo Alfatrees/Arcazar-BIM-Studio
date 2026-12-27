@@ -116,6 +116,7 @@ TRYOUT = tuple(
         "map",
         "plot-typed",
         "plot-trace",
+        "plot-corners",
         "plot-dxf",
         "plan",
         "sketch",

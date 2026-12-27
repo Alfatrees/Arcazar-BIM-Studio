@@ -11,6 +11,7 @@ import { Empty, PlainButton } from "../../design/parts.js";
 import { formatAngle, formatPlace } from "../../format.js";
 import { PanelBoundary } from "../../panels/PanelBoundary.js";
 import { ProjectInfoForm } from "../../plot-entry/ProjectInfoForm.js";
+import { useCorrectPlot } from "../../plot-entry/correct.js";
 import { useSite } from "../../plot-entry/site.js";
 import { SITE_TOOLS } from "../../plot-entry/tools.js";
 import { PlotSidesList } from "../../rules/PlotSides.js";
@@ -28,8 +29,9 @@ const ENTERED: Record<EntryMethod, string> = {
   dxf: "from a DXF file",
 };
 
+const TRACE = "site.plot.trace-on-the-map";
 const ENTRIES = [
-  "site.plot.trace-on-the-map",
+  TRACE,
   "site.plot.sides-and-angles",
   "site.plot.bearings-and-distances",
   "site.plot.import-a-dxf-plot",
@@ -65,6 +67,7 @@ function Line({
 
 export function SiteShelf({ form, shown }: { form: ReactNode; shown: boolean }) {
   const { info, totals, address } = useSite();
+  const correctPlot = useCorrectPlot();
   const measure = useMeasure();
   const [open, setOpen] = useState(false);
   const tool = useShell((s) => SITE_TOOLS[s.activeTool ?? ""]);
@@ -99,6 +102,18 @@ export function SiteShelf({ form, shown }: { form: ReactNode; shown: boolean }) 
           >
             Parameters of the plot
           </PlainButton>
+          {place !== null && tool !== "trace" && (
+            <PlainButton
+              className="link"
+              onClick={() => {
+                use(TRACE)();
+                // Unfinished work elsewhere keeps its tool: then nothing is put on the map.
+                if (shellStore.getState().activeTool === TRACE) void correctPlot();
+              }}
+            >
+              Correct its corners on the map
+            </PlainButton>
+          )}
         </p>
       )}
       {rules && (

@@ -91,9 +91,14 @@ pub struct SetPlot {
     /// Role and road width of each edge, one per vertex.
     pub edges: Vec<EdgeData>,
     /// How the plot was entered (B0.5). Optional: commands written before B0.5 have none
-    /// and read exactly as before, so `site.set_plot` stays at format version 1.
+    /// and read exactly as before, so they are still format version 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entry: Option<PlotEntry>,
+    /// The plot before, corrected by hand (B0.27 R21): for each edge, the edges of that plot it
+    /// came from, counted from 0; a side divided gives its edge twice, and two joined give both.
+    /// What a person marked goes with its edges, so `edges` then says nothing. From version 2.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_edges: Option<Vec<Vec<usize>>>,
 }
 
 /// `site.set_edge`.
@@ -1275,7 +1280,10 @@ impl Command {
                     entry: a.entry,
                     marks: None,
                 };
-                crate::sides::carry(m.site.plot.as_ref(), &mut plot);
+                match &a.from_edges {
+                    Some(from) => crate::sides::follow(m.site.plot.as_ref(), &mut plot, from)?,
+                    None => crate::sides::carry(m.site.plot.as_ref(), &mut plot),
+                }
                 after.plot = Some(plot);
                 Ok(Change::site(m.site.clone(), after))
             }

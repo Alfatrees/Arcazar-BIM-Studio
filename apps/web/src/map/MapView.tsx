@@ -37,6 +37,17 @@ export interface ScreenPoint {
 /** The outlines the map can draw: the stored plot, the plot being entered, and a trace. */
 export type ShapeId = "plot" | "preview" | "trace";
 
+export interface CornersLook {
+  closed: boolean;
+  chosen?: number | undefined;
+  sides: number[];
+}
+
+/** What a person did to the corners. `done` is false while a corner is still being dragged. */
+export type CornerStep =
+  | { does: "choose" | "remove"; corner: number }
+  | { does: "move" | "add"; corner: number; place: Place; done: boolean };
+
 export type MapTheme = "dark" | "light" | "wireframe";
 
 export interface MapHandle {
@@ -54,10 +65,13 @@ export interface MapHandle {
   pixelAcross(): [Place, Place];
   /** Moves and zooms the map so that all these places show. */
   fitTo(places: Place[]): void;
+  /** Whether all these places stand on the part of the map that is on the screen. */
+  inView(places: Place[]): boolean;
   /** Draws an outline (closed) or a line through places; null removes it. */
   setShape(id: ShapeId, places: Place[] | null, closed: boolean): void;
-  /** Marks the corners of a trace; the first one closes the trace when clicked. */
-  setCorners(places: Place[]): void;
+  /** Marks the corners of an outline, each to be dragged, or moved by the arrow keys. While it is
+   * open, the first closes it when clicked. `sides`: the corners after which one may be added. */
+  setCorners(places: Place[], look?: CornersLook): void;
   /** Called whenever the map has moved or zoomed; answers a function that stops it. */
   onMove(listener: () => void): () => void;
   /** Moves what the map shows by (dx, dy) px, at once: the plan's pan (B0.5 T17). */
@@ -96,6 +110,14 @@ function token(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
+/** The arrow keys, as steps on the screen: right and down. */
+const ARROWS: Record<string, [number, number] | undefined> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
 const at = (p: Place): [number, number] => [p.longitude, p.latitude];
 
 interface MapViewProps {
@@ -109,10 +131,12 @@ interface MapViewProps {
   onClick?: (place: Place) => void;
   /** A click on the first corner of a trace. */
   onFirstCorner?: () => void;
+  /** A corner chosen, moved, added after another, or removed. */
+  onCorner?: (step: CornerStep) => void;
 }
 
 export function MapView(props: MapViewProps) {
-  const { theme, label, picking, onReady, onClick, onFirstCorner } = props;
+  const { theme, label, picking, onReady, onClick, onFirstCorner, onCorner } = props;
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const styleUrl = useRef("");
@@ -120,6 +144,8 @@ export function MapView(props: MapViewProps) {
   const first = useRef(onFirstCorner);
   click.current = onClick;
   first.current = onFirstCorner;
+  const step = useRef(onCorner);
+  step.current = onCorner;
   const ready = useRef(onReady);
   ready.current = onReady;
 
@@ -212,11 +238,83 @@ export function MapView(props: MapViewProps) {
     m.on("click", (e: MapMouseEvent) => {
       const target = e.originalEvent.target;
       if (target instanceof Element && target.closest(".maplibregl-marker") !== null) return;
+      if (dragged) return;
       click.current?.({ latitude: e.lngLat.lat, longitude: e.lngLat.lng });
     });
 
     const pin = new Marker({ element: pinElement(), anchor: "bottom" });
-    let corners: Marker[] = [];
+    /** The last press dragged a corner: the click that ends it places none. */
+    let dragged = false;
+    element.addEventListener(
+      "pointerdown",
+      () => {
+        dragged = false;
+      },
+      { capture: true },
+    );
+    /** A corner was used by the pointer or a key: the one then in hand takes the focus. */
+    let used = false;
+    /** One mark that can be dragged, chosen, and moved by the arrow keys; made once and moved
+     * after that, so that it keeps the focus. */
+    const mark = (
+      known: Marker | undefined,
+      i: number,
+      place: Place,
+      does: "move" | "add",
+    ): Marker => {
+      if (known !== undefined) return known.setLngLat(at(place));
+      const e = document.createElement("button");
+      e.type = "button";
+      // The map library adds classes of its own that hold the mark in its place.
+      e.className = "map-corner";
+      const marker = new Marker({ element: e, draggable: true }).setLngLat(at(place)).addTo(m);
+      const tell = (done: boolean) => {
+        const { lat, lng } = marker.getLngLat();
+        used = done;
+        step.current?.({ does, corner: i, place: { latitude: lat, longitude: lng }, done });
+      };
+      marker.on("drag", () => {
+        tell(false);
+      });
+      marker.on("dragend", () => {
+        dragged = true;
+        tell(true);
+      });
+      // Let go over a panel, the corner is dropped all the same.
+      e.addEventListener("pointerdown", (ev) => {
+        e.setPointerCapture(ev.pointerId);
+      });
+      e.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        // A press of a key is a click too, with a count of 0.
+        if (dragged && ev.detail > 0) return;
+        if (does === "add") tell(true);
+        else if ("traceFirst" in e.dataset) first.current?.();
+        else {
+          used = true;
+          step.current?.({ does: "choose", corner: i });
+        }
+      });
+      e.addEventListener("keydown", (ev) => {
+        const by = ARROWS[ev.key];
+        const removes = does === "move" && (ev.key === "Delete" || ev.key === "Backspace");
+        if (by === undefined && !removes) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (by === undefined) {
+          used = true;
+          step.current?.({ does: "remove", corner: i });
+          return;
+        }
+        const reach = ev.shiftKey ? 10 : 1;
+        const p = m.project(marker.getLngLat());
+        marker.setLngLat(m.unproject([p.x + by[0] * reach, p.y + by[1] * reach]));
+        tell(true);
+      });
+      return marker;
+    };
+    const corners: Marker[] = [];
+    let plus: Marker[] = [];
     const handle: MapHandle = {
       setCentre: (place, zoom) => {
         m.jumpTo({ center: at(place), ...(zoom === undefined ? {} : { zoom }) });
@@ -247,30 +345,50 @@ export function MapView(props: MapViewProps) {
         for (const p of places) bounds.extend(at(p));
         m.fitBounds(bounds, { padding: Number(token("--map-fit-padding")), animate: false });
       },
+      inView: (places) => {
+        const { width, height } = element.getBoundingClientRect();
+        return places.every((place) => {
+          const { x, y } = m.project(at(place));
+          return x >= 0 && y >= 0 && x <= width && y <= height;
+        });
+      },
       setShape: (id, places, closed) => {
         shapes.set(id, places === null ? null : { places, closed });
         element.dataset.shapes = [...shapes].flatMap(([k, v]) => (v === null ? [] : [k])).join(" ");
         draw(id);
       },
-      setCorners: (places) => {
-        for (const c of corners) c.remove();
-        corners = places.map((p, i) => {
-          const e = document.createElement("button");
-          e.type = "button";
-          e.className = i === 0 ? "map-corner is-first" : "map-corner";
+      setCorners: (places, look = { closed: false, sides: [] }) => {
+        for (const c of corners.splice(places.length)) c.remove();
+        places.forEach((p, i) => {
+          const marker = mark(corners[i], i, p, "move");
+          corners[i] = marker;
+          const e = marker.getElement();
+          const closes = i === 0 && !look.closed;
+          e.classList.toggle("is-first", closes);
           e.setAttribute(
             "aria-label",
-            i === 0 ? "First corner: close the outline" : `Corner ${String(i + 1)}`,
+            closes ? "First corner: close the outline" : `Corner ${String(i + 1)}`,
           );
-          if (i === 0) {
-            e.dataset.traceFirst = "";
-            e.addEventListener("click", (ev) => {
-              ev.stopPropagation();
-              first.current?.();
-            });
-          }
-          return new Marker({ element: e }).setLngLat(at(p)).addTo(m);
+          if (closes) e.dataset.traceFirst = "";
+          else delete e.dataset.traceFirst;
+          e.setAttribute("aria-pressed", String(look.chosen === i));
         });
+        // A mark in the middle of each side, as it lies on the screen, to add a corner there.
+        for (const c of plus) c.remove();
+        plus = look.sides.flatMap((i) => {
+          const [a, b] = [places[i], places[(i + 1) % places.length]];
+          if (a === undefined || b === undefined) return [];
+          const [p, q] = [m.project(at(a)), m.project(at(b))];
+          const middle = handle.unproject({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
+          const marker = mark(undefined, i, middle, "add");
+          const e = marker.getElement();
+          e.classList.add("is-new");
+          e.setAttribute("aria-label", `Add a corner after corner ${String(i + 1)}`);
+          return [marker];
+        });
+        if (used && look.chosen !== undefined)
+          corners[look.chosen]?.getElement().focus({ preventScroll: true });
+        used = false;
       },
       onMove: (listener) => {
         m.on("move", listener);

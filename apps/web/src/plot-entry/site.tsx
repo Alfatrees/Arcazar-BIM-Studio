@@ -24,6 +24,10 @@ import { EMPTY_TRACE, type TraceState } from "./trace.js";
 /** The zoom the map goes to for a site: the closest whole zoom showing a 30 by 40 m plot whole. */
 export const SITE_ZOOM = 19;
 
+/** The zoom from which corners are placed: a screen pixel is about 1 m there. Farther out, a click
+ * brings the map closer instead (B0.27 R21). */
+export const TRACE_ZOOM = 16;
+
 type Outline = VertexArr[];
 
 export interface Site {
@@ -69,7 +73,7 @@ export function usePin(): Place | null {
   );
 }
 
-const problemOf = (e: unknown) => {
+export const problemOf = (e: unknown) => {
   if (e instanceof CoreError) return e.message;
   throw e;
 };
@@ -126,9 +130,9 @@ export function SiteProvider(p: { core: PlotCore; search: AddressSearch; childre
       } catch (e) {
         return problemOf(e);
       }
-      await refresh();
       setPreview(null);
       setTrace(EMPTY_TRACE);
+      await refresh();
       return null;
     },
     [core, refresh],

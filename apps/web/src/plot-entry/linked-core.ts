@@ -46,7 +46,8 @@ export function linkedPlotCore(link: ProjectLink, worker: CoreWorker): PlotCore 
     readDxf: (bytes, request) => asCoreError(() => worker.readDxf(bytes.slice(), request)),
     apply: (name, args) =>
       opened(async () => {
-        await link.apply({ name, version: 1, args });
+        // Version 2 of the plot says which sides its sides came from (B0.27 R21).
+        await link.apply({ name, version: name === "site.set_plot" ? 2 : 1, args });
       }),
     site: () => opened(() => link.query("site")),
     siteProperties: () => opened(() => link.query("element_properties", { element: "site" })),

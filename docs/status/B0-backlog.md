@@ -234,3 +234,7 @@ Every number of the lists below stands here once: done, closed with its reason, 
 - **158.** **2026-12-27, from the same review.** The mark of a side does not say whether a person chose its role or only typed a road there. So a road typed and taken away leaves "Set by a person", and a width typed where the rear is asked for answers that question as "side". It needs a field in the stored mark.
 
 - **159.** **2026-12-27, from the security review of the agents' workspaces (B0.27).** When a newer program brings new instructions for an agent that a person has changed, the agent keeps the person's version and its original, which is right, but the workspace does not say that a newer original exists. It could say so and offer it as a version to read and take.
+
+- **160.** **2026-12-27, from the walk of B0.27.** `new-chat.spec.ts`, V23 "switched off, and out of reach", cuts the server off while the agents work; when they finish in that instant there is no Stop to press (main after 260, once). The test should hold the work until Stop is pressed. An old test: the owner's yes first.
+
+- **161.** **2026-12-27, from the boundary by hand (B0.27 R21).** While a plot is corrected on the map, a curved side is drawn as a straight line between its corners; its area and length in the panel are those of the curve, and the plan draws the curve after Apply. The map draws every outline so, the stored plot of the present screen too.

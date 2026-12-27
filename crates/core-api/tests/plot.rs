@@ -514,3 +514,32 @@ fn v8_read_dxf_scaled_by_a_known_dimension() {
         "{refused}"
     );
 }
+
+/// B0.27 R21: the corners of a plot already held keep its curves. A square of 20 m whose north
+/// side is a half circle outwards (bulge 1, radius 10 m), by hand: 400 + pi * 100 / 2 =
+/// 557.0796 m2; perimeter 60 + pi * 10 = 91.4159 m.
+#[test]
+fn corners_moved_by_hand_keep_the_curves_of_the_plot() {
+    let square = json!([
+        [0.0, 0.0],
+        [20.0, 0.0],
+        [20.0, 20.0],
+        [0.0, 20.0],
+        [0.0, 0.0]
+    ]);
+    let ask = |bulges: Value, closing: &str| {
+        close_traverse(&json!({"points": square, "closing": closing, "bulges": bulges}).to_string())
+    };
+    let round = ok(&ask(json!([0.0, 0.0, 1.0, 0.0]), "none"));
+    let pi = std::f64::consts::PI;
+    assert!((round["area"].as_f64().unwrap() - (400.0 + pi * 50.0)).abs() < 1e-9);
+    assert!((round["perimeter"].as_f64().unwrap() - (60.0 + pi * 10.0)).abs() < 1e-9);
+    assert!((round["edge_lengths"][2].as_f64().unwrap() - pi * 10.0).abs() < 1e-9);
+    assert_eq!(round["outline"][2], json!([20.0, 20.0, 1.0]));
+    // One bulge for each side, and only where nothing is corrected.
+    assert_eq!(code(&ask(json!([0.0, 1.0]), "none")), "InvalidArgument");
+    assert_eq!(
+        code(&ask(json!([0.0, 0.0, 1.0, 0.0]), "compass")),
+        "InvalidArgument"
+    );
+}

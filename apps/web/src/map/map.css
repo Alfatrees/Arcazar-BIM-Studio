@@ -46,6 +46,43 @@
   cursor: pointer;
 }
 
+/* On a short side the corners lie above the mark between them. */
+.map-corner:not(.is-new) {
+  z-index: 1;
+}
+/* The corner in hand, and the smaller marks that add one. Each can be pressed beyond its edge. */
+.map-corner[aria-pressed="true"] {
+  background: var(--sel);
+}
+.map-corner.is-new {
+  width: calc(var(--map-corner) * 0.75);
+  height: calc(var(--map-corner) * 0.75);
+  opacity: var(--later-opacity);
+}
+.map-corner.is-new:hover,
+.map-corner.is-new:focus-visible {
+  opacity: 1;
+}
+.map-corner:focus-visible {
+  outline: var(--focus-width) solid var(--sel);
+  outline-offset: var(--focus-width);
+}
+@media (pointer: coarse) {
+  .map-corner {
+    min-width: 0;
+    min-height: 0;
+  }
+  .map-corner::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--touch);
+    height: var(--touch);
+    transform: translate(-50%, -50%);
+  }
+}
+
 /* Tools that click the map show a crosshair. */
 .map-view.is-picking .maplibregl-canvas-container.maplibregl-interactive {
   cursor: crosshair;

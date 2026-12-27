@@ -606,3 +606,185 @@ fn b027_v4_a_plot_stored_before_the_sides_keeps_its_fingerprint() {
     let read: core_model::Plot = serde_json::from_str(old).unwrap();
     assert_eq!(serde_json::to_string(&read).unwrap(), old);
 }
+
+/// `plot`, corrected by hand: for each edge, the edges of the plot before that it came from.
+fn corrected(p: &[Pt], from: &[&[usize]]) -> Value {
+    let mut c = plot(p);
+    c["args"]["from_edges"] = json!(from);
+    c["version"] = json!(2);
+    c
+}
+
+/// The role and the road of each edge.
+fn roads(s: &Session) -> Vec<(Role, Option<f64>)> {
+    let p = s.model().site.plot.as_ref().unwrap();
+    p.edges.iter().map(|e| (e.role, e.road_width)).collect()
+}
+
+const FRONT: (Role, Option<f64>) = (Role::Front, Some(9.0));
+const SIDE: (Role, Option<f64>) = (Role::Side, None);
+const REAR: (Role, Option<f64>) = (Role::Rear, None);
+
+/// 30 by 40 m.
+const HELD: [Pt; 4] = [(0.0, 0.0), (30.0, 0.0), (30.0, 40.0), (0.0, 40.0)];
+
+#[test]
+fn b027_v12_a_front_bent_in_its_middle_stays_the_front_on_both_halves() {
+    // Pulled out 1 m the halves turn 3.8 degrees each, 7.6 in all: two sides. Pulled out 3 m each
+    // half turns 11.3 degrees and is no longer on the front's old line.
+    for out in [1.0, 3.0] {
+        let mut s = with(&HELD, &[front(0, Some(9.0))]);
+        let bent = [HELD[0], (15.0, -out), HELD[1], HELD[2], HELD[3]];
+        apply(
+            &mut s,
+            &corrected(&bent, &[&[0], &[0], &[1], &[2], &[3]]),
+            9,
+        );
+        assert_eq!(roads(&s), [FRONT, FRONT, SIDE, REAR, SIDE], "{out} m out");
+        assert!(!read(&s).front_needed);
+    }
+}
+
+#[test]
+fn b027_v12_a_front_whose_every_corner_moved_stays_the_front() {
+    // Turned by 20 degrees, 25 m away and longer.
+    let mut s = with(
+        &HELD,
+        &[front(1, Some(9.0)), side(0, Some("front"), Some(6.0))],
+    );
+    let (sin, cos) = 20.0_f64.to_radians().sin_cos();
+    let moved = HELD.map(|(x, y)| {
+        let (x, y) = (x * 1.2, y * 1.1);
+        (25.0 + x * cos - y * sin, x * sin + y * cos)
+    });
+    apply(&mut s, &corrected(&moved, &[&[0], &[1], &[2], &[3]]), 9);
+    let second = (Role::Front, Some(6.0));
+    assert_eq!(roads(&s)[..2], [second, FRONT]);
+    assert_eq!(
+        read(&s).sides[0].road_width,
+        Some(9.0),
+        "letter A stays at the front"
+    );
+}
+
+#[test]
+fn b027_v12_a_corner_taken_out_at_either_end_of_the_front_keeps_it() {
+    let five = [
+        (0.0, 0.0),
+        (30.0, 0.0),
+        (36.0, 12.0),
+        (30.0, 40.0),
+        (0.0, 40.0),
+    ];
+    let mut s = with(&five, &[front(0, Some(9.0))]);
+    let end = [five[0], five[2], five[3], five[4]];
+    apply(&mut s, &corrected(&end, &[&[0, 1], &[2], &[3], &[4]]), 9);
+    assert_eq!(roads(&s)[0], FRONT);
+    let mut s = with(&five, &[front(0, Some(9.0))]);
+    let start = [five[1], five[2], five[3], five[4]];
+    apply(&mut s, &corrected(&start, &[&[1], &[2], &[3], &[4, 0]]), 9);
+    assert_eq!(roads(&s)[3], FRONT);
+    assert_eq!(roads(&s).iter().filter(|r| **r == FRONT).count(), 1);
+}
+
+#[test]
+fn b027_v12_the_front_does_not_pass_to_a_neighbour() {
+    // The front is the east side. A corner is added on the south side and the north-east one taken
+    // out: as many corners as before, half of them in their old order.
+    let mut s = with(&HELD, &[front(1, Some(9.0))]);
+    let now = [HELD[0], (15.0, 0.0), HELD[1], HELD[3]];
+    apply(&mut s, &corrected(&now, &[&[0], &[0], &[1, 2], &[3]]), 9);
+    let found = roads(&s);
+    assert_eq!(found[2], FRONT);
+    assert!(found[0].0 != Role::Front && found[1].0 != Role::Front);
+}
+
+#[test]
+fn b027_v12_a_corner_joined_by_hand_stays_joined_where_it_still_is() {
+    // The corner at (15, -2) bends 15 degrees and was read as one side by hand.
+    let bent = [HELD[0], (15.0, -2.0), HELD[1], HELD[2], HELD[3]];
+    let mut s = with(&bent, &[bend(1, Some(true)), front(0, Some(9.0))]);
+    let more = [
+        HELD[0],
+        (15.0, -2.0),
+        HELD[1],
+        (32.0, 20.0),
+        HELD[2],
+        HELD[3],
+    ];
+    apply(
+        &mut s,
+        &corrected(&more, &[&[0], &[1], &[2], &[2], &[3], &[4]]),
+        9,
+    );
+    assert_eq!(read(&s).sides[0].edges, [0, 1]);
+    assert_eq!(roads(&s)[..3], [FRONT, FRONT, SIDE]);
+    // Taken out, the decision goes with it.
+    apply(
+        &mut s,
+        &corrected(&HELD, &[&[0, 1], &[2, 3], &[4], &[5]]),
+        10,
+    );
+    assert_eq!(roads(&s), [FRONT, SIDE, REAR, SIDE]);
+    assert!(read(&s).bends.is_empty());
+}
+
+#[test]
+fn b027_v12_a_plot_marked_edge_by_edge_keeps_its_roles_too() {
+    let mut c = plot(&HELD);
+    c["args"]["edges"][0] = json!({"role": "front", "road_width": 9.0});
+    c["args"]["edges"][2] = json!({"role": "rear", "road_width": null});
+    let mut s = empty();
+    apply(&mut s, &c, 1);
+    let bent = [HELD[0], (15.0, -3.0), HELD[1], HELD[2], HELD[3]];
+    apply(
+        &mut s,
+        &corrected(&bent, &[&[0], &[0], &[1], &[2], &[3]]),
+        2,
+    );
+    assert_eq!(roads(&s), [FRONT, FRONT, SIDE, REAR, SIDE]);
+    // The corner between the front and the east side taken out: the joined side is the front.
+    let cut = [HELD[0], (15.0, -3.0), HELD[2], HELD[3]];
+    apply(&mut s, &corrected(&cut, &[&[0], &[1, 2], &[3], &[4]]), 3);
+    assert_eq!(roads(&s), [FRONT, FRONT, REAR, SIDE]);
+}
+
+#[test]
+fn b027_v12_marks_never_pile_up_over_many_corrections() {
+    // Each new side is said to come from every old one, ten times: still one mark for a side.
+    let mut s = with(
+        &HELD,
+        &[front(0, Some(9.0)), side(1, Some("side"), Some(6.0))],
+    );
+    let all: &[usize] = &[0, 1, 2, 3];
+    for i in 0..10 {
+        apply(&mut s, &corrected(&HELD, &[all, all, all, all]), 9 + i);
+    }
+    let marks = s.model().site.plot.as_ref().unwrap().marks.clone().unwrap();
+    assert_eq!(marks.sides.len(), 4);
+}
+
+#[test]
+fn b027_v12_edges_that_cannot_be_read_are_refused() {
+    let mut s = with(&HELD, &[front(0, None)]);
+    let who = author;
+    refused(
+        &mut s,
+        &corrected(&HELD, &[&[0, 0], &[1], &[2], &[3]]),
+        who(),
+    );
+    for from in [&[&[0][..], &[1], &[2]][..], &[&[0], &[1], &[2], &[4]]] {
+        refused(&mut s, &corrected(&HELD, from), who());
+    }
+    let mut early = corrected(&HELD, &[&[0], &[1], &[2], &[3]]);
+    early["version"] = json!(1);
+    refused(&mut s, &early, who());
+    let mut both = corrected(&HELD, &[&[0], &[1], &[2], &[3]]);
+    both["args"]["edges"][1] = json!({"role": "front", "road_width": null});
+    refused(&mut s, &both, who());
+    refused(
+        &mut empty(),
+        &corrected(&HELD, &[&[0], &[0], &[0], &[0]]),
+        who(),
+    );
+}

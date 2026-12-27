@@ -8,7 +8,7 @@
 
 use geom2d::local::{GeoPoint, LocalFrame};
 use geom2d::survey::{self, Closing, Misclosure, Traverse};
-use geom2d::{GeomError, Outline, Point2, Region, Shape};
+use geom2d::{GeomError, Outline, Point2, Region, Shape, Vertex};
 use model::{COORDINATE_LIMIT, ErrorCode, ModelError, PlotClosing, SourceUnits, VertexArr};
 
 use crate::shapes::{
@@ -154,7 +154,28 @@ pub fn close_traverse(request: &str) -> String {
                 PlotClosing::StraightEdge => Closing::StraightEdge,
                 PlotClosing::Compass => Closing::Compass,
             };
-            let outline = t.close(closing);
+            let mut outline = t.close(closing);
+            if let Some(bulges) = &r.bulges {
+                let corners = outline.vertices();
+                if r.closing != PlotClosing::None || bulges.len() != corners.len() {
+                    return Err(ModelError::new(
+                        ErrorCode::InvalidArgument,
+                        "Curved sides need one bulge for each side, and an outline that closes.",
+                    ));
+                }
+                let curved: Vec<VertexArr> = corners
+                    .iter()
+                    .zip(bulges)
+                    .map(|(v, &b)| [v.x, v.y, b])
+                    .collect();
+                model::outline_shape(&curved)?;
+                outline = Outline::new(
+                    curved
+                        .iter()
+                        .map(|&[x, y, b]| Vertex::new(x, y, b))
+                        .collect(),
+                );
+            }
             let shape = Shape::from_region(Region::new(outline.clone(), vec![])).map_err(|e| {
                 ModelError::new(
                     ErrorCode::InvalidGeometry,

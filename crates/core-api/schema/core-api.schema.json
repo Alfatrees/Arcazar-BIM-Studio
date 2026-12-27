@@ -1312,6 +1312,17 @@
       "additionalProperties": false,
       "description": "`close_traverse`: a traverse made into an outline as the person chose.",
       "properties": {
+        "bulges": {
+          "description": "The bulge of each side, for the corners of a plot already held (B0.27 R21), so that its\ncurves stay curves. Only with `closing` none, and one for each side.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "closing": {
           "$ref": "#/$defs/PlotClosing",
           "description": "How to close it."
@@ -9836,7 +9847,22 @@
               "type": "null"
             }
           ],
-          "description": "How the plot was entered (B0.5). Optional: commands written before B0.5 have none\nand read exactly as before, so `site.set_plot` stays at format version 1."
+          "description": "How the plot was entered (B0.5). Optional: commands written before B0.5 have none\nand read exactly as before, so they are still format version 1."
+        },
+        "from_edges": {
+          "description": "The plot before, corrected by hand (B0.27 R21): for each edge, the edges of that plot it\ncame from, counted from 0; a side divided gives its edge twice, and two joined give both.\nWhat a person marked goes with its edges, so `edges` then says nothing. From version 2.",
+          "items": {
+            "items": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "outline": {
           "description": "The plot outline.",
