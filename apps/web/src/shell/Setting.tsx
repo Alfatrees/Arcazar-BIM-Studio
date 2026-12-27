@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { Button } from "../design/controls.js";
+import { Notice } from "../design/parts.js";
 
 type Back = () => unknown;
 interface Changed {
@@ -26,6 +27,18 @@ export function focusAt(heading: HTMLElement | null) {
   heading.focus();
 }
 
+/** The same after a wait, when the person may be elsewhere by now: only if the keyboard is still
+ * within `box`, or nowhere since what it was at has gone. */
+export function focusOn(heading: HTMLElement | null, box: Element | null | undefined) {
+  const now = document.activeElement;
+  if (now === null || now === document.body || box?.contains(now) === true) focusAt(heading);
+}
+/** After a wait, at the setting where something was pressed. */
+export function focusSetting(id: string) {
+  const heading = document.getElementById(id);
+  focusOn(heading, heading?.closest(".settings-card"));
+}
+
 interface SettingProps {
   /** As in `settingsList.ts`. */
   id: string;
@@ -34,7 +47,7 @@ interface SettingProps {
   what?: ReactNode;
   /** Whether it is another than at first; left out where there is no first value. */
   changed?: boolean;
-  /** Puts it back; what it gives is waited for. */
+  /** Puts it back; what it gives is waited for, and `false` says that it could not be. */
   onBack?: Back;
   children?: ReactNode;
 }
@@ -86,6 +99,8 @@ export function Setting({ id, title, what, changed = false, onBack, children }: 
 export function SettingsPart({ children }: { children: ReactNode }) {
   const [backs, setBacks] = useState<ReadonlyMap<string, Back>>(new Map());
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(0);
+  const foot = useRef<HTMLDivElement>(null);
   const changed = useMemo<Changed>(
     () => ({
       put: (id, back) => {
@@ -102,15 +117,17 @@ export function SettingsPart({ children }: { children: ReactNode }) {
   const all = async () => {
     setBusy(true);
     // One after the other: some are kept together on the server.
-    for (const back of [...backs.values()]) await back();
+    let missed = 0;
+    for (const back of [...backs.values()]) if ((await back()) === false) missed++;
     setBusy(false);
-    focusAt(document.querySelector<HTMLElement>(".settings-title"));
+    setFailed(missed);
+    if (missed === 0) focusOn(document.querySelector<HTMLElement>(".settings-title"), foot.current);
   };
   return (
     <ChangedSettings.Provider value={changed}>
       {children}
       {backs.size > 0 && (
-        <div className="settings-all-back">
+        <div className="settings-all-back" ref={foot}>
           <span>
             {backs.size === 1
               ? "One setting here is changed."
@@ -119,6 +136,12 @@ export function SettingsPart({ children }: { children: ReactNode }) {
           <Button ready={!busy} onClick={() => void all()}>
             Put this whole part back
           </Button>
+          {failed > 0 && (
+            <Notice role="alert">
+              {failed === 1 ? "One of them" : `${String(failed)} of them`} could not be put back.
+              Try again.
+            </Notice>
+          )}
         </div>
       )}
     </ChangedSettings.Provider>

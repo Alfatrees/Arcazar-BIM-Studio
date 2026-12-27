@@ -272,6 +272,65 @@ test("by the keyboard alone: find, open, change; words that nothing has are said
   await expect(page.getByRole("heading", { level: 1, name: "Appearance" })).toBeVisible();
 });
 
+test("the usual model as the spare of another: both ways back work", async ({ page }) => {
+  await open(page, "Models");
+  const pick = (label: string) => body(page).getByRole("combobox", { name: label, exact: true });
+  const both = async () => {
+    await pick("Model").selectOption("claude-haiku-5-5");
+    await expect(card(page, "model")).toHaveAttribute("data-changed", "true");
+    await pick("The spare model").selectOption("claude-opus-5-6");
+    await expect(card(page, "spare")).toHaveAttribute("data-changed", "true");
+  };
+  await both();
+  await card(page, "model")
+    .getByRole("button", { name: /^Put back: / })
+    .click();
+  await expect(body(page).locator("[data-changed]")).toHaveCount(0);
+  await expect(pick("Model")).toHaveValue("");
+  await both();
+  await body(page).getByRole("button", { name: "Put this whole part back" }).click();
+  await expect(body(page).locator("[data-changed]")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: "Models" })).toBeFocused();
+});
+
+test("how long talks are kept, and the AI in this project, are put back too", async ({ page }) => {
+  await open(page, "History and memory");
+  const time = card(page, "talks-time");
+  await time.getByRole("combobox", { name: "Kept for" }).selectOption("365");
+  await expect(time.getByText("Changed", { exact: true })).toBeVisible();
+  await time.getByRole("button", { name: /^Put back: / }).click();
+  await expect(time.getByRole("combobox", { name: "Kept for" })).toHaveValue("180");
+  await expect(time).not.toHaveAttribute("data-changed");
+  await show(page, "Privacy");
+  const may = card(page, "privacy-switch");
+  await may.getByRole("checkbox").click();
+  await expect(may).toHaveAttribute("data-changed", "true");
+  await body(page).getByRole("button", { name: "Put this whole part back" }).click();
+  await expect(may.getByRole("checkbox")).toBeChecked();
+  await expect(may).not.toHaveAttribute("data-changed");
+});
+
+test("Enter in the search leads the keyboard to a setting that waits for the server; Back leaves", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await toNewScreen(page);
+  await linkReady(page);
+  const drawing = page.url();
+  await page.getByRole("button", { name: "AI settings" }).first().click();
+  await expect(page).toHaveURL(/\/settings\/overview$/);
+  // One press on Back is the drawing again, not a part that nobody opened.
+  await page.goBack();
+  await expect(page).toHaveURL(drawing);
+  await page.locator(".new-frame[data-shell-ready]").waitFor();
+  await page.getByRole("button", { name: "AI settings" }).first().click();
+  await field(page).focus();
+  await page.keyboard.type("sonnet");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/settings\/models#model$/);
+  await expect(page.locator("#model")).toBeFocused();
+});
+
 test("what the chat is told to be, it is", async ({ page }) => {
   await open(page, "Chat");
   await card(page, "send").getByRole("radio", { name: "Ctrl Enter" }).click();

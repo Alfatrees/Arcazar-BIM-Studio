@@ -9,7 +9,7 @@ import { formatNumber } from "../format.js";
 import { Setting } from "../shell/Setting.js";
 import type { AgentRecord, AgentThinks, AiSettingsAnswer, ServerClient } from "../state/server.js";
 import { useAiSettings } from "./useAiSettings.js";
-import { useQueue } from "./useTask.js";
+import { useQueue, useTask } from "./useTask.js";
 
 export const THOUGHTS: Record<string, string> = {
   low: "Little: fast",
@@ -45,7 +45,13 @@ export function Models({ server, project }: { server: ServerClient; project: str
         title="Model of the team"
         what="Which model the supervisor and the agents think with. A stronger one answers better and costs more."
         changed={found.model !== null}
-        onBack={() => change({ model: null }, "The usual model works again.")}
+        onBack={() =>
+          // The usual one cannot be its own spare.
+          change(
+            { model: null, ...(found.spare === found.usual.model ? { spare: null } : {}) },
+            "The usual model works again.",
+          )
+        }
       >
         <FormRow label="Model">
           <Select
@@ -199,7 +205,7 @@ function OneAgent(p: {
   const { server, project, found, nameOf } = p;
   const [agents, setAgents] = useState<AgentRecord[] | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
-  const [note, setNote] = useState<{ role: "alert" | "status"; words: string } | null>(null);
+  const { note, run } = useTask();
   /** The newest answer: a choice is made on it, also when several follow at once. */
   const held = useRef<AgentRecord[]>([]);
   const inTurn = useQueue();
@@ -209,33 +215,29 @@ function OneAgent(p: {
     held.current = team.agents.filter((a) => a.role === "worker" || a.role === "supervisor");
     setAgents(held.current);
   }, [server, project]);
-  const failed = (e: unknown) => {
-    setNote({ role: "alert", words: e instanceof Error ? e.message : "Something went wrong." });
-  };
-  useEffect(() => {
-    look().catch(failed);
-  }, [look]);
+  useEffect(() => void run(async () => (await look(), null)), [look]);
   if (agents === null)
     return note === null ? <p>Looking.</p> : <Notice role={note.role}>{note.words}</Notice>;
   const agent = agents.find((a) => a.id === chosen) ?? agents[0];
   if (agent === undefined) return <p>This project has no agent.</p>;
   const save = (part: Partial<AgentThinks>, what: string) =>
-    inTurn(async () => {
-      try {
-        const base = held.current.find((a) => a.id === agent.id)?.number ?? agent.number;
-        // Its own content without the steps every agent has, which the list of the team also names.
-        const now = (await server.agentSpace(project, agent.id)).agent;
-        const { method, rules, tools, steps, tokens: most, model, thought, reply_tokens } = now;
-        const content = { method, rules, tools, steps, tokens: most, model, thought, reply_tokens };
-        // From the version that is in sight: one written since is not overwritten.
-        await server.saveAgent(project, agent.id, base, { ...content, ...part }, now.enabled);
-        await look();
-        setNote({ role: "status", words: `${what}: kept. It holds for the next task.` });
-      } catch (e) {
-        failed(e);
-        await look().catch(() => undefined);
-      }
-    });
+    run(() =>
+      inTurn(async () => {
+        try {
+          const base = held.current.find((a) => a.id === agent.id)?.number ?? agent.number;
+          // Its own content without the steps every agent has, which the list also names.
+          const now = (await server.agentSpace(project, agent.id)).agent;
+          const { method, rules, tools, steps, tokens: most, model, thought, reply_tokens } = now;
+          const content = { method, rules, tools, steps, tokens: most };
+          const thinks = { model, thought, reply_tokens, ...part };
+          // From the version that is in sight: one written since is not overwritten.
+          await server.saveAgent(project, agent.id, base, { ...content, ...thinks }, now.enabled);
+        } finally {
+          await look();
+        }
+        return `${what}: kept. It holds for the next task.`;
+      }),
+    );
   const own = agent.model !== null || agent.thought !== null || agent.reply_tokens !== null;
   const pick = (
     label: string,
@@ -267,7 +269,6 @@ function OneAgent(p: {
           value={agent.id}
           onChange={(e) => {
             setChosen(e.currentTarget.value);
-            setNote(null);
           }}
         >
           {agents.map((a) => (

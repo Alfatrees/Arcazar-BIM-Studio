@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../design/controls.js";
 import { FormRow, Notice, TextInput } from "../design/parts.js";
-import { focusAt } from "../shell/Setting.js";
+import { focusOn } from "../shell/Setting.js";
 import { CapsForm } from "./Caps.js";
 import { ANTHROPIC, keyOf, type AiSettingsTask } from "./useAiSettings.js";
 import type { AiKey } from "../state/server.js";
@@ -35,8 +35,12 @@ export function KeyField({ server, task, onChange, onDone }: Props) {
       const key = await server.putAiKey(ANTHROPIC, typed.trim());
       setTyped("");
       // Where a plan of the person's works already, a key never takes its place by itself.
-      if (found?.plan === false && found.pays !== "key") await choose({ pays: "key" });
-      await look();
+      try {
+        if (found?.plan === false && found.pays !== "key") await choose({ pays: "key" });
+      } finally {
+        // It is kept, whatever comes after: the page says so.
+        await look();
+      }
       return key.test === "ok"
         ? "Anthropic accepts the key. The test cost nothing."
         : "The key is kept. Anthropic did not answer, so it is not tested yet.";
@@ -87,8 +91,9 @@ export function AddKey(p: Props) {
   useEffect(() => {
     if (found === null) return;
     if (was.current !== null && was.current !== step)
-      focusAt(
+      focusOn(
         box.current?.querySelector<HTMLElement>("[data-now=true] h4, [data-key-ready]") ?? null,
+        box.current,
       );
     was.current = step;
   }, [found, step]);

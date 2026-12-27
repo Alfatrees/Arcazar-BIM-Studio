@@ -114,7 +114,7 @@ export function App() {
   useEffect(() => {
     if (asking) return;
     if (needsSession && session === null) {
-      if (path !== "/") setWanted(path);
+      if (path !== "/") setWanted(path + location.hash);
       go("/sign-in", true);
     }
     if (!needsSession && session !== null) {
@@ -172,8 +172,8 @@ export function App() {
       <Settings
         server={server}
         part={partOfPath(path)}
-        onPart={(part, setting) => {
-          go(settingsPath(part, setting));
+        onPart={(part, setting, replace) => {
+          go(settingsPath(part, setting), replace);
         }}
         project={sessionStorage.getItem(LAST)}
         account={{

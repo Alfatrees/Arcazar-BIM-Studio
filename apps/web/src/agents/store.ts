@@ -85,7 +85,9 @@ export const useInvitation = create<Invitation>((set, get) => {
     const { keep, person, changes } = get();
     void keep?.(true).then(
       () => {
-        if (get().person === person && get().changes === changes) write(person, KEPT);
+        if (get().person !== person || get().changes !== changes) return;
+        waits = false;
+        write(person, KEPT);
       },
       // Not reached: this browser still knows, and tells the server with the next look.
       () => undefined,
@@ -98,10 +100,11 @@ export const useInvitation = create<Invitation>((set, get) => {
     changes: 0,
     signedIn: (person) => {
       if (get().person === person) return;
-      set((s) => ({ person, answered: read(person) !== null, changes: s.changes + 1 }));
+      set((s) => ({ person, answered: typeof read(person) === "string", changes: s.changes + 1 }));
     },
     answer: () => {
       set((s) => ({ answered: true, changes: s.changes + 1 }));
+      waits = true;
       write(get().person, HERE);
       hand();
     },
@@ -120,24 +123,27 @@ export const useInvitation = create<Invitation>((set, get) => {
     heard: (answered, asked) => {
       const { person, changes } = get();
       if (asked !== changes) return;
-      if (!answered && read(person) === HERE) {
+      const mark = read(person);
+      if (!answered && (mark === undefined ? waits : mark === HERE)) {
         hand();
         return;
       }
-      // Without storage an answer given here lasts as long as the page.
-      if (!answered && read(person) === null && get().answered) return;
       write(person, answered ? KEPT : null);
       set({ answered });
     },
   };
 });
 
-function read(person: string | null): string | null {
+/** Whether an answer given here is not with the server yet, where the browser keeps nothing. */
+let waits = false;
+
+/** The mark of the person; undefined where the browser keeps nothing. */
+function read(person: string | null): string | null | undefined {
   if (person === null) return null;
   try {
     return localStorage.getItem(keyOf(person));
   } catch {
-    return null;
+    return undefined;
   }
 }
 function write(person: string | null, mark: string | null) {

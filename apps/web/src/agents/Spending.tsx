@@ -8,7 +8,7 @@ import { Button, SegmentedControl } from "../design/controls.js";
 import { Notice, Question, Table } from "../design/parts.js";
 import { formatNumber } from "../format.js";
 import { openSettings } from "../shell/settingsPath.js";
-import { focusAt, Setting } from "../shell/Setting.js";
+import { focusSetting, Setting } from "../shell/Setting.js";
 import type { AiUsage, ModelInfo, ServerClient } from "../state/server.js";
 import { CapsForm } from "./Caps.js";
 import { Limits } from "./ModelSettings.js";
@@ -100,7 +100,7 @@ export function Spending({ server, project, limits, words }: Props) {
                 void run(async () => {
                   take(await server.confirmCaps(caps));
                   // The form is made again with what holds now; the keyboard stays at the setting.
-                  focusAt(document.getElementById("caps"));
+                  focusSetting("caps");
                   return "The caps are confirmed and hold at once.";
                 })
               }

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { PlannedRow } from "../design/boxes.js";
 import { Button } from "../design/controls.js";
 import { FormRow, Notice, Question, Select } from "../design/parts.js";
+import { Setting } from "../shell/Setting.js";
 import { save } from "../state/save.js";
 import { ServerError, type ServerClient, type Talk } from "../state/server.js";
 import { useTask } from "./useTask.js";
@@ -23,6 +24,9 @@ const TIMES: [number, string][] = [
 ];
 const GOES =
   "Its words go: what was asked, what the agents answered, and what was sent. The design, its history, your approvals and what was spent stay, and so does the name of an option made for it. A finding of the audit, and its repair, keep the sentence of an agent that they quote. A kept proposal can then no longer be taken back in one step.";
+
+/** As the server has it at first (R15). */
+const USUAL = 180;
 
 interface Props {
   server: ServerClient;
@@ -105,8 +109,12 @@ export function Talks({ server, project }: Props) {
   const shorter = asking !== null && asking !== "all" && "days" in asking ? asking : null;
   return (
     <>
-      <section className="settings-card" aria-labelledby="talks-time">
-        <h2 id="talks-time">How long talks are kept</h2>
+      <Setting
+        id="talks-time"
+        title="How long talks are kept"
+        changed={days !== USUAL}
+        onBack={() => keep(USUAL, false)}
+      >
         <FormRow label="Kept for">
           <Select
             ref={time}
@@ -140,7 +148,7 @@ export function Talks({ server, project }: Props) {
             </div>
           </Question>
         )}
-      </section>
+      </Setting>
       <section className="settings-card" aria-labelledby="talks-list">
         <h2 id="talks-list" ref={heading} tabIndex={-1}>
           Talks of this project

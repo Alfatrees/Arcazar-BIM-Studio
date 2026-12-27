@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Fold } from "../design/boxes.js";
 import { Button } from "../design/controls.js";
 import { Checkbox, Notice } from "../design/parts.js";
+import { Setting } from "../shell/Setting.js";
 import { save } from "../state/save.js";
 import type { AiPrivacy, AiSent, ServerClient } from "../state/server.js";
 import { useTask } from "./useTask.js";
@@ -39,27 +40,33 @@ export function Privacy({ server, project }: Props) {
     <Request key={s.id} s={s} name={nameOf(s.agent)} server={server} project={project} />
   );
   const last = found.run;
+  const turn = (on: boolean) =>
+    run(async () => {
+      // The tick follows the hand; it goes back when the server did not take it.
+      setFound({ ...found, off: !on });
+      try {
+        setFound(await server.setAiPrivacy(project, { off: !on }));
+      } catch (e) {
+        setFound(found);
+        throw e;
+      }
+      return on
+        ? "Arcazar AI may work in this project again."
+        : "Arcazar AI is off for this project. Nothing more is sent.";
+    });
   return (
     <>
-      <section className="settings-card" aria-labelledby="privacy-switch">
-        <h2 id="privacy-switch">Arcazar AI in this project</h2>
+      <Setting
+        id="privacy-switch"
+        title="Arcazar AI in this project"
+        changed={found.off}
+        onBack={() => turn(true)}
+      >
         <Checkbox
           checked={!found.off}
           onChange={(on) => {
             if (busy) return;
-            void run(async () => {
-              // The tick follows the hand; it goes back when the server did not take it.
-              setFound({ ...found, off: !on });
-              try {
-                setFound(await server.setAiPrivacy(project, { off: !on }));
-              } catch (e) {
-                setFound(found);
-                throw e;
-              }
-              return on
-                ? "Arcazar AI may work in this project again."
-                : "Arcazar AI is off for this project. Nothing more is sent.";
-            });
+            void turn(on);
           }}
         >
           Arcazar AI may work in this project
@@ -69,7 +76,7 @@ export function Privacy({ server, project }: Props) {
           server and to no assistant of your own. Work that is under way ends before its next step.
           Drawing, checking and reports go on without an AI.
         </p>
-      </section>
+      </Setting>
       <section className="settings-card" aria-labelledby="privacy-run">
         <h2 id="privacy-run">What the last run sent</h2>
         <p className="ai-quiet">

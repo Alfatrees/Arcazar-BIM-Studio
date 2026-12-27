@@ -7,7 +7,7 @@ import { PlannedRow } from "../design/boxes.js";
 import { Button, SegmentedControl } from "../design/controls.js";
 import { Notice, Question } from "../design/parts.js";
 import { openSettings } from "../shell/settingsPath.js";
-import { focusAt, Setting } from "../shell/Setting.js";
+import { focusSetting, Setting } from "../shell/Setting.js";
 import type { ServerClient } from "../state/server.js";
 import { AddKey, KeyField, tested } from "./AddKey.js";
 import { ANTHROPIC, keyOf, useAiSettings } from "./useAiSettings.js";
@@ -122,7 +122,7 @@ export function Providers({ server }: { server: ServerClient }) {
                         // Nothing takes its place by itself: with a plan, the person says so.
                         await look();
                         setAsked(null);
-                        focusAt(document.getElementById("key"));
+                        focusSetting("key");
                         return found.plan
                           ? "The key is removed. Say below if your Claude plan pays now."
                           : "The key is removed.";

@@ -182,7 +182,7 @@ export function ChatSettings({
         <Checkbox checked={choice.notify} onChange={(on) => void tell(on)}>
           Tell me when a run is finished
         </Checkbox>
-        {refused && (
+        {(refused || (choice.notify && !mayTell())) && (
           <Notice role="alert">
             Your browser does not let this page send messages. Allow it in the settings of the
             browser for this page, then tick it again.
@@ -222,3 +222,6 @@ export function ChatSettings({
     </>
   );
 }
+
+/** Whether the browser lets this page send messages: it can be taken back there at any time. */
+const mayTell = () => "Notification" in window && Notification.permission === "granted";

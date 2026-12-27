@@ -12,6 +12,9 @@ export interface Note {
 export function useTask() {
   const [note, setNote] = useState<Note | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Tasks under way together, and whether one of them failed: that is not covered by a later
+   * one that went well. */
+  const now = useRef({ under: 0, failed: false });
   /**
    * Whether it was done. `said`: the words when it was, if any. `wanted`: whether anybody still
    * waits for it; how an outdated question went is not said.
@@ -20,16 +23,21 @@ export function useTask() {
     work: () => Promise<string | null>,
     wanted: () => boolean = () => true,
   ): Promise<boolean> => {
+    if (now.current.under++ === 0) now.current.failed = false;
     setBusy(true);
     try {
       const said = await work();
-      if (wanted()) setNote(said === null ? null : { role: "status", words: said });
+      if (wanted() && !now.current.failed)
+        setNote(said === null ? null : { role: "status", words: said });
       return true;
     } catch (e) {
-      if (wanted()) setNote({ role: "alert", words: faultWords(e) });
+      if (wanted()) {
+        now.current.failed = true;
+        setNote({ role: "alert", words: faultWords(e) });
+      }
       return false;
     } finally {
-      setBusy(false);
+      if (--now.current.under === 0) setBusy(false);
     }
   };
   return { note, busy, run };

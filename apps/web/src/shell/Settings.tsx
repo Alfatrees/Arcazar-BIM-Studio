@@ -53,7 +53,8 @@ interface SettingsProps {
   project?: string | null;
   /** The part that the address names (B0.29 R1), and the way to another. */
   part: string;
-  onPart: (part: string, setting?: string) => void;
+  /** `replace`: in place of the address there is, for the page asked for from elsewhere. */
+  onPart: (part: string, setting?: string, replace?: boolean) => void;
 }
 
 export function Settings(props: SettingsProps) {
@@ -146,9 +147,11 @@ const GROUPS: [string, Row[]][] = [
 ];
 const WORKING = new Set(GROUPS.flatMap(([, rows]) => rows).flatMap((r) => r.part ?? []));
 
+const OF_A_PROJECT = new Set(["talks", "privacy", "knowledge"]);
+
 /** Puts the keyboard at the setting that the address names, as soon as it stands on the page: some
  * wait for the server. Whoever begins to do something else before that is left alone. */
-function useNamedSetting(part: string) {
+function useNamedSetting(part: string, project: string | null) {
   /** `title`: found by the search and no setting named, so the part itself. */
   const [asked, setAsked] = useState({ id: location.hash.slice(1), title: false });
   useEffect(() => {
@@ -165,26 +168,35 @@ function useNamedSetting(part: string) {
     const go = () => {
       const heading = asked.title
         ? document.querySelector<HTMLElement>(".settings-title")
-        : document.getElementById(asked.id);
+        : (document.getElementById(asked.id) ??
+          // Without a project these parts have no settings, only their title and why.
+          (project === null && OF_A_PROJECT.has(part)
+            ? document.querySelector<HTMLElement>(".settings-title")
+            : null));
       if (heading === null) return false;
       heading.scrollIntoView({ block: "center" });
       focusAt(heading);
       return true;
     };
     if (go()) return;
+    // The key or the press that asked for it may still be on its way through the page.
+    const since = performance.now();
+    const other = (e: Event) => {
+      if (e.timeStamp > since) stop();
+    };
     const watch = new MutationObserver(() => {
       if (go()) stop();
     });
     const stop = () => {
       watch.disconnect();
-      window.removeEventListener("pointerdown", stop);
-      window.removeEventListener("keydown", stop);
+      window.removeEventListener("pointerdown", other);
+      window.removeEventListener("keydown", other);
     };
     watch.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener("pointerdown", stop);
-    window.addEventListener("keydown", stop);
+    window.addEventListener("pointerdown", other);
+    window.addEventListener("keydown", other);
     return stop;
-  }, [asked, part]);
+  }, [asked, part, project]);
   return setAsked;
 }
 
@@ -197,22 +209,22 @@ function NewSettings({ onBack, account, server, project = null, part, onPart }: 
   useLayoutEffect(() => {
     for (const box of document.querySelectorAll(".settings, .settings-body")) box.scrollTop = 0;
   }, [at]);
-  const setAsked = useNamedSetting(at);
-  const go = (to: string, setting?: string) => {
+  const setAsked = useNamedSetting(at, project);
+  const go = (to: string, setting?: string, replace = false) => {
     setListed(false);
     setSought("");
     if (to === "agents" && project !== null) {
       openAgents(project);
       return;
     }
-    onPart(to, setting);
+    onPart(to, setting, replace);
     setAsked({ id: setting ?? "", title: sought !== "" && setting === undefined });
   };
   const open = useRef(go);
   open.current = go;
   const [show] = useState(() => (section: Section, labels: boolean) => {
-    if (labels) open.current("labels", "h-annotations");
-    else open.current(PART_OF[section] ?? section);
+    if (labels) open.current("labels", "h-annotations", true);
+    else open.current(PART_OF[section] ?? section, undefined, true);
   });
   useAskedFor(show);
   const found = findSettings(sought);

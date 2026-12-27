@@ -73,3 +73,35 @@ test("an answer of the server asked for before a change is not heard", async () 
   it().heard(true, before);
   expect(it().answered).toBe(false);
 });
+
+test("shown again in another tab of this browser: this one follows too", async () => {
+  it().answer();
+  await settled();
+  kept.clear(); // the other tab took the mark away, and told the server
+  holds = false;
+  look();
+  await settled();
+  expect([holds, it().answered]).toEqual([false, false]);
+});
+
+test("where the browser keeps nothing, an answer still reaches the server", async () => {
+  vi.stubGlobal("localStorage", {
+    getItem: () => {
+      throw new Error("blocked");
+    },
+    setItem: () => {
+      throw new Error("blocked");
+    },
+  });
+  reached = false;
+  it().answer();
+  await settled();
+  reached = true;
+  look();
+  await settled();
+  expect([holds, it().answered]).toEqual([true, true]);
+  holds = false; // shown again elsewhere
+  look();
+  await settled();
+  expect([holds, it().answered]).toEqual([false, false]);
+});
