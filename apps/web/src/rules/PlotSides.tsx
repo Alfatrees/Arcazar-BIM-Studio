@@ -3,13 +3,14 @@
  * marks the front; every other role is worked out and says so, and can be corrected. Bends
  * near 5 degrees say how they were read. Every change is one published command.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, SegmentedControl } from "../design/controls.js";
 import { FormRow, PlainButton, TextInput } from "../design/parts.js";
 import { shellStore } from "../shell/useShell.js";
 import type { PlotSide, PlotSides, Role } from "../state/generated/core-api.js";
 import { useModelTools, type ModelTools } from "../state/modelContext.js";
 import { parseQuantity, useMeasure, useUnits } from "../state/units.js";
+import { inTurn, withRoad, type SideChange } from "./sent.js";
 import { showAmount } from "./shown.js";
 import { useOneSide } from "./oneSide.js";
 import { useRules } from "./store.js";
@@ -38,51 +39,36 @@ export function Side({ side, onChoose }: { side: PlotSide; onChoose?: () => void
   const width = side.road_width ?? null;
   const role = side.role ?? null;
   const shown = typed ?? (width === null ? "" : showAmount(width, "m", units));
-  // What this row last sent, until the core's answer is drawn: a role chosen right after a width
-  // was typed carries that width.
-  const sent = useRef<{ role: Role | null; road: number | null; second: boolean } | null>(null);
-  useEffect(() => {
-    sent.current = null;
-  }, [side]);
   const name = sideName(side);
   const edge = edgeOf(side);
-  const set = (next: Role | null, road: number | null, second = false) => {
+  // Asked of the core and not read from the screen, which may still show the side as it was
+  // before the change just sent: a road typed right after a role was chosen keeps that role.
+  const change = (work: (now: PlotSide) => SideChange | null) => {
     if (tools === null) return;
-    sent.current = { role: next, road, second };
-    const done =
-      next === "front" && role !== "front" && !second
-        ? markFront(tools, edge, road)
-        : tools.apply({
-            name: "site.set_side",
-            version: 1,
-            args: { edge, role: next, road_width: road },
-          });
-    done.catch((e: unknown) => {
-      sent.current = null;
-      say(e);
-    });
+    inTurn(async () => {
+      const now = sideOf(await tools.query<PlotSides>("site.sides", {}), edge);
+      const next = now === undefined ? null : work(now);
+      if (now === undefined || next === null) return;
+      const { role: to, road } = next;
+      if (to === "front" && now.role !== "front" && !next.second)
+        await markFront(tools, edge, road);
+      else
+        await tools.apply({
+          name: "site.set_side",
+          version: 1,
+          args: { edge, role: to, road_width: road },
+        });
+    }).catch(say);
   };
   const send = () => {
     if (typed === null) return;
     const text = typed.trim();
     setTyped(null);
-    const last = sent.current;
-    const now = (last === null ? role : last.role) ?? "side";
     try {
       const read =
         text === "" ? null : units === null ? Number(text) : parseQuantity(text, "length", units);
       // A road of no width is no road.
-      const road = read === 0 ? null : read;
-      if (road === null && (last === null ? width : last.road) === null) return;
-      if (road === null) {
-        // Without its road a second front is what the front makes of it again.
-        const second = last?.second ?? (now === "front" && side.letter !== "A" && side.by != null);
-        set(second ? null : now, null, second);
-        return;
-      }
-      // A road at the rear that was worked out: the plot has two fronts, and no rear.
-      const second = last?.second ?? (now === "rear" && side.worked_out);
-      set(second ? "front" : now, road, second);
+      change((now) => withRoad(now, read === 0 ? null : read));
     } catch (e) {
       say(e);
     }
@@ -108,7 +94,8 @@ export function Side({ side, onChoose }: { side: PlotSide; onChoose?: () => void
           { value: "rear", label: "Rear" },
         ]}
         onChange={(next) => {
-          if (next !== "unknown") set(next, sent.current === null ? width : sent.current.road);
+          if (next !== "unknown")
+            change((now) => ({ role: next, road: now.road_width ?? null, second: false }));
         }}
       />
       <p className="rules-side-note" data-worked-out={side.worked_out}>
