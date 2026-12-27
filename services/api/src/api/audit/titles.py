@@ -44,6 +44,7 @@ SCREENS = {
     "web.properties": "The properties",
     "web.reports": "Reports",
     "web.rules": "Rules",
+    "web.shell": "The settings",
     "web.view3d": "The 3D view",
     "web.views": "The view",
 }

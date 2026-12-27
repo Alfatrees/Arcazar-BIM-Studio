@@ -97,7 +97,7 @@ async function nothing(page: Page) {
 /** The page is never loaded again: a mark set on it stays. */
 async function marked(page: Page) {
   await page.evaluate(() => {
-    document.body.dataset["sameVisit"] = "yes";
+    document.body.setAttribute("data-same-visit", "yes");
   });
   return () => expect(page.locator("body")).toHaveAttribute("data-same-visit", "yes");
 }

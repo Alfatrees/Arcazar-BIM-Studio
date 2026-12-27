@@ -1,17 +1,94 @@
 /**
  * B0.29 step 5 (R1 to R3; V1): the whole settings page. Each setting is changed, left, found again
  * as it was left, and put back, alone and with its part; the everyday words of
- * `settingsList.test.ts` lead to it; each part has an address; and nothing is cut off in any size.
+ * a person may use lead to it; each part has an address; and nothing is cut off in any size.
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { EVERYDAY } from "../../src/shell/everydayWords.js";
-import { findSettings, SETTINGS_LIST } from "../../src/shell/settingsList.js";
 import { openPrepared } from "../canvas.js";
 import { linkReady } from "../session.js";
 import { SCREENS, toNewScreen } from "../workspace.js";
 
 test.use({ actionTimeout: 20_000 });
+
+/** Every setting that works: the name in the search, and its part and place in the address. As in
+ * `settingsList.ts`: a quick test there compares the two. */
+const PLACES: [string, string][] = [
+  ["Account and sign out", "account"],
+  ["Messages of new issues", "notifications#messages"],
+  ["Self-audit", "notifications#audit"],
+  ["Theme", "appearance#theme"],
+  ["New screen", "appearance#new-screen"],
+  ["Density", "appearance#density"],
+  ["Motion", "appearance#motion"],
+  ["Units", "units"],
+  ["Labels on the drawing", "labels#labels-shown"],
+  ["Text size of the drawing", "labels#labels-size"],
+  ["What the labels show", "labels#labels-what"],
+  ["Snap to points and lines", "snapping#snap"],
+  ["What thinks, and who pays", "overview"],
+  ["Key of Anthropic", "keys#key"],
+  ["Who pays for the agents", "keys#pays"],
+  ["Model of the team", "models#model"],
+  ["When the model is down", "models#spare"],
+  ["How much thought", "models#thought"],
+  ["Longest answer", "models#length"],
+  ["Model of one agent", "models#agent-models"],
+  ["Caps in rupees", "limits#caps"],
+  ["Usage of the month", "limits#usage"],
+  ["Stop all agents", "limits#stop"],
+  ["The agents and their workspaces", "agents"],
+  ["What always needs you", "approvals"],
+  ["What each agent may do", "permissions"],
+  ["Tool servers", "servers"],
+  ["Your own assistants", "outside"],
+  ["The bye-law in force", "knowledge#bye-law"],
+  ["Who answers first", "chat#first"],
+  ["Send with Enter", "chat#send"],
+  ["Length of answers", "chat#chat-length"],
+  ["Size of text in the chat", "chat#chat-text"],
+  ["How clear the chat is", "chat#glass"],
+  ["Tell me when a run is finished", "chat#notify"],
+  ["The line that invites to connect an AI", "chat#invitation"],
+  ["How long talks are kept", "talks#talks-time"],
+  ["Talks of this project", "talks#talks-list"],
+  ["Arcazar AI in this project", "privacy#privacy-switch"],
+  ["What the last run sent", "privacy#privacy-run"],
+  ["Everything the agents did", "log"],
+];
+/** Thirty everyday words, the setting a person means, and where it is; or the phase of a planned one. */
+const EVERYDAY: [string, string, string][] = [
+  ["dark mode", "Theme", "appearance#theme"],
+  ["night", "Theme", "appearance#theme"],
+  ["animation", "Motion", "appearance#motion"],
+  ["feet", "Units", "units"],
+  ["log out", "Account and sign out", "account"],
+  ["bigger text", "Text size of the drawing", "labels#labels-size"],
+  ["annotations", "Labels on the drawing", "labels#labels-shown"],
+  ["magnet", "Snap to points and lines", "snapping#snap"],
+  ["api key", "Key of Anthropic", "keys#key"],
+  ["who pays", "Who pays for the agents", "keys#pays"],
+  ["sonnet", "Model of the team", "models#model"],
+  ["backup", "When the model is down", "models#spare"],
+  ["thinking", "How much thought", "models#thought"],
+  ["budget", "Caps in rupees", "limits#caps"],
+  ["how much spent", "Usage of the month", "limits#usage"],
+  ["stop", "Stop all agents", "limits#stop"],
+  ["credit", "Payment by credits", "B1"],
+  ["prompt", "The agents and their workspaces", "agents"],
+  ["approve", "What always needs you", "approvals"],
+  ["mcp", "Tool servers", "servers"],
+  ["claude code", "Your own assistants", "outside"],
+  ["fsi", "The bye-law in force", "knowledge#bye-law"],
+  ["enter", "Send with Enter", "chat#send"],
+  ["transparent", "How clear the chat is", "chat#glass"],
+  ["notification", "Tell me when a run is finished", "chat#notify"],
+  ["delete history", "How long talks are kept", "talks#talks-time"],
+  ["disable ai", "Arcazar AI in this project", "privacy#privacy-switch"],
+  ["data sent", "What the last run sent", "privacy#privacy-run"],
+  ["microphone", "Files and voice", "B1"],
+  ["activity", "Everything the agents did", "log"],
+];
 
 const SIZES = [
   { width: 1440, height: 900, touch: false },
@@ -178,38 +255,34 @@ test("thirty everyday words lead to their setting, what is planned is found in g
 }) => {
   test.setTimeout(180_000);
   await open(page, "Appearance");
-  for (const [word, name] of EVERYDAY) {
-    const setting = SETTINGS_LIST.find((s) => s.name === name);
-    if (setting === undefined) throw new Error(`${name} is not in the list`);
-    await field(page).fill(word);
-    const found = list(page)
+  const result = (name: string) =>
+    list(page)
       .getByRole("group", { name: "Settings found" })
       .getByRole("button", { name: new RegExp(`^${name}`) })
       .first();
-    await expect(found, word).toBeVisible();
-    if (setting.later !== undefined) {
-      await expect(found, word).toHaveAttribute("data-phase", setting.later);
-      await expect(found, word).toHaveAttribute("aria-disabled", "true");
+  for (const [word, name, place] of EVERYDAY) {
+    await field(page).fill(word);
+    await expect(result(name), word).toBeVisible();
+    if (/^B\d/.test(place)) {
+      await expect(result(name), word).toHaveAttribute("data-phase", place);
+      await expect(result(name), word).toHaveAttribute("aria-disabled", "true");
       continue;
     }
-    await found.click();
-    if (setting.part === "agents") {
+    await result(name).click();
+    if (place === "agents") {
       await expect(page).toHaveURL(/\/projects\/[^/]+\/agents$/);
       await page.goto("/settings");
       continue;
     }
-    await expect(page, word).toHaveURL(new RegExp(`/settings/${setting.part}`));
-    if (setting.id !== undefined) await expect(page.locator(`#${setting.id}`), word).toBeFocused();
+    await expect(page, word).toHaveURL(new RegExp(`/settings/${place}$`));
+    if (place.includes("#"))
+      await expect(page.locator(place.slice(place.indexOf("#"))), word).toBeFocused();
   }
-  // Every setting of the list that works stands on the page where the list says.
-  for (const s of SETTINGS_LIST.filter((x) => x.later === undefined && x.id !== undefined)) {
-    await field(page).fill(s.name);
-    await list(page)
-      .getByRole("group", { name: "Settings found" })
-      .getByRole("button")
-      .nth(findSettings(s.name).indexOf(s))
-      .click();
-    await expect(page.locator(`#${s.id ?? ""}`), s.name).toBeFocused();
+  // Every setting that works stands on the page where the list says.
+  for (const [name, place] of PLACES.filter(([, p]) => p.includes("#"))) {
+    await field(page).fill(name);
+    await result(name).click();
+    await expect(page.locator(place.slice(place.indexOf("#"))), name).toBeFocused();
   }
 });
 
@@ -218,7 +291,9 @@ test("every control of every part has a name, and does its work or is grey with 
 }, info) => {
   test.setTimeout(120_000);
   await open(page, "Appearance");
-  const parts = [...new Set(SETTINGS_LIST.map((s) => s.part))].filter((p) => p !== "agents");
+  const parts = [...new Set(PLACES.map(([, place]) => place.replace(/#.*/, "")))].filter(
+    (part) => part !== "agents",
+  );
   const all: { part: string; name: string; phase: string | null }[] = [];
   for (const part of parts) {
     await page.goto(`/settings/${part}`);
