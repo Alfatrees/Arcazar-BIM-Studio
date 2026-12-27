@@ -405,6 +405,26 @@ CASES: dict[str, Case] = {
     "POST /api/v1/mcp": lambda c, i: c(
         "POST", "/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
     ),
+    # B0.29: the tool servers of a project. The address leads nowhere outside.
+    "GET /api/v1/projects/{project}/tool-servers": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/tool-servers"
+    ),
+    "POST /api/v1/projects/{project}/tool-servers": lambda c, i: c(
+        "POST",
+        f"/projects/{i['project']}/tool-servers",
+        json={"name": "Probe", "address": "https://127.0.0.1/"},
+    ),
+    "POST /api/v1/projects/{project}/tool-servers/{server}/look": lambda c, i: c(
+        "POST", f"/projects/{i['project']}/tool-servers/probe/look"
+    ),
+    "DELETE /api/v1/projects/{project}/tool-servers/{server}": lambda c, i: c(
+        "DELETE", f"/projects/{i['project']}/tool-servers/probe"
+    ),
+    "PUT /api/v1/projects/{project}/tool-servers/{server}/tools/{tool}": lambda c, i: c(
+        "PUT",
+        f"/projects/{i['project']}/tool-servers/probe/tools/probe",
+        json={"fingerprint": "0" * 64, "fields": [], "agents": []},
+    ),
     "POST /api/v1/projects/{project}/agent-connections": lambda c, i: c(
         "POST", f"/projects/{i['project']}/agent-connections", json={"label": "Leak case"}
     ),

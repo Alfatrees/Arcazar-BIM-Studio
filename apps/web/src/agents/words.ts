@@ -130,7 +130,14 @@ const TOOL: Record<string, string> = {
   "proposal.difference": "Showing what a proposal changes",
 };
 
-export const toolWords = (tool: string): string => TOOL[tool] ?? tool.replace(/[._]/g, " ");
+/** The tool of a tool server (B0.29 R11) says whose it is. */
+const OUTSIDE = /^outside\.([a-z0-9]+)\.(.+)$/;
+
+export const toolWords = (tool: string): string => {
+  const [, server, own] = OUTSIDE.exec(tool) ?? [];
+  if (server !== undefined && own !== undefined) return `Asking ${own} of the server ${server}`;
+  return TOOL[tool] ?? tool.replace(/[._]/g, " ");
+};
 
 export const RUN_STATE: Record<AgentRun["state"], string> = {
   running: "Working",

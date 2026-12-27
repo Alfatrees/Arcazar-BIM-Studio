@@ -181,6 +181,9 @@ REQUIRED_TABLES = {
     "issue_messages",
     "repairs",
     "report_remakes",
+    # B0.29 migration 0020 (R11 to R13, V6): the tool servers of a project.
+    "tool_servers",
+    "tool_server_tools",
 }
 APP_TABLES = (
     "SELECT c.relname AS name, c.relrowsecurity AS on, c.relforcerowsecurity AS forced"

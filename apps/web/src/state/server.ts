@@ -547,6 +547,60 @@ export interface PermissionTable {
   faults: AgentTeam["faults"];
 }
 
+/** A field of a tool server's tool, by its path; a heading stands over the fields in it. */
+export interface ServerField {
+  path: string;
+  heading: boolean;
+  needed: boolean;
+  kinds: string[];
+  /** Of a list: what stands in it. */
+  of: string[];
+  choices: (string | number | boolean | null)[];
+  description: string;
+  /** Nobody can say beforehand what will stand in it. */
+  anything: boolean;
+}
+
+/** A tool of a tool server (B0.29 R11 to R13): what it says of itself, and what is allowed. */
+export interface ServerTool {
+  name: string;
+  description: string;
+  fields: ServerField[];
+  /** Names the tool that the person saw. */
+  fingerprint: string;
+  changed: boolean;
+  allowed: string[];
+  agents: string[];
+}
+
+export interface ToolServer {
+  id: string;
+  name: string;
+  address: string;
+  inward: boolean;
+  sign_in: boolean;
+  added_by: string | null;
+  added_at: string;
+  looked_at: string;
+  left_out: { name: string; why: string }[];
+  tools: ServerTool[];
+}
+
+export interface ToolServers {
+  /** Whether a server beside this one may be allowed at all: only on a person's own computer. */
+  may_be_inward: boolean;
+  keeps_sign_ins: boolean;
+  workers: { id: string; name: string; enabled: boolean }[];
+  servers: ToolServer[];
+}
+
+export interface NewToolServer {
+  name: string;
+  address: string;
+  sign_in: string | null;
+  inward: boolean;
+}
+
 export interface AgentTaskAsk {
   agent: string;
   title: string;
@@ -1002,6 +1056,36 @@ export class ServerClient implements ProjectServer {
       faults: AgentTeam["faults"];
     }>("GET", path);
     return { ...table, faults };
+  }
+
+  /** The tool servers of a project (B0.29 R11). Every change answers with all of them anew. */
+  toolServers(project: string): Promise<ToolServers> {
+    return this.call("GET", `/projects/${project}/tool-servers`);
+  }
+
+  /** Adds a server; it is asked for its tools first. */
+  addToolServer(project: string, server: NewToolServer): Promise<ToolServers> {
+    return this.call("POST", `/projects/${project}/tool-servers`, server);
+  }
+
+  lookToolServer(project: string, server: string): Promise<ToolServers> {
+    return this.call("POST", `/projects/${project}/tool-servers/${server}/look`);
+  }
+
+  removeToolServer(project: string, server: string): Promise<ToolServers> {
+    return this.call("DELETE", `/projects/${project}/tool-servers/${server}`);
+  }
+
+  /** What a person allows of the tool they saw. */
+  allowServerTool(
+    project: string,
+    server: string,
+    tool: Pick<ServerTool, "name" | "fingerprint">,
+    fields: string[],
+    agents: string[],
+  ): Promise<ToolServers> {
+    const path = `/projects/${project}/tool-servers/${server}/tools/${encodeURIComponent(tool.name)}`;
+    return this.call("PUT", path, { fingerprint: tool.fingerprint, fields, agents });
   }
 
   /** Adds an agent, or writes a new version of `agent`. */

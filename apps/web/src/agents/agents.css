@@ -444,3 +444,51 @@
 .may-way {
   margin-bottom: var(--space-8);
 }
+/* The tool servers of a project (B0.29 R11 to R13). */
+.server-none {
+  margin-bottom: var(--space-8);
+}
+.settings-card > :is(.server-form, .server-tools) {
+  width: 100%;
+}
+.server-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+}
+.server-address,
+.server-said,
+.server-fields strong {
+  overflow-wrap: anywhere;
+}
+.server-said {
+  white-space: pre-wrap;
+}
+.server-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-6);
+  padding-block: var(--space-6);
+}
+.server-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+.server-fields li {
+  padding-inline-start: calc(var(--deep) * var(--space-9));
+}
+.server-fields .check {
+  align-items: flex-start;
+}
+.server-fields .ai-quiet {
+  display: block;
+}
+.server-agents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5) var(--space-9);
+}

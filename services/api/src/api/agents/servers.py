@@ -351,7 +351,7 @@ async def _keep(
         await c.execute(
             "INSERT INTO app.tool_server_tools AS k (account_id, project_id, server_id, tool,"
             " description, parameters, fingerprint)"
-            " VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::jsonb, $7)"
+            " VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::json, $7)"
             " ON CONFLICT (account_id, project_id, server_id, tool) DO UPDATE SET"
             " description = excluded.description, parameters = excluded.parameters,"
             " fingerprint = excluded.fingerprint, changed = true, fields = '{}', agents = '{}'"

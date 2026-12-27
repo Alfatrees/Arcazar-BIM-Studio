@@ -17,9 +17,10 @@ import type { ConnectionsServer } from "./Connections.js";
 import { Limits, MODEL } from "./ModelSettings.js";
 import { openAgents } from "./agentsPath.js";
 import { Permissions } from "./Permissions.js";
+import { ToolServers } from "./ToolServers.js";
 import { useSeen } from "./useSeen.js";
 
-export type AiPart = "overview" | "limits" | "agents" | "permissions" | "outside";
+export type AiPart = "overview" | "limits" | "agents" | "permissions" | "servers" | "outside";
 
 /** The parts, in the order the owner approved. `control` is the line of the register it holds. */
 export const AI_PARTS: { label: string; part?: AiPart; later?: string; control?: string }[] = [
@@ -30,7 +31,7 @@ export const AI_PARTS: { label: string; part?: AiPart; later?: string; control?:
   { label: "Agents", part: "agents", control: "autonomy-and-agents" },
   { label: "Approvals", later: "B0.29" },
   { label: "Tools and permissions", part: "permissions" },
-  { label: "Tool servers (MCP)", later: "B0.29" },
+  { label: "Tool servers (MCP)", part: "servers" },
   { label: "Outside assistants", part: "outside" },
   { label: "Skills", later: "B1" },
   { label: "Knowledge", later: "B0.29", control: "knowledge-sources" },
@@ -184,6 +185,21 @@ export function AiSettings({ part, server, project, onPart }: Props) {
                 openAgents(project);
               }}
             />
+          )}
+        </>
+      )}
+      {part === "servers" && (
+        <>
+          <h1 className="settings-title">Tool servers (MCP)</h1>
+          <p className="settings-lead">
+            Tools of somebody else that your agents may ask, in the project you came from. All of
+            them start switched off. What a server answers is only read: it cannot approve, change
+            the design or give a figure.
+          </p>
+          {project === null ? (
+            <p>A tool server belongs to one project. Open a project first, then come back here.</p>
+          ) : (
+            <ToolServers server={server} project={project} />
           )}
         </>
       )}

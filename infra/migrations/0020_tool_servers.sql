@@ -33,7 +33,8 @@ CREATE TABLE app.tool_server_tools (
     tool text NOT NULL CHECK (tool ~ '^[A-Za-z0-9_.-]{1,64}$'),
     description text NOT NULL,
     -- What it takes, in our own words: what a person sees is what an agent is given.
-    parameters jsonb NOT NULL,
+    -- `json`, which keeps the fields in the order of the server.
+    parameters json NOT NULL,
     -- Of the name, the description and the fields as the server gave them, whole.
     fingerprint text NOT NULL CHECK (fingerprint ~ '^[0-9a-f]{64}$'),
     -- It was another tool when a person last looked.
