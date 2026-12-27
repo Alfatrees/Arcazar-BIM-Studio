@@ -156,6 +156,7 @@ export function AddKey(p: Props) {
               {key?.test === "refused" && !another && note === null && (
                 <p>Anthropic does not accept the key ending in {key.last_four}.</p>
               )}
+              {told}
             </>
           )}
         </li>
@@ -184,6 +185,7 @@ export function AddKey(p: Props) {
               </Button>
             </p>
           )}
+          {step === 2 && told}
         </li>
         <li {...at(3)}>
           <h4>What it may cost</h4>
@@ -210,7 +212,7 @@ export function AddKey(p: Props) {
           )}
         </li>
       </ol>
-      {told}
+      {step === 3 && told}
     </div>
   );
 }

@@ -131,7 +131,8 @@ test("a key in three steps from the chat, each left halfway, and it answers with
 
   // A key that is refused is said, and the step stays.
   await give(page, REFUSED);
-  await expect(chat(page).getByRole("alert")).toBeVisible();
+  // Right by the field, not below the other steps.
+  await expect(steps.nth(0).getByRole("alert")).toBeVisible();
   await expect(steps.nth(0)).toHaveAttribute("aria-current", "step");
 
   // Kept and tested, and left before the caps: it is not used, and the chat says what is missing.

@@ -672,6 +672,13 @@
 .settings[data-narrow="false"] > * {
   overflow-y: auto;
 }
+/* The page takes the rest of the window, so its scroll bar stands at the edge; its words do not. */
+.settings[data-narrow="false"] > .settings-body {
+  max-width: none;
+}
+.settings[data-narrow="false"] > .settings-body > * {
+  max-width: var(--settings-body);
+}
 .settings[data-narrow="true"] {
   flex-direction: column;
 }

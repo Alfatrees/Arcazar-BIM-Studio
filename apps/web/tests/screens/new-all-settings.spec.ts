@@ -454,6 +454,15 @@ test("spending, approvals and knowledge say what holds, and Stop all asks first"
   await expect(page).toHaveURL(/\/bye-laws$/);
 });
 
+test("on a wide window the page scrolls at its edge, not in its middle", async ({ page }) => {
+  await open(page, "Models");
+  await page.setViewportSize({ width: 1900, height: 700 });
+  const main = await page.locator(".settings-body").boundingBox();
+  expect((main?.x ?? 0) + (main?.width ?? 0)).toBe(1900);
+  const card = await page.locator(".settings-card").first().boundingBox();
+  expect(card?.width).toBeLessThanOrEqual(760);
+});
+
 const LOOKED_AT = [
   "Providers and keys",
   "Models",
