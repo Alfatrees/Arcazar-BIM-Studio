@@ -210,10 +210,14 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, error: RequestValidationError) -> Response:
-        places = ", ".join(
-            ".".join(str(p) for p in item.get("loc", ()) if p != "body") or "body"
-            for item in error.errors()
-        )
+        def place(item: Any) -> str:
+            at = [str(p) for p in item.get("loc", ()) if p != "body"]
+            # The name of an unknown field is the caller's text, and could be a secret (B0.29 R4).
+            if item.get("type") == "extra_forbidden":
+                at = [*at[:-1], "a field that is not known"]
+            return ".".join(at) or "body"
+
+        places = ", ".join(place(item) for item in error.errors())
         return error_answer(
             422, "invalid_request", f"The request is not valid at: {places}.", _rid(request)
         )
@@ -235,6 +239,7 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
         account,
         agent_runs,
         agents,
+        ai,
         approvals,
         elements,
         engine,
@@ -268,6 +273,7 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
         engine,
         agents,
         agent_runs,
+        ai,
         tool_server,
     )
     for module in routes:

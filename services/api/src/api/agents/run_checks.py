@@ -13,6 +13,7 @@ from api.agents.figures import COUNTED_WORDS, number_in
 from api.audit.look import Look
 from api.audit.registry import OUR_REPAIR, Act, Cannot, Check, Finding
 from api.db import Conn
+from api.gateway import spending
 
 DAYS, MOST = 30, 50
 
@@ -200,17 +201,21 @@ async def _runs(look: Look) -> list[dict[str, Any]]:
 
 
 async def within_budget(look: Look) -> list[Finding]:
-    most = look.settings
     found = []
     for run in await _runs(look):
         used = await gateway.run_usage(look.c, run["run_id"])
-        rupees = used["cost"] * Decimal(str(most.rupees_per_dollar))
-        if used["tokens"] <= most.run_tokens and rupees <= most.run_rupees:
+        rupees = used["cost"] * Decimal(str(look.settings.rupees_per_dollar))
+        most_tokens, most_rupees = look.settings.run_tokens, look.settings.run_rupees
+        if used["by_key"]:
+            # The caps of the person, as they stood when its calls were made (B0.29 R6).
+            most_tokens = max(most_tokens, spending.RUN_TOKENS)
+            rupees, most_rupees = await spending.of_run(look.c, run["run_id"])
+        if used["tokens"] <= most_tokens and rupees <= most_rupees:
             continue
         found.append(
             Finding(
                 f"run {run['run_id']}",
-                f"At most {most.run_tokens:,} tokens and ₹{most.run_rupees:,}",
+                f"At most {most_tokens:,} tokens and ₹{most_rupees:,}",
                 f"{used['tokens']:,} tokens and ₹{rupees:,.2f}",
                 name="An agent run",
                 needs=OUR_REPAIR,

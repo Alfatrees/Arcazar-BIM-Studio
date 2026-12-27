@@ -575,3 +575,34 @@ def test_the_check_names_project_definitions_that_differ_from_the_model(
     ]
     assert local.rebuild_elements(approved=True) == 1
     assert local.register_drift() == []
+
+
+class _Store:
+    """A stand-in for the secret store of the operating system."""
+
+    def __init__(self, works: bool = True) -> None:
+        self.kept: dict[tuple[str, str], str] = {}
+        self.works = works
+
+    def get_password(self, service: str, name: str) -> str | None:
+        if not self.works:
+            from keyring.errors import NoKeyringError
+
+            raise NoKeyringError
+        return self.kept.get((service, name))
+
+    def set_password(self, service: str, name: str, value: str) -> None:
+        self.kept[(service, name)] = value
+
+
+def test_b029_the_sealing_key_is_made_once_and_stands_in_the_secret_store_only() -> None:
+    from api.auth.seal import key_of
+
+    store = _Store()
+    first = localdb.seal_key(store)
+    assert len(key_of(first)) == 32
+    assert localdb.seal_key(store) == first
+    assert list(store.kept.values()) == [first]
+    assert localdb.seal_key(_Store()) != first
+    # Without a store there is no key, and nothing falls back to a file.
+    assert localdb.seal_key(_Store(works=False)) == ""

@@ -17,6 +17,7 @@ dev = [
     "moto[s3]==5.2.7",
     "anyio==4.16.0",
     "xmlschema==4.3.2",
+    "keyring==25.7.0",
 ]
 
 [tool.uv]
@@ -63,6 +64,7 @@ ignore = ["E501"]
 "core_py".msg = "use api.core"
 "uvicorn".msg = "only the start command (api/__main__.py) runs uvicorn"
 "cryptography".msg = "use api.auth"
+"anthropic".msg = "use api.gateway; only its Claude adapter calls the provider"
 "pydantic".msg = "only the HTTP layer (api/web.py, api/routes/) uses pydantic"
 
 [tool.ruff.lint.per-file-ignores]
@@ -70,6 +72,8 @@ ignore = ["E501"]
 "services/api/src/api/routes/*.py" = ["TID251"]
 "services/api/src/api/db.py" = ["TID251"]
 "services/api/src/api/auth/tokens.py" = ["TID251"]
+"services/api/src/api/auth/seal.py" = ["TID251"]
+"services/api/src/api/gateway/claude_api.py" = ["TID251"]
 "services/api/src/api/auth/local_issuer.py" = ["TID251"]
 "services/api/src/api/storage/s3.py" = ["TID251"]
 "services/api/src/api/storage/gcs.py" = ["TID251"]

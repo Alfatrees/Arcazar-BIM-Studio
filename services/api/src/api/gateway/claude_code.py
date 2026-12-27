@@ -33,7 +33,7 @@ OVERHEAD = 3_000  # tokens the program adds to a turn, on the high side
 MOST_OUT = 16_000  # tokens of one answer with the thinking before it
 # Our own limits for the program.
 SET = {
-    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(MOST_OUT),
+    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(MOST_OUT),  # or as the person chose
     "CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1",
     "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
 }
@@ -131,8 +131,9 @@ def _found(name: str) -> str | None:
     return None
 
 
-def _environment() -> dict[str, str]:
-    return {k: v for k, v in os.environ.items() if k.upper() in KEPT} | SET
+def _environment(most_out: int) -> dict[str, str]:
+    kept = {k: v for k, v in os.environ.items() if k.upper() in KEPT}
+    return kept | SET | {"CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(most_out)}
 
 
 def _schema(tools: list[str]) -> dict[str, Any]:
@@ -164,6 +165,8 @@ class ClaudeCode:
     def __init__(self, settings: Settings) -> None:
         self._program = settings.claude_program
         self._model = settings.claude_model
+        self._thought = settings.claude_thought
+        self._most_out = settings.claude_reply or MOST_OUT
         self._seconds = settings.ai_seconds
 
     async def complete(self, messages: list[str], call: int) -> gateway.Reply:
@@ -183,7 +186,7 @@ class ClaudeCode:
 
     def most(self, turn: gateway.Turn) -> tuple[int, int]:
         said = json.dumps([turn.system, turn.messages, turn.tools], ensure_ascii=False)
-        return len(said.encode()) // 3 + OVERHEAD, MOST_OUT
+        return len(said.encode()) // 3 + OVERHEAD, self._most_out
 
     async def converse(self, turn: gateway.Turn) -> Any:
         tools = json.dumps(turn.tools, ensure_ascii=False)
@@ -238,12 +241,13 @@ class ClaudeCode:
                     "--no-session-persistence",
                     *("--permission-mode", "dontAsk"),
                     *("--model", self._model),
+                    *(("--effort", self._thought) if self._thought else ()),
                     *("--system-prompt-file", method),
                     *("--json-schema", json.dumps(shape)),
                     *("--output-format", "stream-json", "--verbose"),
                 ],
                 cwd=at,
-                env=_environment(),
+                env=_environment(self._most_out),
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
@@ -280,6 +284,10 @@ class ClaudeCode:
                     raise
                 # It broke off by itself without a word of who pays.
                 raise _stop_paying() from None
+            except gateway.ProviderDown:
+                if _paid.is_set():  # ended before its first word because of the call beside it
+                    raise paid_usage() from None
+                raise
             finally:
                 clock.cancel()
                 _running.discard(process)

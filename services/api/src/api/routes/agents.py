@@ -44,6 +44,15 @@ class ContentBody(BaseModel):
     tools: list[str]
     steps: int
     tokens: int | None
+    # Left out: as they were (B0.29 R9).
+    model: str | None = None
+    thought: str | None = None
+    reply_tokens: int | None = None
+
+    def wanted(self) -> dict[str, Any]:
+        """What was sent, without the choices that were left out."""
+        left = {"model", "thought", "reply_tokens"} - self.model_fields_set
+        return self.model_dump(exclude=left)
 
 
 class SaveBody(ContentBody):
@@ -78,6 +87,9 @@ def _shown(a: profiles.Agent) -> dict[str, Any]:
         "made_by": a.made_by,
         "rules": a.rules,
         "tokens": a.tokens,
+        "model": a.model,
+        "thought": a.thought,
+        "reply_tokens": a.reply_tokens,
         "number": a.number,
     }
 
@@ -167,7 +179,7 @@ async def save(
     on(request, account)
     project = identity(project)
     svc = services(request)
-    wanted = body.model_dump()
+    wanted = body.wanted()
     base = wanted.pop("base")
     async with svc.db.tx(account.account, project) as c:
         await one(c, project)
@@ -209,13 +221,13 @@ async def attempt(
     on(request, account)
     project = identity(project)
     svc = services(request)
-    wanted = body.model_dump()
+    wanted = body.wanted()
     asked, base = wanted.pop("request"), wanted.pop("base")
     async with svc.db.tx(account.account, project) as c:
         await one(c, project)
         tried = await profiles.draft(c, svc.settings, project, agent, base, wanted)
         try:
-            gateway.provider_for(svc.settings)
+            await gateway.set_up(c, svc.settings, account.account)
         except gateway.GatewayError as error:
             raise ApiError(503, error.code, error.message) from None
         tasks = team.trial_tasks(tried, asked)

@@ -17,6 +17,7 @@ from api.agents.tokens import AgentCaller
 from api.core import Model
 from api.db import Conn
 from api.errors import ApiError, NotFound, identity
+from api.gateway import ledger, spending
 from api.history.store import option_row
 from api.projects import one
 from api.register import fresh
@@ -146,6 +147,8 @@ async def whole(c: Conn, request: Request, project: str, run: str) -> dict[str, 
     row = await team.run_row(c, project, run)
     used = await gateway.run_usage(c, run)
     settings = services(request).settings
+    if used["by_key"]:
+        settings = spending.limits(settings, await spending.choices(c))
     tasks = []
     for t in await team.tasks_of(c, run):
         last = await c.fetchrow(
@@ -191,6 +194,9 @@ async def whole(c: Conn, request: Request, project: str, run: str) -> dict[str, 
             "calls": used["calls"],
             "tokens": used["tokens"],
             "most_tokens": settings.run_tokens,
+            # An estimate in rupees, when a key paid; and the models that answered.
+            "rupees": await ledger.of_run(c, run) if used["by_key"] else None,
+            "models": used["models"],
         },
         # The model that did the work, whichever is set up now.
         "test_model": used["test_model"],
@@ -202,10 +208,12 @@ async def whole(c: Conn, request: Request, project: str, run: str) -> dict[str, 
 async def ai_model(request: Request, account: Signed) -> dict[str, Any]:
     """Which AI model the server has, and the limits every run keeps (R4). Never its key."""
     on(request, account)
-    settings = services(request).settings
-    reason, until = gateway.not_ready(settings)
+    svc = services(request)
+    async with svc.db.tx(account.account, None) as c:
+        kind, reason, until = await gateway.state(c, svc.settings)
+        settings = spending.limits(svc.settings, await spending.choices(c))
     return {
-        "kind": gateway.model_kind(settings),
+        "kind": kind,
         # Whether it can answer now, as far as the server knows (B0.24 R36).
         "ready": reason is None,
         "reason": reason,
@@ -230,7 +238,7 @@ async def start(request: Request, account: Signed, project: str, body: RunBody) 
     async with svc.db.tx(account.account, project) as c:
         await one(c, project)
         try:
-            gateway.provider_for(svc.settings)
+            await gateway.set_up(c, svc.settings, account.account)
         except gateway.GatewayError as error:
             raise ApiError(503, error.code, error.message) from None
         tasks = [t.model_dump(exclude_none=True) for t in body.tasks]

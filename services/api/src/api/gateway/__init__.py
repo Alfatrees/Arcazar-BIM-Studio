@@ -13,13 +13,17 @@ import json
 import logging
 import math
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from api.config import Settings
 from api.db import Conn, Database
+
+if TYPE_CHECKING:
+    from api.gateway.claude_api import Claude
 
 log = logging.getLogger("api.gateway")
 
@@ -73,7 +77,7 @@ class Turn:
     step: int
     # What the agent is and how it works; then the conversation, oldest first: `{role: "user",
     # text}`, `{role: "agent", text, calls: [{tool, arguments}]}` and `{role: "results",
-    # results: [{tool, ok, content}]}`.
+    # results: [{call, tool, ok, content}]}`; `call` is the call's place in its answer, from 1.
     system: str
     messages: list[dict[str, Any]]
     tools: list[dict[str, Any]]
@@ -81,6 +85,10 @@ class Turn:
     reply_tokens: int
     # The most tokens of the whole task, when a person set a limit for its agent (B0.27 R9).
     task_tokens: int | None = None
+    # What a person chose for its agent alone (B0.29 R9): the model and its thought.
+    model: str | None = None
+    thought: str | None = None
+    length: int | None = None
 
 
 @dataclass(frozen=True)
@@ -245,6 +253,96 @@ def provider_for(settings: Settings) -> Provider:
     raise key_missing()
 
 
+async def _paid(
+    c: Conn, settings: Settings, account: str, turn: Turn | None = None
+) -> tuple[Settings, list[Claude]]:
+    """The settings that hold for this account, and the models its key pays for, in the order
+    they are asked; none when no key pays. A person's plan and key never stand in for each
+    other (B0.29)."""
+    from api.gateway import keys, spending
+    from api.gateway.claude_api import Claude
+
+    chosen = await spending.choices(c)
+    model, thought, length = chosen.model, chosen.thought, chosen.reply_tokens
+    if turn is not None:
+        model, thought = turn.model or model, turn.thought or thought
+        length = turn.length or length
+    if not chosen.by_key:
+        # The person's plan has the same models under the same names.
+        own = replace(
+            settings,
+            claude_model=model or settings.claude_model,
+            claude_thought=thought or "",
+            claude_reply=length or 0,
+        )
+        return own, []
+    key = await keys.read(c, settings, account, keys.ANTHROPIC)
+    settings = spending.limits(settings, chosen)
+    first = model or spending.MODEL
+    how = thought or spending.THOUGHT
+    names = dict.fromkeys(n for n in (first, chosen.spare) if n is not None)
+    return settings, [Claude(settings, key, n, how) for n in names]
+
+
+async def answer_seconds(c: Conn, settings: Settings) -> float:
+    """The longest time of one call for this account."""
+    from api.gateway import spending
+
+    return spending.limits(settings, await spending.choices(c)).ai_seconds
+
+
+async def reply_tokens(c: Conn, own: int | None, usual: int) -> int:
+    """The longest answer of an agent: its own, the team's, or the usual one."""
+    from api.gateway import spending
+
+    chosen = await spending.choices(c)
+    return own or chosen.reply_tokens or (spending.REPLY_TOKENS if chosen.by_key else usual)
+
+
+async def _not_stopped(c: Conn, began: datetime | None) -> None:
+    from api.gateway import spending
+
+    at = (await spending.choices(c)).stopped_at
+    if began is not None and at is not None and began <= at:
+        raise spending.stopped()
+
+
+async def state(c: Conn, settings: Settings) -> tuple[str, str | None, float | None]:
+    """For the account: which kind of model answers (as `model_kind`), and why it cannot now and
+    until when (as `not_ready`). It asks no provider."""
+    from api.gateway import keys, spending
+
+    chosen = await spending.choices(c)
+    if not chosen.by_key:
+        return model_kind(settings), *not_ready(settings)
+    test = await c.fetchrow("SELECT test FROM app.ai_keys WHERE provider = $1", keys.ANTHROPIC)
+    reason = None
+    if test is None:
+        reason = keys.no_key().code
+    elif not settings.seal_key:
+        reason = keys.no_seal().code
+    elif test["test"] == "refused":
+        reason = "server.gateway.key_refused"
+    elif chosen.confirmed_at is None or chosen.month_rupees is None:
+        reason = spending.caps_missing().code
+    else:
+        spent = await spending.sums(c, spending.today(settings), None, None)
+        if spent["month"] >= chosen.month_rupees:
+            reason = "server.gateway.month_reached"
+    return "real", reason, None
+
+
+async def set_up(c: Conn, settings: Settings, account: str) -> None:
+    """Refuses what could not begin: no model, no key, or no caps for one."""
+    from api.gateway import spending
+
+    _, paid = await _paid(c, settings, account)
+    if not paid:
+        provider_for(settings)
+    elif (await spending.choices(c)).confirmed_at is None:
+        raise spending.caps_missing()
+
+
 async def call(
     db: Database,
     settings: Settings,
@@ -258,9 +356,16 @@ async def call(
     recorded tokens have reached `budget`; `unavailable` when the model cannot be reached.
     Every call made is recorded, the failed ones with no tokens, each in a transaction of its
     own, so the record stays whatever becomes of the job."""
-    provider = provider_for(settings)
     async with db.tx(account, project) as c:
+        settings, paid = await _paid(c, settings, account)
         used, made = await _used(c, job)
+        began = await c.fetchval("SELECT created_at FROM app.jobs WHERE job_id = $1::uuid", job)
+        await _not_stopped(c, began)
+    if paid:
+        if used >= budget:
+            raise budget_reached(budget)
+        return await _call_paid(db, settings, account, project, job, messages, paid, began)
+    provider = provider_for(settings)
     # Checked before the call: a call that starts under the budget may end over it, by at most
     # its own tokens (and one more call per runner, if two run one job after a lost lease).
     if used >= budget:
@@ -295,6 +400,105 @@ async def call(
             settings,
         )
     return reply
+
+
+async def _call_paid(
+    db: Database,
+    settings: Settings,
+    account: str,
+    project: str,
+    job: str,
+    messages: list[str],
+    paid: list[Claude],
+    began: datetime | None,
+) -> Reply:
+    """One call of a job that a person's key pays for: under the same caps as an agent's."""
+    from api.gateway import spending
+
+    async with db.tx(account, project) as c:
+        length = (await spending.choices(c)).reply_tokens or spending.REPLY_TOKENS
+    said: list[dict[str, Any]] = [{"role": "user", "text": m} for m in messages]
+    turn = Turn(job, job, "research", 0, 0, "", said, [], length)
+    for provider in paid:
+        try:
+            tokens = await provider.most(turn)
+        except ProviderDown:
+            continue
+        async with db.tx(account, project) as c:
+            line = await spending.set_aside(
+                c, settings, account, project, job, "research", provider, tokens, began
+            )
+
+        kept = _Call(settings, account, project, job, 0, line, provider)
+        try:
+            answer = _answer(await asyncio.wait_for(provider.converse(turn), settings.ai_seconds))
+        except BaseException as error:
+            used, outcome, why = _after(error, tokens)
+            await asyncio.shield(_settle_job(db, kept, None, used, outcome))
+            if isinstance(why, ProviderDown):
+                continue
+            raise _said(why, job, provider.name) from None
+        used = (answer.input_tokens, answer.output_tokens)
+        await _settle_job(db, kept, answer, used, "ok")
+        return Reply(answer.text, answer.model, *used)
+    raise unavailable()
+
+
+async def _settle_job(
+    db: Database, call: _Call, answer: Answer | None, used: tuple[int, int], outcome: str
+) -> None:
+    from api.gateway import spending
+
+    provider = call.provider
+    async with db.tx(call.account, call.project) as c:
+        assert call.line is not None
+        await spending.settle(c, call.settings, call.line, provider, used, outcome)
+        await _record(
+            c,
+            call.account,
+            call.project,
+            call.job,
+            provider.name,
+            provider.model if answer is None else answer.model,
+            *used,
+            "failed" if answer is None else "ok",
+            call.settings,
+            provider,
+        )
+
+
+def _after(error: BaseException, aside: tuple[int, int]) -> tuple[tuple[int, int], str, Any]:
+    """What a call used that gave no answer to use, how its line ends, and the fault itself.
+    A model that was not reached or refused the call used nothing, nor did a plan at its limit
+    or signed out. After any other fault nobody knows, and it may be charged for: the amount
+    set aside stays counted."""
+    from api.gateway.claude_api import Used
+
+    if isinstance(error, Used):
+        return error.tokens, "failed", error.why
+    nothing = isinstance(error, ProviderDown) or (
+        isinstance(error, GatewayError)
+        and error.code
+        in (
+            "server.gateway.plan_limit",
+            "server.gateway.signed_out",
+            "server.gateway.key_refused",
+            "server.gateway.no_credit",
+            "server.gateway.provider_limit",
+            "server.gateway.model_refused",
+        )
+    )
+    return ((0, 0), "failed", error) if nothing else (aside, "counted", error)
+
+
+def _said(why: BaseException, job: str, provider: str) -> BaseException:
+    """The fault as a person may read it."""
+    if isinstance(why, GatewayError) or not isinstance(why, Exception):
+        return why
+    log.warning("model call failed job=%s provider=%s (%s)", job, provider, type(why).__name__)
+    if isinstance(why, Declined):
+        return GatewayError("server.gateway.declined", "The AI model declined this request.")
+    return unavailable()
 
 
 def run_budget_reached(what: str) -> GatewayError:
@@ -367,42 +571,56 @@ async def converse(
     together; `budget_reached` when it does not fit. The answer is given to `save` in the
     transaction that settles its record, so an answer that was paid for is never asked for
     again. A call whose answer was never saved, because its worker died, stays counted."""
-    provider = provider_for(settings)
-    try:
-        tokens_in, tokens_out = provider.most(turn)
-    except Exception:
-        raise unavailable() from None
     async with db.tx(account, project) as c:
-        call = await _set_aside(
-            c, account, project, job, provider.name, turn, tokens_in, tokens_out, settings
+        settings, paid = await _paid(c, settings, account, turn)
+        began = await c.fetchval(
+            "SELECT created_at FROM app.agent_runs WHERE run_id = $1::uuid", turn.run
         )
-    try:
-        raw = await asyncio.wait_for(provider.converse(turn), settings.ai_seconds)
-        answer = _answer(raw)
-    except BaseException as error:
-        # A model that was not reached, or a plan at its limit or signed out, used nothing. After any other
-        # fault nobody knows what it used, and it may be charged for: the amount set aside stays counted.
-        nothing = isinstance(error, ProviderDown) or (
-            isinstance(error, GatewayError)
-            and error.code in ("server.gateway.plan_limit", "server.gateway.signed_out")
-        )
-        used = (0, 0) if nothing else (tokens_in, tokens_out)
-        await asyncio.shield(_settle(db, settings, account, project, job, call, None, used))
-        if isinstance(error, GatewayError | asyncio.CancelledError):
+        await _not_stopped(c, began)
+    providers: list[Any] = [*paid] or [provider_for(settings)]
+    for provider in providers:
+        try:
+            found = provider.most(turn)
+            most: tuple[int, int] = (await found) if paid else found
+        except GatewayError:
             raise
-        if not isinstance(error, Exception):
-            raise
-        log.warning(
-            "model call failed job=%s provider=%s (%s)", job, provider.name, type(error).__name__
-        )
-        if isinstance(error, Declined):
-            raise GatewayError(
-                "server.gateway.declined", "The AI model declined this request."
-            ) from None
-        raise unavailable() from None
-    spent = (answer.input_tokens, answer.output_tokens)
-    await _settle(db, settings, account, project, job, call, answer, spent, save)
-    return answer
+        except Exception:
+            # Nothing was asked yet; the next model, when there is one.
+            continue
+        async with db.tx(account, project) as c:
+            call, line = await _set_aside(
+                c, account, project, job, provider, turn, most, settings, began if paid else None
+            )
+        kept = _Call(settings, account, project, job, call, line, provider)
+        try:
+            raw = await asyncio.wait_for(provider.converse(turn), settings.ai_seconds)
+            answer = _answer(raw)
+        except BaseException as error:
+            used, outcome, why = _after(error, most)
+            await asyncio.shield(_settle(db, kept, None, used, outcome))
+            if isinstance(why, ProviderDown) and provider is not providers[-1]:
+                continue
+            raise _said(why, job, provider.name) from None
+        spent = (answer.input_tokens, answer.output_tokens)
+        await _settle(db, kept, answer, spent, "ok", save)
+        return answer
+    raise unavailable()
+
+
+@dataclass(frozen=True)
+class _Call:
+    """A call that is being made: where it is recorded, and its line when a key pays."""
+
+    settings: Settings
+    account: str
+    project: str
+    job: str
+    number: int
+    line: str | None
+    provider: Any
+
+    def cost(self, used: tuple[int, int]) -> Decimal:
+        return _cost(self.settings, *used, self.provider if self.line else None)
 
 
 async def _set_aside(
@@ -410,13 +628,18 @@ async def _set_aside(
     account: str,
     project: str,
     job: str,
-    provider: str,
+    provider: Any,
     turn: Turn,
-    tokens_in: int,
-    tokens_out: int,
+    tokens: tuple[int, int],
     settings: Settings,
-) -> int:
-    """Records the call as reserved; its number. Refused when the run's cap has no room."""
+    began: datetime | None,
+) -> tuple[int, str | None]:
+    """Records the call as reserved: its number, and its line of spending when a key pays.
+    Refused when a cap has no room."""
+    from api.gateway import spending
+
+    tokens_in, tokens_out = tokens
+    paid = provider.name == "anthropic"
     await c.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 8))", turn.run)
     # The same step asked again: its worker died before the answer was saved.
     await c.execute(
@@ -425,8 +648,13 @@ async def _set_aside(
         turn.task,
         turn.step,
     )
+    line = None
+    if paid:
+        line = await spending.set_aside(
+            c, settings, account, project, turn.run, turn.agent, provider, tokens, began
+        )
     used = await run_usage(c, turn.run)
-    cost = _cost(settings, tokens_in, tokens_out)
+    cost = _cost(settings, tokens_in, tokens_out, provider if paid else None)
     if used["tokens"] + tokens_in + tokens_out > settings.run_tokens:
         raise run_budget_reached(f"{settings.run_tokens:,} tokens")
     if turn.task_tokens is not None:
@@ -440,51 +668,56 @@ async def _set_aside(
                 "server.gateway.budget_reached",
                 f"This task reached the limit of its agent, {turn.task_tokens:,} tokens.",
             )
-    if (used["cost"] + cost) * Decimal(str(settings.rupees_per_dollar)) > settings.run_rupees:
+    if (
+        not paid
+        and (used["cost"] + cost) * Decimal(str(settings.rupees_per_dollar)) > settings.run_rupees
+    ):
         raise run_budget_reached(f"₹{settings.run_rupees:,}")
     await c.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 7))", job)
     call = await c.fetchval(
         "INSERT INTO app.ai_usage (account_id, project_id, job_id, call, provider, model,"
         " input_tokens, output_tokens, cost_usd, outcome, run_id, task_id, step)"
-        " SELECT $1::uuid, $2::uuid, $3::uuid, coalesce(max(call), 0) + 1, $4, $4, $5, $6, $7,"
+        " SELECT $1::uuid, $2::uuid, $3::uuid, coalesce(max(call), 0) + 1, $4, $11, $5, $6, $7,"
         " 'reserved', $8::uuid, $9::uuid, $10 FROM app.ai_usage WHERE job_id = $3::uuid"
         " RETURNING call",
         account,
         project,
         job,
-        provider,
+        provider.name,
         tokens_in,
         tokens_out,
         cost,
         turn.run,
         turn.task,
         turn.step,
+        provider.model if paid else provider.name,
     )
-    return int(call)
+    return int(call), line
 
 
 async def _settle(
     db: Database,
-    settings: Settings,
-    account: str,
-    project: str,
-    job: str,
-    call: int,
+    call: _Call,
     answer: Answer | None,
     used: tuple[int, int],
+    outcome: str,
     save: Callable[[Conn, Answer], Awaitable[None]] | None = None,
 ) -> None:
-    async with db.tx(account, project) as c:
+    from api.gateway import spending
+
+    async with db.tx(call.account, call.project) as c:
+        if call.line is not None:
+            await spending.settle(c, call.settings, call.line, call.provider, used, outcome)
         settled = await c.fetchval(
             "UPDATE app.ai_usage SET outcome = $3, model = coalesce($4, model),"
             " input_tokens = $5, output_tokens = $6, cost_usd = $7"
             " WHERE job_id = $1::uuid AND call = $2 AND outcome = 'reserved' RETURNING call",
-            job,
-            call,
+            call.job,
+            call.number,
             "failed" if answer is None else "ok",
             None if answer is None else answer.model,
             *used,
-            _cost(settings, *used),
+            call.cost(used),
         )
         # Not settled: another worker took the step over and counts this call as lost.
         if settled is not None and answer is not None and save is not None:
@@ -495,7 +728,8 @@ async def run_usage(c: Conn, run: str) -> dict[str, Any]:
     """A run's calls, tokens, cost and which models worked, with what is set aside for calls being made."""
     row = await c.fetchrow(
         "SELECT count(*) AS calls, coalesce(sum(input_tokens + output_tokens), 0) AS tokens,"
-        " coalesce(sum(cost_usd), 0) AS cost, array_agg(DISTINCT provider) AS providers"
+        " coalesce(sum(cost_usd), 0) AS cost, array_agg(DISTINCT provider) AS providers,"
+        " array_agg(DISTINCT model) FILTER (WHERE outcome = 'ok') AS models"
         " FROM app.ai_usage WHERE run_id = $1::uuid",
         run,
     )
@@ -506,10 +740,18 @@ async def run_usage(c: Conn, run: str) -> dict[str, Any]:
         "cost": row["cost"],
         "test_model": "fake" in (row["providers"] or []),
         "own_plan": "claude-code" in (row["providers"] or []),
+        "by_key": "anthropic" in (row["providers"] or []),
+        "models": sorted(row["models"] or []),
     }
 
 
-def _cost(settings: Settings, tokens_in: int, tokens_out: int) -> Decimal:
+def _cost(settings: Settings, tokens_in: int, tokens_out: int, paid: Any = None) -> Decimal:
+    """In dollars: by the price of the model that a key pays for, else by the server's."""
+    if paid is not None:
+        from api.gateway import prices
+
+        found = prices.dollars(paid.model, tokens_in, tokens_out, paid.times)
+        return found.quantize(Decimal("0.000001"))
     million = Decimal(1_000_000)
     cost = (
         Decimal(tokens_in) * Decimal(str(settings.ai_price_in))
@@ -552,6 +794,7 @@ async def _record(
     tokens_out: int,
     outcome: str,
     settings: Settings,
+    paid: Any = None,
 ) -> None:
     # The call's number is taken when it is recorded, under a lock on the job, so two runners
     # of one job never take the same number (review finding 7b).
@@ -568,6 +811,6 @@ async def _record(
         model,
         tokens_in,
         tokens_out,
-        _cost(settings, tokens_in, tokens_out),
+        _cost(settings, tokens_in, tokens_out, paid),
         outcome,
     )
