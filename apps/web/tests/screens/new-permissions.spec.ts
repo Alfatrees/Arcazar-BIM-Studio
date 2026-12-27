@@ -24,7 +24,7 @@ async function open(page: Page, narrow = false) {
     .getByRole("button", { name: TITLE, exact: true })
     .click();
   await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeVisible();
-  await expect(body(page).getByRole("table").first()).toBeVisible();
+  await expect(body(page).getByRole("checkbox").first()).toBeVisible();
 }
 async function settings(page: Page) {
   await openPrepared(page, "plot");
@@ -55,7 +55,8 @@ test("a tick is saved and stays, and a lock says why", async ({ page }) => {
     .click();
   const never = body(page).locator('[data-tool="rules.confirm"]');
   await expect(never.getByRole("checkbox")).toHaveCount(0);
-  await never.getByRole("img", { name: /^Rule adviser: .*Only a person decides this\.$/ }).hover();
+  await expect(never).toContainText("Confirming a bye-law value");
+  await never.getByRole("img", { name: "Rule adviser: Confirming a bye-law value" }).hover();
   await expect(page.getByRole("tooltip")).toContainText("Only a person decides this.");
 });
 
@@ -93,6 +94,63 @@ test("a version written elsewhere is not overwritten", async ({ page }) => {
   await expect(other.locator("[data-save-bar]")).toContainText("Version 3 is in use");
 });
 
+test("no row moves when a tick is saved, and quick ticks are all kept", async ({ page }) => {
+  await settings(page);
+  await open(page);
+  const tick = (tool: string) =>
+    body(page).getByRole("checkbox", { name: `Rule adviser: ${tool}`, exact: true });
+  const names = ["Reading the site's figures", "Reading the history", "Looking at the site"];
+  const before = await tick(names[2] ?? "").boundingBox();
+  // One straight after the other, none waiting for the one before it.
+  for (const name of names) await tick(name).click();
+  for (const name of names) await expect(tick(name)).toBeChecked();
+  await expect(body(page).getByRole("status")).toContainText("may now use: Looking at the site.");
+  expect(await tick(names[2] ?? "").boundingBox()).toEqual(before);
+  await page.reload();
+  await open(page);
+  for (const name of names) await expect(tick(name)).toBeChecked();
+});
+
+test("by keyboard: one stop for a group, arrows inside it, and the place is kept", async ({
+  page,
+}) => {
+  await settings(page);
+  await open(page);
+  const grid = body(page).getByRole("grid", { name: "Read" });
+  const cell = (agent: string, tool: string) =>
+    grid.getByLabel(`${agent}: ${tool}`, { exact: true });
+  await body(page).getByRole("button", { name: /^Read/ }).focus();
+  await page.keyboard.press("Tab");
+  const first = cell("Brief reader", "Looking at an element");
+  await expect(first).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(body(page).getByRole("status")).toContainText("Brief reader may now use");
+  await expect(first).toBeChecked();
+  await expect(first).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(cell("Quality checker", "Looking at an element")).toBeFocused();
+  await expect(page.getByRole("tooltip")).toContainText("A checker is a part of the program");
+  await page.keyboard.press("ArrowDown");
+  await expect(cell("Quality checker", "Looking at the elements")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(body(page).getByRole("button", { name: /^Propose a change/ })).toBeFocused();
+});
+
+test("a table that cannot be read is asked for again", async ({ page }) => {
+  await settings(page);
+  await page.route("**/agents?table=true", (route) => route.abort());
+  await page
+    .getByRole("navigation", { name: "Settings sections" })
+    .getByRole("button", { name: TITLE, exact: true })
+    .click();
+  await expect(body(page).getByRole("alert")).toBeVisible();
+  await page.unroute("**/agents?table=true");
+  await body(page).getByRole("button", { name: "Try again" }).click();
+  await expect(body(page).getByRole("grid", { name: "Read" })).toBeVisible();
+  await expect(body(page).getByRole("alert")).toHaveCount(0);
+});
+
 for (const { width, height, touch } of SIZES) {
   test.describe(`at ${String(width)} by ${String(height)}`, () => {
     test.use({ hasTouch: touch, isMobile: touch, viewport: { width, height } });
@@ -120,7 +178,7 @@ for (const { width, height, touch } of SIZES) {
         );
       } else {
         // No name of an agent is broken inside a word, and the names stay in sight.
-        const names = body(page).getByRole("table", { name: "Read" }).getByRole("columnheader");
+        const names = body(page).getByRole("grid", { name: "Read" }).getByRole("columnheader");
         const lines = await names.evaluateAll((all) =>
           all.map((e) => {
             const range = document.createRange();

@@ -59,7 +59,7 @@ interface CheckboxProps {
   children?: ReactNode;
   /** The name for assistive technology, where the words stand elsewhere, as in a table. */
   label?: string;
-  disabled?: boolean;
+  tabIndex?: number;
   className?: string;
 }
 
@@ -69,7 +69,7 @@ export function Checkbox({
   onChange,
   children,
   label,
-  disabled,
+  tabIndex,
   className,
 }: CheckboxProps) {
   return (
@@ -77,7 +77,7 @@ export function Checkbox({
       <input
         type="checkbox"
         aria-label={label}
-        disabled={disabled}
+        tabIndex={tabIndex}
         checked={checked}
         onChange={(e) => {
           onChange(e.currentTarget.checked);

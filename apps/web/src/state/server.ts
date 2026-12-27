@@ -540,8 +540,11 @@ export interface PermissionAgent {
 
 export interface PermissionTable {
   agents: PermissionAgent[];
-  tools: { name: string; description: string; proposes: boolean; screen: boolean }[];
+  /** The label says whose a tool is: "person", "screen", "team", "work", or an agent's. */
+  tools: { name: string; label: string; proposes: boolean }[];
   reasons: Record<string, string>;
+  /** Agents left out because their file is faulty. */
+  faults: AgentTeam["faults"];
 }
 
 export interface AgentTaskAsk {
@@ -994,7 +997,11 @@ export class ServerClient implements ProjectServer {
   /** Every agent and every tool (B0.29 R10). */
   async agentPermissions(project: string): Promise<PermissionTable> {
     const path = `/projects/${project}/agents?table=true`;
-    return (await this.call<{ table: PermissionTable }>("GET", path)).table;
+    const { table, faults } = await this.call<{
+      table: Omit<PermissionTable, "faults">;
+      faults: AgentTeam["faults"];
+    }>("GET", path);
+    return { ...table, faults };
   }
 
   /** Adds an agent, or writes a new version of `agent`. */

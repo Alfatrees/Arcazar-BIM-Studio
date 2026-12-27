@@ -13,6 +13,20 @@ pytestmark = pytest.mark.database
 
 DESIGNER = "massing-designer"
 MAY = ("always", "on", "off")
+# Written out by hand, apart from the labels in the code: what no agent may ever do, and what only
+# an outside assistant may (D-166). A new command of either kind is added here by a person.
+PERSONS = """
+project.set_info project.set_stage project.set_drawing_scale project.upgrade_catalogue
+property.confirm rules.answer rules.attach rules.confirm rules.correct rules.detach rules.govern
+rules.mark_unverified rules.restore rules.set_facts rules.update site.set_bend site.set_edge
+site.set_front site.set_location site.set_plot site.set_side layer.keep_set layer.lock view.delete
+view.set
+""".split()
+SHAPES = """
+block.add grid.set level.add object.set_outline object.set_properties object.transform sketch.add
+space.place space.reshape
+""".split()
+HAND = {"name": "Garden hand", "purpose": "Gardens.", "tools": ["site", "space.add"]}
 
 
 def table(agents: Any) -> dict[str, Any]:
@@ -41,7 +55,7 @@ def test_v5_the_table_shows_every_agent_and_every_tool_with_a_reason_for_each_ne
     agents.a.ok(
         "POST",
         f"/projects/{agents.project}/agents",
-        json={"name": "Garden hand", "purpose": "Gardens.", "tools": ["site", "space.add"]},
+        json=HAND,
     )
     found = table(agents)
     names = {t["name"] for t in found["tools"]}
@@ -72,6 +86,18 @@ def test_v5_the_table_shows_every_agent_and_every_tool_with_a_reason_for_each_ne
     assert (outside["block.add"], outside["site"]) == ("always", "always")
     assert (outside["rules.confirm"], outside["task.finish"]) == ("person", "work")
     assert outside[tools.FROM_BRIEF] == "brief"
+
+
+def test_v5_what_only_a_person_does_and_what_takes_sizes_is_given_to_no_agent_of_ours(agents):
+    agents.a.ok("POST", f"/projects/{agents.project}/agents", json=HAND)
+    found = table(agents)
+    labels = {t["name"]: t["label"] for t in found["tools"]}
+    assert sorted(n for n, of in labels.items() if of == tools.PERSON) == sorted(PERSONS)
+    assert sorted(n for n, of in labels.items() if of == tools.GEOMETRY) == sorted(SHAPES)
+    for agent in found["agents"]:
+        assert not [t for t in PERSONS if agent["may"][t] in MAY], agent["id"]
+        if agent["id"] != OUTSIDE:
+            assert not [t for t in SHAPES if agent["may"][t] in MAY], agent["id"]
 
 
 def test_v5_what_the_table_shows_is_what_an_agent_is_offered(agents):
@@ -120,19 +146,36 @@ def test_v5_every_forbidden_pair_is_refused_whatever_the_screen_sends(agents):
     assert table(agents) == found
 
 
-def test_v5_an_agent_that_calls_a_tool_it_does_not_have_is_refused(agents):
+@pytest.mark.parametrize("agent", [DESIGNER, "supervisor", "garden-hand"])
+def test_v5_an_agent_that_calls_a_tool_it_does_not_have_is_refused(agents, agent):
     """At the door too: a tool that is never its own, and one that is only switched off."""
     agents.site()
-    agents.script({DESIGNER: [finish("Done.")]})
-    may = row(table(agents), DESIGNER)["may"]
-    token = agents.token(agents.start(task()))
+    agents.a.ok("POST", f"/projects/{agents.project}/agents", json=HAND)
+    agents.script({agent: [finish("Done.")]})
+    may = row(table(agents), agent)["may"]
+    leads = agent == "supervisor"
+    token = agents.token(agents.start() if leads else agents.start(task(agent)), 0 if leads else 1)
     before = agents.state(agents.current())
     refused = [t for t, s in may.items() if s not in ("always", "on")]
-    assert len(refused) > 60
+    assert set(PERSONS + SHAPES) <= set(refused)
     for number, tool in enumerate(refused, 1):
         answer = agents.door(token, 1, number, tool).json()
         found = (answer["state"], answer["result"]["error"]["code"])
         assert found == ("refused", "agents.runtime.tool_not_allowed"), tool
+    assert agents.state(agents.current()) == before
+
+
+def test_v5_an_outside_assistant_is_refused_every_tool_that_is_never_its_own(agents):
+    agents.site()
+    mine = Assistant(agents)
+    never = [t for t, s in row(table(agents), OUTSIDE)["may"].items() if s != "always"]
+    assert set(PERSONS) <= set(never)
+    before = agents.state(agents.current())
+    # By the name that an assistant uses, and by our own.
+    names = [t.replace(".", "_") for t in never] + never
+    for name, (refused, answer) in zip(names, mine.use(*((n, {}) for n in names)), strict=True):
+        assert refused, name
+        assert answer["error"]["code"] == "agents.runtime.tool_not_allowed", name
     assert agents.state(agents.current()) == before
 
 

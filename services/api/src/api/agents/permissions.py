@@ -68,9 +68,8 @@ def table(team: dict[str, profiles.Agent]) -> dict[str, Any]:
         "tools": [
             {
                 "name": t.name,
-                "description": t.description,
+                "label": t.label,
                 "proposes": t.writes,
-                "screen": t.label == toolbox.SCREEN,
             }
             for t in known
         ],

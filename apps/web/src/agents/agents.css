@@ -430,3 +430,17 @@
   gap: var(--space-4);
   color: var(--muted);
 }
+/* Always in its place at the foot of the page, so that no row moves when its words change. */
+.may-note {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: var(--space-7);
+}
+/* The page keeps space below its content, which would let rows show under the message. */
+.settings[data-narrow="false"] .may-note {
+  bottom: calc(var(--space-11) * -1);
+}
+.may-way {
+  margin-bottom: var(--space-8);
+}
