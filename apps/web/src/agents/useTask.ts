@@ -1,5 +1,5 @@
 /** What a settings page does with the server, one thing at a time, and how it went, in words. */
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 export const faultWords = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong.";
@@ -33,4 +33,15 @@ export function useTask() {
     }
   };
   return { note, busy, run };
+}
+
+/** One after the other, in the order they were asked for: a choice made while the one before is
+ * still being saved is not lost, and does not overwrite it. */
+export function useQueue() {
+  const last = useRef<Promise<unknown>>(Promise.resolve());
+  return useCallback(<T>(work: () => Promise<T>): Promise<T> => {
+    const mine = last.current.then(work, work);
+    last.current = mine;
+    return mine;
+  }, []);
 }

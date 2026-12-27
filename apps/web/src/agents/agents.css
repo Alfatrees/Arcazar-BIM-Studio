@@ -574,3 +574,74 @@
 .log-wide {
   grid-column: 1 / -1;
 }
+/* The settings of Arcazar AI (B0.29). */
+.key-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-3) var(--space-8);
+  margin: var(--none);
+}
+.key-facts dt {
+  color: var(--muted);
+}
+.key-facts dd {
+  margin: var(--none);
+  overflow-wrap: anywhere;
+}
+.key-field,
+.caps {
+  display: grid;
+  gap: var(--space-5);
+  justify-items: start;
+  width: 100%;
+}
+.key-field > .form-row,
+.caps > .form-row {
+  width: 100%;
+}
+/* The three steps of a key: the one that is next stands out by its mark, not by colour alone. */
+.key-steps {
+  display: grid;
+  gap: var(--space-7);
+  width: 100%;
+  margin: var(--none);
+  padding-left: var(--space-9);
+}
+.key-steps li[data-now="false"] {
+  color: var(--muted);
+}
+.key-steps li[data-now="true"]::marker {
+  font-weight: var(--weight-strong);
+}
+.key-steps :is(h4, p) {
+  margin: var(--none) var(--none) var(--space-3);
+}
+.locks {
+  display: grid;
+  gap: var(--space-5);
+  margin: var(--none);
+  padding: var(--none);
+  list-style: none;
+}
+.locks li {
+  display: flex;
+  gap: var(--space-5);
+}
+.locks .icon {
+  flex: none;
+}
+.usage {
+  width: 100%;
+}
+.usage :is(th, td):not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.prices {
+  padding-left: var(--space-9);
+}
+
+/* The month between its two buttons. */
+.spending-month {
+  align-items: center;
+}

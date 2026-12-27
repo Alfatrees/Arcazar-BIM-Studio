@@ -746,6 +746,50 @@
   font-size: var(--font-lg);
   font-weight: var(--weight-strong);
 }
+/* A setting: its name, whether it is changed, and the way back (B0.29 R1, R2). */
+.setting-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  width: 100%;
+  min-height: var(--row);
+}
+.setting-head .button {
+  margin-left: auto;
+}
+.setting-mark {
+  padding: var(--none) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--sel-soft);
+  font-size: var(--font-xs);
+}
+.settings-all-back {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  margin-bottom: var(--space-8);
+}
+.settings-nav > input[type="search"] {
+  flex: none;
+  width: 100%;
+  margin-top: var(--space-5);
+}
+.settings-found .settings-item {
+  height: auto;
+  min-height: var(--menu-item);
+  padding-block: var(--space-3);
+}
+.settings-found small {
+  display: block;
+  font-size: var(--font-xs);
+  color: var(--muted);
+}
+.settings-found .notice {
+  margin: var(--space-5);
+}
 /* B0.11 D1 (D-097): the Properties panel's levels, questions and proposed values. */
 .panel-questions {
   margin-top: var(--space-5);

@@ -40,6 +40,9 @@ const PART: Record<AgentVersion["changed"][number], string> = {
   tools: "tools",
   steps: "steps",
   tokens: "tokens",
+  model: "model",
+  thought: "how much thought",
+  reply_tokens: "longest answer",
   enabled: "switched on or off",
 };
 

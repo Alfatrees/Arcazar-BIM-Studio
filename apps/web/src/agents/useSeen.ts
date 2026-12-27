@@ -7,6 +7,7 @@ import { isOff } from "../shell/switches.js";
 import { ServerError, type ModelInfo } from "../state/server.js";
 import type { AgentsServer } from "./agentsContext.js";
 import type { Seen } from "./chatState.js";
+import { useInvitation } from "./store.js";
 
 const EVERY_MS = 20_000;
 /** A server that says nothing for so long is out of reach. */
@@ -18,7 +19,7 @@ const answerOf = (found: PromiseSettledResult<ModelInfo>): Seen["answer"] => {
   return found.reason instanceof ServerError && found.reason.code === OFF ? "off" : "gone";
 };
 
-export function useSeen(server: Pick<AgentsServer, "model" | "work"> | null): {
+export function useSeen(server: Pick<AgentsServer, "model" | "look"> | null): {
   seen: Seen;
   look: () => void;
 } {
@@ -35,8 +36,9 @@ export function useSeen(server: Pick<AgentsServer, "model" | "work"> | null): {
     }
     const mine = ++asked.current;
     waiting.current = true;
+    const before = useInvitation.getState().changes;
     const late = new Promise<null>((done) => setTimeout(done, LONGEST_MS, null));
-    void Promise.race([Promise.allSettled([server.model(), server.work()]), late]).then((found) => {
+    void Promise.race([Promise.allSettled([server.model(), server.look()]), late]).then((found) => {
       // The answer for a project that was left is not shown.
       if (mine !== asked.current) return;
       waiting.current = false;
@@ -51,7 +53,7 @@ export function useSeen(server: Pick<AgentsServer, "model" | "work"> | null): {
       const [model, runs] = found;
       const answer = answerOf(model);
       // Without the runs nobody knows whether an assistant is connected.
-      if (runs.status === "fulfilled") setSeen({ answer, runs: runs.value });
+      if (runs.status === "fulfilled") setSeen({ answer, asked: before, ...runs.value });
       else setSeen((was) => ({ answer: answer === "off" ? "off" : "gone", runs: was.runs }));
     });
   }, [server]);
@@ -75,4 +77,12 @@ export function useSeen(server: Pick<AgentsServer, "model" | "work"> | null): {
     };
   }, [look]);
   return { seen, look };
+}
+
+/** The invitation answered in another browser is answered here too (B0.29 R21). */
+export function useHeard({ answer, asked = 0 }: Seen) {
+  useEffect(() => {
+    if (typeof answer === "object" && answer !== null)
+      useInvitation.getState().heard(answer.invitation_answered, asked);
+  }, [answer, asked]);
 }

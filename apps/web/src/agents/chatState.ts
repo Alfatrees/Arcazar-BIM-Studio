@@ -9,15 +9,23 @@ export interface Seen {
   /** `off`: Arcazar AI is switched off; `gone`: the server cannot be reached; null: no answer yet. */
   answer: ModelInfo | "off" | "gone" | null;
   runs: readonly AgentRun[];
+  /** Why no AI may answer in this project alone, and until when (B0.29 R19). */
+  reason?: string | null;
+  until?: string | null;
+  /** How often the invitation had been changed here when this was asked. */
+  asked?: number;
 }
 
 export type ChatState =
-  | { kind: "off" | "looking" | "unreachable" | "none" }
+  | { kind: "off"; here?: true }
+  | { kind: "looking" | "unreachable" | "none" }
   | { kind: "attention"; reason: string; until: string | null; assistant: string | null }
   | { kind: "ready"; model: ModelInfo["kind"] }
   | { kind: "assistant"; name: string; stage: "waits" | "used" | "over" };
 
-const NOTHING_SET_UP = "server.gateway.key_missing";
+/** No key, or one that was removed, is no fault: nothing is connected (B0.29 R19). */
+const NOTHING_SET_UP = ["server.gateway.key_missing", "server.gateway.no_key"];
+const PROJECT_OFF = "server.gateway.project_off";
 export const SIGNED_OUT = "server.gateway.signed_out";
 const over = (r: AgentRun) => r.expired === true || r.used_up === true;
 
@@ -29,18 +37,24 @@ function connection(runs: readonly AgentRun[]): AgentRun | undefined {
   );
 }
 
-export function chatState({ answer, runs }: Seen, now: number): ChatState {
+export function chatState(seen: Seen, now: number): ChatState {
+  const { answer, runs } = seen;
   if (answer === "off") return { kind: "off" };
   if (answer === null) return { kind: "looking" };
   if (answer === "gone") return { kind: "unreachable" };
+  if (seen.reason === PROJECT_OFF) return { kind: "off", here: true };
   const mine = connection(runs);
-  const ended = answer.until !== null && Date.parse(answer.until) <= now;
-  const reason = answer.ready || ended ? null : answer.reason;
-  if (reason !== null && reason !== NOTHING_SET_UP) {
+  const past = (until: string | null) => until !== null && Date.parse(until) <= now;
+  const own = answer.ready || past(answer.until) ? null : answer.reason;
+  const nothing = answer.kind === "none" || (own !== null && NOTHING_SET_UP.includes(own));
+  const here = nothing || past(seen.until ?? null) ? null : (seen.reason ?? null);
+  const reason = own !== null && !NOTHING_SET_UP.includes(own) ? own : here;
+  if (reason !== null) {
     const assistant = mine !== undefined && !over(mine) ? mine.request : null;
-    return { kind: "attention", reason, until: answer.until, assistant };
+    const until = reason === own ? answer.until : (seen.until ?? null);
+    return { kind: "attention", reason, until, assistant };
   }
-  if (answer.kind !== "none") return { kind: "ready", model: answer.kind };
+  if (!nothing) return { kind: "ready", model: answer.kind };
   if (mine === undefined) return { kind: "none" };
   return {
     kind: "assistant",
@@ -61,6 +75,9 @@ function ends(until: string, now: number): string {
   return `${at.toLocaleDateString(undefined, { day: "numeric", month: "short" })}, ${time}`;
 }
 
+const goesOn = (until: string | null, now: number) =>
+  until === null ? "" : ` The agents can go on from ${ends(until, now)}, or when you raise it.`;
+
 function wrong(reason: string, until: string | null, now: number): string {
   switch (reason) {
     case "server.gateway.plan_limit":
@@ -71,6 +88,22 @@ function wrong(reason: string, until: string | null, now: number): string {
       return "Claude Code is not found on this computer. Install it, then try again.";
     case SIGNED_OUT:
       return "Claude Code is not signed in on this computer. Sign in there, then ask again.";
+    case "server.gateway.key_refused":
+      return "Anthropic does not accept your key any more. Test it again, or give another one.";
+    case "server.gateway.caps_missing":
+      return "Your key is kept but not used yet: it costs money, so confirm first how much may be spent.";
+    case "server.gateway.no_seal":
+      return "This computer has no safe place for your key now. Start the application with its start command.";
+    case "server.gateway.day_reached":
+      return `This project reached your cap for a day.${goesOn(until, now)}`;
+    case "server.gateway.month_reached":
+      return `Your projects together reached your cap for a month.${goesOn(until, now)}`;
+    case "server.gateway.provider_down":
+      return "Anthropic did not answer. Try again in a few minutes.";
+    case "server.gateway.no_credit":
+      return "Your account at Anthropic has no credit left. Add credit there, then try again.";
+    case "server.gateway.provider_limit":
+      return "Your account at Anthropic reached its limit on spending there. Raise it there, then try again.";
     default:
       return "Arcazar AI cannot answer now.";
   }
@@ -80,6 +113,8 @@ function wrong(reason: string, until: string | null, now: number): string {
 export function stateWords(state: ChatState, now: number): string | null {
   switch (state.kind) {
     case "off":
+      if (state.here === true)
+        return "Arcazar AI is switched off for this project. Your drawing and every tool work on.";
       return "Arcazar AI is switched off here. Whoever runs this server can switch it on.";
     case "unreachable":
       return "Arcazar AI cannot be reached. Your drawing is safe.";
@@ -111,3 +146,29 @@ export function whyNot(state: ChatState, now: number): string | null {
     return `Only ${state.name} is connected. Ask it in its own window.`;
   return stateWords(state, now);
 }
+
+/** The setting that puts the state right, and the words of its button (B0.29 R19); null when it is
+ * not a setting that does. */
+export function remedy(state: ChatState): { words: string; part: string; setting: string } | null {
+  if (state.kind === "off" && state.here === true)
+    return { words: "Privacy", part: "privacy", setting: "privacy-switch" };
+  if (state.kind !== "attention") return null;
+  switch (state.reason) {
+    case "server.gateway.key_refused":
+      return { words: "Look at the key", part: "keys", setting: "key" };
+    case "server.gateway.caps_missing":
+      return { words: "Confirm the caps", part: "limits", setting: "caps" };
+    case "server.gateway.day_reached":
+    case "server.gateway.month_reached":
+      return { words: "Change the caps", part: "limits", setting: "caps" };
+    default:
+      return null;
+  }
+}
+
+/** What only the provider can say is over: its free test asks it. */
+export const asksProvider = (state: ChatState) =>
+  state.kind === "attention" &&
+  ["provider_down", "no_credit", "provider_limit"].some(
+    (r) => state.reason === `server.gateway.${r}`,
+  );

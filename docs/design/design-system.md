@@ -4,7 +4,7 @@ title: "Design system of the web application"
 type: instructions
 status: living
 owner: Prakash
-updated: 2026-12-26
+updated: 2026-12-28
 summary: "Principles, tokens, components and rules of use for every screen of apps/web. Overrides the design skills."
 read_when: "Before writing or changing any screen of the web application."
 ---
@@ -115,13 +115,14 @@ Chosen by the owner on 2026-12-25, approved as prototype C2 with changes (D-198)
 11. **Controls keep their size on the screen, drawing text does not.** Handles, boxes for typing and warning signs are controls.
 12. **The chat** grows upwards with what is typed, to 40% of the page, then scrolls inside. It is translucent; its text keeps 4.5 to 1 over any drawing. Its buttons stand at the right, and at the top right when it is open.
 13. **A choice of one from many is one drop-down** whose button names the choice, as with the views. Long groups open a list of their own.
-14. **Every setting** has a plain name, one line that says what it does, its present value and a way back. No setting is vague, and none is without effect.
+14. **Every setting** has a plain name, one line that says what it does, its present value and a way back. No setting is vague, and none is without effect. A changed setting says "Changed" and has "Put back"; below a part stands the way back for all of it. A setting is found by everyday words, and its address leads to it (B0.29).
 15. **The chat never pretends.** It says whether an AI can answer, in one of the states of B0.24 section 2. With nothing connected, one line on its upper edge invites until it is answered; afterwards a quiet sign stays. The line belongs to the chat's edge: it is no panel, opens nothing and moves nothing. The drawing and every tool work without an AI, and the words say so.
 
 **Its parts,** each in one place, for every panel and list that is still to come:
 
 | Part | File | What it is |
 | --- | --- | --- |
+| A setting, and the way back for its part | `apps/web/src/shell/Setting.tsx` | One card for every setting; the names and everyday words of all stand in `settingsList.ts` |
 | Tool with its word, box at the left edge, switch that says "on", heading that opens | `apps/web/src/design/boxes.tsx` | The states of rule 2, in `apps/web/src/design/new-look.css` |
 | One panel at the left edge, with its heading, its edge to pull and Escape | `apps/web/src/design/SidePanel.tsx` | Over the drawing, never beside it; on a phone over the lower part, as wide as the page. With `side="right"` it stands at the right edge: Parameters |
 | Row of something planned | `PlannedRow` in `apps/web/src/design/boxes.tsx` | Grey, with its phase at the right |

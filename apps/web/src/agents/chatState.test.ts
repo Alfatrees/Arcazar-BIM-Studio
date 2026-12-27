@@ -1,7 +1,15 @@
 /** B0.24 V23: the table of section 2, line by line, and what wins when more than one is true. */
 import { describe, expect, test } from "vitest";
 import type { AgentRun, ModelInfo } from "../state/server.js";
-import { chatState, everConnected, stateWords, whyNot, type Seen } from "./chatState.js";
+import {
+  asksProvider,
+  chatState,
+  everConnected,
+  remedy,
+  stateWords,
+  whyNot,
+  type Seen,
+} from "./chatState.js";
 
 const NOW = Date.parse("2026-12-26T10:00:00Z");
 const model = (more: Partial<ModelInfo>): ModelInfo =>
@@ -83,5 +91,34 @@ describe("the words", () => {
     expect(whyNot(out, NOW)).toBeNull();
     for (const s of [see("off"), see(null), see("gone"), see(limit), see(NONE), see(NONE, link())])
       expect(whyNot(s, NOW)).toMatch(/\w+\./);
+  });
+});
+
+describe("B0.29: a key and a project", () => {
+  const gateway = (r: string, more = {}) =>
+    see(model({ ready: false, reason: `server.gateway.${r}`, ...more }));
+  const REASONS = [
+    "key_refused",
+    "caps_missing",
+    "no_seal",
+    "day_reached",
+    "month_reached",
+    "provider_down",
+    "no_credit",
+    "provider_limit",
+  ];
+  test("each reason has its own words, and one way out: a setting, or asking again", () => {
+    const all = REASONS.map((r) => gateway(r));
+    expect(new Set(all.map((s) => stateWords(s, NOW))).size).toBe(REASONS.length);
+    for (const s of all) expect(s.kind).toMatch(/attention|unreachable/);
+    expect(remedy(gateway("caps_missing"))).toMatchObject({ part: "limits", setting: "caps" });
+    expect(remedy(gateway("month_reached"))).toMatchObject({ part: "limits", setting: "caps" });
+    expect(remedy(gateway("key_refused"))).toMatchObject({ part: "keys", setting: "key" });
+  });
+  test("what only the provider can say is over is asked of the provider", () => {
+    expect(REASONS.filter((r) => asksProvider(gateway(r)))).toEqual(
+      expect.arrayContaining(["provider_down", "no_credit"]),
+    );
+    expect(asksProvider(gateway("day_reached"))).toBe(false);
   });
 });

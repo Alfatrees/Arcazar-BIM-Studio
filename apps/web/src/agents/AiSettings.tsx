@@ -1,34 +1,45 @@
 /**
  * B0.24 point 15: the settings of Arcazar AI on the new screen, in the order of B0.29 section 2.
- * What works today works from here; every other part is listed with the phase it arrives in. No figure is worked out here.
+ * What is planned is listed with the phase it arrives in. No figure is worked out here.
  */
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import "./agents.css";
 import "./chat.css";
-import { PlannedRow } from "../design/boxes.js";
 import { Button } from "../design/controls.js";
-import type { IconName } from "../design/icons.js";
 import { Notice } from "../design/parts.js";
-import type { ModelInfo, ServerClient } from "../state/server.js";
+import { openSettings } from "../shell/settingsPath.js";
+import type { AiUsage, ModelInfo, ServerClient } from "../state/server.js";
 import { chatState, stateWords, type ChatState } from "./chatState.js";
 import { Connect, OwnAssistant } from "./Connect.js";
 import type { ConnectionsServer } from "./Connections.js";
-import { Limits, MODEL } from "./ModelSettings.js";
+import { Approvals } from "./Approvals.js";
+import { ChatSettings } from "./ChatSettings.js";
+import { Knowledge } from "./Knowledge.js";
+import { Models } from "./Models.js";
+import { MODEL } from "./ModelSettings.js";
 import { openAgents } from "./agentsPath.js";
 import { AiLog } from "./AiLog.js";
 import { Permissions } from "./Permissions.js";
 import { Privacy } from "./Privacy.js";
+import { Providers } from "./Providers.js";
+import { Remedy } from "./Remedy.js";
+import { Spending, spentWords } from "./Spending.js";
 import { Talks } from "./Talks.js";
 import { ToolServers } from "./ToolServers.js";
-import { useSeen } from "./useSeen.js";
+import { useHeard, useSeen } from "./useSeen.js";
 
 export type AiPart =
   | "overview"
+  | "keys"
+  | "models"
   | "limits"
   | "agents"
+  | "approvals"
   | "permissions"
   | "servers"
   | "outside"
+  | "knowledge"
+  | "chat"
   | "talks"
   | "privacy"
   | "log";
@@ -36,17 +47,17 @@ export type AiPart =
 /** The parts, in the order the owner approved. `control` is the line of the register it holds. */
 export const AI_PARTS: { label: string; part?: AiPart; later?: string; control?: string }[] = [
   { label: "Overview", part: "overview", control: "model-and-keys" },
-  { label: "Providers and keys", later: "B0.29" },
-  { label: "Models", later: "B0.29" },
+  { label: "Providers and keys", part: "keys" },
+  { label: "Models", part: "models" },
   { label: "Spending and limits", part: "limits", control: "limits-and-usage" },
   { label: "Agents", part: "agents", control: "autonomy-and-agents" },
-  { label: "Approvals", later: "B0.29" },
+  { label: "Approvals", part: "approvals" },
   { label: "Tools and permissions", part: "permissions" },
   { label: "Tool servers (MCP)", part: "servers" },
   { label: "Outside assistants", part: "outside" },
   { label: "Skills", later: "B1" },
-  { label: "Knowledge", later: "B0.29", control: "knowledge-sources" },
-  { label: "Chat", later: "B0.29" },
+  { label: "Knowledge", part: "knowledge", control: "knowledge-sources" },
+  { label: "Chat", part: "chat" },
   { label: "Files and voice", later: "B1" },
   { label: "History and memory", part: "talks" },
   { label: "Privacy", part: "privacy" },
@@ -54,11 +65,13 @@ export const AI_PARTS: { label: string; part?: AiPart; later?: string; control?:
   { label: "Log", part: "log" },
 ];
 
+export const isAiPart = (part: string): part is AiPart => AI_PARTS.some((p) => p.part === part);
+
 const PAYS: Record<ModelInfo["kind"], string> = {
   none: "Nobody: no AI is set up.",
   test: "Nobody: the test model costs nothing.",
   "own-plan": "Your own Claude plan. Nothing is charged beyond it.",
-  real: "Whoever set up the key on this server. Its provider charges by use. The key is kept on the server only and never shown here.",
+  real: "The owner of the key: Anthropic charges by use. The key is kept on the server only and never shown here.",
 };
 const NO_PROJECT = "An assistant is connected to one project. Open a project first.";
 
@@ -83,6 +96,8 @@ interface Props {
 export function AiSettings({ part, server, project, onPart }: Props) {
   const [fault, setFault] = useState<string | null>(null);
   const [ended, setEnded] = useState(false);
+  /** The steps of a key stay in sight until this part is left, whatever the state becomes. */
+  const [adding, setAdding] = useState(false);
   const onFault = useCallback((e: unknown) => {
     setFault(e === null ? null : e instanceof Error ? e.message : "Something went wrong.");
   }, []);
@@ -91,7 +106,7 @@ export function AiSettings({ part, server, project, onPart }: Props) {
       project === null
         ? null
         : {
-            runs: () => server.agentWork(project),
+            runs: async () => (await server.agentWork(project)).runs,
             connect: (label) => server.connectAssistant(project, label),
             stop: (run) => server.endAgents(project, run, "stop"),
           },
@@ -100,11 +115,15 @@ export function AiSettings({ part, server, project, onPart }: Props) {
   const looks = useMemo(
     () => ({
       model: () => server.aiModel(),
-      work: () => (project === null ? Promise.resolve([]) : server.agentWork(project)),
+      look: () =>
+        project === null
+          ? Promise.resolve({ runs: [], reason: null, until: null })
+          : server.agentWork(project),
     }),
     [server, project],
   );
   const { seen, look } = useSeen(looks);
+  useHeard(seen);
   const now = Date.now();
   const state = chatState(seen, now);
   const own = {
@@ -122,14 +141,28 @@ export function AiSettings({ part, server, project, onPart }: Props) {
         <>
           <h1 className="settings-title">Overview</h1>
           <p className="settings-lead">Arcazar AI at a glance: what thinks, and who pays.</p>
-          {state.kind === "none" &&
+          {(state.kind === "none" || adding) &&
             (connections === null ? (
               <Card title="Connect an AI">
-                <p>{NO_PROJECT}</p>
+                <p>{NO_PROJECT} A key of yours needs none: it holds for all your projects.</p>
+                <Button
+                  onClick={() => {
+                    openSettings("keys", "key");
+                  }}
+                >
+                  Add a key
+                </Button>
               </Card>
             ) : (
               <div className="settings-card">
-                <Connect {...own} />
+                <Connect
+                  {...own}
+                  keys={server}
+                  onKey={() => {
+                    setAdding(true);
+                  }}
+                  onChange={look}
+                />
               </div>
             ))}
           <Overview
@@ -140,6 +173,7 @@ export function AiSettings({ part, server, project, onPart }: Props) {
             assistants={seen.runs
               .filter((r) => r.source === "outside" && r.state === "running")
               .map((r) => r.request)}
+            server={server}
             look={look}
             onOutside={() => {
               onPart("outside");
@@ -153,30 +187,82 @@ export function AiSettings({ part, server, project, onPart }: Props) {
           <p className="settings-lead">
             Every run stops at these limits and says so. What a run has used is shown with the run.
           </p>
-          <Card title="Limits of today">
-            {typeof seen.answer === "object" && seen.answer !== null ? (
-              <Limits limits={seen.answer.limits} />
-            ) : (
-              <p>{stateWords(state, now) ?? "Looking."}</p>
-            )}
-          </Card>
-          <Planned
-            rows={[
-              ["figures", "Caps for a run, a day and a month, with a warning before", "B0.29"],
-              ["report", "Usage by day, agent and project", "B0.29"],
-              ["stop", "Stop all agents", "B0.29"],
-              ["cost", "Payment by credits", "B1", "payment-by-credits-or-own-key"],
-            ]}
+          <Spending
+            server={server}
+            project={project}
+            limits={
+              typeof seen.answer === "object" && seen.answer !== null ? seen.answer.limits : null
+            }
+            words={stateWords(state, now)}
           />
+        </>
+      )}
+      {part === "keys" && (
+        <>
+          <h1 className="settings-title">Providers and keys</h1>
+          <p className="settings-lead">
+            Whose AI thinks for the agents. A key is yours for all your projects, locked away on the
+            server, and never shown again: here you see its last four signs.
+          </p>
+          <Providers server={server} />
+        </>
+      )}
+      {part === "models" && (
+        <>
+          <h1 className="settings-title">Models</h1>
+          <p className="settings-lead">
+            Which model the agents think with, and how much. Each run names what it used.
+          </p>
+          <Models server={server} project={project} />
+        </>
+      )}
+      {part === "approvals" && (
+        <>
+          <h1 className="settings-title">Approvals</h1>
+          <p className="settings-lead">
+            What no agent may do without you. These locks hold for everybody and cannot be opened.
+          </p>
+          <Approvals server={server} project={project} />
+        </>
+      )}
+      {part === "knowledge" && (
+        <>
+          <h1 className="settings-title">Knowledge</h1>
+          <p className="settings-lead">What the agents know about the project you came from.</p>
+          <Knowledge server={server} project={project} />
+        </>
+      )}
+      {part === "chat" && (
+        <>
+          <h1 className="settings-title">Chat</h1>
+          <p className="settings-lead">
+            How the chat over the drawing behaves and looks. Kept for you on this browser.
+          </p>
+          <ChatSettings server={server} project={project} />
         </>
       )}
       {/* With a project open its row leads to the workspaces of the agents (`Settings.tsx`). */}
       {part === "agents" && (
         <>
           <h1 className="settings-title">Agents</h1>
-          <p className="settings-lead">
-            The agents work in a project. Open a project first, then come back here.
-          </p>
+          {project === null ? (
+            <p className="settings-lead">
+              The agents work in a project. Open a project first, then come back here.
+            </p>
+          ) : (
+            <>
+              <p className="settings-lead">
+                Each agent has a page of its own, with its instructions, rules, tools and versions.
+              </p>
+              <Button
+                onClick={() => {
+                  openAgents(project);
+                }}
+              >
+                Open the agents
+              </Button>
+            </>
+          )}
         </>
       )}
       {part === "permissions" && (
@@ -271,47 +357,38 @@ export function AiSettings({ part, server, project, onPart }: Props) {
   );
 }
 
-function Planned({ rows }: { rows: [IconName, string, string, string?][] }) {
-  return (
-    <section className="settings-card" aria-label="What is still to come">
-      {rows.map(([icon, label, later, control]) => (
-        <PlannedRow
-          key={label}
-          icon={icon}
-          label={label}
-          later={later}
-          {...(control === undefined ? {} : { control: `settings.arcazar-ai.${control}` })}
-        />
-      ))}
-    </section>
-  );
-}
-
 function Overview(p: {
   state: ChatState;
   model: ModelInfo | null;
   words: string | null;
   project: string | null;
   assistants: string[];
+  server: ServerClient;
   look: () => void;
   onOutside: () => void;
 }) {
   const { state, model, words } = p;
   const trouble =
     state.kind === "attention" || state.kind === "unreachable" || state.kind === "off";
+  // A key may be chosen and be gone, or have no caps yet: then nothing thinks and nobody pays.
+  const kind =
+    model !== null && !model.ready && (state.kind === "none" || state.kind === "assistant")
+      ? "none"
+      : model?.kind;
   return (
     <>
       <Card title="What thinks now">
         <p>
-          {model !== null
-            ? MODEL[model.kind]
+          {kind !== undefined
+            ? MODEL[kind]
             : state.kind === "looking"
               ? "Looking."
               : "Not known now."}
         </p>
       </Card>
       <Card title="Who pays">
-        <p>{model === null ? "Not known now." : PAYS[model.kind]}</p>
+        <p>{kind === undefined ? "Not known now." : PAYS[kind]}</p>
+        {trouble && <p>It cannot answer now: see “Needs attention” below.</p>}
         {p.assistants.length > 0 && (
           <p>An assistant of your own is paid by your subscription with its maker.</p>
         )}
@@ -330,9 +407,35 @@ function Overview(p: {
         <p>
           {trouble ? words : state.kind === "looking" ? "Looking." : "Nothing needs attention."}
         </p>
-        {trouble && state.kind !== "off" && <Button onClick={p.look}>Try again</Button>}
+        {trouble && <Remedy state={state} server={p.server} look={p.look} />}
       </Card>
-      <Planned rows={[["cost", "Spent this month", "B0.29"]]} />
+      <Card title="Spent this month">
+        <Spent server={p.server} />
+        <Button
+          onClick={() => {
+            openSettings("limits", "usage");
+          }}
+        >
+          Spending and limits
+        </Button>
+      </Card>
+    </>
+  );
+}
+
+function Spent({ server }: { server: ServerClient }) {
+  const [usage, setUsage] = useState<AiUsage | "gone" | null>(null);
+  useEffect(() => {
+    server.aiUsage().then(setUsage, () => {
+      setUsage("gone");
+    });
+  }, [server]);
+  if (usage === null) return <p>Looking.</p>;
+  if (usage === "gone") return <p>Not known now.</p>;
+  return (
+    <>
+      <p>{spentWords(usage)}, estimated. Only a key costs rupees.</p>
+      {usage.near && <Notice>Your cap for the month is nearly reached.</Notice>}
     </>
   );
 }

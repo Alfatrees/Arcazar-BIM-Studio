@@ -434,9 +434,8 @@ test("V23: nothing connected: the line finds tools, and what was typed waits", a
   await expect(connect).toContainText("not in the chat");
   await expect(connect).toContainText("Not tried yet");
   await expect(connect).toContainText("charges you by use");
-  await expect(connect.getByRole("button", { name: "Add a key" })).toHaveAttribute(
-    "data-phase",
-    "B0.29",
+  await expect(connect.getByRole("button", { name: "Add a key" })).not.toHaveAttribute(
+    "aria-disabled",
   );
   await expect(connect.getByRole("button", { name: /on the web/ })).toHaveAttribute(
     "aria-disabled",

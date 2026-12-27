@@ -1,15 +1,15 @@
 /**
  * The settings page (plan 9.9, Settings; approved screen Settings.dc.html). Appearance (theme,
  * density, reduced motion) and units work in B0.5; an item of a later phase is listed, greyed with
- * its phase, only while planned tools are shown (B0.23 R14). On the new screen (B0.24 point 15)
- * Arcazar AI has its parts in the order of B0.29, planned ones always shown, and on a narrow page
- * the list stands behind one button.
+ * its phase, only while planned tools are shown (B0.23 R14). On the new screen it is the whole page
+ * of B0.29: its settings in groups by whom they belong to, an address for each part, a search by
+ * everyday words, planned ones always shown, and on a narrow page the list behind one button.
  */
-import { Checkbox, ListItem } from "../design/parts.js";
-import { useEffect, useState, type ReactNode } from "react";
-import { AnnotationSettings } from "../annotations/AnnotationSettings.js";
+import { Checkbox, ListItem, Notice, TextInput } from "../design/parts.js";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AnnotationSettings, LabelSettings } from "../annotations/AnnotationSettings.js";
 import { ANNOTATION_SETTINGS } from "../annotations/AnnotationSwitch.js";
-import { AI_PARTS, AiSettings, type AiPart } from "../agents/AiSettings.js";
+import { AI_PARTS, AiSettings, isAiPart } from "../agents/AiSettings.js";
 import { openAgents } from "../agents/agentsPath.js";
 import { ModelSettings } from "../agents/ModelSettings.js";
 import { AuditSettings } from "../issues/AuditSettings.js";
@@ -18,8 +18,12 @@ import type { Session } from "../auth/signIn.js";
 import { Button, Brand, Icon, SegmentedControl } from "../design/controls.js";
 import { PlannedTools, useOnScreen } from "../design/planned.js";
 import { greyed, TooltipLayer } from "../design/Tooltip.js";
+import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { useFrameSizes } from "./frame/measure.js";
 import { controls, laterOf, type Control } from "./commands.js";
+import { focusAt, Setting, SettingsPart } from "./Setting.js";
+import { findSettings, PART_NAMES } from "./settingsList.js";
+import { FIRST_PART } from "./settingsPath.js";
 import { THEME_NAMES, themesOf } from "./store.js";
 import { shellStore, useShell } from "./useShell.js";
 
@@ -47,6 +51,9 @@ interface SettingsProps {
   server?: ServerClient;
   /** The project they were opened from. */
   project?: string | null;
+  /** The part that the address names (B0.29 R1), and the way to another. */
+  part: string;
+  onPart: (part: string, setting?: string) => void;
 }
 
 export function Settings(props: SettingsProps) {
@@ -55,12 +62,12 @@ export function Settings(props: SettingsProps) {
 }
 
 /** The page asked for by a control elsewhere, such as "AI settings" in the chat. */
-function useAskedFor(show: (section: Section) => void) {
+function useAskedFor(show: (section: Section, labels: boolean) => void) {
   const focusRequest = useShell((s) => s.focusRequest);
   useEffect(() => {
     const wanted = focusRequest === null ? undefined : SECTION_OF[focusRequest];
     if (wanted === undefined) return;
-    show(wanted);
+    show(wanted, focusRequest === ANNOTATION_SETTINGS);
     if (focusRequest === ANNOTATION_SETTINGS)
       requestAnimationFrame(() => document.getElementById("h-annotations")?.focus());
     shellStore.getState().clearFocusRequest();
@@ -87,83 +94,144 @@ function BackLink({ onBack }: { onBack: () => void }) {
 
 /** Under this width the list of pages stands behind a button. */
 const NARROW = 1024;
-/** The parts of Arcazar AI that two older pages have become. */
-const AI_SECTION: Partial<Record<Section, AiPart>> = { model: "overview", limits: "limits" };
+/** The parts that a control elsewhere asks for by an older name. */
+const PART_OF: Partial<Record<Section, string>> = { model: "overview" };
+/** The settings of the register that belong to the person and not to the look of the page. */
+const YOURS = ["Account", "Notifications", "Billing"];
 
-function NewSettings({ onBack, account, server, project = null }: SettingsProps) {
-  const [page, setPage] = useState<{ section: Section } | { ai: AiPart }>({
-    section: "appearance",
-  });
-  const [listed, setListed] = useState(false);
-  const narrow = useFrameSizes().width < NARROW;
-  const [show] = useState(() => (section: Section) => {
-    const ai = AI_SECTION[section];
-    setPage(ai === undefined ? { section } : { ai });
-  });
-  useAskedFor(show);
-  const of = (group: string) => controls.filter((c) => c.tab === "Settings" && c.group === group);
-  const row = (p: {
-    id: string;
-    label: string;
-    control?: string | undefined;
-    later: string | undefined;
-    here: boolean;
-    go: () => void;
-  }) => (
-    <ListItem
-      key={p.id}
-      className="settings-item"
-      data-control={p.control}
-      aria-current={p.here ? "page" : undefined}
-      {...greyed(p.label, p.later)}
-      onClick={() => {
-        if (p.later !== undefined) return;
-        p.go();
-        setListed(false);
-      }}
-    >
-      <span>{p.label}</span>
-      <span className="settings-phase">{p.later ?? ""}</span>
-    </ListItem>
-  );
-  const ofRegister = (group: string) =>
-    of(group).map((c) =>
-      row({
+interface Row {
+  id: string;
+  label: string;
+  part?: string;
+  control?: string;
+  later?: string | undefined;
+}
+
+const registered = (group: string): Row[] =>
+  controls
+    .filter((c) => c.tab === "Settings" && c.group === group)
+    .map((c) => {
+      const section = sectionOf(c);
+      return {
         id: c.id,
         label: c.label,
         control: c.id,
         later: laterOf(c),
-        here: "section" in page && sectionOf(c) === page.section,
-        go: () => {
-          const section = sectionOf(c);
-          if (section !== undefined) setPage({ section });
-        },
-      }),
-    );
-  const groups: [string, ReactNode][] = [
-    ["Application", ofRegister("Application")],
-    [
-      "Arcazar AI",
-      AI_PARTS.map(({ label, part, later, control }) =>
-        row({
-          id: label,
-          label,
-          control: control === undefined ? undefined : `settings.arcazar-ai.${control}`,
-          later,
-          here: "ai" in page && page.ai === part,
-          go: () => {
-            if (part === "agents" && project !== null) openAgents(project);
-            else if (part !== undefined) setPage({ ai: part });
-          },
-        }),
-      ),
-    ],
-    ["Office", ofRegister("Office")],
-  ];
-  const name =
-    "ai" in page
-      ? AI_PARTS.find((p) => p.part === page.ai)?.label
-      : of("Application").find((c) => sectionOf(c) === page.section)?.label;
+        ...(section === undefined ? {} : { part: section }),
+      };
+    });
+const APPLICATION = registered("Application");
+const GROUPS: [string, Row[]][] = [
+  ["You", APPLICATION.filter((r) => YOURS.includes(r.label))],
+  ["Application", APPLICATION.filter((r) => !YOURS.includes(r.label))],
+  [
+    "Drawing",
+    (["labels", "snapping"] as const).map((part) => ({
+      id: part,
+      label: PART_NAMES[part] ?? part,
+      part,
+    })),
+  ],
+  [
+    "Arcazar AI",
+    AI_PARTS.map(({ label, part, later, control }) => ({
+      id: label,
+      label,
+      later,
+      ...(part === undefined ? {} : { part }),
+      ...(control === undefined ? {} : { control: `settings.arcazar-ai.${control}` }),
+    })),
+  ],
+  ["Office", registered("Office")],
+];
+const WORKING = new Set(GROUPS.flatMap(([, rows]) => rows).flatMap((r) => r.part ?? []));
+
+/** Puts the keyboard at the setting that the address names, as soon as it stands on the page: some
+ * wait for the server. Whoever begins to do something else before that is left alone. */
+function useNamedSetting(part: string) {
+  /** `title`: found by the search and no setting named, so the part itself. */
+  const [asked, setAsked] = useState({ id: location.hash.slice(1), title: false });
+  useEffect(() => {
+    const again = () => {
+      setAsked({ id: location.hash.slice(1), title: false });
+    };
+    window.addEventListener("popstate", again);
+    return () => {
+      window.removeEventListener("popstate", again);
+    };
+  }, []);
+  useEffect(() => {
+    if (asked.id === "" && !asked.title) return;
+    const go = () => {
+      const heading = asked.title
+        ? document.querySelector<HTMLElement>(".settings-title")
+        : document.getElementById(asked.id);
+      if (heading === null) return false;
+      heading.scrollIntoView({ block: "center" });
+      focusAt(heading);
+      return true;
+    };
+    if (go()) return;
+    const watch = new MutationObserver(() => {
+      if (go()) stop();
+    });
+    const stop = () => {
+      watch.disconnect();
+      window.removeEventListener("pointerdown", stop);
+      window.removeEventListener("keydown", stop);
+    };
+    watch.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("pointerdown", stop);
+    window.addEventListener("keydown", stop);
+    return stop;
+  }, [asked, part]);
+  return setAsked;
+}
+
+function NewSettings({ onBack, account, server, project = null, part, onPart }: SettingsProps) {
+  const at = WORKING.has(part) ? part : FIRST_PART;
+  const [listed, setListed] = useState(false);
+  const [sought, setSought] = useState("");
+  const narrow = useFrameSizes().width < NARROW;
+  // Another part begins at its top. What scrolls is the part, or on a narrow page all of it.
+  useLayoutEffect(() => {
+    for (const box of document.querySelectorAll(".settings, .settings-body")) box.scrollTop = 0;
+  }, [at]);
+  const setAsked = useNamedSetting(at);
+  const go = (to: string, setting?: string) => {
+    setListed(false);
+    setSought("");
+    if (to === "agents" && project !== null) {
+      openAgents(project);
+      return;
+    }
+    onPart(to, setting);
+    setAsked({ id: setting ?? "", title: sought !== "" && setting === undefined });
+  };
+  const open = useRef(go);
+  open.current = go;
+  const [show] = useState(() => (section: Section, labels: boolean) => {
+    if (labels) open.current("labels", "h-annotations");
+    else open.current(PART_OF[section] ?? section);
+  });
+  useAskedFor(show);
+  const found = findSettings(sought);
+  const row = (r: Row) => (
+    <ListItem
+      key={r.id}
+      className="settings-item"
+      data-control={r.control}
+      aria-current={r.part === at ? "page" : undefined}
+      {...greyed(r.label, r.later)}
+      onClick={() => {
+        if (r.later === undefined && r.part !== undefined) go(r.part);
+      }}
+    >
+      <span>{r.label}</span>
+      <span className="settings-phase">{r.later ?? ""}</span>
+    </ListItem>
+  );
+  const name = GROUPS.flatMap(([, rows]) => rows).find((r) => r.part === at)?.label;
   return (
     <PlannedTools.Provider value={true}>
       <div className="settings" data-shell-ready data-narrow={narrow}>
@@ -171,14 +239,30 @@ function NewSettings({ onBack, account, server, project = null }: SettingsProps)
           className="settings-nav"
           aria-label="Settings sections"
           onKeyDown={(e) => {
-            if (e.key === "Escape") setListed(false);
+            if (e.key !== "Escape") return;
+            if (sought !== "") setSought("");
+            else setListed(false);
           }}
         >
           <div className="settings-head">
             <Brand name="Settings" />
             <BackLink onBack={onBack} />
           </div>
-          {narrow && (
+          <TextInput
+            type="search"
+            aria-label="Find a setting"
+            placeholder="Find a setting"
+            maxLength={80}
+            value={sought}
+            onChange={(e) => {
+              setSought(e.currentTarget.value);
+            }}
+            onKeyDown={(e) => {
+              const first = found.find((f) => f.later === undefined);
+              if (e.key === "Enter" && first !== undefined) go(first.part, first.id);
+            }}
+          />
+          {narrow && sought === "" && (
             <Button
               className="settings-list"
               label={`Settings page: ${name ?? ""}`}
@@ -191,36 +275,100 @@ function NewSettings({ onBack, account, server, project = null }: SettingsProps)
               <Icon name="chevronDown" />
             </Button>
           )}
-          {(!narrow || listed) &&
-            groups.map(([group, rows]) => (
+          {sought.trim() !== "" ? (
+            <div role="group" aria-label="Settings found" className="settings-found">
+              <Notice>
+                {found.length === 0
+                  ? "No setting has these words. Try another word."
+                  : `${String(found.length)} ${found.length === 1 ? "setting" : "settings"} found.`}
+              </Notice>
+              {found.map((f) => (
+                <ListItem
+                  key={`${f.part} ${f.id ?? f.name}`}
+                  className="settings-item"
+                  {...greyed(f.name, f.later)}
+                  onClick={() => {
+                    if (f.later === undefined) go(f.part, f.id);
+                  }}
+                >
+                  <span>
+                    {f.name}
+                    <small>{PART_NAMES[f.part]}</small>
+                  </span>
+                  <span className="settings-phase">{f.later ?? ""}</span>
+                </ListItem>
+              ))}
+            </div>
+          ) : (
+            (!narrow || listed) &&
+            GROUPS.map(([group, rows]) => (
               <div key={group} role="group" aria-label={group}>
                 <h2 className="settings-group">{group}</h2>
-                {rows}
+                {rows.map(row)}
               </div>
-            ))}
+            ))
+          )}
         </nav>
-        {!(narrow && listed) && (
+        {!(narrow && (listed || sought.trim() !== "")) && (
           <main className="settings-body">
-            {"section" in page ? (
-              <Page section={page.section} account={account} server={server} />
-            ) : (
-              server !== undefined && (
-                <AiSettings
-                  key={page.ai}
-                  part={page.ai}
-                  server={server}
-                  project={project}
-                  onPart={(ai) => {
-                    setPage({ ai });
-                  }}
-                />
-              )
-            )}
+            <PanelBoundary
+              key={at}
+              code="web.shell.settings_failed"
+              message="This part of the settings stopped working. The others work on."
+            >
+              <SettingsPart>
+                {isAiPart(at) ? (
+                  server !== undefined && (
+                    <AiSettings
+                      part={at}
+                      server={server}
+                      project={project}
+                      onPart={(ai) => {
+                        go(ai);
+                      }}
+                    />
+                  )
+                ) : at === "labels" ? (
+                  <LabelSettings />
+                ) : at === "snapping" ? (
+                  <Snapping />
+                ) : (
+                  <Page section={at as Section} account={account} server={server} />
+                )}
+              </SettingsPart>
+            </PanelBoundary>
           </main>
         )}
         <TooltipLayer />
       </div>
     </PlannedTools.Provider>
+  );
+}
+
+function Snapping() {
+  const snap = useShell((s) => s.snap);
+  const { setSnap } = shellStore.getState();
+  return (
+    <>
+      <h1 className="settings-title">Snapping</h1>
+      <p className="settings-lead">
+        How the pointer finds a point while you draw. The same switch stands at the foot of the
+        drawing.
+      </p>
+      <Setting
+        id="snap"
+        title="Snap to points and lines"
+        what="While you draw, the pointer jumps to corners, edges and grid lines close to it."
+        changed={!snap}
+        onBack={() => {
+          setSnap(true);
+        }}
+      >
+        <Checkbox checked={snap} onChange={setSnap}>
+          Snap to points and lines
+        </Checkbox>
+      </Setting>
+    </>
   );
 }
 
@@ -300,17 +448,23 @@ function Appearance() {
     <>
       <h1 className="settings-title">Appearance</h1>
       <p className="settings-lead">How the workspace looks on this browser. Your choice is kept.</p>
-      <section className="settings-card" aria-labelledby="h-theme">
-        <h2 id="h-theme">Theme</h2>
+      <Setting
+        id="theme"
+        title="Theme"
+        what={newScreen ? "The colours of the whole application." : undefined}
+        changed={newScreen && theme !== "light"}
+        onBack={() => {
+          s.setTheme("light");
+        }}
+      >
         <SegmentedControl
           label="Theme"
           value={theme}
           onChange={s.setTheme}
           segments={themesOf(newScreen).map((value) => ({ value, label: THEME_NAMES[value] }))}
         />
-      </section>
-      <section className="settings-card" aria-labelledby="h-new-screen">
-        <h2 id="h-new-screen">New screen</h2>
+      </Setting>
+      <Setting id="new-screen" title="New screen">
         <Checkbox
           checked={newScreen}
           onChange={(on) => {
@@ -323,9 +477,16 @@ function Appearance() {
           It is ready to be tried. Your projects stay as they are, and you can come back at any
           time.
         </p>
-      </section>
-      <section className="settings-card" aria-labelledby="h-density">
-        <h2 id="h-density">Density</h2>
+      </Setting>
+      <Setting
+        id="density"
+        title="Density"
+        what={newScreen ? "How close together rows and buttons stand." : undefined}
+        changed={newScreen && density !== "compact"}
+        onBack={() => {
+          s.setDensity("compact");
+        }}
+      >
         <SegmentedControl
           label="Density"
           value={density}
@@ -335,9 +496,16 @@ function Appearance() {
             { value: "comfortable", label: "Comfortable" },
           ]}
         />
-      </section>
-      <section className="settings-card" aria-labelledby="h-motion">
-        <h2 id="h-motion">Motion</h2>
+      </Setting>
+      <Setting
+        id="motion"
+        title="Motion"
+        what={newScreen ? "Panels and views change at once, without moving." : undefined}
+        changed={newScreen && reduced}
+        onBack={() => {
+          s.setReducedMotion(false);
+        }}
+      >
         <Checkbox
           checked={reduced}
           onChange={(on) => {
@@ -346,8 +514,8 @@ function Appearance() {
         >
           Reduce motion
         </Checkbox>
-      </section>
-      <AnnotationSettings />
+      </Setting>
+      {!newScreen && <AnnotationSettings />}
     </>
   );
 }

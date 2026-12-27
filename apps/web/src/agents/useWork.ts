@@ -102,7 +102,7 @@ export function useWork(
       .then((made) => {
         // Only what was sent is taken away, not what was typed since.
         const { ask, brief } = useAi.getState();
-        if (tasks.length === 0 && ask.trim() === request) useAi.setState({ ask: "", tab: "work" });
+        if (ask.trim() === request) useAi.setState({ ask: "", tab: "work" });
         if (tasks.length > 0) useAi.setState({ job: null });
         if (brief.trim() === request) useAi.setState({ brief: "" });
         setRun(made.id);

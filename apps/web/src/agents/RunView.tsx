@@ -11,11 +11,18 @@ import { useAgentsServer } from "./agentsContext.js";
 import { Compare } from "./Compare.js";
 import { Findings } from "./Findings.js";
 import { OptionCard } from "./OptionCard.js";
+import { openSettings } from "../shell/settingsPath.js";
 import { useShell } from "../shell/useShell.js";
 import { inShort, isBusy, offered, RUN_STATE, taskWords } from "./words.js";
 import { useChoice, useSaved } from "./useChoice.js";
 import { Said } from "./Said.js";
 
+/** A cap in rupees that the person confirmed: it can be raised in the settings (B0.29 R19). A run
+ * may also stop at a limit in tokens, with the same code, and no cap lifts that. */
+const atCap = ({ code, message }: { code: string; message: string }) =>
+  code === "server.gateway.day_reached" ||
+  code === "server.gateway.month_reached" ||
+  (code === "server.gateway.budget_reached" && message.includes("₹"));
 const NOT_SENT =
   "Stop could not be sent: the server cannot be reached. The agents may still be at work.";
 
@@ -139,6 +146,15 @@ export function RunView({ run, onRun, onFault, off = false }: Props) {
         <Notice role="alert" data-error={run.error.code}>
           <Said>{run.error.message}</Said>
         </Notice>
+      )}
+      {newScreen && run.error !== null && atCap(run.error) && (
+        <Button
+          onClick={() => {
+            openSettings("limits", "caps");
+          }}
+        >
+          Change the caps
+        </Button>
       )}
       {listed.length > 0 && (
         <ul className="ai-tasks" aria-label="Tasks" aria-live="polite">

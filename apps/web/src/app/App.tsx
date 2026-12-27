@@ -1,6 +1,7 @@
 /**
  * The application's pages (B0.5 T9): sign-in at `/sign-in`, the person's projects at `/`, a
- * project's workspace at `/projects/<id>`, settings at `/settings`, and the bye-law database at
+ * project's workspace at `/projects/<id>`, settings at `/settings` and each part of them at
+ * `/settings/<part>` (B0.29 R1), and the bye-law database at
  * `/bye-laws`, with an order in English at `/bye-laws/orders/<id>`, and the agents of a project at
  * `/projects/<id>/agents`. Every page but sign-in needs a session; without one the person is sent
  * to sign in.
@@ -11,6 +12,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AgentsPage } from "../agents/AgentsPage.js";
 import { agentsPageOf } from "../agents/agentsPath.js";
 import { useAgentDrafts } from "../agents/agentDrafts.js";
+import { useChatChoice } from "../agents/chatChoice.js";
 import { useInvitation } from "../agents/store.js";
 import { useAnnotations, useSheetChoice } from "../annotations/store.js";
 import { chosenSignIn, SESSION_CHANNEL, SessionKeeper, type Session } from "../auth/signIn.js";
@@ -20,6 +22,7 @@ import { Order } from "../rules/Order.js";
 import { useDrafts } from "../rules/drafts.js";
 import { BYE_LAWS, byeLawsFrom, orderOf } from "../rules/byeLawsPage.js";
 import { Settings } from "../shell/Settings.js";
+import { isSettings, partOfPath, SETTINGS, settingsPath } from "../shell/settingsPath.js";
 import { UNITS_FAILED, unitsGate, useUnitsGate } from "../shell/unitsGate.js";
 import { useShell } from "../shell/useShell.js";
 import { ProjectList } from "./ProjectList.js";
@@ -55,7 +58,7 @@ export function App() {
   const go = (to: string, replace = false) => {
     if (replace) history.replaceState(null, "", to);
     else history.pushState(null, "", to);
-    setPath(to);
+    setPath(location.pathname);
   };
   const signOut = (why: string | null = null) => {
     keeper.end();
@@ -72,7 +75,13 @@ export function App() {
     useAnnotations.getState().signedIn(session.person);
     useSheetChoice.getState().signedIn(session.person);
     useInvitation.getState().signedIn(session.person);
+    useChatChoice.getState().signedIn(session.person);
   }, [session]);
+  useEffect(() => {
+    useInvitation.setState({
+      keep: server === null ? null : (answered) => server.answerInvitation(answered),
+    });
+  }, [server]);
   useEffect(() => {
     if (asking) {
       void keeper.handOver(undefined, setSession).then((handed) => {
@@ -99,7 +108,7 @@ export function App() {
     };
   }, []);
   useEffect(() => {
-    if (focusRequest?.startsWith("settings.") === true && path !== "/settings") go("/settings");
+    if (focusRequest?.startsWith("settings.") === true && !isSettings(path)) go(SETTINGS);
   }, [focusRequest, path]);
   const needsSession = path !== "/sign-in";
   useEffect(() => {
@@ -158,10 +167,14 @@ export function App() {
       />
     );
   }
-  if (path === "/settings") {
+  if (isSettings(path)) {
     return (
       <Settings
         server={server}
+        part={partOfPath(path)}
+        onPart={(part, setting) => {
+          go(settingsPath(part, setting));
+        }}
         project={sessionStorage.getItem(LAST)}
         account={{
           session,
@@ -219,7 +232,7 @@ export function App() {
         go={go}
         onSignedOut={ended}
         onSettings={() => {
-          go("/settings");
+          go(SETTINGS);
         }}
       />
     );

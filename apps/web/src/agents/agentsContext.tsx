@@ -11,10 +11,17 @@ import type {
   AgentRun,
   AgentTaskAsk,
   AgentTeam,
+  AgentWork,
   Connected,
   ModelInfo,
   Picture,
+  ServerClient,
 } from "../state/server.js";
+
+export type KeysServer = Pick<
+  ServerClient,
+  "aiSettings" | "putAiKey" | "testAiKey" | "removeAiKey" | "chooseAi" | "confirmCaps"
+>;
 
 export interface AgentsServer {
   model(): Promise<ModelInfo>;
@@ -24,6 +31,11 @@ export interface AgentsServer {
   runs(): Promise<AgentRun[]>;
   /** The runs, also while Arcazar AI is switched off. */
   work(): Promise<AgentRun[]>;
+  /** The same with why no AI may answer in this project (B0.29 R19). */
+  look(): Promise<AgentWork>;
+  /** The keys and caps of the person, for the steps of "Add a key" (B0.29 R20). */
+  keys: KeysServer;
+  answerInvitation(answered: boolean): Promise<void>;
   run(run: string): Promise<AgentRun>;
   start(request: string, tasks: AgentTaskAsk[]): Promise<AgentRun>;
   stop(run: string): Promise<AgentRun>;

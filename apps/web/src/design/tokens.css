@@ -377,6 +377,7 @@
   --press: rgba(28, 26, 27, 0.11);
   --warn-soft: #fbe6df;
   --chat-glass: rgba(255, 255, 255, 0.86);
+  --chat-glass-less: rgba(255, 255, 255, 0.95);
 }
 
 [data-look="new"][data-theme="dark"] {
@@ -425,4 +426,5 @@
   --press: rgba(255, 255, 255, 0.12);
   --warn-soft: #4a2016;
   --chat-glass: rgba(35, 32, 33, 0.86);
+  --chat-glass-less: rgba(35, 32, 33, 0.95);
 }
