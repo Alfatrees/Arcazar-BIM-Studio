@@ -62,6 +62,7 @@ def refused(code: str, message: str) -> dict[str, Any]:
     return {"state": "refused", "result": {"error": {"code": code, "message": message[:500]}}}
 
 
+CARRIED_OUT = "The call may have been carried out. Read the model before you send it again."
 WENT_OUT = "The call went out, and may have been carried out there. Do not send it again."
 
 
@@ -366,6 +367,10 @@ class Call:
 
     async def own(self, c: Conn, name: str, args: dict[str, Any]) -> tuple[str, Any, str | None]:
         """A step of the work itself, in the transaction that writes the call down."""
+        # The run's row first, then the task's, then the call's: as the end of a connection and the
+        # deletion of a talk take them. In another order two of them could wait for each other, and
+        # so could two that hold the run lightly here and need all of it for a round of tasks.
+        await team.run_row(c, self.who.project, self.run["run_id"], lock=True)
         await self.going_on(c)
         # Another server may be at this same call: the one that comes second gives its answer.
         stored = await c.fetchrow(
@@ -543,7 +548,9 @@ async def use_outside(
         async with svc.db.tx(who.account, who.project) as c:
             await refuse_off(c)
     except AgentError as error:
-        return refused(error.code, error.message)
+        # Told of the switch alone, the assistant would make a change that was made once more.
+        done = answer["state"] == "done"
+        return refused(error.code, f"{error.message} {CARRIED_OUT}" if done else error.message)
     return answer
 
 
@@ -680,7 +687,7 @@ async def _write_down(c: Conn, call: Call, answer: dict[str, Any], job: str | No
         call.step,
         call.number,
         answer["state"],
-        json.dumps(answer["result"] if kept else {}),
+        json.dumps(answer["result"] if kept else talks.bare(answer["result"])),
         call.option,
         call.sequences,
         job,

@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 import pytest
-from agent_kit import Assistant, call, finish, massing, says, task
+from agent_kit import ADD, Assistant, call, finish, massing, says, task
 from provider_kit import KEY, SEAL, uses
 from server_kit import create_project
 
@@ -152,8 +152,9 @@ def test_v7_what_the_plan_was_sent_is_shown_and_what_never_left_is_not(agents, t
         assert sent["provider"] == "claude-code" and WISH in json.dumps(whole)
         assert whole["thought"] == "high", "what is asked of the model beside the words is shown"
         # The limit is known now: the next run is refused here, and nothing goes out.
-        agents.start(task(), request=WISH)
+        second = agents.start(task(), request=WISH)
         own_plan(agents, tmp_path, lines)
+        assert ends(agents.shown(second)) == [("failed", "server.gateway.plan_limit")]
     finally:
         claude_code._limited = 0.0
     assert privacy(agents)["run"]["id"] == first
@@ -301,6 +302,54 @@ def test_v7_an_outside_call_under_way_gets_no_answer_after_ai_off(agents, monkey
     monkeypatch.setattr(door, "use", switched_meanwhile)
     ((wrong, answer),) = mine.use(("rules.permissible", {}))
     assert wrong and OFF in json.dumps(answer)
+
+
+def test_v7_a_change_made_just_before_ai_off_is_not_told_as_refused_alone(agents, monkeypatch):
+    """Review 2, S1: an assistant that is told only of the switch would make its change twice."""
+    from api.agents import door
+
+    agents.site()
+    mine = Assistant(agents)
+    mine.use(("site", {}))
+    real = door.use
+
+    async def switched_meanwhile(*args):
+        answer = await real(*args)
+        await asyncio.to_thread(switch, agents, True)
+        return answer
+
+    monkeypatch.setattr(door, "use", switched_meanwhile)
+    ((wrong, answer),) = mine.use(("block_add", ADD))
+    assert wrong and answer["error"]["code"] == OFF
+    assert "may have been carried out" in answer["error"]["message"]
+
+
+def test_v7_a_connection_ends_cleanly_while_its_report_is_written_down(agents, monkeypatch):
+    """Review 2, M1: both held a row that the other one waited for."""
+    from api.agents import talks
+
+    agents.site()
+    mine = Assistant(agents)
+    real, ended, answers = talks.told, [], []
+
+    def ends():
+        answers.append(agents.act(mine.run, "stop").status_code)
+
+    async def slow(c, run):
+        # The person ends it while this call is between its two rows.
+        if not ended:
+            ended.append(asyncio.create_task(asyncio.to_thread(ends)))
+            await asyncio.sleep(1.5)
+        return await real(c, run)
+
+    monkeypatch.setattr(talks, "told", slow)
+    ((_, answer),) = mine.use(("report_generate", {}))
+    assert answer.get("error", {}).get("code") in (None, "agents.runtime.stopped"), answer
+    assert answers == [200]
+    agents.work()
+    assert agents.shown(mine.run)["state"] != "running"
+    left = agents.env.admin("SELECT 1 AS x FROM app.agent_calls WHERE state = 'running'")
+    assert left == []
 
 
 # R15: talks -----------------------------------------------------------------------------------
@@ -501,6 +550,115 @@ def test_v7_an_answer_that_comes_after_the_deletion_is_not_written_down(paid):
     assert replies and [r["reply"] for r in replies] == [None] * len(replies)
     assert paid.env.admin("SELECT 1 AS x FROM app.ai_sent") == []
     assert privacy(paid)["run"] is None
+
+
+def ended_and_deleted(agents):
+    """As when a lost worker's run is ended, and the person deletes its talk."""
+    for table, key in (("agent_tasks", "task_id"), ("agent_runs", "run_id")):
+        agents.env.admin(
+            f"UPDATE app.{table} SET state = 'failed', error_code = 'x', error_message = 'x',"
+            f" finished_at = now() RETURNING {key}"
+        )
+    agents.a.ok("DELETE", at(agents, "talks"))
+
+
+def test_v7_a_late_answer_of_a_tool_is_not_written_down(agents, monkeypatch):
+    from api.agents import door
+
+    agents.site()
+    token = agents.token(agents.start(task(), request=WISH))
+    real = door._write_down
+
+    async def late(c, call, answer, job=None):
+        await asyncio.to_thread(ended_and_deleted, agents)
+        await real(c, call, answer, job)
+
+    monkeypatch.setattr(door, "_write_down", late)
+    agents.door(token, 1, 1, "no.such.tool", secret="Rosewood")
+    (kept,) = agents.env.admin("SELECT arguments, result FROM app.agent_calls")
+    assert json.loads(kept["arguments"]) == {}
+    # Why it was refused stays for the log; the words do not.
+    error = json.loads(kept["result"])["error"]
+    assert error["code"] == "agents.runtime.tool_not_allowed"
+    assert error["message"] == "The words of this talk were deleted."
+
+
+def test_v7_nothing_goes_out_for_a_run_that_has_ended(paid):
+    """Its next request is refused, neither sent nor written down."""
+
+    def meanwhile(_):
+        paid.env.admin(
+            "UPDATE app.agent_runs SET state = 'failed', error_code = 'x', error_message = 'x',"
+            " finished_at = now() RETURNING run_id"
+        )
+
+    from api.gateway import GatewayError
+    from api.gateway import privacy as sending
+
+    run = paid.start(task("rule-adviser"), request=WISH)
+    meanwhile(None)
+    row = paid.env.admin(
+        "SELECT r.account_id::text AS a, t.task_id::text AS t FROM app.agent_runs r"
+        " JOIN app.agent_tasks t USING (run_id)"
+    )[0]
+
+    async def asks():
+        from api.db import Database
+
+        db = Database(paid.settings.database_url, size=1)
+        await db.open()
+        try:
+            async with db.tx(row["a"], paid.project) as c:
+                asking = sending.Asking(run, "rule-adviser", run, 1, 1)
+                await sending.going_out(c, row["a"], paid.project, asking, object(), {})
+        finally:
+            await db.close()
+
+    with pytest.raises(GatewayError) as stopped:
+        asyncio.run(asks())
+    assert stopped.value.code == "server.gateway.stopped"
+    assert paid.env.admin("SELECT 1 AS x FROM app.ai_sent") == []
+
+
+def test_v7_the_unsaved_words_of_a_tried_agent_go_with_its_talk(agents):
+    agents.site()
+    agents.script({AGENT: massing(1, 2)})
+    path = at(agents, "agents", AGENT, "workspace")
+    now = agents.a.ok("GET", path)["agent"]
+    names = ("method", "rules", "tools", "steps", "tokens")
+    draft = {k: now[k] for k in names} | {"base": now["number"]}
+    draft |= {"method": "The Zebrawood way.", "rules": ["Ask Zebrawood"], "request": WISH}
+    tried = agents.a("POST", f"{path}/try", json=draft)
+    assert tried.status_code == 202, tried.text
+    run = tried.json()["run"]["id"]
+    agents.work()
+    assert agents.act(run, "discard").status_code == 200
+    assert "agent_tasks" in anywhere(agents, "Zebrawood")
+    agents.a.ok("DELETE", at(agents, "talks", run))
+    assert anywhere(agents, "Zebrawood") == []
+
+
+def test_v7_the_worker_changes_nothing_else_of_what_a_person_kept(agents):
+    """Review 2, N1: it clears the words of a kept run, and does not choose another task for it."""
+    from api.db import Database
+
+    agents.site()
+    agents.script({AGENT: massing(1, 2)})
+    run = agents.run(task())["id"]
+    assert agents.act(run, "keep").status_code == 200
+    account = agents.env.admin("SELECT account_id::text AS a FROM app.agent_runs")[0]["a"]
+
+    async def tries():
+        db = Database(agents.worker_settings().database_url, size=1)
+        await db.open()
+        try:
+            async with db.tx(account, agents.project) as c:
+                await c.execute("UPDATE app.agent_runs SET recommended = NULL")
+        finally:
+            await db.close()
+
+    with pytest.raises(Exception, match="person_only"):
+        asyncio.run(tries())
 
 
 def test_v7_delete_all_takes_what_a_research_sent_too(agents):

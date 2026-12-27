@@ -119,6 +119,14 @@ async def told(c: Conn, run: str) -> bool:
     )
 
 
+def bare(result: dict[str, Any]) -> dict[str, Any]:
+    """What is left of a call's result, as `forget` leaves it: how it ended, and no words."""
+    left: dict[str, Any] = {"sent": True} if result.get("sent") else {}
+    if error := result.get("error"):
+        left |= {"error": {"code": error["code"], "message": GONE}}
+    return left
+
+
 async def forget_all(c: Conn) -> int:
     """Every talk that is over, and what the last research sent; how many talks."""
     await c.execute("DELETE FROM app.ai_sent WHERE run_id IS NULL")

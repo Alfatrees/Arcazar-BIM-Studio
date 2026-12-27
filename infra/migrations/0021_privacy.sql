@@ -120,7 +120,7 @@ CREATE TRIGGER words_only_go BEFORE UPDATE OF arguments ON app.agent_calls
     FOR EACH ROW EXECUTE FUNCTION app.words_only_go();
 
 -- 5. Only a person keeps or discards (0013, item 9). The worker may still clear the words of a run
--- that a person kept or discarded: what is refused is that it becomes so, not that it is so.
+-- that a person kept or discarded: what is refused is that it becomes so, or that another of its tasks is chosen.
 CREATE OR REPLACE FUNCTION app.agent_person_guard() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path = pg_catalog
@@ -131,7 +131,8 @@ CREATE OR REPLACE FUNCTION app.agent_person_guard() RETURNS trigger
         IF TG_TABLE_NAME = 'agent_runs' THEN
             refused := NEW.state IN ('kept', 'discarded');
             IF TG_OP = 'UPDATE' THEN
-                refused := refused AND NEW.state IS DISTINCT FROM OLD.state;
+                refused := refused AND (NEW.state IS DISTINCT FROM OLD.state
+                    OR NEW.recommended IS DISTINCT FROM OLD.recommended);
             END IF;
         ELSIF TG_TABLE_NAME = 'agents' THEN
             refused := NEW.enabled OR NEW.made_by = 'person';

@@ -72,6 +72,9 @@ export function Privacy({ server, project }: Props) {
       </section>
       <section className="settings-card" aria-labelledby="privacy-run">
         <h2 id="privacy-run">What the last run sent</h2>
+        <p className="ai-quiet">
+          The last one that asked an AI provider. A run that was stopped before that sent nothing.
+        </p>
         {last === null ? (
           <p>
             Nothing is kept: no agent has worked here since this page exists, or its talk was
