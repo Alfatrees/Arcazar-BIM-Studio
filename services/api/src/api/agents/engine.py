@@ -26,6 +26,7 @@ from api.agents import (
     checks,
     is_off,
     profiles,
+    servers,
     switched_off,
     team,
     tokens,
@@ -115,32 +116,35 @@ async def step_job(ctx: JobContext) -> None:
         await _go_on(ctx, task_id, agent, step)
 
 
-def instructions(agent: Agent) -> str:
+def instructions(agent: Agent, abroad: bool = False) -> str:
     """What an agent is told of itself: its instructions, the person's own rules, and last how
-    every agent works. Nothing that is locked rests on these words (B0.27 R11)."""
+    every agent works. Nothing that is locked rests on these words (B0.27 R11). `abroad`: it has a
+    tool of a tool server."""
     own = ""
     if agent.rules:
         own = "The person's own rules for you. Where one speaks against how you work, below, "
         own += "that holds:\n" + "\n".join(f"- {r}" for r in agent.rules) + "\n\n"
-    return f"{agent.method}\n\n{own}{RULES}"
+    return f"{agent.method}\n\n{own}{RULES}" + (f"\n{servers.RULE}" if abroad else "")
 
 
 async def _ask(
     ctx: JobContext, task: dict[str, Any], run: dict[str, Any], agent: Agent, step: int
 ) -> gateway.Answer:
     assert ctx.db is not None
+    abroad = await servers.offered(ctx.conn, ctx.project, agent)
     turn = gateway.Turn(
         run["run_id"],
         task["task_id"],
         agent.id,
         task["number"],
         step,
-        instructions(agent),
+        instructions(agent, bool(abroad)),
         await conversation(ctx.conn, task, run["request"]),
         [
             {"name": t.name, "description": t.description, "parameters": t.parameters}
             for t in agent.offered()
-        ],
+        ]
+        + abroad,
         await gateway.reply_tokens(ctx.conn, agent.reply_tokens, REPLY_TOKENS),
         agent.tokens,
         agent.model,
@@ -470,12 +474,14 @@ def _result(
 async def _sources(c: Conn, task: dict[str, Any]) -> list[Any]:
     """Where the agent's figures may come from: what its tools answered, and the numbers the core
     accepted from it into the model. Never a request, whoever wrote it, nor the agent's own
-    words, nor what a checker said of them (R7)."""
+    words, nor what a checker said of them (R7), nor a tool server's answer (B0.29 R12)."""
     rows = await c.fetch(
         "SELECT result, CASE WHEN cardinality(sequences) > 0 THEN arguments END AS put"
-        " FROM app.agent_calls WHERE task_id = $1::uuid AND state = 'done' AND agent_id = $2",
+        " FROM app.agent_calls WHERE task_id = $1::uuid AND state = 'done' AND agent_id = $2"
+        " AND NOT starts_with(tool, $3)",
         task["task_id"],
         task["agent_id"],
+        servers.PREFIX,
     )
     found = [json.loads(r["result"]) for r in rows if r["result"]]
     put = [json.loads(r["put"]) for r in rows if r["put"]]
@@ -486,9 +492,11 @@ async def _answers(c: Conn, task: dict[str, Any]) -> dict[str, Any]:
     """The newest answer of each tool the agent used: what its words may point to."""
     rows = await c.fetch(
         "SELECT DISTINCT ON (tool) tool, result FROM app.agent_calls WHERE task_id = $1::uuid"
-        " AND state = 'done' AND agent_id = $2 ORDER BY tool, step DESC, call DESC",
+        " AND state = 'done' AND agent_id = $2 AND NOT starts_with(tool, $3)"
+        " ORDER BY tool, step DESC, call DESC",
         task["task_id"],
         task["agent_id"],
+        servers.PREFIX,
     )
     return {r["tool"]: json.loads(r["result"]) for r in rows if r["result"]}
 
@@ -580,9 +588,11 @@ async def _last_refusal(c: Conn, task: str) -> str | None:
     found = await c.fetchval(
         "SELECT result FROM app.agent_calls WHERE task_id = $1::uuid AND state = 'refused'"
         " AND tool NOT IN ('programme.totals', 'programme.comparison')"
+        " AND NOT starts_with(tool, $2)"
         " ORDER BY result->'error'->>'code' = 'agents.runtime.tool_refused', step DESC, call DESC"
         " LIMIT 1",
         task,
+        servers.PREFIX,
     )
     return None if found is None else str(json.loads(found)["error"]["message"]).rstrip(".")
 

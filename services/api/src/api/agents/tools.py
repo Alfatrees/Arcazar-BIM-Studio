@@ -544,7 +544,7 @@ def only_brief(names: list[str]) -> bool:
     return [n for n in names if n in known and known[n].writes] == [FROM_BRIEF]
 
 
-_TYPES: dict[str, type | tuple[type, ...]] = {
+TYPES: dict[str, type | tuple[type, ...]] = {
     "object": dict,
     "array": list,
     "string": str,
@@ -565,7 +565,7 @@ def fault(
     if kinds is not None:
         names = kinds if isinstance(kinds, list) else [kinds]
         right = any(
-            isinstance(value, _TYPES[n]) and (n == "boolean" or not isinstance(value, bool))
+            isinstance(value, TYPES[n]) and (n == "boolean" or not isinstance(value, bool))
             for n in names
         )
         if not right:
