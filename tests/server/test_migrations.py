@@ -75,6 +75,10 @@ def test_migrations_build_the_schema_from_empty(pg_cluster):
         "issue_messages",
         "repairs",
         "report_remakes",
+        # B0.29 migration 0019: a person's keys, their choices and caps, and what was spent.
+        "ai_keys",
+        "ai_settings",
+        "ai_spending",
     }
     assert migrate_sync(owner, MIGRATIONS) == [], "a second run applies nothing"
 

@@ -141,8 +141,11 @@ async def _ask(
             {"name": t.name, "description": t.description, "parameters": t.parameters}
             for t in agent.offered()
         ],
-        REPLY_TOKENS,
+        await gateway.reply_tokens(ctx.conn, agent.reply_tokens, REPLY_TOKENS),
         agent.tokens,
+        agent.model,
+        agent.thought,
+        agent.reply_tokens,
     )
 
     async def save(c: Conn, answer: gateway.Answer) -> None:
@@ -175,7 +178,7 @@ async def conversation(c: Conn, task: dict[str, Any], brief: str) -> list[dict[s
         task["task_id"],
     )
     calls = await c.fetch(
-        "SELECT step, tool, state, result FROM app.agent_calls WHERE task_id = $1::uuid"
+        "SELECT step, call, tool, state, result FROM app.agent_calls WHERE task_id = $1::uuid"
         " AND agent_id = $2 AND state IN ('done', 'refused') ORDER BY step, call",
         task["task_id"],
         task["agent_id"],
@@ -203,7 +206,8 @@ async def conversation(c: Conn, task: dict[str, Any], brief: str) -> list[dict[s
                 if len(content) > room:
                     content = '"This older result was left out. Ask again if you need it."'
                 room -= len(content)
-                results.append({"tool": r["tool"], "ok": r["state"] == "done", "content": content})
+                ok = r["state"] == "done"
+                results.append({"call": r["call"], "tool": r["tool"], "ok": ok, "content": content})
             if results:
                 part.append({"role": "results", "results": results})
             else:

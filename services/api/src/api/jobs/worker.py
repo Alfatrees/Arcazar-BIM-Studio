@@ -59,12 +59,14 @@ class JobContext:
 
 class JobFault(Exception):
     """A job's own coded failure (B0.6 module I): its code and a message a person can act on
-    are recorded as the job's error, in place of the general one."""
+    are recorded as the job's error, in place of the general one. `again`: false when it would
+    only come again, so that the job ends at once."""
 
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(self, code: str, message: str, again: bool = True) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
+        self.again = again
 
 
 class JobLost(Exception):
@@ -126,6 +128,28 @@ def default_endings() -> dict[str, Ending]:
     }
 
 
+# Clears away what a job kept for its own next attempt, once its end is written down: when it is
+# done, or failed for good.
+Tidy = Callable[[Storage, str, str, str], Awaitable[None]]
+
+
+def default_tidies() -> dict[str, Tidy]:
+    from api.research import clear_answers
+
+    return {"rules.research": clear_answers}
+
+
+async def _tidy(storage: Storage, row: Row) -> None:
+    """What cannot be cleared away stays in the project's own folder; the job's end stands."""
+    tidy = default_tidies().get(row["kind"])
+    if tidy is None:
+        return
+    try:
+        await tidy(storage, row["account_id"], row["project_id"], row["job_id"])
+    except Exception as error:
+        log.warning("answers not cleared job=%s type=%s", row["job_id"], type(error).__name__)
+
+
 def _ended(row: Row, failed: bool) -> Ended:
     arguments = row["arguments"]
     return Ended(
@@ -155,7 +179,7 @@ async def run_pending(settings: Settings, handlers: dict[str, Handler] | None = 
         while True:
             busy += 1
             try:
-                claimed = await _claim(db, settings, endings)
+                claimed = await _claim(db, storage, settings, endings)
                 if claimed is not None:
                     attempts += 1
                     await _attempt(db, storage, settings, handlers, endings, claimed)
@@ -186,11 +210,13 @@ async def run_pending(settings: Settings, handlers: dict[str, Handler] | None = 
         await db.close()
 
 
-async def _claim(db: Database, settings: Settings, endings: dict[str, Ending]) -> Row | None:
+async def _claim(
+    db: Database, storage: Storage, settings: Settings, endings: dict[str, Ending]
+) -> Row | None:
     try:
         # One job at a time, each in a transaction of its own, so one that cannot be ended keeps
         # no other from ending.
-        while await _expire(db, endings):
+        while await _expire(db, storage, endings):
             pass
     except Exception as error:
         log.warning("a job past its lease was not ended type=%s", type(error).__name__)
@@ -198,7 +224,7 @@ async def _claim(db: Database, settings: Settings, endings: dict[str, Ending]) -
         return await c.fetchrow("SELECT * FROM app.claim_job($1)", settings.lease_seconds)
 
 
-async def _expire(db: Database, endings: dict[str, Ending]) -> bool:
+async def _expire(db: Database, storage: Storage, endings: dict[str, Ending]) -> bool:
     """Ends one job whose worker died on its last attempt. False when there is none."""
     async with db.tx(None) as c:
         row = await c.fetchrow("SELECT * FROM app.expire_jobs()")
@@ -207,7 +233,8 @@ async def _expire(db: Database, endings: dict[str, Ending]) -> bool:
         if row["kind"] in endings:
             await c.set_context(row["account_id"], row["project_id"])
             await endings[row["kind"]](c, _ended(row, True))
-        return True
+    await _tidy(storage, row)
+    return True
 
 
 async def _attempt(
@@ -234,6 +261,7 @@ async def _attempt(
             with contextlib.suppress(asyncio.CancelledError):
                 await keeper
         log.info("job done job=%s kind=%s attempt=%s", job, claimed["kind"], claimed["attempts"])
+        await _tidy(storage, claimed)
     except Exception as error:
         log.warning(
             "job failed job=%s kind=%s attempt=%s type=%s",
@@ -244,20 +272,24 @@ async def _attempt(
         )
         # A job's own coded failure names its code and message; any other, only the attempt.
         coded = f"{error.code}: {error.message} " if isinstance(error, JobFault) else ""
+        over = isinstance(error, JobFault) and not error.again
         async with db.tx(account, project) as c:
             state = await c.fetchval(
                 "UPDATE app.jobs SET"
-                " state = CASE WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END,"
+                " state = CASE WHEN attempts >= max_attempts OR $4 THEN 'failed' ELSE 'queued' END,"
                 " error = $3 || 'The job failed on attempt ' || attempts || ' of ' || max_attempts"
                 " || '.', lease_until = NULL,"
-                " finished_at = CASE WHEN attempts >= max_attempts THEN now() END"
+                " finished_at = CASE WHEN attempts >= max_attempts OR $4 THEN now() END"
                 " WHERE job_id = $1::uuid AND state = 'running' AND attempts = $2 RETURNING state",
                 job,
                 attempt,
                 coded,
+                over,
             )
             if state == "failed" and claimed["kind"] in endings:
                 await endings[claimed["kind"]](c, _ended(claimed, True))
+        if state == "failed":
+            await _tidy(storage, claimed)
 
 
 async def _run_handler(

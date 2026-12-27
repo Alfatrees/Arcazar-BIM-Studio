@@ -21,6 +21,7 @@ then `pg_config` or the PATH.
 """
 
 import argparse
+import base64
 import json
 import os
 import secrets
@@ -596,6 +597,24 @@ def _digest(rows: dict[str, Any]) -> str:
 
     text = json.dumps(rows, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(text.encode()).hexdigest()
+
+
+def seal_key(store: Any = None) -> str:
+    """What seals the keys of persons on this computer (B0.29 R4). It stands in the secret store
+    of the operating system, never beside the database or in a backup; made on first use. Empty
+    where there is no such store: the server then keeps no key, and says so."""
+    if store is None:
+        import keyring as store
+    from keyring.errors import KeyringError
+
+    place = ("Arcazar BIM Studio", "sealing key")
+    try:
+        if store.get_password(*place) is None:
+            store.set_password(*place, base64.b64encode(os.urandom(32)).decode())
+        found: str | None = store.get_password(*place)
+    except KeyringError:
+        return ""
+    return found or ""
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -22,6 +22,15 @@ type Run =
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/** Why the research ended before its last topic: at a cap, or since the AI model could not go on. */
+function stopped(code: string | null): string {
+  if (code === null) return "";
+  if (code === "server.research.time_over") return " The research stopped: its time was over.";
+  return code.endsWith("_reached")
+    ? " The research stopped at its budget."
+    : " The research stopped early: the AI model could not go on.";
+}
+
 export function Research({ refresh }: { refresh: () => void }) {
   const server = useRulesServer();
   const [ask, setAsk] = useState({ state: "", city: "", category: "" });
@@ -107,9 +116,8 @@ export function Research({ refresh }: { refresh: () => void }) {
             {run.report.sheet === null
               ? "No value was found with a source that holds it."
               : "Values found with a checked source. Each stays unverified until you confirm it."}
-            {run.report.stopped !== null && " The research stopped at its budget."} Model calls:{" "}
-            {formatNumber(run.report.usage.calls, 0)}, tokens:{" "}
-            {formatNumber(run.report.usage.tokens, 0)}.
+            {stopped(run.report.stopped)} Model calls: {formatNumber(run.report.usage.calls, 0)},
+            tokens: {formatNumber(run.report.usage.tokens, 0)}.
           </p>
           {run.report.not_found.length > 0 && (
             <ul aria-label="Not found">

@@ -18,7 +18,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from route_cases import ACCOUNT_ROUTES, CASES, LIBRARY_ROUTES, OPTION_ROUTES
+from route_cases import ACCOUNT_ROUTES, CASES, KEY_ROUTES, LIBRARY_ROUTES, OPTION_ROUTES
 from server_kit import create_project, set_info
 
 pytestmark = pytest.mark.database
@@ -117,6 +117,10 @@ def test_another_account_finds_nothing(planted, caplog, server_env):
     for key, case in sorted(CASES.items()):
         answer = case(b, ids)
         _clean(answer, marks, key)
+        if key in KEY_ROUTES:
+            found = (answer.status_code, answer.json()["error"]["code"])
+            assert found == KEY_ROUTES[key], (key, answer.text)
+            continue
         if key in ACCOUNT_ROUTES:
             assert answer.status_code < 300, (key, answer.text)
             continue

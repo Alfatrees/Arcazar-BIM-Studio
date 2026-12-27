@@ -21,6 +21,7 @@ from api.agents import LEAST_TOKENS, OUTSIDE, STEPS, AgentError
 from api.agents import tools as toolbox
 from api.config import Settings
 from api.db import Conn
+from api.gateway import prices
 
 SHIPPED = Path(__file__).resolve().parents[5] / "packs" / "skills"
 SUPERVISOR, WORKER, VERIFIER, CHECKER = "supervisor", "worker", "verifier", "checker"
@@ -29,8 +30,9 @@ PLAIN_METHOD = (
     "Read what you need with your tools, do the task, check the option, and finish with a few"
     " plain sentences."
 )
+REPLY = (1_000, 32_000)  # the least and the most tokens of one answer
 RULES = 20  # the most rules of a person for one agent
-CONTENT = ("method", "rules", "tools", "steps", "tokens")
+CONTENT = ("method", "rules", "tools", "steps", "tokens", "model", "thought", "reply_tokens")
 IDENTITY = re.compile(r"^[a-z][a-z0-9-]{1,39}$")
 # NUL, and half of a character that takes two places: the database holds neither.
 NO_TEXT = re.compile("[\0\ud800-\udfff]")
@@ -61,6 +63,10 @@ class Agent:
     # The person's own rules for it, and the most tokens of one task; none: the cap of the run.
     rules: list[str] = field(default_factory=list)
     tokens: int | None = None
+    # What a person chose for it alone (B0.29 R9); none: as for the team.
+    model: str | None = None
+    thought: str | None = None
+    reply_tokens: int | None = None
     # Its place among its versions. The file of a built-in agent is the first.
     number: int = 1
 
@@ -196,6 +202,9 @@ def _version(row: dict[str, Any], files: dict[str, Agent]) -> Agent | None:
         "rules": d.get("rules", []),
         "steps": d.get("steps", STEPS),
         "tokens": d.get("tokens"),
+        "model": d.get("model"),
+        "thought": d.get("thought"),
+        "reply_tokens": d.get("reply_tokens"),
         "version": str(row["version"]),
         "number": row["version"],
         "enabled": row["enabled"],
@@ -262,6 +271,12 @@ def _limit(value: Any, name: str, least: int, most: int) -> int:
     return value
 
 
+def _one_of(value: Any, name: str, known: tuple[str, ...]) -> str | None:
+    if value is not None and value not in known:
+        raise ValueError(f"{name} must be one that can be chosen")
+    return None if value is None else str(value)
+
+
 def least_steps(role: str) -> int:
     """The supervisor needs two rounds of tasks at most, and a step to say what came of them."""
     return 3 if role == SUPERVISOR else 1
@@ -299,6 +314,11 @@ def _content(settings: Settings, wanted: dict[str, Any], old: Agent | None) -> d
         "tools": tools,
         "steps": _limit(given["steps"], "steps", least_steps(role), STEPS),
         "tokens": None if tokens is None else _limit(tokens, "tokens", *token_limits(settings)),
+        "model": _one_of(given.get("model"), "model", tuple(prices.MODELS)),
+        "thought": _one_of(given.get("thought"), "thought", prices.THOUGHTS),
+        "reply_tokens": None
+        if given.get("reply_tokens") is None
+        else _limit(given["reply_tokens"], "tokens of an answer", *REPLY),
     }
 
 
@@ -521,6 +541,8 @@ async def back(
     ticked = {t.name for t in toolbox.choices()}
     content = {k: getattr(wanted, k) for k in ("name", "purpose", *CONTENT)}
     content["tools"] = [t for t in wanted.tools if t in ticked]
+    if content["model"] not in prices.MODELS:
+        content["model"] = None
     if content["tokens"] is not None:
         least, most = token_limits(settings)
         content["tokens"] = max(least, min(content["tokens"], most))
