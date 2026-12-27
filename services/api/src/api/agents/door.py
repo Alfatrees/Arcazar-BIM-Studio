@@ -25,7 +25,9 @@ from api.agents import (
     limit_reached,
     not_found,
     profiles,
+    refuse_off,
     servers,
+    talks,
     team,
     tools,
 )
@@ -534,7 +536,21 @@ async def _next_step(c: Conn, task: str, name: str) -> int:
 async def use_outside(
     svc: Services, who: AgentCaller, name: str, arguments: dict[str, Any]
 ) -> dict[str, Any]:
-    """A call of an outside assistant. It has no worker that comes back when a report is ready,
+    """A call of an outside assistant. The AI may have been switched off while it was at work:
+    then the answer stays here (B0.29 R14)."""
+    answer = await _use_outside(svc, who, name, arguments)
+    try:
+        async with svc.db.tx(who.account, who.project) as c:
+            await refuse_off(c)
+    except AgentError as error:
+        return refused(error.code, error.message)
+    return answer
+
+
+async def _use_outside(
+    svc: Services, who: AgentCaller, name: str, arguments: dict[str, Any]
+) -> dict[str, Any]:
+    """It has no worker that comes back when a report is ready,
     so it is waited for here, and if it takes long the assistant is told to ask again."""
     if (wrong := _unfit(name, arguments)) is not None:
         return refused("agents.runtime.tool_refused", wrong)
@@ -651,6 +667,7 @@ async def _carry_out(call: Call, name: str, arguments: dict[str, Any]) -> dict[s
 
 
 async def _write_down(c: Conn, call: Call, answer: dict[str, Any], job: str | None = None) -> None:
+    kept = await talks.told(c, call.run["run_id"])
     await c.execute(
         "UPDATE app.agent_calls SET state = $4, result = $5::jsonb,"
         # What an earlier attempt stored keeps its trace, whatever became of this one (R27).
@@ -663,7 +680,7 @@ async def _write_down(c: Conn, call: Call, answer: dict[str, Any], job: str | No
         call.step,
         call.number,
         answer["state"],
-        json.dumps(answer["result"]),
+        json.dumps(answer["result"] if kept else {}),
         call.option,
         call.sequences,
         job,

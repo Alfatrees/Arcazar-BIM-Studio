@@ -48,7 +48,7 @@ GRANT SELECT, INSERT ON app.project_ai TO arcazar_app;
 GRANT UPDATE (is_off, keep_days, changed_by, changed_at) ON app.project_ai TO arcazar_app;
 GRANT SELECT, INSERT, DELETE ON app.ai_sent TO arcazar_app;
 GRANT UPDATE (request, forgotten_at) ON app.agent_runs TO arcazar_app;
-GRANT UPDATE (title, request) ON app.agent_tasks TO arcazar_app;
+GRANT UPDATE (title, request, profile) ON app.agent_tasks TO arcazar_app;
 GRANT UPDATE (told) ON app.agent_steps TO arcazar_app;
 GRANT UPDATE (arguments) ON app.agent_calls TO arcazar_app;
 GRANT UPDATE (label) ON app.agent_tokens TO arcazar_app;
@@ -74,7 +74,79 @@ CREATE POLICY in_project_update ON app.project_ai FOR UPDATE
 CREATE POLICY in_project_delete ON app.ai_sent FOR DELETE
     USING (account_id = app.current_account() AND project_id = app.current_project());
 
--- 4. Which projects hold words past their time, across accounts, for the worker alone: as
+-- 4. These rights are for deleting alone: the words of a talk go, and no others come in their place.
+-- A superuser (the test kit's fixtures) is not the server, as in 0013, item 9.
+CREATE FUNCTION app.words_only_go() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path = pg_catalog
+    AS $$
+    DECLARE
+        wrong boolean := false;
+        bare jsonb := '{"method": "", "purpose": "", "rules": []}';
+    BEGIN
+        IF TG_TABLE_NAME = 'agent_runs' THEN
+            wrong := (NEW.request IS DISTINCT FROM OLD.request AND NEW.request <> '')
+                OR (OLD.forgotten_at IS NOT NULL
+                    AND NEW.forgotten_at IS DISTINCT FROM OLD.forgotten_at);
+        ELSIF TG_TABLE_NAME = 'agent_tasks' THEN
+            wrong := (NEW.title IS DISTINCT FROM OLD.title AND NEW.title <> '')
+                OR (NEW.request IS DISTINCT FROM OLD.request
+                    AND NEW.request NOT IN ('{}', jsonb_build_object('after', OLD.request->'after')))
+                OR (NEW.profile IS DISTINCT FROM OLD.profile
+                    AND NEW.profile NOT IN (
+                        OLD.profile || bare || '{"name": "An assistant of a person"}',
+                        OLD.profile || bare || '{"name": "An agent that was tried"}'));
+        ELSIF TG_TABLE_NAME = 'agent_steps' THEN
+            wrong := NEW.told IS DISTINCT FROM OLD.told AND NEW.told IS NOT NULL;
+        ELSE
+            wrong := NEW.arguments IS DISTINCT FROM OLD.arguments AND NEW.arguments <> '{}';
+        END IF;
+        IF wrong
+            AND NOT (SELECT rolsuper FROM pg_catalog.pg_roles WHERE rolname = session_user) THEN
+            RAISE EXCEPTION 'agents.runtime.words_only_go: the words of a talk are only deleted'
+                USING ERRCODE = '42501';
+        END IF;
+        RETURN NEW;
+    END
+    $$;
+REVOKE ALL ON FUNCTION app.words_only_go() FROM PUBLIC;
+CREATE TRIGGER words_only_go BEFORE UPDATE OF request, forgotten_at ON app.agent_runs
+    FOR EACH ROW EXECUTE FUNCTION app.words_only_go();
+CREATE TRIGGER words_only_go BEFORE UPDATE OF title, request, profile ON app.agent_tasks
+    FOR EACH ROW EXECUTE FUNCTION app.words_only_go();
+CREATE TRIGGER words_only_go BEFORE UPDATE OF told ON app.agent_steps
+    FOR EACH ROW EXECUTE FUNCTION app.words_only_go();
+CREATE TRIGGER words_only_go BEFORE UPDATE OF arguments ON app.agent_calls
+    FOR EACH ROW EXECUTE FUNCTION app.words_only_go();
+
+-- 5. Only a person keeps or discards (0013, item 9). The worker may still clear the words of a run
+-- that a person kept or discarded: what is refused is that it becomes so, not that it is so.
+CREATE OR REPLACE FUNCTION app.agent_person_guard() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path = pg_catalog
+    AS $$
+    DECLARE
+        refused boolean := false;
+    BEGIN
+        IF TG_TABLE_NAME = 'agent_runs' THEN
+            refused := NEW.state IN ('kept', 'discarded');
+            IF TG_OP = 'UPDATE' THEN
+                refused := refused AND NEW.state IS DISTINCT FROM OLD.state;
+            END IF;
+        ELSIF TG_TABLE_NAME = 'agents' THEN
+            refused := NEW.enabled OR NEW.made_by = 'person';
+        ELSE
+            refused := NEW.current_option IS DISTINCT FROM OLD.current_option;
+        END IF;
+        IF refused AND app.is_job_worker() THEN
+            RAISE EXCEPTION 'agents.runtime.person_only: only a person does this'
+                USING ERRCODE = '42501';
+        END IF;
+        RETURN NEW;
+    END
+    $$;
+
+-- 6. Which projects hold words past their time, across accounts, for the worker alone: as
 -- `app.audits_due` (0016, item 13). The answer is an identity and nothing else.
 CREATE POLICY worker_due_read ON app.agent_runs FOR SELECT TO arcazar_worker
     USING (current_setting('app.talks_due', true) = 'on');

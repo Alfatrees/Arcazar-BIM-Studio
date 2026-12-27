@@ -177,16 +177,25 @@ class ClaudeCode:
                 "required": ["text"],
             }
             method = "Do what the message asks. Put your whole answer in `text`."
-            return {"system": method, "said": "\n\n".join(asked), "shape": shape}
+            return self._whole(method, "\n\n".join(asked), shape)
         tools = json.dumps(asked.tools, ensure_ascii=False)
-        return {
-            "system": f"{asked.system}\n\n{SHAPE}\n{tools}",
-            "said": _written(asked.messages),
-            "shape": _schema([t["name"] for t in asked.tools]),
-        }
+        return self._whole(
+            f"{asked.system}\n\n{SHAPE}\n{tools}",
+            _written(asked.messages),
+            _schema([t["name"] for t in asked.tools]),
+        )
+
+    def _whole(self, system: str, said: str, shape: dict[str, Any]) -> dict[str, Any]:
+        return {"system": system, "said": said, "shape": shape, "thought": self._thought}
+
+    def goes(self) -> bool:
+        """Whether a call would leave this computer, as far as is known: not one that is refused
+        here before the program is started."""
+        known = _paid.is_set() or time.time() < _limited
+        return not known and _found(self._program[0]) is not None
 
     async def complete(self, messages: list[str], call: int) -> gateway.Reply:
-        found = await self._ask(**self.request(messages))
+        found = await self._ask(self.request(messages))
         return gateway.Reply(
             str(found["text"]), found["model"], found["input_tokens"], found["output_tokens"]
         )
@@ -196,9 +205,9 @@ class ClaudeCode:
         return len(said.encode()) // 3 + OVERHEAD, self._most_out
 
     async def converse(self, turn: gateway.Turn) -> Any:
-        return await self._ask(**self.request(turn))
+        return await self._ask(self.request(turn))
 
-    async def _ask(self, system: str, said: str, shape: dict[str, Any]) -> dict[str, Any]:
+    async def _ask(self, asked: dict[str, Any]) -> dict[str, Any]:
         if _paid.is_set():
             raise paid_usage()
         if time.time() < _limited:
@@ -206,7 +215,8 @@ class ClaudeCode:
         started: list[subprocess.Popen[str]] = []
         given_up = threading.Event()
         try:
-            return await asyncio.to_thread(self._run, system, said, shape, started, given_up)
+            parts = (asked["system"], asked["said"], asked["shape"])
+            return await asyncio.to_thread(self._run, *parts, started, given_up)
         except asyncio.CancelledError:
             # The time ran out, or the run was stopped: no process is left behind.
             given_up.set()

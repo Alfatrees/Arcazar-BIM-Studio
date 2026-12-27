@@ -4,12 +4,15 @@ their time is over. Only words go. Its row, its usage, the approvals and the his
 stay, and say who did what as before."""
 
 import json
+import logging
 from datetime import datetime, tzinfo
 from typing import Any
 
-from api.agents import AgentError
+from api.agents import AgentError, checks, servers
 from api.db import Conn, Database
 from api.gateway import privacy
+
+log = logging.getLogger("api.agents")
 
 LISTED = 50  # talks of one page
 OVER = "state NOT IN ('running', 'waiting') AND forgotten_at IS NULL"
@@ -84,6 +87,13 @@ async def forget(c: Conn, runs: list[str]) -> int:
         " request = jsonb_strip_nulls(jsonb_build_object('after', request->'after')),"
         " error_message = CASE WHEN error_code IS NULL THEN NULL ELSE $2::text END"
         " WHERE run_id = ANY ($1::uuid[])",
+        # The name a person gave their assistant, and an agent that was tried before it was saved. The
+        # database allows these words and no others (0021).
+        "UPDATE app.agent_tasks t SET profile = t.profile || jsonb_build_object('method', '',"
+        " 'purpose', '', 'rules', '[]'::jsonb, 'name', CASE r.source WHEN 'outside'"
+        "  THEN 'An assistant of a person' ELSE 'An agent that was tried' END)"
+        " FROM app.agent_runs r WHERE r.run_id = t.run_id AND r.run_id = ANY ($1::uuid[])"
+        " AND (r.source = 'outside' OR r.trial = t.agent_id)",
         "UPDATE app.agent_runs SET request = '', forgotten_at = now(), result = NULL,"
         " error_message = CASE WHEN error_code IS NULL THEN NULL ELSE $2::text END"
         " WHERE run_id = ANY ($1::uuid[])",
@@ -95,6 +105,24 @@ async def forget(c: Conn, runs: list[str]) -> int:
 async def forget_one(c: Conn, run: dict[str, Any]) -> None:
     if not await forget(c, [str(run["run_id"])]):
         raise not_over()
+
+
+async def told(c: Conn, run: str) -> bool:
+    """Whether the words of this run are still kept, and will be until this transaction ends: what
+    comes late, from a call that was under way, is then not written down."""
+    # The lock is the one of a row that points to the run, so it waits for a deletion alone.
+    return bool(
+        await c.fetchval(
+            "SELECT forgotten_at IS NULL FROM app.agent_runs WHERE run_id = $1::uuid FOR KEY SHARE",
+            run,
+        )
+    )
+
+
+async def forget_all(c: Conn) -> int:
+    """Every talk that is over, and what the last research sent; how many talks."""
+    await c.execute("DELETE FROM app.ai_sent WHERE run_id IS NULL")
+    return await forget(c, await over(c))
 
 
 async def over(c: Conn, days: int | None = None) -> list[str]:
@@ -122,11 +150,20 @@ async def forget_due(db: Database) -> None:
     async with db.tx(None) as c:
         due = await c.fetch("SELECT * FROM app.talks_due()")
     for d in due:
-        async with db.tx(d["account_id"], d["project_id"]) as c:
-            await forget_old(c)
+        try:
+            async with db.tx(d["account_id"], d["project_id"]) as c:
+                await forget_old(c)
+        except Exception as error:
+            # One project that cannot be cleared holds up no other.
+            log.warning(
+                "old talks were not cleared away project=%s type=%s",
+                d["project_id"],
+                type(error).__name__,
+            )
 
 
-# Reading whole ------------------------------------------------------------------------------
+# Reading whole. What an agent says is shown as on the screens: no words of it judge the design
+# (B0.9 R33). ------------------------------------------------------------------------------
 
 
 def _json(value: Any) -> Any:
@@ -160,7 +197,7 @@ async def _talk(c: Conn, run: dict[str, Any], zone: tzinfo) -> str:
         lines = [f"# {at(run['created_at'])}", "", "You asked:", "", run["request"]]
     summary = (_json(run["result"]) or {}).get("summary")
     if summary:
-        lines += ["", "The answer:", "", summary]
+        lines += ["", "The answer:", "", checks.without_verdict(summary)]
     if run["error_message"]:
         lines += ["", run["error_message"]]
     for t in await c.fetch(
@@ -173,7 +210,7 @@ async def _talk(c: Conn, run: dict[str, Any], zone: tzinfo) -> str:
         lines += await _steps(c, t["task_id"])
         done = (_json(t["result"]) or {}).get("summary")
         if done:
-            lines += ["", f"It says: {done}"]
+            lines += ["", f"It says: {checks.without_verdict(done)}"]
         if t["error_message"]:
             lines += ["", t["error_message"]]
     return "\n".join(lines)
@@ -196,9 +233,12 @@ async def _steps(c: Conn, task: str) -> list[str]:
             lines += ["", f"It was told: {said[n]['told']}"]
         words = (_json(said[n]["reply"]) or {}).get("text") if n in said else None
         if words:
-            lines += ["", words]
+            lines += ["", checks.without_verdict(words)]
         for k in (k for k in calls if k["step"] == n):
-            lines += ["", f"{k['tool']} ({k['state']}), asked:", "", _fenced(_json(k["arguments"]))]
+            asked = _json(k["arguments"])
+            if not k["tool"].startswith(servers.PREFIX):
+                asked = checks.without_verdict(asked)
+            lines += ["", f"{k['tool']} ({k['state']}), asked:", "", _fenced(asked)]
             if k["result"] is not None:
                 lines += ["", "answered:", "", _fenced(_json(k["result"]))]
     return lines

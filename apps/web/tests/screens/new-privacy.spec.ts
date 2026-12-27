@@ -138,7 +138,7 @@ test("a talk is saved, and deleted after a question; the log stays", async ({ pa
   const question = body(page).getByRole("alertdialog", { name: "Delete this talk" });
   await expect(question).toContainText("The design, its history");
   // The keyboard is led to the question, and back.
-  await expect(question.getByRole("button", { name: "Keep" })).toBeFocused();
+  await expect(question.getByRole("button", { name: "Keep", exact: true })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(remove).toBeFocused();
   await remove.click();
@@ -148,7 +148,7 @@ test("a talk is saved, and deleted after a question; the log stays", async ({ pa
   await expect(talks.getByRole("heading")).toBeFocused();
 
   await show(page, "Privacy");
-  await expect(body(page)).toContainText("Nothing is kept: no agent has worked here yet");
+  await expect(body(page)).toContainText("Nothing is kept: no agent has worked here since");
   await show(page, "Log");
   await expect(body(page).locator('[data-kind="run"]')).toHaveCount(1);
   await toDrawing(page);
@@ -164,6 +164,31 @@ test("the time that talks are kept is chosen, and stays", async ({ page }) => {
   await page.reload();
   await show(page, "History and memory");
   await expect(time).toHaveValue("30");
+});
+
+test("the keyboard stays on the time while it is saved", async ({ page }) => {
+  await open(page, "History and memory");
+  const time = body(page).getByLabel("Kept for");
+  await time.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(said(page)).toContainText("kept for 1 year");
+  await expect(time).toHaveValue("365");
+  await expect(time).toBeFocused();
+});
+
+test("the log never shows the lines of another choice", async ({ page }) => {
+  test.setTimeout(180_000);
+  await talked(page, "Log");
+  const lines = body(page).getByRole("list", { name: "The log, newest first" });
+  await expect(lines).toBeVisible();
+  await page.route("**/ai-log?*", (route) => route.abort());
+  await body(page).getByLabel("Kind").selectOption("Questions to a model");
+  await expect(body(page).getByRole("alert")).toContainText("cannot be reached");
+  await expect(lines).toHaveCount(0);
+  await page.unroute("**/ai-log?*");
+  await button(page, "Look again").click();
+  await expect(lines.locator('[data-kind="model"]').first()).toBeVisible();
+  await expect(body(page).getByRole("alert")).toHaveCount(0);
 });
 
 test("the log is searched by agent, kind and time, and saved as a table", async ({ page }) => {

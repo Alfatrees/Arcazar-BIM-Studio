@@ -2,7 +2,7 @@
  * B0.29 R14: whether Arcazar AI may work in this project, and what its last run and its last
  * research sent, to whom, exactly as it went out. The server keeps the requests and never a key.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Fold } from "../design/boxes.js";
 import { Button } from "../design/controls.js";
 import { Checkbox, Notice } from "../design/parts.js";
@@ -73,7 +73,10 @@ export function Privacy({ server, project }: Props) {
       <section className="settings-card" aria-labelledby="privacy-run">
         <h2 id="privacy-run">What the last run sent</h2>
         {last === null ? (
-          <p>Nothing is kept: no agent has worked here yet, or its talk was deleted.</p>
+          <p>
+            Nothing is kept: no agent has worked here since this page exists, or its talk was
+            deleted.
+          </p>
         ) : (
           <>
             <p>
@@ -105,9 +108,11 @@ export function Privacy({ server, project }: Props) {
         <div className="sent-list">{found.research.map(one)}</div>
       </section>
       <p className="ai-quiet">
-        Only the last run and the last research are kept whole. A key goes beside a request, never
-        in it, and is not kept here. An assistant of your own reads the project by itself: what it
-        asked for is in the log.
+        Only the last run and the last research are kept whole. A request to a provider that could
+        not be reached is shown too: how far it came is not known. What a research sent goes with
+        “Delete all” under History and memory, or when its time is over. A key goes beside a
+        request, never in it, and is not kept here. An assistant of your own reads the project by
+        itself: what it asked for is in the log.
       </p>
       <Notice key={note?.role} role={note?.role ?? "status"} className="may-note">
         {note?.words ?? "The switch holds at once."}
@@ -116,7 +121,7 @@ export function Privacy({ server, project }: Props) {
   );
 }
 
-/** With its line breaks as line breaks, for the eye; the file has it to the letter. */
+/** With the line breaks within its texts as line breaks, for the eye; the file has their signs. */
 const readable = (json: string) =>
   json.replace(/\\(.)/g, (pair, sign: string) => (sign === "n" ? "\n" : pair));
 
@@ -126,10 +131,6 @@ function Request(p: { s: AiSent; name: string; server: ServerClient; project: st
   const [open, setOpen] = useState(false);
   const [text, setText] = useState<string | null>(null);
   const { note, run } = useTask();
-  const read = useCallback(
-    async () => JSON.stringify(await server.aiSent(project, s.id), null, 2),
-    [server, project, s.id],
-  );
   const title = s.step === null ? p.name : `${p.name}, step ${String(s.step)}`;
   return (
     <Fold
@@ -140,7 +141,7 @@ function Request(p: { s: AiSent; name: string; server: ServerClient; project: st
         setOpen(!open);
         if (!open && text === null)
           void run(async () => {
-            setText(await read());
+            setText(await server.aiSent(project, s.id));
             return null;
           });
       }}
@@ -148,7 +149,7 @@ function Request(p: { s: AiSent; name: string; server: ServerClient; project: st
       <div className="sent-one">
         <p className="ai-quiet">
           {s.model === s.provider ? "" : `Model ${s.model}. `}
-          {s.signs.toLocaleString()} characters. The file holds them exactly as they were sent.
+          Every word and figure as it was sent; only line breaks are added, to read it.
         </p>
         {text === null ? (
           <Notice role={note?.role ?? "status"}>{note?.words ?? "Looking."}</Notice>

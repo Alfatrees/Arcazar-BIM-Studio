@@ -22,7 +22,7 @@ const TIMES: [number, string][] = [
   [3650, "10 years"],
 ];
 const GOES =
-  "Its words go: what was asked, what the agents answered, and what was sent. The design, its history, your approvals and what was spent stay, and so does the name of an option made for it. A kept proposal can then no longer be taken back in one step.";
+  "Its words go: what was asked, what the agents answered, and what was sent. The design, its history, your approvals and what was spent stay, and so does the name of an option made for it. A finding of the audit, and its repair, keep the sentence of an agent that they quote. A kept proposal can then no longer be taken back in one step.";
 
 interface Props {
   server: ServerClient;
@@ -32,25 +32,31 @@ interface Props {
 export function Talks({ server, project }: Props) {
   const [talks, setTalks] = useState<Talk[] | null>(null);
   const [more, setMore] = useState(false);
+  /** What the last research sent is kept too, and goes with all talks. */
+  const [research, setResearch] = useState(false);
   const [days, setDays] = useState(0);
   /** What is asked before it is done: a talk, all of them, or a shorter time and its words. */
   const [asking, setAsking] = useState<Talk | "all" | { days: number; why: string } | null>(null);
   const { note, busy, run } = useTask();
+  const time = useRef<HTMLSelectElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   /** Where the keyboard was when a question was asked: there it goes on. */
   const from = useRef<HTMLElement | null>(null);
-  const ask = (what: typeof asking) => {
-    from.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const ask = (what: typeof asking, at?: HTMLElement | null) => {
+    const now = document.activeElement;
+    from.current = at ?? (now instanceof HTMLElement ? now : null);
     setAsking(what);
   };
   const answered = () => {
     setAsking(null);
-    from.current?.focus();
+    // What was asked from may be gone: a list that is not at rest gives the keyboard away.
+    (from.current?.isConnected === true ? from.current : heading.current)?.focus();
   };
 
   const read = async () => {
     const [now, page] = await Promise.all([server.aiPrivacy(project), server.talks(project)]);
     setDays(now.keep_days);
+    setResearch(now.research.length > 0);
     setTalks(page.talks);
     setMore(page.more);
   };
@@ -63,9 +69,11 @@ export function Talks({ server, project }: Props) {
       await read();
       return gone === 1 ? "The talk is deleted." : `${String(gone)} talks are deleted.`;
     });
-    setAsking(null);
-    // The button that was pressed is gone with its talk.
-    if (done) heading.current?.focus();
+    // The button that was pressed is gone with its talk; after a fault it stands there still.
+    if (done) {
+      setAsking(null);
+      heading.current?.focus();
+    } else answered();
   };
   const keep = (wanted: number, confirm: boolean) =>
     run(async () => {
@@ -75,7 +83,7 @@ export function Talks({ server, project }: Props) {
         if (confirm) answered();
       } catch (e) {
         if (!(e instanceof ServerError) || e.code !== "agents.runtime.confirm_needed") throw e;
-        ask({ days: wanted, why: e.message });
+        ask({ days: wanted, why: e.message }, time.current);
         return null;
       }
       if (confirm) await read();
@@ -101,9 +109,12 @@ export function Talks({ server, project }: Props) {
         <h2 id="talks-time">How long talks are kept</h2>
         <FormRow label="Kept for">
           <Select
+            ref={time}
             value={shorter?.days ?? days}
-            disabled={busy}
-            onChange={(e) => void keep(Number(e.currentTarget.value), false)}
+            aria-disabled={busy}
+            onChange={(e) => {
+              if (!busy) void keep(Number(e.currentTarget.value), false);
+            }}
           >
             {!TIMES.some(([n]) => n === days) && <option value={days}>{timeWords(days)}</option>}
             {TIMES.map(([n, words]) => (
@@ -114,7 +125,9 @@ export function Talks({ server, project }: Props) {
           </Select>
         </FormRow>
         <p className="ai-quiet">
-          After that their words are deleted by themselves. It is 180 days unless you change it.
+          After that their words are deleted by themselves, and so is what a research sent. A talk
+          that is under way or waits for you stays until it is over. It is 180 days unless you
+          change it.
         </p>
         {shorter !== null && (
           <Question label="Delete older talks">
@@ -132,13 +145,14 @@ export function Talks({ server, project }: Props) {
         <h2 id="talks-list" ref={heading} tabIndex={-1}>
           Talks of this project
         </h2>
-        {talks.length === 0 ? (
+        {talks.length === 0 && (
           <p>No talk is kept. A talk begins when you ask Arcazar AI for something.</p>
-        ) : (
+        )}
+        {(talks.length > 0 || research) && (
           <>
             <div className="actions">
               <Button
-                ready={!busy}
+                ready={!busy && talks.length > 0}
                 onClick={() =>
                   void run(async () => {
                     save(await server.talkFile(project), "talks.md");
@@ -149,7 +163,7 @@ export function Talks({ server, project }: Props) {
                 Save all as a file
               </Button>
               <Button
-                ready={!busy && talks.some((t) => t.over)}
+                ready={!busy && (research || talks.some((t) => t.over))}
                 onClick={() => {
                   ask("all");
                 }}
@@ -160,8 +174,8 @@ export function Talks({ server, project }: Props) {
             {asking === "all" && (
               <Question label="Delete all talks">
                 <p>
-                  Delete every talk that is over, also those not shown here? This cannot be undone.{" "}
-                  {GOES}
+                  Delete every talk that is over, also those not shown here, and what the last
+                  bye-law research sent? This cannot be undone. {GOES}
                 </p>
                 <div className="actions">
                   <Button tone="accent" ready={!busy} onClick={() => void forget()}>

@@ -609,8 +609,6 @@ export interface AiSent {
   step: number | null;
   provider: string;
   model: string;
-  /** How long it is, in signs. */
-  signs: number;
   at: string;
 }
 
@@ -1178,10 +1176,10 @@ export class ServerClient implements ProjectServer {
   }
 
   /** One request, exactly as it was sent. */
-  async aiSent(project: string, sent: string): Promise<unknown> {
+  async aiSent(project: string, sent: string): Promise<string> {
     return (
-      await this.call<{ body: unknown }>("GET", `/projects/${project}/ai-privacy/sent/${sent}`)
-    ).body;
+      await this.call<{ text: string }>("GET", `/projects/${project}/ai-privacy/sent/${sent}`)
+    ).text;
   }
 
   /** The talks, newest first; `before`: those older than this one. */

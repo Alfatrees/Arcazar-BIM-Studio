@@ -67,7 +67,6 @@ def _sent(s: dict[str, Any]) -> dict[str, Any]:
         "step": s["step"],
         "provider": s["provider"],
         "model": s["model"],
-        "signs": s["signs"],
         "at": _at(s["sent_at"]),
     }
 
@@ -97,13 +96,13 @@ async def change(
 
 @router.get("/projects/{project}/ai-privacy/sent/{sent}")
 async def one_sent(request: Request, account: Signed, project: str, sent: str) -> dict[str, Any]:
-    """One request exactly as it was sent."""
+    """One request, every value as it was sent."""
     project, sent = identity(project), identity(sent, "request")
     async with services(request).db.tx(account.account, project) as c:
-        body = await privacy.one_sent(c, sent)
-    if body is None:
+        text = await privacy.one_sent(c, sent)
+    if text is None:
         raise NotFound("request")
-    return {"body": body}
+    return {"text": text}
 
 
 # Talks ---------------------------------------------------------------------------------------
@@ -152,11 +151,11 @@ async def forget(request: Request, account: Signed, project: str, talk: str) -> 
 
 @router.delete("/projects/{project}/talks")
 async def forget_all(request: Request, account: Signed, project: str) -> dict[str, Any]:
-    """Deletes the words of every talk that is over."""
+    """Deletes the words of every talk that is over, and what the last research sent."""
     project = identity(project)
     async with services(request).db.tx(account.account, project) as c:
         await one(c, project)
-        gone = await talks.forget(c, await talks.over(c))
+        gone = await talks.forget_all(c)
         await privacy.event(c, project, "ai_talks_deleted", {"user": account.user, "talks": gone})
     return {"deleted": gone}
 
@@ -171,7 +170,7 @@ def _wanted(
     since: AwareDatetime | None = None,
     until: AwareDatetime | None = None,
 ) -> ailog.Wanted:
-    return ailog.Wanted(agent, kind, wrong, since, until)
+    return ailog.Wanted(agent, kind, wrong, ailog.moment(since), ailog.moment(until))
 
 
 Wanted = Annotated[ailog.Wanted, Depends(_wanted)]
@@ -189,7 +188,8 @@ async def log(
     async with services(request).db.tx(account.account, project) as c:
         await one(c, project)
         found, more = await ailog.lines(c, wanted, after)
-        agents = await ailog.agents(c)
+        # A later page has the same ones: they are looked for once.
+        agents = [] if after else await ailog.agents(c)
     return {"lines": [ailog.shown(r) for r in found], "more": more, "agents": agents}
 
 

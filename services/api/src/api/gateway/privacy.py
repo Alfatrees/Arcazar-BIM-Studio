@@ -87,11 +87,31 @@ class Asking:
 async def going_out(
     c: Conn, account: str, project: str, asking: Asking, provider: Any, body: dict[str, Any]
 ) -> None:
-    """The last look before a request goes out, and the request written down. Only the last run's
-    are kept: those of an earlier one go, and an earlier one that still works adds none."""
+    """The last look before a request goes out, and the request written down. Only those of the last
+    run and of the last research are kept: those of an earlier one go, and an earlier one that still
+    works adds none."""
     await refuse_off(c)
+    if not getattr(provider, "goes", lambda: True)():
+        # It is about to refuse here, on this computer: nothing is sent.
+        return
+    if asking.run is not None:
+        # Held until this is written, so that no deletion comes between.
+        at_work = await c.fetchval(
+            "SELECT state = 'running' FROM app.agent_runs WHERE run_id = $1::uuid FOR KEY SHARE",
+            asking.run,
+        )
+        if not at_work:
+            raise GatewayError("server.gateway.stopped", "This run has ended.")
     await c.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 14))", project)
     if asking.run is None:
+        newer = await c.fetchval(
+            "SELECT 1 FROM app.ai_sent s JOIN app.jobs j USING (account_id, project_id, job_id)"
+            " WHERE s.run_id IS NULL AND (j.created_at, j.job_id) > (SELECT o.created_at, o.job_id"
+            " FROM app.jobs o WHERE o.job_id = $1::uuid) LIMIT 1",
+            asking.job,
+        )
+        if newer:
+            return
         await c.execute(
             "DELETE FROM app.ai_sent WHERE run_id IS NULL AND job_id <> $1::uuid", asking.job
         )
@@ -127,11 +147,12 @@ async def last_sent(c: Conn) -> list[dict[str, Any]]:
     """What is written down, oldest first, without the requests themselves."""
     return await c.fetch(
         "SELECT s.sent_id, s.run_id, s.job_id, s.agent, s.task, s.step, s.provider, s.model,"
-        " length(s.body::text) AS signs, s.sent_at FROM app.ai_sent s ORDER BY s.sent_at, s.sent_id"
+        " s.sent_at FROM app.ai_sent s ORDER BY s.sent_at, s.sent_id"
     )
 
 
-async def one_sent(c: Conn, sent: str) -> Any | None:
-    """One request, exactly as it was sent."""
+async def one_sent(c: Conn, sent: str) -> str | None:
+    """One request as a text: every value as it was sent, laid out in lines. It is written here,
+    where `3.0` stays `3.0`; a browser would make it `3`."""
     found = await c.fetchval("SELECT body FROM app.ai_sent WHERE sent_id = $1::uuid", sent)
-    return None if found is None else json.loads(found)
+    return None if found is None else json.dumps(json.loads(found), ensure_ascii=False, indent=2)

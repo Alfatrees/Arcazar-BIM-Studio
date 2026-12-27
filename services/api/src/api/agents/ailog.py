@@ -6,7 +6,7 @@ refusals."""
 import csv
 import io
 from dataclasses import dataclass
-from datetime import datetime, tzinfo
+from datetime import UTC, datetime, tzinfo
 from typing import Any
 
 from api.agents import OUTSIDE, servers
@@ -53,6 +53,14 @@ class Wanted:
     until: datetime | None = None
 
 
+def moment(at: datetime | None) -> datetime | None:
+    """A time as the database holds it. At the edge of the calendar another zone has no such day."""
+    try:
+        return None if at is None else at.astimezone(UTC)
+    except OverflowError:
+        raise ApiError(422, "agents.runtime.no_such_time", "There is no such time.") from None
+
+
 async def lines(
     c: Conn, wanted: Wanted, after: str | None = None, most: int = PAGE
 ) -> tuple[list[dict[str, Any]], str | None]:
@@ -64,6 +72,7 @@ async def lines(
         begin = None
     if after is not None and (begin is None or begin.tzinfo is None or not identity):
         raise ApiError(422, "agents.runtime.no_such_page", "There is no such page of the log.")
+    begin = moment(begin)
     rows = await c.fetch(
         f"SELECT * FROM ({_LINES}) l WHERE ($1::text IS NULL OR agent = $1)"
         " AND ($2::text IS NULL OR kind = $2)"

@@ -1,13 +1,16 @@
 """B0.29 V7: what the AI of a project sends, keeps and did (R14 to R16)."""
 
+import asyncio
 import csv
 import io
 import json
+import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 import pytest
 from agent_kit import Assistant, call, finish, massing, says, task
-from provider_kit import KEY, OTHER_KEY, SEAL, uses
+from provider_kit import KEY, SEAL, uses
 from server_kit import create_project
 
 pytestmark = pytest.mark.database
@@ -31,7 +34,7 @@ def switch(agents, off):
 
 
 def body(agents, sent):
-    return agents.a.ok("GET", at(agents, "ai-privacy", "sent", sent["id"]))["body"]
+    return json.loads(agents.a.ok("GET", at(agents, "ai-privacy", "sent", sent["id"]))["text"])
 
 
 def log(agents, **wanted):
@@ -106,6 +109,85 @@ def test_v7_a_provider_that_is_down_was_sent_the_request_all_the_same(paid):
     paid.provider.down = True
     paid.run(task("rule-adviser"))
     assert privacy(paid)["run"]["sent"], "the request went out, and is shown"
+
+
+def test_v7_a_number_is_shown_as_it_was_sent(agents):
+    """`3.0` is not `3`, and a long number keeps its last figure."""
+    agents.site()
+    sent = {"height": 3.0, "long": 9007199254740993}
+    agents.script({AGENT: [says(call("no.such.tool", **sent)), finish("Done.")]})
+    agents.run(task())
+    last = privacy(agents)["run"]["sent"][-1]
+    text = agents.a.ok("GET", at(agents, "ai-privacy", "sent", last["id"]))["text"]
+    assert '"height": 3.0' in text and "9007199254740993" in text
+
+
+def own_plan(agents, tmp_path, lines):
+    program = "import sys; sys.stdin.buffer.read(); print(open(sys.argv[1]).read())"
+    (tmp_path / "claude.py").write_text(program, "utf-8")
+    (tmp_path / "lines.jsonl").write_text("\n".join(map(json.dumps, lines)), "utf-8")
+    command = (sys.executable, str(tmp_path / "claude.py"), str(tmp_path / "lines.jsonl"))
+    agents.work(ai_provider="claude-code", claude_program=command, job_lanes=1)
+
+
+def test_v7_what_the_plan_was_sent_is_shown_and_what_never_left_is_not(agents, tmp_path):
+    from api.gateway import claude_code
+
+    limit = {"status": "rejected", "isUsingOverage": False, "resetsAt": 4_070_908_800}
+    lines = [
+        {"type": "system", "subtype": "init", "apiKeySource": "none", "tools": []},
+        {"type": "rate_limit_event", "rate_limit_info": limit},
+        {"type": "result", "is_error": True, "usage": {}},
+    ]
+    claude_code._paid.clear()
+    claude_code._limited = 0.0
+    agents.site()
+    thought = {"pays": None, "model": None, "spare": None, "reply_tokens": None}
+    agents.a.ok("PUT", "/ai/settings", json={**thought, "thought": "high"})
+    first = agents.start(task(title=WISH), request=WISH)
+    try:
+        own_plan(agents, tmp_path, lines)
+        (sent,) = privacy(agents)["run"]["sent"]
+        whole = body(agents, sent)
+        assert sent["provider"] == "claude-code" and WISH in json.dumps(whole)
+        assert whole["thought"] == "high", "what is asked of the model beside the words is shown"
+        # The limit is known now: the next run is refused here, and nothing goes out.
+        agents.start(task(), request=WISH)
+        own_plan(agents, tmp_path, lines)
+    finally:
+        claude_code._limited = 0.0
+    assert privacy(agents)["run"]["id"] == first
+
+
+def test_v7_the_newest_research_is_kept_whole_beside_an_older_one(agents):
+    from api.db import Database
+    from api.gateway import FakeProvider
+    from api.gateway.privacy import Asking, going_out
+
+    place = {"state": "Uttar Pradesh", "city": "Lucknow", "category": "Group housing"}
+    for _ in range(2):
+        agents.a.ok("POST", at(agents, "rules/research"), json=place)
+    rows = agents.env.admin(
+        "SELECT job_id::text AS j, account_id::text AS a FROM app.jobs"
+        " WHERE kind LIKE '%research%' ORDER BY created_at, job_id"
+    )
+    old, new = (r["j"] for r in rows)
+
+    async def turns():
+        db = Database(agents.settings.database_url, size=1)
+        await db.open()
+        fake = FakeProvider(agents.settings.fake_model)
+        try:
+            for job in (old, new, old, new, old, new):
+                async with db.tx(rows[0]["a"], agents.project) as c:
+                    asking = Asking(job, "research")
+                    await going_out(c, rows[0]["a"], agents.project, asking, fake, {"n": 1})
+        finally:
+            await db.close()
+
+    asyncio.run(turns())
+    kept = agents.env.admin("SELECT job_id::text AS j FROM app.ai_sent")
+    assert [r["j"] for r in kept] == [new] * 3
 
 
 def test_v7_what_a_tool_server_was_sent_is_shown(agents, stranger):
@@ -204,6 +286,23 @@ def test_v7_an_outside_assistant_is_shut_out_at_once(agents):
     assert mine.plain().status_code == 200
 
 
+def test_v7_an_outside_call_under_way_gets_no_answer_after_ai_off(agents, monkeypatch):
+    from api.agents import door
+
+    agents.site()
+    mine = Assistant(agents)
+    real = door.use
+
+    async def switched_meanwhile(*args):
+        answer = await real(*args)
+        await asyncio.to_thread(switch, agents, True)
+        return answer
+
+    monkeypatch.setattr(door, "use", switched_meanwhile)
+    ((wrong, answer),) = mine.use(("rules.permissible", {}))
+    assert wrong and OFF in json.dumps(answer)
+
+
 # R15: talks -----------------------------------------------------------------------------------
 
 
@@ -217,6 +316,15 @@ def test_v7_a_talk_is_exported_whole_and_readable(agents):
         assert words in text, words
     everything = agents.a("GET", at(agents, "talks/file")).content.decode()
     assert text.strip() in everything
+
+
+def test_v7_the_export_judges_the_design_no_more_than_the_screens_do(agents):
+    agents.site()
+    verdict = "The design complies with the bye-law."
+    agents.script({AGENT: [says(call("rules.permissible"), text=verdict), finish(verdict)]})
+    run = agents.run(task(), request=WISH)["id"]
+    text = agents.a("GET", at(agents, f"talks/file?talk={run}")).content.decode()
+    assert verdict not in text and "Not shown." in text and WISH in text
 
 
 def test_v7_deleting_a_talk_takes_its_words_and_nothing_else(agents):
@@ -263,10 +371,145 @@ def test_v7_talks_past_their_time_are_cleared_by_the_worker(agents):
         " WHERE run_id = $1::uuid RETURNING run_id",
         old,
     )
-    import asyncio
-
     asyncio.run(forget_old_talks(agents.worker_settings()))
     assert [t["id"] for t in agents.a.ok("GET", at(agents, "talks"))["talks"]] == [new]
+
+
+def aged(agents, *runs, days=181):
+    agents.env.admin(
+        f"UPDATE app.agent_runs SET finished_at = now() - interval '{days} days'"
+        " WHERE run_id = ANY ($1::uuid[]) RETURNING run_id",
+        list(runs),
+    )
+
+
+@pytest.mark.parametrize("how", ["keep", "discard"])
+def test_v7_a_kept_and_a_discarded_talk_are_cleared_by_the_worker_too(agents, how):
+    """Review of part 4, M1: only a person keeps or discards, but the clock clears both."""
+    from api.jobs.worker import forget_old_talks
+
+    agents.site()
+    agents.script({AGENT: massing(1, 2, summary=TOLD)})
+    run = agents.run(task(title=WISH), request=WISH)["id"]
+    assert agents.act(run, how).status_code == 200
+    aged(agents, run)
+    asyncio.run(forget_old_talks(agents.worker_settings()))
+    assert agents.a.ok("GET", at(agents, "talks"))["talks"] == []
+    state = agents.env.admin("SELECT state FROM app.agent_runs")[0]["state"]
+    assert state == {"keep": "kept", "discard": "discarded"}[how]
+
+
+def test_v7_one_project_that_cannot_be_cleared_holds_up_no_other(agents, monkeypatch):
+    from api.agents import talks
+    from api.jobs.worker import forget_old_talks
+
+    agents.site()
+    aged(agents, talk(agents))
+    first = agents.project
+    agents.project = create_project(agents.a, "Second")
+    agents.site()
+    aged(agents, talk(agents))
+    real, tried = talks.forget_old, []
+
+    async def once_broken(c):
+        tried.append(1)
+        if len(tried) == 1:
+            raise RuntimeError("this project is broken")
+        return await real(c)
+
+    monkeypatch.setattr(talks, "forget_old", once_broken)
+    asyncio.run(forget_old_talks(agents.worker_settings()))
+    kept = [
+        len(agents.a.ok("GET", f"/projects/{p}/talks")["talks"]) for p in (first, agents.project)
+    ]
+    assert sorted(kept) == [0, 1] and len(tried) == 2
+
+
+def test_v7_the_name_of_an_outside_assistant_goes_with_its_talk(agents):
+    agents.site()
+    mine = Assistant(agents, "Zebrawood helper")
+    assert agents.act(mine.run, "stop").status_code == 200
+    agents.work()
+    assert anywhere(agents, "Zebrawood")
+    agents.a.ok("DELETE", at(agents, "talks", mine.run))
+    assert anywhere(agents, "Zebrawood") == []
+
+
+def test_v7_the_database_lets_the_words_of_a_talk_only_go(agents):
+    """No code of the server can write other words into the record of a talk, or call them back."""
+    from api.db import Database
+
+    agents.site()
+    run = talk(agents)
+    changes = (
+        "UPDATE app.agent_runs SET request = 'other'",
+        "UPDATE app.agent_tasks SET title = 'other'",
+        'UPDATE app.agent_tasks SET request = \'{"text": "other"}\'',
+        "UPDATE app.agent_tasks SET profile = jsonb_set(profile, '{method}', '\"other\"')",
+        "UPDATE app.agent_calls SET arguments = '{\"a\": 1}'",
+        "UPDATE app.agent_steps SET told = 'other'",
+    )
+
+    account = agents.env.admin("SELECT account_id::text AS a FROM app.agent_runs")[0]["a"]
+
+    async def refused():
+        db = Database(agents.settings.database_url, size=1)
+        await db.open()
+        try:
+            found = []
+            for change in (*changes, "UPDATE app.agent_runs SET forgotten_at = NULL"):
+                if "forgotten_at" in change:
+                    agents.a.ok("DELETE", at(agents, "talks", run))
+                try:
+                    async with db.tx(account, agents.project) as c:
+                        await c.execute(change)
+                except Exception as error:
+                    found.append("words_only_go" in str(error))
+                else:
+                    found.append(change)
+            return found
+        finally:
+            await db.close()
+
+    assert asyncio.run(refused()) == [True] * (len(changes) + 1)
+
+
+def test_v7_an_answer_that_comes_after_the_deletion_is_not_written_down(paid):
+    """A call still under way when its run was ended and its talk deleted."""
+    paid.provider.content = uses("rules.permissible")
+
+    def meanwhile(_):
+        paid.env.admin(
+            "UPDATE app.agent_tasks SET state = 'failed', error_code = 'x', error_message = 'x',"
+            " finished_at = now() RETURNING task_id"
+        )
+        paid.env.admin(
+            "UPDATE app.agent_runs SET state = 'failed', error_code = 'x', error_message = 'x',"
+            " finished_at = now() RETURNING run_id"
+        )
+        paid.a.ok("DELETE", at(paid, "talks"))
+
+    def aside(body):
+        # Beside the provider, which answers inside a loop of its own.
+        with ThreadPoolExecutor(1) as pool:
+            pool.submit(meanwhile, body).result()
+
+    paid.provider.before = aside
+    paid.start(task("rule-adviser"), request=WISH)
+    paid.work()
+    replies = paid.env.admin("SELECT reply FROM app.agent_steps")
+    assert replies and [r["reply"] for r in replies] == [None] * len(replies)
+    assert paid.env.admin("SELECT 1 AS x FROM app.ai_sent") == []
+    assert privacy(paid)["run"] is None
+
+
+def test_v7_delete_all_takes_what_a_research_sent_too(agents):
+    place = {"state": "Uttar Pradesh", "city": "Lucknow", "category": "Group housing"}
+    agents.a.ok("POST", at(agents, "rules/research"), json=place)
+    agents.work()
+    assert privacy(agents)["research"]
+    agents.a.ok("DELETE", at(agents, "talks"))
+    assert privacy(agents)["research"] == []
 
 
 def test_v7_a_shorter_time_is_confirmed_before_it_deletes(agents):
@@ -325,9 +568,19 @@ def test_v7_the_log_is_read_in_pages_without_a_gap(agents, monkeypatch):
     assert agents.a("GET", at(agents, "ai-log?after=nonsense")).status_code == 422
 
 
+@pytest.mark.parametrize(
+    "asked",
+    [
+        "since=0001-01-01T00:00:00%2B14:00",
+        "until=9999-12-31T23:59:59-14:00",
+        "after=0001-01-01T00:00:00%2B14:00|run:x",
+    ],
+)
+def test_v7_a_time_beyond_the_calendar_is_refused(agents, asked):
+    assert agents.a("GET", at(agents, f"ai-log?{asked}")).status_code == 422
+
+
 def test_v7_the_log_is_exported_without_a_formula_a_key_or_another_project(paid):
-    for project_key in (OTHER_KEY,):
-        assert project_key not in paid.a("GET", at(paid, "ai-log/file")).text
     paid.provider.answers = [uses("rules.permissible"), uses("task.finish", summary="Done.")]
     paid.run(task("rule-adviser"))
     first = paid.project

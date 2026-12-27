@@ -28,6 +28,7 @@ from api.agents import (
     profiles,
     servers,
     switched_off,
+    talks,
     team,
     tokens,
 )
@@ -159,6 +160,8 @@ async def _ask(
     )
 
     async def save(c: Conn, answer: gateway.Answer) -> None:
+        if not await talks.told(c, run["run_id"]):
+            return
         await c.execute(
             "UPDATE app.agent_steps SET state = 'replied', reply = $3::jsonb, model = $4,"
             " replied_at = now() WHERE task_id = $1::uuid AND step = $2 AND state = 'asked'",

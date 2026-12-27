@@ -85,16 +85,20 @@ export function AiLog({ server, project }: Props) {
   // An answer to an earlier choice never stands under a later one.
   const latest = useRef(asked);
   latest.current = asked;
+  const still = () => latest.current === asked;
   const look = () =>
     run(async () => {
       const found = await server.aiLog(project, wanted);
-      if (latest.current !== asked) return null;
+      if (!still()) return null;
       setLines(found.lines);
       setMore(found.more);
       setAgents(found.agents);
       return null;
-    });
+    }, still);
   useEffect(() => {
+    // The lines of another choice do not stand under this one, also when no answer comes.
+    setLines(null);
+    setMore(null);
     void look();
   }, [server, project, asked]);
 
@@ -200,11 +204,11 @@ export function AiLog({ server, project }: Props) {
           onClick={() =>
             void run(async () => {
               const next = await server.aiLog(project, wanted, more);
-              if (latest.current !== asked) return null;
+              if (!still()) return null;
               setLines([...(lines ?? []), ...next.lines]);
               setMore(next.more);
               return null;
-            })
+            }, still)
           }
         >
           Show older lines
