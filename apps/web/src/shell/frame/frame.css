@@ -370,6 +370,31 @@
   display: inline-flex;
   align-items: center;
 }
+/* What gives way when the foot is full. It goes whole, to a line below that is not seen: half a
+ * figure would be read as another one. */
+.foot-cell.has-spare {
+  flex-shrink: 1000;
+  min-width: 0;
+}
+.foot-cell.has-spare > * {
+  flex-shrink: 0;
+}
+.foot-cell.has-spare > .foot-spare {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+  height: var(--status-item);
+  overflow: hidden;
+}
+/* Holds the first line, so that a text without room goes to the second. */
+.foot-spare::before {
+  content: "";
+  height: 100%;
+}
+.foot-spare > .foot-reading {
+  height: 100%;
+}
 .foot-reading {
   display: inline-flex;
   align-items: center;
