@@ -601,6 +601,74 @@ export interface NewToolServer {
   inward: boolean;
 }
 
+/** One request to a provider, as the last run or the last research sent it (B0.29 R14). */
+export interface AiSent {
+  id: string;
+  agent: string;
+  task: number | null;
+  step: number | null;
+  provider: string;
+  model: string;
+  /** How long it is, in signs. */
+  signs: number;
+  at: string;
+}
+
+export interface AiPrivacy {
+  off: boolean;
+  keep_days: number;
+  run: {
+    id: string;
+    request: string;
+    at: string;
+    sent: AiSent[];
+    servers: {
+      agent: string;
+      task: number;
+      step: number;
+      tool: string;
+      /** None when the server was removed since. */
+      server: string | null;
+      arguments: Record<string, unknown>;
+      at: string;
+    }[];
+  } | null;
+  research: AiSent[];
+}
+
+/** A talk whose words are kept (B0.29 R15). */
+export interface Talk {
+  id: string;
+  request: string;
+  outside: boolean;
+  /** Only a talk that is over can be deleted. */
+  over: boolean;
+  tasks: number;
+  at: string;
+}
+
+/** A line of the log (B0.29 R16). */
+export interface AiLogLine {
+  id: string;
+  at: string;
+  kind: "run" | "task" | "model" | "tool" | "server";
+  agent: string;
+  what: string;
+  outcome: string;
+  reason: string | null;
+  run: string | null;
+  tokens_in: number | null;
+  tokens_out: number | null;
+}
+
+export interface AiLogWanted {
+  agent?: string;
+  kind?: AiLogLine["kind"];
+  wrong?: boolean;
+  since?: string;
+  until?: string;
+}
+
 export interface AgentTaskAsk {
   agent: string;
   title: string;
@@ -758,6 +826,11 @@ export interface ProjectServer {
 }
 
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
+
+function logQuery(wanted: AiLogWanted, after?: string): string {
+  const asked = Object.entries({ ...wanted, after }).filter(([, v]) => v !== undefined);
+  return new URLSearchParams(asked.map(([k, v]) => [k, String(v)])).toString();
+}
 
 /** The server's routes for a signed-in person. */
 export class ServerClient implements ProjectServer {
@@ -1089,6 +1162,56 @@ export class ServerClient implements ProjectServer {
   ): Promise<ToolServers> {
     const path = `/projects/${project}/tool-servers/${server}/tools/${encodeURIComponent(tool.name)}`;
     return this.call("PUT", path, { fingerprint: tool.fingerprint, fields, agents });
+  }
+
+  /** What the AI of a project may do and keeps, and what it sent last. */
+  aiPrivacy(project: string): Promise<AiPrivacy> {
+    return this.call("GET", `/projects/${project}/ai-privacy`);
+  }
+
+  /** `confirm`: also when a shorter time deletes talks at once. */
+  setAiPrivacy(
+    project: string,
+    change: { off?: boolean; keep_days?: number; confirm?: boolean },
+  ): Promise<AiPrivacy> {
+    return this.call("PUT", `/projects/${project}/ai-privacy`, change);
+  }
+
+  /** One request, exactly as it was sent. */
+  async aiSent(project: string, sent: string): Promise<unknown> {
+    return (
+      await this.call<{ body: unknown }>("GET", `/projects/${project}/ai-privacy/sent/${sent}`)
+    ).body;
+  }
+
+  /** The talks, newest first; `before`: those older than this one. */
+  talks(project: string, before?: string): Promise<{ talks: Talk[]; more: boolean }> {
+    const from = before === undefined ? "" : `?before=${before}`;
+    return this.call("GET", `/projects/${project}/talks${from}`);
+  }
+
+  /** One talk, or all of them, as a text that can be read. */
+  talkFile(project: string, talk?: string): Promise<Blob> {
+    return this.file(`/projects/${project}/talks/file${talk === undefined ? "" : `?talk=${talk}`}`);
+  }
+
+  /** Deletes the words of one talk, or of all that are over; how many. */
+  async forgetTalks(project: string, talk?: string): Promise<number> {
+    const one = talk === undefined ? "" : `/${talk}`;
+    return (await this.call<{ deleted: number }>("DELETE", `/projects/${project}/talks${one}`))
+      .deleted;
+  }
+
+  aiLog(
+    project: string,
+    wanted: AiLogWanted,
+    after?: string,
+  ): Promise<{ lines: AiLogLine[]; more: string | null; agents: string[] }> {
+    return this.call("GET", `/projects/${project}/ai-log?${logQuery(wanted, after)}`);
+  }
+
+  aiLogFile(project: string, wanted: AiLogWanted): Promise<Blob> {
+    return this.file(`/projects/${project}/ai-log/file?${logQuery(wanted)}`);
   }
 
   /** Adds an agent, or writes a new version of `agent`. */

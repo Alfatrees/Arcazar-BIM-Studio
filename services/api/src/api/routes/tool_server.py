@@ -57,4 +57,6 @@ async def mcp(request: Request) -> Response:
         raise NotFound("address")
     if agents.is_off(services(request).settings, who.account):
         raise connections.off()
+    async with services(request).db.tx(who.account, who.project) as c:
+        await agents.refuse_off(c)
     return _Handed()

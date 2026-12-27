@@ -164,22 +164,29 @@ class ClaudeCode:
 
     def __init__(self, settings: Settings) -> None:
         self._program = settings.claude_program
-        self._model = settings.claude_model
+        self.model = settings.claude_model
         self._thought = settings.claude_thought
         self._most_out = settings.claude_reply or MOST_OUT
         self._seconds = settings.ai_seconds
 
-    async def complete(self, messages: list[str], call: int) -> gateway.Reply:
-        shape = {
-            "type": "object",
-            "properties": {"text": {"type": "string"}},
-            "required": ["text"],
+    def request(self, asked: gateway.Turn | list[str]) -> dict[str, Any]:
+        if isinstance(asked, list):
+            shape = {
+                "type": "object",
+                "properties": {"text": {"type": "string"}},
+                "required": ["text"],
+            }
+            method = "Do what the message asks. Put your whole answer in `text`."
+            return {"system": method, "said": "\n\n".join(asked), "shape": shape}
+        tools = json.dumps(asked.tools, ensure_ascii=False)
+        return {
+            "system": f"{asked.system}\n\n{SHAPE}\n{tools}",
+            "said": _written(asked.messages),
+            "shape": _schema([t["name"] for t in asked.tools]),
         }
-        found = await self._ask(
-            "Do what the message asks. Put your whole answer in `text`.",
-            "\n\n".join(messages),
-            shape,
-        )
+
+    async def complete(self, messages: list[str], call: int) -> gateway.Reply:
+        found = await self._ask(**self.request(messages))
         return gateway.Reply(
             str(found["text"]), found["model"], found["input_tokens"], found["output_tokens"]
         )
@@ -189,12 +196,7 @@ class ClaudeCode:
         return len(said.encode()) // 3 + OVERHEAD, self._most_out
 
     async def converse(self, turn: gateway.Turn) -> Any:
-        tools = json.dumps(turn.tools, ensure_ascii=False)
-        return await self._ask(
-            f"{turn.system}\n\n{SHAPE}\n{tools}",
-            _written(turn.messages),
-            _schema([t["name"] for t in turn.tools]),
-        )
+        return await self._ask(**self.request(turn))
 
     async def _ask(self, system: str, said: str, shape: dict[str, Any]) -> dict[str, Any]:
         if _paid.is_set():
@@ -240,7 +242,7 @@ class ClaudeCode:
                     "--disable-slash-commands",
                     "--no-session-persistence",
                     *("--permission-mode", "dontAsk"),
-                    *("--model", self._model),
+                    *("--model", self.model),
                     *(("--effort", self._thought) if self._thought else ()),
                     *("--system-prompt-file", method),
                     *("--json-schema", json.dumps(shape)),

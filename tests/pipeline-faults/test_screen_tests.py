@@ -203,6 +203,7 @@ NOT_TRYOUT = tuple(
         # B0.29: the table of agents and tools, on a prepared project.
         "new-permissions",
         "new-servers",
+        "new-privacy",
     )
 )
 

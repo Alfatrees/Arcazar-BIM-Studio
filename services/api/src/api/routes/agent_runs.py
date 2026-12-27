@@ -25,6 +25,7 @@ from api.routes import Signed
 from api.web import services
 
 router = APIRouter()
+FORGOTTEN = "A talk whose words were deleted"
 FRAME = [80.0, 60.0]  # the drawing of an option's card, mm
 
 
@@ -271,7 +272,7 @@ async def _work(request: Request, account: Account, project: str) -> dict[str, A
     async with services(request).db.tx(account.account, project) as c:
         await one(c, project)
         rows = await c.fetch(
-            "SELECT * FROM app.agent_runs WHERE project_id = $1::uuid"
+            "SELECT * FROM app.agent_runs WHERE project_id = $1::uuid AND forgotten_at IS NULL"
             " ORDER BY (source = 'outside' AND state = 'running') DESC, created_at DESC, run_id"
             " LIMIT 50",
             project,
@@ -433,7 +434,7 @@ async def log(
             {
                 "run": r["run_id"],
                 "task": r["number"],
-                "title": r["title"],
+                "title": r["title"] or FORGOTTEN,
                 "step": r["step"],
                 "call": r["call"],
                 "tool": r["tool"],
@@ -492,7 +493,7 @@ async def trace(
             "version": found["agent_version"],
             "run": found["run_id"],
             "task": found["number"],
-            "title": found["title"],
+            "title": found["title"] or FORGOTTEN,
             "step": found["step"],
             "call": found["call"],
             "tool": found["tool"],

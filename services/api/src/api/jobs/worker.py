@@ -31,6 +31,7 @@ from api.storage import Storage, make_storage
 
 log = logging.getLogger("api.worker")
 AUDIT_LOOK_S = 10.0  # how often it is asked which audits are due (B0.9)
+TALKS_LOOK_S = 3600.0  # how often talks past their time are cleared away (B0.29)
 LANE_FAULTS, LANE_PAUSE_S = 5, 0.5  # faults in a row before a lane gives up; the pause between
 
 
@@ -409,6 +410,20 @@ async def ask_what_is_due(settings: Settings) -> None:
         await db.close()
 
 
+async def forget_old_talks(settings: Settings) -> None:
+    """Deletes the words of talks past their time (B0.29 R15). A fault here stops nothing else."""
+    from api.agents import talks
+
+    db = Database(settings.database_url, size=1)
+    try:
+        await db.open()
+        await talks.forget_due(db)
+    except Exception as error:
+        log.warning("old talks were not cleared away type=%s", type(error).__name__)
+    finally:
+        await db.close()
+
+
 async def _every(seconds: float, act: Callable[[], Awaitable[None]]) -> None:
     while True:
         await act()
@@ -418,6 +433,7 @@ async def _every(seconds: float, act: Callable[[], Awaitable[None]]) -> None:
 async def run_forever(settings: Settings, pause_seconds: float = 2.0) -> None:
     async with asyncio.TaskGroup() as group:
         group.create_task(_every(AUDIT_LOOK_S, lambda: ask_what_is_due(settings)))
+        group.create_task(_every(TALKS_LOOK_S, lambda: forget_old_talks(settings)))
         await _run_rounds(settings, pause_seconds)
 
 
@@ -444,6 +460,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args == ["--once"]:
         asyncio.run(ask_what_is_due(settings))
+        asyncio.run(forget_old_talks(settings))
         attempts = asyncio.run(run_pending(settings))
         log.info("worker finished attempts=%s", attempts)
     else:

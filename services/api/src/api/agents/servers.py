@@ -18,12 +18,13 @@ from collections.abc import Awaitable, Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
-from api.agents import OUTSIDE, profiles
+from api.agents import OUTSIDE, profiles, refuse_off
 from api.agents import tools as toolbox
 from api.agents.server_client import Visit, parsed, refused, visit
 from api.auth.seal import Unreadable, opened, sealed
 from api.config import Settings
 from api.db import Conn, Database
+from api.gateway import privacy
 
 # How the names of these tools begin, by which everything else tells them from our own.
 PREFIX = "outside."
@@ -298,17 +299,6 @@ def _sorted(found: list[dict[str, Any]]) -> tuple[dict[str, dict[str, Any]], lis
 # What is kept -----------------------------------------------------------------------------
 
 
-async def _event(c: Conn, project: str, name: str, detail: dict[str, Any]) -> None:
-    """Who changed what, by names alone: neither the address nor the sign-in."""
-    await c.execute(
-        "INSERT INTO app.audit_log (account_id, project_id, event, detail)"
-        " VALUES (app.current_account(), $1::uuid, $2, $3::jsonb)",
-        project,
-        name,
-        json.dumps(detail),
-    )
-
-
 def _place(account: str, project: str, identity: Any) -> tuple[str, ...]:
     return ("tool-server", *(uuid.UUID(str(x)).hex for x in (account, project, identity)))
 
@@ -451,6 +441,7 @@ async def add(
         )
     parsed(address)
     async with db.tx(account, project) as c:
+        await refuse_off(c)
         await _room(c, project)
     async with visit(address, sign_in, inward) as there:
         found = await there.tools()
@@ -480,7 +471,7 @@ async def add(
         if made is None:
             raise refused("busy", "Another server was added at the same moment. Try again.", 409)
         await _keep(c, account, project, server, found)
-        await _event(c, project, "tool_server_added", {"user": user, "server": server})
+        await privacy.event(c, project, "tool_server_added", {"user": user, "server": server})
     return server
 
 
@@ -510,6 +501,7 @@ async def _row(c: Conn, project: str, server: str, hold: bool = False) -> Any:
 async def look(db: Database, settings: Settings, account: str, project: str, server: str) -> None:
     """Asks a server for its tools again."""
     async with db.tx(account, project) as c:
+        await refuse_off(c)
         row = await _row(c, project, server)
     secret = _sign_in(settings, account, project, row)
     async with visit(row["address"], secret, row["inward"] and settings.own_computer) as there:
@@ -536,7 +528,7 @@ async def remove(db: Database, account: str, user: str, project: str, server: st
             project,
             server,
         )
-        await _event(c, project, "tool_server_removed", {"user": user, "server": server})
+        await privacy.event(c, project, "tool_server_removed", {"user": user, "server": server})
 
 
 async def allow(
@@ -592,7 +584,7 @@ async def allow(
         )
         detail = {"user": user, "server": server, "tool": tool}
         more = {"fields": sorted(set(fields)), "agents": sorted(set(agents))}
-        await _event(c, project, "tool_server_allowed", detail | more)
+        await privacy.event(c, project, "tool_server_allowed", detail | more)
 
 
 # What an agent does with it ---------------------------------------------------------------
@@ -652,6 +644,7 @@ async def use(
     """One call of a server's tool. The server is asked first whether the tool is still the one
     the person saw. `sending` writes down that it goes out, just before it does."""
     async with db.tx(account, project) as c:
+        await refuse_off(c)
         row, tool = await _allowed(c, project, agent, name, arguments)
         saw = await _seen(c, project, row["server_id"], tool)
     secret = _sign_in(settings, account, project, row)
@@ -659,6 +652,7 @@ async def use(
         await _still(db, account, project, row, tool, saw, there)
         async with db.tx(account, project) as c:
             # Once more, now that it is about to go out: a person may have switched it off.
+            await refuse_off(c)
             now, _ = await _allowed(c, project, agent, name, arguments)
             if now["seal_id"] != row["seal_id"] or saw != await _seen(
                 c, project, row["server_id"], tool
@@ -692,3 +686,20 @@ async def _still(
         async with db.tx(account, project) as c:
             await _keep_of(c, account, project, row, found)
         raise _changed()
+
+
+async def sent_by(c: Conn, run: str | None) -> list[dict[str, Any]]:
+    """What a run sent to tool servers: to which tool, when, and exactly what (B0.29 R14)."""
+    rows = await c.fetch(
+        "SELECT k.agent_id AS agent, t.number AS task, k.step, k.tool, k.arguments,"
+        " k.created_at AS at, s.name AS server"
+        " FROM app.agent_calls k JOIN app.agent_tasks t USING (account_id, project_id, task_id)"
+        " LEFT JOIN app.tool_servers s ON s.server_id = split_part(k.tool, '.', 2)"
+        "  AND s.project_id = k.project_id"
+        " WHERE t.run_id = $1::uuid AND starts_with(k.tool, $2)"
+        " AND (k.state = 'done' OR coalesce(k.result ? 'sent', false))"
+        " ORDER BY k.created_at, k.step, k.call",
+        run,
+        PREFIX,
+    )
+    return [{**r, "arguments": json.loads(r["arguments"])} for r in rows]

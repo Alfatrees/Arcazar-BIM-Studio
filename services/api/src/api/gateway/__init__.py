@@ -122,6 +122,10 @@ class Provider(Protocol):
         """The most tokens the turn can use, in and out."""
         ...
 
+    def request(self, asked: Turn | list[str]) -> dict[str, Any]:
+        """What goes out for a turn, or for the messages of a job, whole and without the key."""
+        ...
+
     async def converse(self, turn: Turn) -> Any:
         """The answer to a turn, as `{text, calls, model, input_tokens, output_tokens}`. What
         does not have that shape is refused by the gateway."""
@@ -152,6 +156,11 @@ class FakeProvider:
 
     def __init__(self, path: str) -> None:
         self._script = json.loads(Path(path).read_text(encoding="utf-8"))
+
+    def request(self, asked: Turn | list[str]) -> dict[str, Any]:
+        if isinstance(asked, list):
+            return {"messages": asked}
+        return {"system": asked.system, "messages": asked.messages, "tools": asked.tools}
 
     async def complete(self, messages: list[str], call: int) -> Reply:
         _fake_prompts.extend(messages)
@@ -259,9 +268,10 @@ async def _paid(
     """The settings that hold for this account, and the models its key pays for, in the order
     they are asked; none when no key pays. A person's plan and key never stand in for each
     other (B0.29)."""
-    from api.gateway import keys, spending
+    from api.gateway import keys, privacy, spending
     from api.gateway.claude_api import Claude
 
+    await privacy.refuse_off(c)
     chosen = await spending.choices(c)
     model, thought, length = chosen.model, chosen.thought, chosen.reply_tokens
     if turn is not None:
@@ -356,6 +366,8 @@ async def call(
     recorded tokens have reached `budget`; `unavailable` when the model cannot be reached.
     Every call made is recorded, the failed ones with no tokens, each in a transaction of its
     own, so the record stays whatever becomes of the job."""
+    from api.gateway import privacy
+
     async with db.tx(account, project) as c:
         settings, paid = await _paid(c, settings, account)
         used, made = await _used(c, job)
@@ -370,6 +382,11 @@ async def call(
     # its own tokens (and one more call per runner, if two run one job after a lost lease).
     if used >= budget:
         raise budget_reached(budget)
+    async with db.tx(account, project) as c:
+        body = provider.request(messages)
+        await privacy.going_out(
+            c, account, project, privacy.Asking(job, "research"), provider, body
+        )
     try:
         reply = await provider.complete(messages, made + 1)
     except asyncio.CancelledError:
@@ -413,18 +430,22 @@ async def _call_paid(
     began: datetime | None,
 ) -> Reply:
     """One call of a job that a person's key pays for: under the same caps as an agent's."""
-    from api.gateway import spending
+    from api.gateway import privacy, spending
 
     async with db.tx(account, project) as c:
         length = (await spending.choices(c)).reply_tokens or spending.REPLY_TOKENS
     said: list[dict[str, Any]] = [{"role": "user", "text": m} for m in messages]
     turn = Turn(job, job, "research", 0, 0, "", said, [], length)
     for provider in paid:
+        async with db.tx(account, project) as c:
+            asking = privacy.Asking(job, "research")
+            await privacy.going_out(c, account, project, asking, provider, provider.request(turn))
         try:
             tokens = await provider.most(turn)
         except ProviderDown:
             continue
         async with db.tx(account, project) as c:
+            await privacy.refuse_off(c)
             line = await spending.set_aside(
                 c, settings, account, project, job, "research", provider, tokens, began
             )
@@ -571,6 +592,9 @@ async def converse(
     together; `budget_reached` when it does not fit. The answer is given to `save` in the
     transaction that settles its record, so an answer that was paid for is never asked for
     again. A call whose answer was never saved, because its worker died, stays counted."""
+    from api.gateway import privacy
+
+    asking = privacy.Asking(job, turn.agent, turn.run, turn.number, turn.step)
     async with db.tx(account, project) as c:
         settings, paid = await _paid(c, settings, account, turn)
         began = await c.fetchval(
@@ -579,6 +603,11 @@ async def converse(
         await _not_stopped(c, began)
     providers: list[Any] = [*paid] or [provider_for(settings)]
     for provider in providers:
+        if paid:
+            # The provider counts the request before it answers it: it goes out here already.
+            async with db.tx(account, project) as c:
+                body = provider.request(turn)
+                await privacy.going_out(c, account, project, asking, provider, body)
         try:
             found = provider.most(turn)
             most: tuple[int, int] = (await found) if paid else found
@@ -588,9 +617,13 @@ async def converse(
             # Nothing was asked yet; the next model, when there is one.
             continue
         async with db.tx(account, project) as c:
+            await privacy.refuse_off(c)
             call, line = await _set_aside(
                 c, account, project, job, provider, turn, most, settings, began if paid else None
             )
+            if not paid:
+                body = provider.request(turn)
+                await privacy.going_out(c, account, project, asking, provider, body)
         kept = _Call(settings, account, project, job, call, line, provider)
         try:
             raw = await asyncio.wait_for(provider.converse(turn), settings.ai_seconds)

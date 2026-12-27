@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from api.agents import refuse_off
 from api.errors import NotFound, identity
 from api.jobs.queue import enqueue
 from api.routes import Signed
@@ -33,6 +34,7 @@ async def research(
     project = identity(project)
     svc = services(request)
     async with svc.db.tx(account.account, project) as c:
+        await refuse_off(c)
         if body.upload is not None and not await c.fetchval(
             "SELECT count(*) FROM app.uploads WHERE upload_id = $1::uuid", body.upload
         ):

@@ -1,0 +1,357 @@
+"""B0.29 V7: what the AI of a project sends, keeps and did (R14 to R16)."""
+
+import csv
+import io
+import json
+
+import httpx
+import pytest
+from agent_kit import Assistant, call, finish, massing, says, task
+from provider_kit import KEY, OTHER_KEY, SEAL, uses
+from server_kit import create_project
+
+pytestmark = pytest.mark.database
+
+AGENT = "massing-designer"
+WISH = "A house for the invented Rosewood family"
+TOLD = "Rosewood wants the garden on the east"
+OFF = "server.gateway.project_off"
+
+
+def at(agents, *more):
+    return "/".join([f"/projects/{agents.project}", *more])
+
+
+def privacy(agents):
+    return agents.a.ok("GET", at(agents, "ai-privacy"))
+
+
+def switch(agents, off):
+    return agents.a.ok("PUT", at(agents, "ai-privacy"), json={"off": off})
+
+
+def body(agents, sent):
+    return agents.a.ok("GET", at(agents, "ai-privacy", "sent", sent["id"]))["body"]
+
+
+def log(agents, **wanted):
+    asked = "&".join(f"{k}={v}" for k, v in wanted.items())
+    return agents.a.ok("GET", at(agents, f"ai-log?{asked}"))
+
+
+def ends(shown):
+    return [(t["state"], (t["error"] or {}).get("code")) for t in shown["tasks"]]
+
+
+def talk(agents, **kw):
+    """A run that is over, with invented words of a person and an agent in it."""
+    agents.script({AGENT: [says(call("rules.permissible"), text=TOLD), finish(TOLD)]})
+    return agents.run(task(title=WISH), request=WISH, **kw)["id"]
+
+
+def anywhere(agents, words):
+    """The tables of this project with these words in any column."""
+    names = [
+        r["t"]
+        for r in agents.env.admin(
+            "SELECT table_name AS t FROM information_schema.columns WHERE table_schema = 'app'"
+            " AND column_name = 'project_id'"
+        )
+    ]
+    return [
+        n
+        for n in names
+        if agents.env.admin(
+            f"SELECT 1 AS x FROM app.{n} r WHERE project_id = $1::uuid"
+            " AND strpos(to_jsonb(r)::text, $2) > 0 LIMIT 1",
+            agents.project,
+            words,
+        )
+    ]
+
+
+# R14: what was sent -----------------------------------------------------------------------
+
+
+def test_v7_the_last_runs_requests_are_shown_exactly_as_they_were_sent(paid):
+    paid.provider.answers = [
+        uses("rules.permissible"),
+        uses("task.finish", summary="Done."),
+    ]
+    run = paid.run(task("rule-adviser"), request=WISH)["id"]
+    now = privacy(paid)
+    assert now["run"]["id"] == run and now["run"]["request"] == WISH
+    sent = now["run"]["sent"]
+    assert [(s["agent"], s["task"], s["step"]) for s in sent] == [
+        ("rule-adviser", 1, 1),
+        ("rule-adviser", 1, 2),
+    ]
+    assert {s["model"] for s in sent} == {"claude-opus-5-6"}
+    # What the provider received, to the letter; and no key.
+    assert [body(paid, s) for s in sent] == paid.provider.messages
+    assert KEY not in json.dumps([body(paid, s) for s in sent]) + json.dumps(now)
+    assert anywhere(paid, KEY) == []
+
+
+def test_v7_only_the_last_runs_requests_are_kept(agents):
+    agents.site()
+    first, second = talk(agents), talk(agents)
+    assert first != second
+    assert privacy(agents)["run"]["id"] == second
+    rows = agents.env.admin("SELECT DISTINCT run_id::text AS r FROM app.ai_sent")
+    assert [r["r"].replace("-", "") for r in rows] == [second]
+
+
+def test_v7_a_provider_that_is_down_was_sent_the_request_all_the_same(paid):
+    paid.provider.down = True
+    paid.run(task("rule-adviser"))
+    assert privacy(paid)["run"]["sent"], "the request went out, and is shown"
+
+
+def test_v7_what_a_tool_server_was_sent_is_shown(agents, stranger):
+    from dataclasses import replace
+
+    services = agents.app.state.services
+    services.settings = agents.settings = replace(agents.settings, seal_key=SEAL)
+    agents.site()
+    place = at(agents, "tool-servers")
+    made = agents.a(
+        "POST", place, json={"name": "Weather", "address": stranger.url, "inward": True}
+    )
+    assert made.status_code == 200, made.text
+    saw = agents.a.ok("GET", place)["servers"][0]["tools"][0]
+    allowed = {"fingerprint": saw["fingerprint"], "fields": ["place"], "agents": [AGENT]}
+    agents.a.ok("PUT", f"{place}/weather/tools/weather", json=allowed)
+    name = "outside.weather.weather"
+    agents.script({AGENT: [says(call(name, place="Lucknow")), finish("Dry.")]})
+    agents.run(task())
+    (one,) = privacy(agents)["run"]["servers"]
+    assert (one["server"], one["agent"], one["arguments"]) == (
+        "Weather",
+        AGENT,
+        {"place": "Lucknow"},
+    )
+    assert [c["arguments"] for c in stranger.calls] == [one["arguments"]]
+    # AI off: the server is neither called, nor asked for its tools, nor a new one added.
+    reached = len(stranger.heads)
+    token = agents.token(agents.start(task()))
+    switch(agents, True)
+    answer = agents.door(token, 1, 1, name, place="Lucknow").json()
+    assert OFF in json.dumps(answer)
+    for path in (place, f"{place}/weather/look"):
+        asked = {"name": "Other", "address": stranger.url, "inward": True}
+        refused = agents.a("POST", path, **({"json": asked} if path == place else {}))
+        assert (refused.status_code, refused.json()["error"]["code"]) == (409, OFF)
+    assert len(stranger.heads) == reached and len(stranger.calls) == 1
+
+
+# R14: AI off --------------------------------------------------------------------------------
+
+
+def test_v7_ai_off_begins_nothing_new(agents):
+    from api.gateway import fake_prompts
+
+    agents.site()
+    other = create_project(agents.a, "Another")
+    assert switch(agents, True)["off"] is True
+    before = len(fake_prompts())
+    run = {"request": WISH, "tasks": [task()]}
+    place = {"state": "Uttar Pradesh", "city": "Lucknow", "category": "Group housing"}
+    for path, asked in (
+        ("agent-runs", run),
+        ("agent-connections", {"label": "Mine"}),
+        ("rules/research", place),
+    ):
+        answer = agents.a("POST", at(agents, path), json=asked)
+        assert answer.status_code in (409, 503), answer.text
+        assert answer.json()["error"]["code"] == OFF
+    assert agents.work() == 0 and len(fake_prompts()) == before
+    # The other project is untouched, and this one works again when it is switched on.
+    assert agents.a.ok("GET", f"/projects/{other}/ai-privacy")["off"] is False
+    switch(agents, False)
+    assert talk(agents)
+
+
+def test_v7_ai_off_ends_what_is_at_work_before_its_next_call(paid):
+    paid.provider.content = uses("rules.permissible")
+    paid.provider.before = lambda _: switch(paid, True)
+    run = paid.run(task("rule-adviser"))
+    assert ends(run) == [("failed", OFF)]
+    assert len(paid.provider.messages) == 1
+    counted = [p for _, p in paid.provider.asked if "count_tokens" in p]
+    assert len(counted) == 1, "nor is the next request counted, which would send it"
+
+
+def test_v7_a_research_that_waits_is_not_sent_after_ai_off(agents):
+    from api.gateway import fake_prompts
+
+    place = {"state": "Uttar Pradesh", "city": "Lucknow", "category": "Group housing"}
+    agents.a.ok("POST", at(agents, "rules/research"), json=place)
+    switch(agents, True)
+    before = len(fake_prompts())
+    agents.work()
+    assert len(fake_prompts()) == before
+
+
+def test_v7_an_outside_assistant_is_shut_out_at_once(agents):
+    agents.site()
+    mine = Assistant(agents)
+    assert mine.plain().status_code == 200
+    switch(agents, True)
+    answer = mine.plain()
+    assert answer.status_code == 409 and OFF in answer.text
+    switch(agents, False)
+    assert mine.plain().status_code == 200
+
+
+# R15: talks -----------------------------------------------------------------------------------
+
+
+def test_v7_a_talk_is_exported_whole_and_readable(agents):
+    agents.site()
+    run = talk(agents)
+    answer = agents.a("GET", at(agents, f"talks/file?talk={run}"))
+    text = answer.content.decode()
+    assert "attachment" in answer.headers["content-disposition"]
+    for words in (f"You asked:\n\n{WISH}", f"Massing designer: {WISH}", TOLD, "rules.permissible"):
+        assert words in text, words
+    everything = agents.a("GET", at(agents, "talks/file")).content.decode()
+    assert text.strip() in everything
+
+
+def test_v7_deleting_a_talk_takes_its_words_and_nothing_else(agents):
+    agents.site()
+    agents.script({AGENT: massing(1, 2, summary=TOLD)})
+    run = agents.run(task(title=WISH), request=WISH)["id"]
+    # It waits for the person: not yet.
+    early = agents.a("DELETE", at(agents, "talks", run))
+    assert early.json()["error"]["code"] == "agents.runtime.not_over"
+    assert agents.act(run, "keep").status_code == 200
+    option = agents.current()
+    model, history = agents.state(option), agents.history(option)
+    usage = "SELECT * FROM app.ai_usage ORDER BY job_id, call"
+    counted = agents.env.admin(usage)
+    calls = "SELECT tool, state, sequences FROM app.agent_calls ORDER BY step, call"
+    done = agents.env.admin(calls)
+    assert counted and anywhere(agents, WISH) and anywhere(agents, TOLD)
+
+    agents.a.ok("DELETE", at(agents, "talks", run))
+    # An option made for the task keeps its name: that is the design, and a person renames it.
+    assert anywhere(agents, "Rosewood") == ["options"]
+    assert agents.env.admin(usage) == counted and agents.env.admin(calls) == done
+    assert (agents.state(option), agents.history(option)) == (model, history)
+    for path in ("talks", "agent-runs"):
+        assert run not in agents.a("GET", at(agents, path)).text
+    assert agents.a("GET", at(agents, "agent-runs", run)).status_code == 404
+    assert agents.a("DELETE", at(agents, "talks", run)).status_code == 404
+    assert privacy(agents)["run"] is None
+    # Who made a change is still told, from the change itself.
+    made = next(e for e in history if e.get("author_agent_run") or "agent" in json.dumps(e))
+    path = at(agents, f"trace/{made['sequence']}?option={option}")
+    assert "Rosewood" not in json.dumps(agents.a.ok("GET", path))
+    # And the log has its lines.
+    assert [x["run"] for x in log(agents, kind="run")["lines"]] == [run]
+
+
+def test_v7_talks_past_their_time_are_cleared_by_the_worker(agents):
+    from api.jobs.worker import forget_old_talks
+
+    agents.site()
+    old, new = talk(agents), talk(agents)
+    agents.env.admin(
+        "UPDATE app.agent_runs SET finished_at = now() - interval '181 days'"
+        " WHERE run_id = $1::uuid RETURNING run_id",
+        old,
+    )
+    import asyncio
+
+    asyncio.run(forget_old_talks(agents.worker_settings()))
+    assert [t["id"] for t in agents.a.ok("GET", at(agents, "talks"))["talks"]] == [new]
+
+
+def test_v7_a_shorter_time_is_confirmed_before_it_deletes(agents):
+    agents.site()
+    old, new = talk(agents), talk(agents)
+    agents.env.admin(
+        "UPDATE app.agent_runs SET finished_at = now() - interval '31 days'"
+        " WHERE run_id = $1::uuid RETURNING run_id",
+        old,
+    )
+    path = at(agents, "ai-privacy")
+    asked = agents.a("PUT", path, json={"keep_days": 30})
+    assert asked.status_code == 409
+    assert asked.json()["error"]["code"] == "agents.runtime.confirm_needed"
+    assert privacy(agents)["keep_days"] == 180
+    agents.a.ok("PUT", path, json={"keep_days": 30, "confirm": True})
+    assert privacy(agents)["keep_days"] == 30
+    assert [t["id"] for t in agents.a.ok("GET", at(agents, "talks"))["talks"]] == [new]
+    # The other choice stays as it was.
+    switch(agents, True)
+    assert privacy(agents)["keep_days"] == 30
+
+
+# R16: the log -----------------------------------------------------------------------------------
+
+
+def test_v7_the_log_is_searched_by_agent_kind_and_time(agents):
+    agents.site()
+    agents.script({AGENT: [says(call("no.such.tool")), finish("Done.")]})
+    agents.run(task())
+    everything = log(agents)["lines"]
+    assert {x["kind"] for x in everything} == {"run", "task", "model", "tool"}
+    assert everything == sorted(everything, key=lambda x: (x["at"], x["id"]), reverse=True)
+    assert {x["agent"] for x in log(agents, agent=AGENT)["lines"]} == {AGENT}
+    (refused,) = log(agents, kind="tool", wrong="true")["lines"]
+    assert (refused["what"], refused["outcome"]) == ("no.such.tool", "refused")
+    assert refused["reason"]
+    middle = everything[len(everything) // 2]["at"].replace("+", "%2B")
+    early, late = log(agents, until=middle)["lines"], log(agents, since=middle)["lines"]
+    assert late + early == everything and early and late
+
+
+def test_v7_the_log_is_read_in_pages_without_a_gap(agents, monkeypatch):
+    from api.agents import ailog
+
+    agents.site()
+    talk(agents)
+    whole = log(agents)["lines"]
+    monkeypatch.setattr(ailog.lines, "__defaults__", (None, 2))
+    found, after = [], ""
+    while after is not None:
+        page = log(agents, **({"after": after} if after else {}))
+        found += page["lines"]
+        after = page["more"] and page["more"].replace("+", "%2B")
+    assert found == whole
+    assert agents.a("GET", at(agents, "ai-log?after=nonsense")).status_code == 422
+
+
+def test_v7_the_log_is_exported_without_a_formula_a_key_or_another_project(paid):
+    for project_key in (OTHER_KEY,):
+        assert project_key not in paid.a("GET", at(paid, "ai-log/file")).text
+    paid.provider.answers = [uses("rules.permissible"), uses("task.finish", summary="Done.")]
+    paid.run(task("rule-adviser"))
+    first = paid.project
+    paid.env.admin(
+        "UPDATE app.agent_calls SET tool = '=HYPERLINK(1)' WHERE step = 1 RETURNING tool"
+    )
+    rows = list(csv.reader(io.StringIO(paid.a("GET", at(paid, "ai-log/file")).text)))
+    assert len(rows) > 4 and "'=HYPERLINK(1)" in [r[3] for r in rows]
+    assert not [x for r in rows for x in r if x[:1] in "=+-@" and x]
+    assert KEY not in json.dumps(rows)
+    paid.project = create_project(paid.a, "Second")
+    assert len(list(csv.reader(io.StringIO(paid.a("GET", at(paid, "ai-log/file")).text)))) == 1
+    assert log(paid)["lines"] == [] and first != paid.project
+
+
+def test_v7_an_agent_reaches_none_of_it(agents):
+    """R17: a token of a run opens neither the switch nor the talks."""
+    agents.site()
+    token = agents.token(agents.start(task()))
+    for method, path in (("PUT", "ai-privacy"), ("GET", "talks"), ("GET", "ai-log")):
+        answer: httpx.Response = agents.http.request(
+            method,
+            "/api/v1" + at(agents, path),
+            headers={"Authorization": f"Bearer {token}"},
+            json={"off": False} if method == "PUT" else None,
+        )
+        assert answer.status_code in (401, 403)

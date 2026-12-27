@@ -1,7 +1,6 @@
 /**
  * B0.24 point 15: the settings of Arcazar AI on the new screen, in the order of B0.29 section 2.
- * Overview, the limits and the person's own assistants work today; every other part is listed
- * with the phase it arrives in. No figure is worked out here.
+ * What works today works from here; every other part is listed with the phase it arrives in. No figure is worked out here.
  */
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import "./agents.css";
@@ -16,11 +15,23 @@ import { Connect, OwnAssistant } from "./Connect.js";
 import type { ConnectionsServer } from "./Connections.js";
 import { Limits, MODEL } from "./ModelSettings.js";
 import { openAgents } from "./agentsPath.js";
+import { AiLog } from "./AiLog.js";
 import { Permissions } from "./Permissions.js";
+import { Privacy } from "./Privacy.js";
+import { Talks } from "./Talks.js";
 import { ToolServers } from "./ToolServers.js";
 import { useSeen } from "./useSeen.js";
 
-export type AiPart = "overview" | "limits" | "agents" | "permissions" | "servers" | "outside";
+export type AiPart =
+  | "overview"
+  | "limits"
+  | "agents"
+  | "permissions"
+  | "servers"
+  | "outside"
+  | "talks"
+  | "privacy"
+  | "log";
 
 /** The parts, in the order the owner approved. `control` is the line of the register it holds. */
 export const AI_PARTS: { label: string; part?: AiPart; later?: string; control?: string }[] = [
@@ -37,10 +48,10 @@ export const AI_PARTS: { label: string; part?: AiPart; later?: string; control?:
   { label: "Knowledge", later: "B0.29", control: "knowledge-sources" },
   { label: "Chat", later: "B0.29" },
   { label: "Files and voice", later: "B1" },
-  { label: "History and memory", later: "B0.29" },
-  { label: "Privacy", later: "B0.29" },
+  { label: "History and memory", part: "talks" },
+  { label: "Privacy", part: "privacy" },
   { label: "Images and renders", later: "B1", control: "image-models-for-renders" },
-  { label: "Log", later: "B0.29" },
+  { label: "Log", part: "log" },
 ];
 
 const PAYS: Record<ModelInfo["kind"], string> = {
@@ -200,6 +211,47 @@ export function AiSettings({ part, server, project, onPart }: Props) {
             <p>A tool server belongs to one project. Open a project first, then come back here.</p>
           ) : (
             <ToolServers server={server} project={project} />
+          )}
+        </>
+      )}
+      {part === "talks" && (
+        <>
+          <h1 className="settings-title">History and memory</h1>
+          <p className="settings-lead">
+            What you asked Arcazar AI in the project you came from, and what it answered: how long
+            it is kept, a copy for you, and deleting it.
+          </p>
+          {project === null ? (
+            <p>Talks belong to one project. Open a project first, then come back here.</p>
+          ) : (
+            <Talks server={server} project={project} />
+          )}
+        </>
+      )}
+      {part === "privacy" && (
+        <>
+          <h1 className="settings-title">Privacy</h1>
+          <p className="settings-lead">
+            What leaves this application for the project you came from, to whom, and the switch that
+            stops it.
+          </p>
+          {project === null ? (
+            <p>This is chosen for one project. Open a project first, then come back here.</p>
+          ) : (
+            <Privacy server={server} project={project} />
+          )}
+        </>
+      )}
+      {part === "log" && (
+        <>
+          <h1 className="settings-title">Log</h1>
+          <p className="settings-lead">
+            Everything Arcazar AI did in the project you came from, newest first. It holds no key.
+          </p>
+          {project === null ? (
+            <p>Each project has its own log. Open a project first, then come back here.</p>
+          ) : (
+            <AiLog server={server} project={project} />
           )}
         </>
       )}

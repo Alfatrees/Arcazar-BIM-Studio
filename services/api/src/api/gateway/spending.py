@@ -28,9 +28,14 @@ def now() -> datetime:
     return datetime.now(UTC)
 
 
+def zone(settings: Settings) -> timezone:
+    """Where the server counts its days."""
+    return timezone(timedelta(minutes=settings.day_begins_minutes))
+
+
 def today(settings: Settings) -> date:
     """The day where the server counts its days."""
-    return now().astimezone(timezone(timedelta(minutes=settings.day_begins_minutes))).date()
+    return now().astimezone(zone(settings)).date()
 
 
 @dataclass(frozen=True)
