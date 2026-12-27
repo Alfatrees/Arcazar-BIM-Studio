@@ -5,7 +5,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { controls, laterOf } from "../../src/shell/commands.js";
+import { controls, laterOf, laterOnNew } from "../../src/shell/commands.js";
 import { ask, clickAt, commandCount, openPrepared, screenOf, shown as asShown } from "../canvas.js";
 import { linkReady } from "../session.js";
 import { newTheme, openWorkspace, SCREENS, toNewScreen } from "../workspace.js";
@@ -183,11 +183,20 @@ test("R16, R34: every tool of the list is reached; a planned one is grey and doe
   test.setTimeout(240_000);
   await openWorkspace(page);
   await toNewScreen(page);
+  // What the new screen has and the present one has not: these five of B0.28, and no other.
+  const ahead = controls.filter((c) => laterOf(c) !== laterOnNew(c));
+  expect(ahead.map((c) => [c.id, laterOf(c)])).toEqual([
+    ["view.windows.four", "B0.28"],
+    ["view.views.elevations", "B0.28"],
+    ["view.views.sections", "B0.28"],
+    ["view.views.section-line", "B0.28"],
+    ["view.views.elevation-line", "B0.28"],
+  ]);
   const skipped = ["Panels", "Settings", "Top bar", "File", "Home"];
   const reached = new Set<string>();
   const status = page.locator("[data-status-message]");
   const check = async (c: (typeof controls)[number], e: Locator) => {
-    const later = laterOf(c);
+    const later = laterOnNew(c);
     reached.add(c.id);
     if (later === undefined) {
       await expect(e, c.id).not.toHaveAttribute("aria-disabled", "true");
@@ -284,20 +293,36 @@ test("V21: one drop-down holds the views, by mouse and by keyboard", async ({ pa
   const menu = page.getByRole("menu", { name: "Views" });
   await page.screenshot({ path: `${SCREENS}/frame-views.png` });
   await expect(menu.locator('[aria-checked="true"]')).toHaveCount(1);
-  for (const name of ["Elevations", "Sections", "Four windows"]) {
-    const planned = menu.getByRole("menuitem", { name });
-    await expect(planned).toHaveAttribute("data-phase", "B0.28");
-    // Its words stand beside the list, not over the next entry.
-    await planned.focus();
-    const words = await boxOf(page.getByRole("tooltip"));
-    const list = await boxOf(menu);
-    expect(words.x + words.width <= list.x || words.x >= list.x + list.width).toBe(true);
-    await planned.click({ force: true });
-    await expect(menu).toBeVisible();
-  }
+  // Nothing in it is grey.
+  await expect(menu.locator("[data-phase], [aria-disabled]")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(button).toBeFocused();
+  // Elevations, sections and four windows open (B0.28).
+  const choose = async (...path: string[]) => {
+    await button.click();
+    for (const name of path) await page.locator(`.menu [data-choice="${name}"]`).click();
+  };
+  await choose("elevation", "elevation.north");
+  await expect(button).toHaveText("North elevation");
+  await expect.poll(shown).toEqual(["elevation"]);
+  await expect(page.locator('[data-window="elevation"] [data-ready]')).toBeVisible();
+  await choose("section", "draw-section");
+  await expect.poll(shown).toEqual(["plan"]);
+  await expect(page.locator("[data-plan]")).toHaveAttribute("data-tool", "section");
+  await clickAt(page, [11, 18]);
+  await clickAt(page, [19, 18]);
+  const cut = async () =>
+    (await ask<{ key: string; kind: string }[]>(page, "views")).find((v) => v.kind === "section");
+  await expect.poll(cut).toBeDefined();
+  await choose("section", (await cut())?.key ?? "");
+  await expect(button).toHaveText("Section A");
+  await expect.poll(shown).toEqual(["section"]);
+  await expect(page.locator('[data-window="section"] [data-ready]')).toBeVisible();
+  await choose("four");
+  await expect(button).toHaveText("Four windows");
+  await expect.poll(shown).toEqual(["plan", "elevation", "section", "3d"]);
+  await choose("plan");
   await expect.poll(shown).toEqual(["plan"]);
 });
 

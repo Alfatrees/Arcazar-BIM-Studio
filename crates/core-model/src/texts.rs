@@ -127,6 +127,18 @@ pub(crate) fn places(
         }
         Record::Project => {
             here("/name".to_string(), "name".to_string());
+            // What a person calls the views and the sets of layers (B0.28).
+            let views = v.get("views").and_then(Value::as_object);
+            for key in views.into_iter().flat_map(serde_json::Map::keys) {
+                here(format!("/views/{key}/name"), format!("views/{key}/name"));
+            }
+            let sets = v.get("layer_sets").and_then(Value::as_array);
+            for i in 0..sets.map_or(0, Vec::len) {
+                here(
+                    format!("/layer_sets/{i}/name"),
+                    format!("layer_sets/{i}/name"),
+                );
+            }
             let rows = v
                 .pointer("/programme/rows")
                 .and_then(Value::as_array)
@@ -241,6 +253,14 @@ pub(crate) fn hide_arguments(command: &str, args: &mut Value, refs: &BTreeMap<St
                 for x in lines.iter_mut().filter_map(|l| l.get_mut("value")) {
                     swap(x);
                 }
+            }
+        }
+        // The spaces at the ends of these names are not kept (B0.28).
+        "view.set" | "layer.keep_set" => {
+            if let Some(x) = args.get_mut("name")
+                && let Some(r) = x.as_str().and_then(|t| refs.get(t.trim()))
+            {
+                *x = r.clone();
             }
         }
         // Only here: another command's `unit` or `value` is no free text (B0.15).

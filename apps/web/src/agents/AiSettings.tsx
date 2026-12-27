@@ -17,7 +17,7 @@ import type { ConnectionsServer } from "./Connections.js";
 import { Limits, MODEL } from "./ModelSettings.js";
 import { useSeen } from "./useSeen.js";
 
-export type AiPart = "overview" | "limits" | "outside";
+export type AiPart = "overview" | "limits" | "agents" | "outside";
 
 /** The parts, in the order the owner approved. `control` is the line of the register it holds. */
 export const AI_PARTS: { label: string; part?: AiPart; later?: string; control?: string }[] = [
@@ -25,7 +25,7 @@ export const AI_PARTS: { label: string; part?: AiPart; later?: string; control?:
   { label: "Providers and keys", later: "B0.29" },
   { label: "Models", later: "B0.29" },
   { label: "Spending and limits", part: "limits", control: "limits-and-usage" },
-  { label: "Agents", later: "B0.27", control: "autonomy-and-agents" },
+  { label: "Agents", part: "agents", control: "autonomy-and-agents" },
   { label: "Approvals", later: "B0.29" },
   { label: "Tools and permissions", later: "B0.29" },
   { label: "Tool servers (MCP)", later: "B0.29" },
@@ -154,6 +154,15 @@ export function AiSettings({ part, server, project, onPart }: Props) {
               ["cost", "Payment by credits", "B1", "payment-by-credits-or-own-key"],
             ]}
           />
+        </>
+      )}
+      {/* With a project open its row leads to the workspaces of the agents (`Settings.tsx`). */}
+      {part === "agents" && (
+        <>
+          <h1 className="settings-title">Agents</h1>
+          <p className="settings-lead">
+            The agents work in a project. Open a project first, then come back here.
+          </p>
         </>
       )}
       {part === "outside" && (

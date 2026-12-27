@@ -162,3 +162,13 @@ export function nearestFace(o: Orbit, centre?: [number, number, number]): FaceId
   }
   return best;
 }
+
+/** The sides of the view box, by the names a person chooses from. */
+export const FACE_NAMES: Record<FaceId, string> = {
+  top: "Top, from above",
+  front: "Front, from the south",
+  right: "Right, from the east",
+  back: "Back, from the north",
+  left: "Left, from the west",
+  bottom: "Bottom, from below",
+};

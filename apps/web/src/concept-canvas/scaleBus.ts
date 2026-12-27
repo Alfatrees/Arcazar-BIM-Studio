@@ -19,5 +19,7 @@ function bus() {
 }
 
 export const scaleBus = bus();
+/** The same for the windows of an elevation and a section (B0.28). */
+export const drawnScale = { elevation: bus(), section: bus() };
 /** How far apart the lines of the reference grid are, metres (B0.24 point 13). */
 export const gridBus = { plan: bus(), "3d": bus() };

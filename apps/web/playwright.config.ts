@@ -16,8 +16,14 @@ import { defineConfig, devices } from "@playwright/test";
  */
 const port = process.env.ARCAZAR_WEB_PORT ?? "4173";
 
-/** The tests that measure time: V10, V11 and V19. */
-const TIMING = ["smooth.spec.ts", "worker.spec.ts", "large.spec.ts", "rules-timing.spec.ts"];
+/** The tests that measure time: V10, V11 and V19, and B0.28 V10. */
+const TIMING = [
+  "smooth.spec.ts",
+  "worker.spec.ts",
+  "large.spec.ts",
+  "rules-timing.spec.ts",
+  "views-timing.spec.ts",
+];
 
 /** Compared with approved pictures, which hold for one kind of machine: GitHub's (B0.23 V16). */
 const PICTURES = "pictures.spec.ts";
@@ -68,6 +74,15 @@ export default defineConfig({
         launchOptions: { args: ["--enable-gpu", "--ignore-gpu-blocklist"] },
       },
       testMatch: "large.spec.ts",
+    },
+    // B0.28 V10: how fast a view appears, judged with the graphics card in the same way.
+    {
+      name: "views-gpu",
+      use: {
+        ...devices["Desktop Chrome"],
+        launchOptions: { args: ["--enable-gpu", "--ignore-gpu-blocklist"] },
+      },
+      testMatch: "views-timing.spec.ts",
     },
   ],
   webServer: {

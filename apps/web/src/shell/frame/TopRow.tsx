@@ -11,12 +11,14 @@ import { Tabs } from "../../design/Tabs.js";
 import { tooltip } from "../../design/Tooltip.js";
 import { IssuesBadge } from "../../issues/IssuesBadge.js";
 import { PanelBoundary } from "../../panels/PanelBoundary.js";
-import { control, controls, laterOf } from "../commands.js";
+import { control, controls, laterOnNew } from "../commands.js";
 import { fitTabs } from "../fit.js";
 import { THEME_NAMES, themesOf } from "../store.js";
 import { tabsShown } from "../switches.js";
 import { saveWords } from "../TopBar.js";
 import { shellStore, useShell } from "../useShell.js";
+import { usePlanning } from "../../planning/store.js";
+import { useViews } from "../../views/store.js";
 import { Drop } from "./Drop.js";
 import type { FrameSizes } from "./measure.js";
 import { chosenView, viewItems, viewName, type Choice } from "./views.js";
@@ -60,7 +62,7 @@ function projectItems(): MenuItem[] {
       },
     },
     ...file.map((x, i) => {
-      const later = laterOf(x);
+      const later = laterOnNew(x);
       const first = file[i - 1]?.group !== x.group;
       return {
         id: x.id,
@@ -81,7 +83,7 @@ function projectItems(): MenuItem[] {
 function settingsItems(onSettings: () => void): MenuItem[] {
   const s = shellStore.getState();
   const later = (name: string, label: string): MenuItem => {
-    const phase = laterOf(c(name));
+    const phase = laterOnNew(c(name));
     return {
       id: name,
       label,
@@ -89,7 +91,7 @@ function settingsItems(onSettings: () => void): MenuItem[] {
       ...(phase === undefined ? {} : { later: phase }),
     };
   };
-  const help = laterOf(control("settings.application.help-and-what-is-new"));
+  const help = laterOnNew(control("settings.application.help-and-what-is-new"));
   return [
     { id: "settings", label: "Settings", onSelect: onSettings },
     ...themesOf(s.newScreen).map((t, i) => ({
@@ -167,6 +169,9 @@ const VIEW_SIGNS: Record<Choice, IconName> = {
   both: "twoWindows",
   programme: "programme",
   "plan-programme": "twoWindows",
+  elevation: "elevation",
+  section: "section",
+  four: "fourWindows",
   none: "eyeOff",
 };
 
@@ -175,7 +180,11 @@ function ViewsDrop({ phone }: { phone: boolean }) {
   const views = useShell((s) => s.views);
   const activeView = useShell((s) => s.activeView);
   const choice = chosenView({ windows, views, activeView });
-  const name = viewName(choice);
+  const drawn = useShell((s) => s.drawn);
+  // The names are the project's, and the list ticks the plan of the level chosen.
+  useViews((s) => s.list);
+  usePlanning((s) => s.choice.level);
+  const name = viewName(choice, { drawn });
   return (
     <Drop
       label="Views"

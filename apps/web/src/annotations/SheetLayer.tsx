@@ -77,7 +77,7 @@ export function SheetLayer({
   /** A point of the site to the window's pixels. */
   sp: (p: [number, number]) => [number, number];
   ppm: number;
-  /** The rooms drawn. */
+  /** The rooms drawn at full strength, whose names stand on their colour. */
   rooms: string[];
   /** Whether an item's label waits, because the item is being dragged. */
   hidden: (item: string) => boolean;

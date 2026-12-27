@@ -14,7 +14,6 @@ import { ElementsPanel } from "../../elements/ElementsPanel.js";
 import { IssuesPanel } from "../../issues/IssuesPanel.js";
 import { CommandLine, type ActionLog } from "../../panels/CommandLine.js";
 import { Figures } from "../../panels/Figures.js";
-import { Layers } from "../../panels/Layers.js";
 import { PanelBoundary } from "../../panels/PanelBoundary.js";
 import { ChecksPanel } from "../../planning/ChecksPanel.js";
 import { usePlanning } from "../../planning/store.js";
@@ -26,7 +25,8 @@ import { RulesPanel } from "../../rules/RulesPanel.js";
 import { useShownResults } from "../../rules/store.js";
 import { verdict } from "../../rules/view.js";
 import { useSnapshot } from "../../state/modelContext.js";
-import { control, laterOf } from "../commands.js";
+import { LayersPanel } from "../../views/LayersPanel.js";
+import { control, laterOnNew } from "../commands.js";
 import { docksShown, LEAST_SIDE, PANEL_LIMITS, type ProgrammeTab, type ShelfId } from "../store.js";
 import { isOff } from "../switches.js";
 import { useRunIssues } from "../useRunIssues.js";
@@ -54,7 +54,7 @@ const CODES: Record<ShelfId, string> = {
 function Planned({ ids }: { ids: [id: string, icon: IconName, label?: string][] }) {
   return ids.map(([id, icon, label]) => {
     const c = control(id);
-    const later = laterOf(c);
+    const later = laterOnNew(c);
     return later === undefined ? null : (
       <PlannedRow key={id} icon={icon} label={label ?? c.label} later={later} control={id} />
     );
@@ -238,7 +238,7 @@ export function Shelf({ actionLog, site }: ShelfProps) {
       case "views":
         return <ViewsPanel />;
       case "layers":
-        return <Layers />;
+        return <LayersPanel />;
       case "elements":
         return <ElementsPanel />;
       case "rooms":

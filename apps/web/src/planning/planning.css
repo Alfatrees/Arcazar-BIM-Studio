@@ -12,6 +12,14 @@
   stroke: var(--text);
   stroke-width: var(--hairline);
 }
+/* A room of the level below (B0.28 R9). */
+.planning-below {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: var(--hairline);
+  stroke-dasharray: var(--grid-dash);
+  opacity: var(--faint-strength);
+}
 .planning-grid-line {
   stroke: var(--muted);
   stroke-width: var(--hairline);

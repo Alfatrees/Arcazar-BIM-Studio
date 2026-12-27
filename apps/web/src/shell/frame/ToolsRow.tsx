@@ -7,7 +7,14 @@ import { useSheetChoice } from "../../annotations/store.js";
 import { ToolBox } from "../../design/boxes.js";
 import { IconButton } from "../../design/controls.js";
 import type { MenuItem } from "../../design/Menu.js";
-import { control, controls, controlsOf, laterOf, RIBBON_TABS, type Control } from "../commands.js";
+import {
+  control,
+  controls,
+  controlsOf,
+  laterOnNew,
+  RIBBON_TABS,
+  type Control,
+} from "../commands.js";
 import { fitRow, type RowGroup, type RowPart } from "../fit.js";
 import { isOn } from "../Ribbon.js";
 import { groupOff, toolOff } from "../switches.js";
@@ -51,7 +58,7 @@ function press(c: Control) {
 }
 
 const item = (c: Control): MenuItem => {
-  const later = laterOf(c);
+  const later = laterOnNew(c);
   return {
     id: c.id,
     label: c.label,
@@ -76,7 +83,7 @@ const plannedList = (): MenuItem[] =>
   listOf(
     RIBBON_TABS.map((t) => ({
       label: t.name,
-      tools: controls.filter((c) => c.tab === t.name && laterOf(c) !== undefined),
+      tools: controls.filter((c) => c.tab === t.name && laterOnNew(c) !== undefined),
     })),
   );
 
@@ -84,7 +91,7 @@ const plannedList = (): MenuItem[] =>
 function Tool({ c, sizes }: { c: Control; sizes: FrameSizes }) {
   const state = useShell((s) => s);
   useSheetChoice((s) => s.on);
-  const later = laterOf(c);
+  const later = laterOnNew(c);
   const word = twoLines(SHORT[c.id] ?? c.label, sizes.small);
   if (c.id === PLANNED)
     return (
@@ -199,7 +206,7 @@ function ToolSet(p: { label: string; tools: Control[]; part: RowPart; sizes: Fra
                       icon={c.icon}
                       label={c.label}
                       control={c.id}
-                      later={laterOf(c) ?? c.phase}
+                      later={laterOnNew(c) ?? c.phase}
                     />
                   ))}
               </div>
@@ -240,7 +247,7 @@ export function ToolsRow({ sizes }: { sizes: FrameSizes }) {
     tools: g.tools.map((c) => ({
       id: c.id,
       width: box(SHORT[c.id] ?? c.label),
-      later: laterOf(c) !== undefined,
+      later: laterOnNew(c) !== undefined,
     })),
   }));
   // The first group, its edges and the button that folds the row.

@@ -621,14 +621,23 @@ test("V23: switched off, and out of reach: what was made is read, stopped and di
   const who = await openNew(page, "plot", true);
   await button(page, "Open the chat").click();
   await button(page, "Massing options").click();
+  // The screen hears nothing more of the agents, so they stand at work until Stop is pressed; and
+  // the server is out of reach: Stop says that it was not sent.
+  let pressed: () => void = () => undefined;
+  const held = new Promise<void>((done) => {
+    pressed = done;
+  });
+  await page.route("**/agent-runs/**", async (route) => {
+    if (route.request().method() === "GET") await held;
+    await route.abort();
+  });
   await button(page, "Make the options").click();
   const run = chat(page).locator("[data-run]");
   await expect(run).toHaveAttribute("data-state", "running");
-  // The server out of reach: Stop says that it was not sent.
-  await page.route("**/agent-runs/**", (route) => route.abort());
   await button(page, "Stop").click();
   await expect(chat(page).getByRole("alert")).toContainText("Stop could not be sent");
   await expect(run).toBeVisible();
+  pressed();
   await page.unroute("**/agent-runs/**");
   await expect(run).toHaveAttribute("data-state", "waiting", { timeout: 120_000 });
   await switchOff(page, who);
@@ -658,6 +667,9 @@ for (const { width, height, touch } of SIZES) {
     }) => {
       await openNew(page);
       await page.setViewportSize({ width, height });
+      // The frame is drawn in its new size before the line is measured.
+      await expect.poll(async () => (await page.locator(".foot").boundingBox())?.width).toBe(width);
+      await expect(page.locator(".new-frame")).toHaveAttribute("data-phone", String(width < 700));
       await state(page, "ready");
       await expect(field(page)).toBeVisible();
       const line = await chat(page).boundingBox();

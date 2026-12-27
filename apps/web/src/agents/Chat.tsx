@@ -20,7 +20,7 @@ import type { IconName } from "../design/icons.js";
 import { ListItem, Notice, TextArea } from "../design/parts.js";
 import { Tabs } from "../design/Tabs.js";
 import { planted } from "../panels/PanelBoundary.js";
-import { control, laterOf } from "../shell/commands.js";
+import { control, laterOnNew } from "../shell/commands.js";
 import { useCueSpeaks } from "../shell/frame/Cue.js";
 import type { FrameSizes } from "../shell/frame/measure.js";
 import { shellStore, useShell } from "../shell/useShell.js";
@@ -278,7 +278,7 @@ export function Chat({ sizes, onSettings }: Props) {
     open("connect");
   };
   const planned = (name: string, icon: IconName, label: string) => {
-    const later = laterOf(c(name));
+    const later = laterOnNew(c(name));
     return (
       <IconButton
         icon={icon}

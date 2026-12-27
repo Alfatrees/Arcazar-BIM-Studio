@@ -144,7 +144,7 @@ browsers: build-wasm
     pnpm --dir apps/web run e2e-browsers
 
 # B0.5 check V19 with the graphics card, headless: judges the frame threshold (D-060). Fails if
-# the browser draws in software. Not in the pipeline, which has no graphics card.
+# the browser draws in software. B0.28 V10 with it: how fast each view appears. Not in the pipeline, which has no graphics card.
 large-gpu: build-wasm
     pnpm --dir apps/web run e2e-gpu
 

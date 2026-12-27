@@ -3,7 +3,8 @@
  * choice; the arrow keys move between choices; Escape, Tab or a click elsewhere closes it, and
  * focus goes back to the control that opened it.
  */
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Icon } from "./controls.js";
 import { useOnScreen } from "./planned.js";
 import { greyed } from "./Tooltip.js";
 
@@ -57,6 +58,8 @@ export interface MenuItem {
   /** A name over this choice and those after it. */
   heading?: string;
   onSelect?: () => void;
+  /** A list of its own, which takes this list's place. */
+  items?: MenuItem[];
 }
 
 interface MenuProps {
@@ -71,16 +74,28 @@ interface MenuProps {
 export function Menu({ label, items, onClose, className, children }: MenuProps) {
   const { ref, onKeyDown } = useDismiss<HTMLDivElement>(onClose, "[role^=menuitem]");
   const onScreen = useOnScreen();
+  const [within, setWithin] = useState<MenuItem | null>(null);
+  // In the new list the keyboard begins at its first choice; back again, where it left.
+  const left = useRef<string | null>(null);
+  useEffect(() => {
+    if (left.current === null) return;
+    const rows = [...(ref.current?.querySelectorAll<HTMLElement>("[data-choice]") ?? [])];
+    const at = within === null ? rows.find((r) => r.dataset.choice === left.current) : rows[1];
+    at?.focus();
+    if (within === null) left.current = null;
+  }, [within, ref]);
+  const shown: MenuItem[] =
+    within === null ? items : [{ id: "back", label: within.label }, ...(within.items ?? [])];
   return (
     <div
       ref={ref}
       role="menu"
-      aria-label={label}
+      aria-label={within === null ? label : `${label}: ${within.label}`}
       className={`menu ${className ?? ""}`}
       onKeyDown={onKeyDown}
     >
       {children}
-      {items
+      {shown
         .filter((i) => onScreen(i.later))
         .map((item) => (
           <div key={item.id} className={item.separatorBefore === true ? "menu-group" : undefined}>
@@ -90,20 +105,33 @@ export function Menu({ label, items, onClose, className, children }: MenuProps) 
               role={item.checked === undefined ? "menuitem" : "menuitemradio"}
               aria-checked={item.checked}
               className="menu-item"
+              data-choice={item.id}
+              {...(item.items === undefined ? {} : { "aria-haspopup": "menu" as const })}
               data-control={item.control}
               /* Its name is in sight: a tooltip would only cover the next choice. */
               {...(item.later === undefined ? {} : greyed(item.label, item.later))}
               onClick={
                 item.later === undefined
                   ? () => {
+                      if (within !== null && item.id === "back") {
+                        setWithin(null);
+                        return;
+                      }
+                      if (item.items !== undefined) {
+                        left.current = item.id;
+                        setWithin(item);
+                        return;
+                      }
                       onClose();
                       item.onSelect?.();
                     }
                   : undefined
               }
             >
+              {within !== null && item.id === "back" && <Icon name="back" size="sm" />}
               <span className="menu-label">{item.label}</span>
               <span className="menu-hint">{item.later ?? item.hint ?? ""}</span>
+              {item.items !== undefined && <Icon name="chevronRight" size="sm" />}
             </button>
           </div>
         ))}

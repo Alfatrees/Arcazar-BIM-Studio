@@ -62,10 +62,18 @@ COMMANDS: dict[str, str] = {
     "space.place": GEOMETRY,
     "space.reshape": GEOMETRY,
     "zone.add": PARAMETER,
+    "layer.keep_set": PERSON,
+    "layer.lock": PERSON,
+    "view.add_section": PARAMETER,
+    "view.delete": PERSON,
+    "view.set": PERSON,
 }
 
 # The commands that make something: the server gives the identity.
-CREATES = ("block.add", "level.add", "sketch.add", "space.add", "space.place", "zone.add")
+CREATES = (
+    *("block.add", "level.add", "sketch.add", "space.add", "space.place", "zone.add"),
+    "view.add_section",
+)
 
 # Each question: its label, the definition of its arguments in the core's schema, and its words.
 QUESTIONS: dict[str, tuple[str, str | None, str]] = {
@@ -148,6 +156,20 @@ QUESTIONS: dict[str, tuple[str, str | None, str]] = {
     "massing.met": (PARAMETER, "MetArgs", "Whether the model gives what was asked for."),
     # `option.check` holds its answer already.
     "massing.look": (SCREEN, None, ""),
+    "views": (PARAMETER, None, "The views of the project: plans, elevations, sections, 3D."),
+    "layers": (PARAMETER, None, "The locked layers, which only a person unlocks, and the kept sets."),
+    "view.drawing": (
+        PARAMETER,
+        "ViewDrawingArgs",
+        "An elevation or a section by its key from `views`, or a section by its line: what is cut and seen,"
+        " the levels, the rooms cut with their heights, and the height the bye-law allows.",
+    ),
+    "view.plan": (
+        PARAMETER,
+        "ViewPlanArgs",
+        "What a plan of the list `views` shows, by its key: the height it is cut at, the rooms on it,"
+        " and the elements that lie wholly below or above.",
+    ),
     "proposal.shapes": (SCREEN, None, ""),
     "proposal.difference": (SCREEN, "ProposalDifferenceArgs", ""),
 }
@@ -402,6 +424,8 @@ NARROW: dict[str, dict[str, dict[str, Any] | None]] = {
     "adjacency.score": {"layout": {"type": "string", "description": "The level's identity."}},
     "layout.check": {"layout": {"type": "string", "description": "The level's identity."}},
     "grid.propose": {"footprint": None, "wall": None},
+    # An agent names a view; where a section is cut by figures is a person's to say (B0.28).
+    "view.drawing": {"section": None},
 }
 
 

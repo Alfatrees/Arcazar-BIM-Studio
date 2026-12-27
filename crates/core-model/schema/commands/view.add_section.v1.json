@@ -1,0 +1,43 @@
+{
+  "$defs": {
+    "Id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "type": "string"
+    },
+    "SectionWay": {
+      "oneOf": [
+        {
+          "const": "along",
+          "type": "string"
+        },
+        {
+          "const": "across",
+          "type": "string"
+        }
+      ]
+    },
+    "ViewAddSection": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "through": {
+          "$ref": "#/$defs/Id"
+        },
+        "way": {
+          "$ref": "#/$defs/SectionWay"
+        }
+      },
+      "required": [
+        "id",
+        "through",
+        "way"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/ViewAddSection"
+  }
+}

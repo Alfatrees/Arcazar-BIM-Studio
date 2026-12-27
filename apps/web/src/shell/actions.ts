@@ -20,8 +20,12 @@ export const SCREEN_ACTIONS = [
   "site.search",
   "windows.one",
   "windows.two",
+  "windows.four",
   "view.plan",
   "view.3d",
+  // B0.28: the elevation and the section last open, on the new screen.
+  "view.elevations",
+  "view.sections",
   "style.shaded",
   "style.wireframe",
   "panel.browser",

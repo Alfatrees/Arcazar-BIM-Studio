@@ -103,6 +103,8 @@ export function ShellStatusBar() {
                 s.setMenu(null);
               }}
               items={(Object.keys(VIEWS) as ViewId[])
+                // Elevations and sections stand on the new screen.
+                .filter((v) => v !== "elevation" && v !== "section")
                 // The Programme is not offered while its module is switched off.
                 .filter((v) => v !== "programme" || !isOff("web.programme"))
                 .map((v) => ({

@@ -44,7 +44,8 @@ import { gridStep } from "../concept-canvas/snap.js";
 import { Button } from "../design/controls.js";
 import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { usePlanning } from "../planning/store.js";
-import { layerOf, layerShown } from "../shell/layers.js";
+import { useLook } from "../views/look.js";
+import { layerFaint, layerOf, layerShown } from "../shell/layers.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { useSnapshot } from "../state/modelContext.js";
 import { useUnits } from "../state/units.js";
@@ -53,7 +54,17 @@ import { useDrawnProposal } from "../state/proposal.js";
 import { dropGhost, ghostLines, scaleGhosts } from "./ghosts3d.js";
 import { useOverlays } from "./overlays.js";
 import { AdaptiveResolution, AtNextDrawing } from "./resolution.js";
-import { dolly, eye, frame, onScreen, pan, SOUTH_EAST, turn, type Orbit } from "./orbit.js";
+import {
+  dolly,
+  eye,
+  FACE_VIEWS,
+  frame,
+  onScreen,
+  pan,
+  SOUTH_EAST,
+  turn,
+  type Orbit,
+} from "./orbit.js";
 import {
   batches,
   drawingBytes,
@@ -90,14 +101,24 @@ interface Drawn {
   lines: LineSegments;
 }
 
+/** Draws a material faint, or as it was made (B0.28 R11). */
+function dim(m: Material, faint: boolean): void {
+  const own = (m.userData.own ??= { opacity: m.opacity, transparent: m.transparent }) as {
+    opacity: number;
+    transparent: boolean;
+  };
+  m.opacity = own.opacity * (faint ? tokenNumber("--faint-strength") : 1);
+  m.transparent = own.transparent || faint;
+  m.needsUpdate = true;
+}
+
 export function View3D({ children }: { children?: ReactNode }) {
   const snapshot = useSnapshot();
-  const style = useShell((s) => s.styles["3d"]);
+  const { style, grid: gridShown, layers } = useLook("3d");
   const theme = useShell((s) => s.theme);
   const newScreen = useShell((s) => s.newScreen);
   const selection = useShell((s) => s.selection);
   const sized = snapshot?.objects.find((o) => o.id === selection);
-  const layers = useShell((s) => s.layers);
   const fitCount = useShell((s) => s.fits["3d"]);
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -118,7 +139,8 @@ export function View3D({ children }: { children?: ReactNode }) {
   const proposal = useDrawnProposal();
   const overlaid = useRef<LineSegments[]>([]);
   /** The text of the drawing, and the reference grid, on the new screen (B0.24 point 13). */
-  const { answer, face } = useSheet();
+  const { answer: ofPlan, three: ownText, face } = useSheet();
+  const answer = ownText ?? ofPlan;
   const spaces = usePlanning((s) => s.spaces);
   const labels = useRef<Placed[]>([]);
   const inFeet = useUnits()?.system === "imperial";
@@ -162,6 +184,9 @@ export function View3D({ children }: { children?: ReactNode }) {
       setNoGraphics(true);
       return;
     }
+    // The shaders are the library's own: asking the card about each for errors stops the page
+    // until it has made it (B0.28 R15).
+    renderer.debug.checkShaderErrors = false;
     renderer.setClearAlpha(0);
     const scene = new Scene();
     const camera = new PerspectiveCamera(FOV, 1, 0.5, 50_000);
@@ -256,7 +281,12 @@ export function View3D({ children }: { children?: ReactNode }) {
   // Layers and selection: display only.
   useEffect(() => {
     const t = three.current;
-    for (const d of drawn.current) d.group.visible = layerShown(layers, layerOf(d.batch.kind));
+    for (const d of drawn.current) {
+      const layer = layerOf(d.batch.kind);
+      d.group.visible = layerShown(layers, layer);
+      dim(d.mesh.material as Material, layerFaint(layers, layer));
+      dim(d.lines.material as Material, layerFaint(layers, layer));
+    }
     if (chosen.current !== null) {
       chosen.current.geometry.dispose();
       (chosen.current.material as Material).dispose();
@@ -297,6 +327,7 @@ export function View3D({ children }: { children?: ReactNode }) {
         geometry,
         new LineBasicMaterial({ color: tokenColour(o.colour) }),
       );
+      dim(lines.material, layerFaint(layers, o.layer));
       lines.name = name;
       t.scene.add(lines);
       overlaid.current.push(lines);
@@ -351,7 +382,7 @@ export function View3D({ children }: { children?: ReactNode }) {
   const [aboutX = 0, aboutY = 0] = about;
   useEffect(() => {
     const t = three.current;
-    if (t === null || !newScreen) return;
+    if (t === null || !newScreen || !gridShown) return;
     const grid = gridLines(
       spacing,
       [aboutX, aboutY],
@@ -365,7 +396,7 @@ export function View3D({ children }: { children?: ReactNode }) {
       dropGrid(grid);
       gridBus["3d"].set(null);
     };
-  }, [spacing, aboutX, aboutY, newScreen, theme, render]);
+  }, [spacing, aboutX, aboutY, newScreen, gridShown, theme, render]);
 
   // The camera follows the orbit; the plan's marker follows the camera.
   useEffect(() => {
@@ -407,6 +438,16 @@ export function View3D({ children }: { children?: ReactNode }) {
     zoomed.current = asked.count;
     setOrbit((o) => dolly(o, 1 / asked.factor));
   }, [asked]);
+
+  // Chosen in the list of views, before or after the 3D view opened (B0.28 R1).
+  const wanted = useShell((s) => s.look);
+  const lookedAt = useRef(0);
+  useEffect(() => {
+    if (lookedAt.current === wanted.count) return;
+    lookedAt.current = wanted.count;
+    const side = wanted.from === "opening" ? SOUTH_EAST : FACE_VIEWS[wanted.from];
+    setOrbit((o) => ({ ...o, elevation: side.elevation, azimuth: side.azimuth ?? o.azimuth }));
+  }, [wanted]);
 
   const fits = useRef(fitCount);
   useEffect(() => {

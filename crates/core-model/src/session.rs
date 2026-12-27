@@ -796,7 +796,7 @@ impl Session {
         author: &crate::id::Author,
     ) -> Result<Change, ModelError> {
         let (cmd, _) = self.registry.read(command)?;
-        match &cmd {
+        let change = match &cmd {
             // Out-of-date lines are judged only here, at first apply, in line order with
             // every other fault (D-088 items 5 and 6).
             Command::SetProperties(a) => {
@@ -808,7 +808,9 @@ impl Session {
                 crate::command::follow_blocks(&self.model, set)
             }
             _ => cmd.plan(&self.model, author),
-        }
+        }?;
+        crate::kept::unlocked(&self.model, &change)?;
+        Ok(change)
     }
 
     /// The registry the session reads commands with.
@@ -911,6 +913,8 @@ impl Session {
             None => vec![top.clone()],
         };
         let change = self.merged_run(&run, forward)?;
+        let own = run.iter().all(|s| s.actor == actor_of(&ctx.author));
+        crate::kept::undoable(&change, own, &ctx.author)?;
         let mut change = change;
         self.stamp(&mut change);
         let stage = self.model.project.stage.clone();

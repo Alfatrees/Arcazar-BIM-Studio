@@ -26,6 +26,8 @@ export const ICONS = {
   twoWindows: "M2.5 3.5h15v13h-15zM10 3.5v13",
   twoStacked: "M2.5 3.5h15v13h-15zM2.5 10h15",
   threeWindows: "M2.5 3.5h15v13h-15zM10 3.5v13M10 10h7.5",
+  /** One window in the place of all. */
+  enlarge: "M12 3.5h4.5v4.5M16.5 3.5l-5 5M8 16.5h-4.5v-4.5M3.5 16.5l5-5",
   fourWindows: "M2.5 3.5h15v13h-15zM10 3.5v13M2.5 10h15",
   ai: "M10 2l1.8 5.2L17 9l-5.2 1.8L10 16l-1.8-5.2L3 9l5.2-1.8z",
   settings:

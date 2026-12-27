@@ -178,6 +178,16 @@ pub struct ProjectInfo {
     /// project's, so they stay when the sheet changes. Not written when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rule_answers: Vec<crate::rules::RuleAnswer>,
+    /// What is kept of the views, by key (B0.28). Not written when empty.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub views: crate::kept::Views,
+    /// The layers a person has locked (B0.28). Not written when empty.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    #[cfg_attr(feature = "schema", schemars(with = "Vec<String>"))]
+    pub locked_layers: std::collections::BTreeSet<String>,
+    /// The sets of layer states, by name (B0.28). Not written when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub layer_sets: Vec<crate::kept::LayerSet>,
 }
 
 /// The stage a project starts at.
@@ -208,6 +218,9 @@ impl Default for ProjectInfo {
             upgrade: None,
             rules: None,
             rule_answers: Vec::new(),
+            views: BTreeMap::new(),
+            locked_layers: std::collections::BTreeSet::new(),
+            layer_sets: Vec::new(),
         }
     }
 }

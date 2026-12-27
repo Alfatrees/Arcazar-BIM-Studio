@@ -1,0 +1,193 @@
+{
+  "$defs": {
+    "LayerStates": {
+      "additionalProperties": false,
+      "properties": {
+        "faded": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "hidden": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "solo": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "ViewPlace": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "section": {
+              "items": {
+                "items": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            }
+          },
+          "required": [
+            "section"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "elevation": {
+              "items": {
+                "items": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            }
+          },
+          "required": [
+            "elevation"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ViewSet": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "place": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ViewPlace"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "settings": {
+          "$ref": "#/$defs/ViewSettings"
+        }
+      },
+      "required": [
+        "key",
+        "settings"
+      ],
+      "type": "object"
+    },
+    "ViewSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "below": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "cut_height": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "depth": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "grid": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "labels": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "layers": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LayerStates"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scale": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "style": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ViewStyle"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "ViewStyle": {
+      "oneOf": [
+        {
+          "const": "shaded",
+          "type": "string"
+        },
+        {
+          "const": "wireframe",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/ViewSet"
+  }
+}

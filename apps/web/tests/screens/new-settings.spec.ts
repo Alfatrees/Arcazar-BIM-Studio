@@ -14,7 +14,7 @@ const PARTS: [string, string][] = [
   ["Providers and keys", "B0.29"],
   ["Models", "B0.29"],
   ["Spending and limits", ""],
-  ["Agents", "B0.27"],
+  ["Agents", ""],
   ["Approvals", "B0.29"],
   ["Tools and permissions", "B0.29"],
   ["Tool servers (MCP)", "B0.29"],
@@ -77,6 +77,17 @@ test("the parts of Arcazar AI stand in their order; what is planned is grey with
   await show(page, "Spending and limits", false);
   for (const c of controls.filter((x) => x.tab === "Settings"))
     await expect(page.locator(`[data-control="${c.id}"]`), c.id).not.toHaveCount(0);
+});
+
+test("Agents opens their workspaces, and the way back leads to the drawing", async ({ page }) => {
+  await openSettings(page);
+  await part(page, "Agents").click();
+  await expect(page).toHaveURL(/\/projects\/[^/]+\/agents$/);
+  const agents = page.getByRole("navigation", { name: "Agents" });
+  await expect(agents.getByRole("button", { name: "Rule adviser", exact: true })).toBeVisible();
+  await expect(page.locator(".settings-body").getByRole("heading", { level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "Back to the drawing" }).click();
+  await page.locator(".new-frame[data-shell-ready]").waitFor();
 });
 
 test("Overview says what thinks, who pays, what is connected and what needs attention", async ({

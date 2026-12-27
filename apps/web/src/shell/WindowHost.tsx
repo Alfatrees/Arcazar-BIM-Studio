@@ -11,8 +11,12 @@ import { scaleBus } from "../concept-canvas/scaleBus.js";
 import { Button } from "../design/controls.js";
 import { formatScale } from "../format.js";
 import { usePlanning } from "../planning/store.js";
+import { useFrameSizes } from "./frame/measure.js";
+import { WindowHead } from "./frame/WindowHead.js";
 import { ProgrammeView } from "./ProgrammeView.js";
-import { shownViews, VIEWS, type ViewId, type WindowKind } from "./store.js";
+import { shownViews, VIEWS, type Quarter, type ViewId, type WindowKind } from "./store.js";
+import { useLook, WindowKey } from "../views/look.js";
+import { planOf, useViews } from "../views/store.js";
 import { useInsets } from "./useInsets.js";
 import { shellStore, useShell } from "./useShell.js";
 
@@ -20,6 +24,8 @@ import { shellStore, useShell } from "./useShell.js";
 export interface WindowSlots {
   plan?: ReactNode;
   "3d"?: ReactNode;
+  elevation?: ReactNode;
+  section?: ReactNode;
 }
 
 const THREE_D = "3D, from the south-east";
@@ -29,8 +35,14 @@ const THREE_D = "3D, from the south-east";
  * ("block, level"); until one is chosen, the ground, which the plan then shows (B0.18 R38).
  */
 export function usePlanLevel(): string {
-  return usePlanning((s) => s.levels.find((l) => l.id === s.choice.level)?.label ?? "Ground");
+  const newScreen = useShell((s) => s.newScreen);
+  const chosen = usePlanning((s) => s.choice.level);
+  const label = usePlanning((s) => s.levels.find((l) => l.id === chosen)?.label ?? "Ground");
+  // The new screen names a plan as the list of views does: one plan for a level of every element.
+  const view = useViews((s) => planOf(s.list, chosen)?.name);
+  return newScreen ? (view ?? label) : label;
 }
+const names = { "3d": THREE_D, elevation: "Elevation", section: "Section" };
 const STYLE_NAMES = { shaded: "Shaded", wireframe: "Wireframe" } as const;
 
 /** The plan window's drawing scale, from its camera; nothing until the plan is drawn. */
@@ -43,13 +55,50 @@ function PlanScale() {
   );
 }
 
+/** What React knows a window by: its view, so that one that changes place is not built again;
+ * where two show the same, also its place. */
+const named = (four: Quarter[], i: number) => {
+  const of = (w?: Quarter) => `${w?.kind ?? ""} ${w?.key ?? ""}`;
+  const name = of(four[i]);
+  return four.findIndex((w) => of(w) === name) === i ? name : `${name} ${String(i)}`;
+};
+
 export function WindowHost({ slots }: { slots: WindowSlots }) {
   const views = useShell((s) => s.views);
   const windows = useShell((s) => s.windows);
   // What the comparison covers takes no keyboard.
   const comparing = useShell((s) => s.comparing);
   const active = useShell((s) => s.activeView);
+  const four = useShell((s) => s.four);
+  const at = useShell((s) => s.at);
+  const full = useShell((s) => s.full);
+  const { phone } = useFrameSizes();
   const shown = shownViews({ views, windows, activeView: active });
+  if (windows === "four") {
+    // A phone shows one at a time (R8).
+    const alone = full || phone;
+    return (
+      <main className="windows" inert={comparing} data-four={!alone}>
+        {four.map((w, i) =>
+          alone && i !== at ? null : (
+            <WindowKey key={named(four, i)} value={w.key ?? null}>
+              <Window
+                view={
+                  w.kind === "plan" ? "plan-ground" : w.kind === "3d" ? "3d-south-east" : w.kind
+                }
+                kind={w.kind}
+                first={i % 2 === 0}
+                active={i === at}
+                quarter={i}
+              >
+                {slots[w.kind]}
+              </Window>
+            </WindowKey>
+          ),
+        )}
+      </main>
+    );
+  }
   return (
     <main className="windows" inert={comparing}>
       {shown.length === 0 && <Empty>No view is open. Open one from the Project browser.</Empty>}
@@ -99,14 +148,17 @@ function Window(p: {
   kind: WindowKind;
   first: boolean;
   active: boolean;
+  /** Which of the four windows it is. */
+  quarter?: number;
   children: ReactNode;
 }) {
   const kind = p.kind;
   const root = useRef<HTMLElement>(null);
   useInsets(root);
-  const style = useShell((s) => s.styles[kind]);
+  const { style, view: open } = useLook(kind);
   const snap = useShell((s) => s.snap);
   const level = usePlanLevel();
+  const view = kind === "elevation" || kind === "section" ? open?.name : undefined;
   // The new screen has these controls once, in its foot.
   const newScreen = useShell((x) => x.newScreen);
   const s = shellStore.getState();
@@ -118,15 +170,19 @@ function Window(p: {
   return (
     <section
       ref={root}
-      className={`window window-${kind === "3d" ? "three" : "plan"}${p.first ? " is-first" : ""}`}
-      aria-label={kind === "plan" ? `Plan, ${level}` : THREE_D}
+      className={`window window-${kind === "3d" ? "three" : kind}${p.first ? " is-first" : ""}`}
+      aria-label={view ?? (kind === "plan" ? `Plan, ${level}` : names[kind])}
       data-window={kind}
       data-style={style}
       data-active={p.active}
       onPointerDown={() => {
-        s.chooseView(p.view);
+        if (p.quarter === undefined) s.chooseView(p.view);
+        else if (!p.active) shellStore.getState().chooseQuarter(p.quarter);
       }}
     >
+      {p.quarter !== undefined && (
+        <WindowHead at={p.quarter} name={kind === "plan" ? level : (view ?? names[kind])} />
+      )}
       <div className="window-slot" data-slot={kind}>
         {p.children}
       </div>

@@ -10,6 +10,8 @@ export interface LayerChoice {
   hidden: string[];
   /** The chosen layer, for Solo. */
   active: string | null;
+  /** Layers shown faint, on the new screen (B0.28). */
+  faded?: string[];
 }
 
 /** Each layer's parent in the tree of plan 7.1. */
@@ -51,3 +53,7 @@ export function layerShown(c: LayerChoice, layer: string): boolean {
   if (c.scope === "solo") return c.active === null || lineage(layer).includes(c.active);
   return !lineage(layer).some((l) => c.hidden.includes(l));
 }
+
+/** Whether a layer that is shown is drawn faint. */
+export const layerFaint = (c: LayerChoice, layer: string): boolean =>
+  layerShown(c, layer) && lineage(layer).some((l) => c.faded?.includes(l) === true);

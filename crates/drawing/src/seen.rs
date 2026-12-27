@@ -132,37 +132,79 @@ impl Frame {
     }
 }
 
-/// How far to the right of the view's point `p` stands, metres.
+/// How far across a footprint reaches in the view, metres.
 ///
 /// # Errors
 ///
 /// As [`seen`].
-pub fn across(view: &ViewFrom, p: [f64; 2]) -> Result<f64, DrawingError> {
-    Ok(Frame::new(view)?.place(p)[0])
+pub fn reach(view: &ViewFrom, footprint: &[[f64; 3]]) -> Result<Span, DrawingError> {
+    let frame = Frame::new(view)?;
+    let all = corners(&frame, footprint, view.cut);
+    let across = || all.iter().map(|c| c.p[0]);
+    Ok([
+        across().fold(f64::INFINITY, f64::min),
+        across().fold(f64::NEG_INFINITY, f64::max),
+    ])
 }
 
-/// A corner of a footprint in the view; `real` is false for one that only divides a curve.
+/// A corner of a footprint in the view; `real` is false for one that only divides a curve or a
+/// straight side, or where a curve runs on smoothly.
 struct Corner {
     p: [f64; 2],
     real: bool,
+    /// The circle that the side from here to the next corner lies on, if it is curved.
+    arc: Option<Circle>,
 }
 
-/// The footprint in the view, anticlockwise, its curves cut into chords.
-fn corners(frame: &Frame, footprint: &[[f64; 3]]) -> Vec<Corner> {
+/// A circle in the view: its centre and its radius.
+#[derive(Clone, Copy)]
+struct Circle {
+    centre: [f64; 2],
+    radius: f64,
+}
+
+/// The footprint in the view, anticlockwise, its curves cut into chords. A corner on the line of
+/// a section, at its depth or at an end of it lies there exactly, so that rounding never decides
+/// what is cut or seen.
+fn corners(frame: &Frame, footprint: &[[f64; 3]], cut: Option<Span>) -> Vec<Corner> {
+    let exact = |v: f64, end: f64| {
+        let ends = [0.0, end];
+        ends.into_iter()
+            .find(|e| (v - e).abs() <= LENGTH)
+            .unwrap_or(v)
+    };
+    let on_line = |[x, y]: [f64; 2]| match cut {
+        Some([length, depth]) => [exact(x, length), exact(y, depth)],
+        None => [x, y],
+    };
     let n = footprint.len();
-    let mut out = Vec::with_capacity(n);
-    for (i, v) in footprint.iter().enumerate() {
+    // The sides with a length: start, end, bulge.
+    let sides: Vec<([f64; 2], [f64; 2], f64)> = (0..n)
+        .map(|i| {
+            let (v, w) = (footprint[i], footprint[(i + 1) % n]);
+            (frame.place([v[0], v[1]]), frame.place([w[0], w[1]]), v[2])
+        })
+        .filter(|(a, b, _)| libm::hypot(b[0] - a[0], b[1] - a[1]) > LENGTH)
+        .collect();
+    let mut out = Vec::with_capacity(sides.len());
+    for (i, &(a, b, bulge)) in sides.iter().enumerate() {
+        let before = sides[(i + sides.len() - 1) % sides.len()];
+        let (into, on) = (heading(before)[1], heading((a, b, bulge))[0]);
+        let long = |(a, b, _): ([f64; 2], [f64; 2], f64)| libm::hypot(b[0] - a[0], b[1] - a[1]);
+        // A turn too small to move the end of the shorter side is none.
+        let short = long(before).min(long((a, b, bulge)));
+        let turns = (into[0] * on[1] - into[1] * on[0]).abs() * short > LENGTH;
+        let (points, arc) = chords(a, b, bulge, cut);
         out.push(Corner {
-            p: frame.place([v[0], v[1]]),
-            real: true,
+            arc,
+            p: on_line(a),
+            real: turns || into[0] * on[0] + into[1] * on[1] < 0.0,
         });
-        let next = footprint[(i + 1) % n];
-        if v[2] != 0.0 {
-            out.extend(chords(*v, next).into_iter().map(|p| Corner {
-                p: frame.place(p),
-                real: false,
-            }));
-        }
+        out.extend(points.into_iter().map(|p| Corner {
+            p: on_line(p),
+            real: false,
+            arc,
+        }));
     }
     let twice: f64 = (0..out.len())
         .map(|i| {
@@ -172,16 +214,41 @@ fn corners(frame: &Frame, footprint: &[[f64; 3]]) -> Vec<Corner> {
         .sum();
     if twice < 0.0 {
         out.reverse();
+        // Each side now begins where it ended, so its circle moves with it.
+        let arcs: Vec<_> = out.iter().map(|c| c.arc).collect();
+        for (i, c) in out.iter_mut().enumerate() {
+            c.arc = arcs[(i + 1) % arcs.len()];
+        }
     }
     out
 }
 
-/// The points that divide the arc from `a` to `b`, as far apart as the drawing's curves are.
-fn chords(a: [f64; 3], b: [f64; 3]) -> Vec<[f64; 2]> {
-    let (dx, dy, bulge) = (b[0] - a[0], b[1] - a[1], a[2]);
+/// The direction of a side where it begins and where it ends.
+fn heading((a, b, bulge): ([f64; 2], [f64; 2], f64)) -> [[f64; 2]; 2] {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let long = libm::hypot(dx, dy);
+    let half = 2.0 * libm::atan(bulge);
+    let (s, c) = (libm::sin(half) / long, libm::cos(half) / long);
+    [
+        [dx * c + dy * s, dy * c - dx * s],
+        [dx * c - dy * s, dy * c + dx * s],
+    ]
+}
+
+/// The points that divide the arc from `a` to `b`: as far apart as the drawing's curves are, and
+/// exactly where it turns in the view and where it meets the line and the depth of a section.
+/// With them the circle of the arc; a straight side has neither.
+fn chords(
+    a: [f64; 2],
+    b: [f64; 2],
+    bulge: f64,
+    cut: Option<Span>,
+) -> (Vec<[f64; 2]>, Option<Circle>) {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
     let chord = libm::hypot(dx, dy);
-    if chord <= LENGTH {
-        return Vec::new();
+    // As flat as the tolerance: a straight side.
+    if chord * bulge.abs() / 2.0 <= LENGTH {
+        return (Vec::new(), None);
     }
     let sweep = 4.0 * libm::atan(bulge);
     let radius = chord * (1.0 + bulge * bulge) / (4.0 * bulge.abs());
@@ -194,37 +261,72 @@ fn chords(a: [f64; 3], b: [f64; 3]) -> Vec<[f64; 2]> {
         f64::midpoint(a[0], b[0]) - dy * off,
         f64::midpoint(a[1], b[1]) + dx * off,
     ];
-    let (x, y) = (a[0] - centre[0], a[1] - centre[1]);
-    (1..parts)
-        .map(|k| {
-            let t = sweep * f64::from(k) / f64::from(parts);
-            let (s, c) = (libm::sin(t), libm::cos(t));
-            [centre[0] + x * c - y * s, centre[1] + x * s + y * c]
+    let from = libm::atan2(a[1] - centre[1], a[0] - centre[0]);
+    let mut at: Vec<f64> = (1..parts)
+        .map(|k| sweep * f64::from(k) / f64::from(parts))
+        .collect();
+    let quarter = std::f64::consts::FRAC_PI_2;
+    let mut turns = vec![0.0, quarter, 2.0 * quarter, 3.0 * quarter];
+    for level in cut.iter().flat_map(|c| [0.0, c[1]]) {
+        let up = (level - centre[1]) / radius;
+        if up.abs() < 1.0 {
+            let t = libm::asin(up);
+            turns.extend([t, 2.0 * quarter - t]);
+        }
+    }
+    // Counted along the arc from its start, in its own direction.
+    let sign = sweep.signum();
+    at.extend(
+        turns
+            .into_iter()
+            .map(|t| sign * (sign * (t - from)).rem_euclid(4.0 * quarter)),
+    );
+    at.retain(|t| {
+        let along = t.abs() * radius;
+        along > LENGTH && along < sweep.abs() * radius - LENGTH
+    });
+    at.sort_by(|p, q| p.abs().total_cmp(&q.abs()));
+    at.dedup_by(|p, q| (*p - *q).abs() * radius <= LENGTH);
+    let points = at
+        .into_iter()
+        .map(|t| {
+            let (s, c) = (libm::sin(from + t), libm::cos(from + t));
+            [centre[0] + radius * c, centre[1] + radius * s]
         })
-        .collect()
+        .collect();
+    (points, Some(Circle { centre, radius }))
 }
 
 /// The parts of the line of the view that lie inside a footprint, as spans across; the flags say
 /// whether an end is a side of the footprint, and not the end of the section's line.
+///
+/// It is inside where the footprint lies on both sides of the line: a side that only runs along
+/// the line, or a corner that touches it, is not cut.
 fn inside(outline: &[Corner], length: f64) -> Vec<(Span, [bool; 2])> {
     let n = outline.len();
-    let mut meets: Vec<f64> = (0..n)
-        .filter_map(|i| {
-            let (a, b) = (outline[i].p, outline[(i + 1) % n].p);
-            ((a[1] < 0.0) != (b[1] < 0.0)).then(|| a[0] + (b[0] - a[0]) * a[1] / (a[1] - b[1]))
-        })
-        .collect();
-    meets.sort_by(f64::total_cmp);
-    meets
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .filter_map(|m| {
-            let span = [m[0].max(0.0), m[1].min(length)];
-            (span[1] - span[0] > LENGTH)
-                .then_some((span, [m[0] >= -LENGTH, m[1] <= length + LENGTH]))
-        })
-        .collect()
+    // Just before the line, or just behind it.
+    let along = |front: fn(f64) -> bool| -> Vec<Span> {
+        let mut meets: Vec<f64> = (0..n)
+            .filter_map(|i| {
+                let (a, b) = (outline[i].p, outline[(i + 1) % n].p);
+                (front(a[1]) != front(b[1])).then(|| a[0] + (b[0] - a[0]) * a[1] / (a[1] - b[1]))
+            })
+            .collect();
+        meets.sort_by(f64::total_cmp);
+        joined(meets.as_chunks::<2>().0.to_vec())
+    };
+    let (before, behind) = (along(|y| y < 0.0), along(|y| y <= 0.0));
+    let mut out = Vec::new();
+    for b in &before {
+        for a in &behind {
+            let [from, to] = [a[0].max(b[0]), a[1].min(b[1])];
+            let span = [from.max(0.0), to.min(length)];
+            if span[1] - span[0] > LENGTH {
+                out.push((span, [from >= -LENGTH, to <= length + LENGTH]));
+            }
+        }
+    }
+    out
 }
 
 /// The parts of a section's line that lie inside a footprint, as spans across, metres: where a
@@ -238,7 +340,7 @@ pub fn cut_spans(view: &ViewFrom, footprint: &[[f64; 3]]) -> Result<Vec<Span>, D
     let Some([length, _]) = view.cut else {
         return Ok(Vec::new());
     };
-    let spans = inside(&corners(&frame, footprint), length);
+    let spans = inside(&corners(&frame, footprint, view.cut), length);
     Ok(spans.into_iter().map(|(s, _)| s).collect())
 }
 
@@ -250,11 +352,20 @@ struct Side {
     away: Span,
     /// Whether its ends are corners, where an upright line stands.
     ends: [bool; 2],
+    /// The circle it lies on, if it is curved.
+    arc: Option<Circle>,
     cut: bool,
 }
 
 impl Side {
     fn away_at(&self, x: f64) -> f64 {
+        // A curve has a point at each quarter turn, so a part of it is all nearer than the centre
+        // of its circle, or all further.
+        if let Some(Circle { centre, radius }) = self.arc {
+            let half = libm::sqrt((radius * radius - (x - centre[0]) * (x - centre[0])).max(0.0));
+            let nearer = f64::midpoint(self.away[0], self.away[1]) < centre[1];
+            return centre[1] + if nearer { -half } else { half };
+        }
         let t = (x - self.across[0]) / (self.across[1] - self.across[0]);
         self.away[0] + (self.away[1] - self.away[0]) * t
     }
@@ -270,7 +381,10 @@ fn within(mut a: [f64; 2], mut b: [f64; 2], cut: Option<Span>) -> Option<([f64; 
                 let t = (v - p[axis]) / (q[axis] - p[axis]);
                 [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]
             };
-            if p[axis].max(q[axis]) <= low || p[axis].min(q[axis]) >= high {
+            let (least, most) = (p[axis].min(q[axis]), p[axis].max(q[axis]));
+            // A side that runs along the section's line stands behind it.
+            let on_line = axis == 1 && least == low && most == low;
+            if (most <= low && !on_line) || least >= high {
                 return None;
             }
             for (end, value) in [(&mut a, p[axis]), (&mut b, q[axis])] {
@@ -303,6 +417,7 @@ fn sides_of(mass: usize, outline: &[Corner], cut: Option<Span>) -> Vec<Side> {
                     a == from.p && (from.real || !faces(i + n - 1)),
                     b == to.p && (to.real || !faces(i + 1)),
                 ],
+                arc: from.arc,
                 cut: false,
             })
         })
@@ -316,6 +431,7 @@ fn sides_of(mass: usize, outline: &[Corner], cut: Option<Span>) -> Vec<Side> {
                     across,
                     away: [0.0, 0.0],
                     ends,
+                    arc: None,
                     cut: true,
                 }),
         );
@@ -360,7 +476,28 @@ struct Strip {
     seen: Vec<Span>,
 }
 
-fn strips(k: usize, sides: &[Side], heights: &[Span]) -> Vec<Strip> {
+/// What an element takes of the view, to leave out at once those that cannot hide a side.
+struct Reach {
+    /// Its sides, as places in the list of all.
+    sides: std::ops::Range<usize>,
+    across: Span,
+    /// How far away its nearest point stands.
+    nearest: f64,
+}
+
+impl Reach {
+    fn new(sides: std::ops::Range<usize>, all: &[Side]) -> Self {
+        let own = &all[sides.clone()];
+        let least = |of: fn(&Side) -> f64| own.iter().map(of).fold(f64::INFINITY, f64::min);
+        Self {
+            across: [least(|s| s.across[0]), -least(|s| -s.across[1])],
+            nearest: least(|s| s.away[0].min(s.away[1])),
+            sides,
+        }
+    }
+}
+
+fn strips(k: usize, sides: &[Side], heights: &[Span], reaches: &[Reach]) -> Vec<Strip> {
     let s = &sides[k];
     let own = heights[s.mass];
     if s.cut {
@@ -369,9 +506,12 @@ fn strips(k: usize, sides: &[Side], heights: &[Span]) -> Vec<Strip> {
             seen: vec![own],
         }];
     }
-    let others: Vec<(usize, &Side)> = sides
+    // A curve goes beyond its ends by the sagitta of its chord, and so may the other.
+    let furthest = s.away[0].max(s.away[1]) + LENGTH + 2.0 * SAGITTA;
+    let others: Vec<(usize, &Side)> = reaches
         .iter()
-        .enumerate()
+        .filter(|r| r.across[0] < s.across[1] && r.across[1] > s.across[0] && r.nearest <= furthest)
+        .flat_map(|r| r.sides.clone().map(|j| (j, &sides[j])))
         .filter(|&(j, o)| {
             let h = heights[o.mass];
             j != k
@@ -379,7 +519,7 @@ fn strips(k: usize, sides: &[Side], heights: &[Span]) -> Vec<Strip> {
                 && o.across[1] > s.across[0]
                 && h[0] < own[1]
                 && h[1] > own[0]
-                && (o.cut || o.away[0].min(o.away[1]) <= s.away[0].max(s.away[1]) + LENGTH)
+                && (o.cut || o.away[0].min(o.away[1]) <= furthest)
         })
         .collect();
     let mut places = vec![s.across[0], s.across[1]];
@@ -390,7 +530,21 @@ fn strips(k: usize, sides: &[Side], heights: &[Span]) -> Vec<Strip> {
         let gap = |x: f64| o.away_at(x) - s.away_at(x);
         let (a, b) = (gap(lo), gap(hi));
         if (a < 0.0) != (b < 0.0) {
-            places.push(lo + (hi - lo) * a / (a - b));
+            places.push(if s.arc.is_none() && o.arc.is_none() {
+                lo + (hi - lo) * a / (a - b)
+            } else {
+                // Halved until it is exact: 60 times reaches the last digit of any length.
+                let (mut p, mut q) = (lo, hi);
+                for _ in 0..60 {
+                    let mid = f64::midpoint(p, q);
+                    if (gap(mid) < 0.0) == (a < 0.0) {
+                        p = mid;
+                    } else {
+                        q = mid;
+                    }
+                }
+                p
+            });
         }
     }
     places.retain(|x| (s.across[0]..=s.across[1]).contains(x));
@@ -403,7 +557,7 @@ fn strips(k: usize, sides: &[Side], heights: &[Span]) -> Vec<Strip> {
         }
         let mid = f64::midpoint(from, to);
         let away = s.away_at(mid);
-        let before: Vec<Span> = others
+        let mut before: Vec<Span> = others
             .iter()
             .filter(|(j, o)| {
                 if !(o.across[0] < mid && mid < o.across[1]) {
@@ -415,6 +569,10 @@ fn strips(k: usize, sides: &[Side], heights: &[Span]) -> Vec<Strip> {
             })
             .map(|(_, o)| heights[o.mass])
             .collect();
+        // What stands in the ground is not seen.
+        if own[0] < 0.0 {
+            before.push([own[0], 0.0]);
+        }
         let seen = less(&[own], &joined(before));
         match out.last_mut() {
             Some(last) if last.seen == seen => last.across[1] = to,
@@ -445,6 +603,7 @@ pub fn seen(masses: &[Mass], view: &ViewFrom) -> Result<Seen, DrawingError> {
     let frame = Frame::new(view)?;
     let mut sides = Vec::new();
     let mut heights = Vec::with_capacity(masses.len());
+    let mut reaches = Vec::with_capacity(masses.len());
     for (i, m) in masses.iter().enumerate() {
         let sound = m.footprint.len() >= 2
             && m.footprint.iter().flatten().all(|v| v.is_finite())
@@ -455,11 +614,17 @@ pub fn seen(masses: &[Mass], view: &ViewFrom) -> Result<Seen, DrawingError> {
             return Err(crate::bad_block(&m.id));
         }
         heights.push([m.base, top]);
-        sides.extend(sides_of(i, &corners(&frame, &m.footprint), view.cut));
+        let first = sides.len();
+        sides.extend(sides_of(
+            i,
+            &corners(&frame, &m.footprint, view.cut),
+            view.cut,
+        ));
+        reaches.push(Reach::new(first..sides.len(), &sides));
     }
     let mut of: Vec<Vec<(usize, Vec<Strip>)>> = masses.iter().map(|_| Vec::new()).collect();
     for (k, s) in sides.iter().enumerate() {
-        of[s.mass].push((k, strips(k, &sides, &heights)));
+        of[s.mass].push((k, strips(k, &sides, &heights, &reaches)));
     }
     let mut out = Seen::default();
     for ((m, own), height) in masses.iter().zip(&of).zip(&heights) {
@@ -467,15 +632,9 @@ pub fn seen(masses: &[Mass], view: &ViewFrom) -> Result<Seen, DrawingError> {
             of: &m.id,
             out: &mut out,
         };
-        for (k, strips) in own {
-            let state = if sides[*k].cut {
-                State::Cut
-            } else {
-                State::Seen
-            };
-            for s in strips {
-                draw.areas(s, state);
-            }
+        for (cut, state) in [(true, State::Cut), (false, State::Seen)] {
+            let of = own.iter().filter(|(k, _)| sides[*k].cut == cut);
+            draw.areas(of.flat_map(|(_, strips)| strips), state);
         }
         let cut: Vec<Span> = parts(&sides, own, true, |_| true);
         for &up in std::iter::once(&m.base).chain(&m.floors) {
@@ -568,12 +727,29 @@ impl Pen<'_> {
         });
     }
 
-    fn areas(&mut self, s: &Strip, state: State) {
-        self.out.areas.extend(s.seen.iter().map(|h| SeenArea {
-            of: self.of.to_string(),
-            from: [s.across[0], h[0]],
-            to: [s.across[1], h[1]],
-            state,
-        }));
+    /// The areas of these strips; those of one height that touch are one.
+    fn areas<'s>(&mut self, strips: impl Iterator<Item = &'s Strip>, state: State) {
+        let mut all: Vec<(Span, Span)> = strips
+            .flat_map(|s| s.seen.iter().map(|h| (*h, s.across)))
+            .collect();
+        all.sort_by(|(h, a), (k, b)| {
+            let by = |x: &Span, y: &Span| x[0].total_cmp(&y[0]).then(x[1].total_cmp(&y[1]));
+            by(h, k).then(by(a, b))
+        });
+        let mut one: Vec<(Span, Span)> = Vec::new();
+        for (h, a) in all {
+            match one.last_mut() {
+                Some((k, b)) if *k == h && a[0] <= b[1] + LENGTH => b[1] = b[1].max(a[1]),
+                _ => one.push((h, a)),
+            }
+        }
+        self.out
+            .areas
+            .extend(one.into_iter().map(|(h, a)| SeenArea {
+                of: self.of.to_string(),
+                from: [a[0], h[0]],
+                to: [a[1], h[1]],
+                state,
+            }));
     }
 }

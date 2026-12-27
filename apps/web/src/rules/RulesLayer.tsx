@@ -8,8 +8,8 @@
 import { useEffect, useRef } from "react";
 import { EdgeNumbers } from "./EdgeNumbers.js";
 import { EnvelopeNote } from "./EnvelopeNote.js";
-import { layerShown } from "../shell/layers.js";
-import { useShell } from "../shell/useShell.js";
+import { useLook } from "../views/look.js";
+import { layerFaint, layerShown } from "../shell/layers.js";
 import type { Moving, SiteCheck } from "../state/generated/core-api.js";
 import { useModelTools } from "../state/modelContext.js";
 import { useRules, useShownResults } from "./store.js";
@@ -82,7 +82,8 @@ export function RulesLayer({
 
 function EnvelopeLayer({ sp, moving }: { sp: (p: Point) => Point; moving: Moving | null }) {
   const results = useShownResults();
-  const shown = useShell((s) => layerShown(s.layers, "envelope"));
+  const { layers } = useLook("plan");
+  const shown = layerShown(layers, "envelope");
   useLiveCheck(results === null ? null : moving);
   const envelope = results?.envelope;
   if (results === null || envelope == null || !shown) return null;
@@ -90,7 +91,10 @@ function EnvelopeLayer({ sp, moving }: { sp: (p: Point) => Point; moving: Moving
   const first = envelope.outlines[0]?.[0];
   const label = first === undefined ? null : sp([first[0], first[1]]);
   return (
-    <div className="rules-layer" data-layer="envelope">
+    <div
+      className={`rules-layer${layerFaint(layers, "envelope") ? " is-faint" : ""}`}
+      data-layer="envelope"
+    >
       <svg aria-label="Envelope" role="img">
         {envelope.outlines.map((outline, i) => (
           <polygon

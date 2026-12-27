@@ -1,0 +1,19 @@
+{
+  "$defs": {
+    "ViewDelete": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/ViewDelete"
+  }
+}

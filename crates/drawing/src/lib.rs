@@ -15,7 +15,7 @@ mod sheet;
 
 pub use annotate::{Annotated, AnnotatedItem, AnnotatedKey, AnnotatedLabel, Place, annotate};
 pub use place::label_box;
-pub use seen::{Mass, Seen, SeenArea, SeenLine, State, ViewFrom, across, cut_spans, seen};
+pub use seen::{Mass, Seen, SeenArea, SeenLine, State, ViewFrom, cut_spans, reach, seen};
 pub use sheet::{Lettered, SheetItem, SheetLabel, Type, letter};
 
 /// The line data's format version.

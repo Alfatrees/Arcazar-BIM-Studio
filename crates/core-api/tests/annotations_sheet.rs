@@ -380,3 +380,27 @@ fn a_height_that_is_none_of_a_sheets_and_a_width_that_is_no_size_are_refused() {
     let a = ask(&p, "annotations.sheet", &a);
     assert_eq!(a["error"]["module"], json!("core.api.bad_request"), "{a}");
 }
+
+#[test]
+fn b028_r9_a_view_with_a_scale_of_its_own_has_its_text_at_that_scale() {
+    let p = empty();
+    let mut own = args(2.5);
+    own["scale"] = json!(200);
+    let a = ask(&p, "annotations.sheet", &own);
+    assert_eq!(
+        (&a["ok"]["scale"], &a["ok"]["proposed"]),
+        (&json!(200), &json!(false))
+    );
+    // The project's stands beside it, for the views without their own.
+    assert_eq!(
+        (&a["ok"]["project_scale"], &a["ok"]["project_proposed"]),
+        (&json!(100), &json!(true))
+    );
+    // 2.5 mm at 1:200.
+    near(&a["ok"]["height"], 0.5);
+    let project = ask(&p, "annotations.sheet", &args(2.5));
+    assert_eq!(project["ok"]["scale"], json!(100), "the project's stays");
+    own["scale"] = json!(5);
+    let none = ask(&p, "annotations.sheet", &own);
+    assert_eq!(none["error"]["module"], "core.api.bad_request", "{none}");
+}

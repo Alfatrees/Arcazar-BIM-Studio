@@ -464,6 +464,16 @@ pub enum Command {
     SetStage(SetStage),
     /// `project.set_drawing_scale`.
     SetDrawingScale(SetDrawingScale),
+    /// `view.set`.
+    ViewSet(crate::kept::ViewSet),
+    /// `view.delete`.
+    ViewDelete(crate::kept::ViewDelete),
+    /// `view.add_section`.
+    ViewAddSection(crate::kept::ViewAddSection),
+    /// `layer.lock`.
+    LayerLock(crate::kept::LayerLock),
+    /// `layer.keep_set`.
+    LayerKeepSet(crate::kept::LayerKeepSet),
     /// `project.upgrade_catalogue`.
     UpgradeCatalogue(UpgradeCatalogue),
     /// `space.link`.
@@ -1175,6 +1185,11 @@ impl Command {
                 };
                 Ok(Change::project(m.project.clone(), after))
             }
+            Self::ViewSet(a) => crate::kept::plan_view(m, a, author),
+            Self::ViewDelete(a) => crate::kept::plan_delete(m, a, author),
+            Self::ViewAddSection(a) => crate::kept::plan_section(m, a),
+            Self::LayerLock(a) => crate::kept::plan_lock(m, a, author),
+            Self::LayerKeepSet(a) => crate::kept::plan_set(m, a, author),
             Self::SpaceLink(a) => crate::links::plan_link(m, a),
             Self::UpgradeCatalogue(a) => {
                 // An upgrade follows a person's approval of its preview (D-135): an agent's
@@ -1239,7 +1254,7 @@ impl Command {
                     )
                     .with_module_code("core.model.scale_needs_a_person"));
                 }
-                if a.scale.is_some_and(|s| !(10..=50_000).contains(&s)) {
+                if a.scale.is_some_and(|s| !crate::scale::RANGE.contains(&s)) {
                     return Err(invalid("a drawing scale is from 1:10 to 1:50,000"));
                 }
                 let after = ProjectInfo {
@@ -1284,8 +1299,12 @@ impl Command {
                     Some(from) => crate::sides::follow(m.site.plot.as_ref(), &mut plot, from)?,
                     None => crate::sides::carry(m.site.plot.as_ref(), &mut plot),
                 }
+                let project = crate::kept::redrawn(m, &plot, a.from_edges.as_deref());
                 after.plot = Some(plot);
-                Ok(Change::site(m.site.clone(), after))
+                Ok(Change {
+                    project,
+                    ..Change::site(m.site.clone(), after)
+                })
             }
             Self::SetEdge(a) => {
                 let plot = m.site.plot.as_ref().ok_or_else(|| {

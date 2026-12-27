@@ -12,7 +12,7 @@
     "e2e": "playwright test --project=chromium && playwright test --project=timing --workers=1",
     "e2e-timing": "playwright test --project=timing --workers=1",
     "e2e-browsers": "playwright test --project=firefox --project=webkit",
-    "e2e-gpu": "playwright test --project=chromium-gpu",
+    "e2e-gpu": "playwright test --project=chromium-gpu --project=views-gpu --workers=1",
     "lint": "eslint . && node lint/check-css.js",
     "typecheck": "tsc --noEmit",
     "fmt": "prettier --write .",

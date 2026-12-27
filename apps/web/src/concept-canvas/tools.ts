@@ -16,7 +16,9 @@ export type Tool =
   | "free"
   | "corner"
   | "promote"
-  | "stretch";
+  | "stretch"
+  | "section"
+  | "elevation";
 
 /** Each registry control that is a plan tool, by its id. */
 const TOOLS: Record<string, Tool> = {
@@ -36,6 +38,8 @@ const TOOLS: Record<string, Tool> = {
   "concept.shape.move-a-corner": "corner",
   "concept.promote-to.block": "promote",
   "home.modify.stretch": "stretch",
+  "view.views.section-line": "section",
+  "view.views.elevation-line": "elevation",
 };
 
 /** The plan tool of the armed control; Select when none is armed; null for other tools. */

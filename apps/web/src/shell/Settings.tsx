@@ -10,6 +10,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AnnotationSettings } from "../annotations/AnnotationSettings.js";
 import { ANNOTATION_SETTINGS } from "../annotations/AnnotationSwitch.js";
 import { AI_PARTS, AiSettings, type AiPart } from "../agents/AiSettings.js";
+import { openAgents } from "../agents/agentsPath.js";
 import { ModelSettings } from "../agents/ModelSettings.js";
 import { AuditSettings } from "../issues/AuditSettings.js";
 import type { ServerClient } from "../state/server.js";
@@ -151,7 +152,8 @@ function NewSettings({ onBack, account, server, project = null }: SettingsProps)
           later,
           here: "ai" in page && page.ai === part,
           go: () => {
-            if (part !== undefined) setPage({ ai: part });
+            if (part === "agents" && project !== null) openAgents(project);
+            else if (part !== undefined) setPage({ ai: part });
           },
         }),
       ),
