@@ -25,6 +25,7 @@ from api.agents import (
     limit_reached,
     not_found,
     profiles,
+    servers,
     team,
     tools,
 )
@@ -59,6 +60,9 @@ def refused(code: str, message: str) -> dict[str, Any]:
     return {"state": "refused", "result": {"error": {"code": code, "message": message[:500]}}}
 
 
+WENT_OUT = "The call went out, and may have been carried out there. Do not send it again."
+
+
 def _made_from(*place: Any) -> str:
     """An identity that is the same each time it is made from the same place."""
     return uuid.uuid5(SEED, ":".join(str(p) for p in place)).hex
@@ -74,6 +78,8 @@ class Call:
         self.base = ""
         self.agent: profiles.Agent
         self.sequences: list[int] = []
+        # It went out to a tool server, whatever came of it.
+        self.sent = False
         self.option: str | None = None
 
     async def load(self, c: Conn) -> None:
@@ -299,6 +305,43 @@ class Call:
             return {"done": True, **result}
         return {**await self.command("programme.set", args), **result}
 
+    async def abroad(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        """A call of a tool server's tool (B0.29 R11 to R13)."""
+        who, place = self.who, (self.who.task, self.step, self.number)
+        # What the first one did there, nobody here knows.
+        lost = AgentError(503, "agents.servers.no_answer", "The answer was lost.")
+        if self.sent:
+            raise lost
+
+        async def goes_out(c: Conn) -> None:
+            state = await c.fetchrow(
+                "SELECT r.stopping, r.state FROM app.agent_runs r WHERE r.run_id = $1::uuid",
+                self.run["run_id"],
+            )
+            if state is None or state["stopping"] or state["state"] != "running":
+                raise AgentError(409, "agents.runtime.stopped", "This run was stopped.")
+            mine = await c.fetchval(
+                "UPDATE app.agent_calls SET result = '{\"sent\": true}'"
+                " WHERE task_id = $1::uuid AND step = $2 AND call = $3 AND result IS NULL"
+                " RETURNING true",
+                *place,
+            )
+            self.sent = True
+            if not mine:
+                # Another server process sent it a moment ago.
+                raise lost
+
+        return await servers.use(
+            self.svc.db,
+            self.svc.settings,
+            who.account,
+            who.project,
+            self.agent,
+            name,
+            arguments,
+            goes_out,
+        )
+
     async def submission(self) -> dict[str, Any]:
         """The list Ready to submit of the option the agent reads (B0.9 R33): how long each part
         is, and as much of each as an agent can read."""
@@ -434,6 +477,9 @@ async def use(
                 # Nor of a connection past its limit.
                 over = limit_reached(f"{call.agent.steps} calls of one connection")
                 return refused(over.code, over.message)
+            if stored is not None and stored["tool"].startswith(servers.PREFIX):
+                # Written down just before it went out, by a server process that is gone.
+                call.sent = stored["result"] is not None
             if stored is None:
                 await c.execute(
                     "INSERT INTO app.agent_calls (account_id, project_id, task_id, step, call,"
@@ -459,6 +505,10 @@ async def use(
             # Each row of a brief that was refused, with its reason, for the person to see.
             if name == tools.FROM_BRIEF and isinstance(error.details, dict):
                 answer["result"]["refused"] = error.details.get("refused", [])
+            if call.sent:
+                said = f"{error.message[:300]} {WENT_OUT}"
+                answer = refused(error.code, said)
+                answer["result"]["sent"] = True
         async with svc.db.tx(who.account, who.project) as c:
             await _write_down(c, call, answer)
         return answer
@@ -542,6 +592,11 @@ async def _carry_out(call: Call, name: str, arguments: dict[str, Any]) -> dict[s
         raise AgentError(409, "agents.runtime.stopped", "This run was stopped.")
     if call.task["state"] not in ("running", "waiting"):
         raise AgentError(409, "agents.runtime.stopped", "This task has ended.")
+    if name.startswith(servers.PREFIX):
+        answer = {"state": "done", "result": await call.abroad(name, arguments)}
+        async with call.svc.db.tx(call.who.account, call.who.project) as c:
+            await _write_down(c, call, answer)
+        return answer
     tool = {t.name: t for t in call.agent.offered()}.get(name)
     if tool is None:
         raise AgentError(403, "agents.runtime.tool_not_allowed", "You do not have that tool.")

@@ -130,7 +130,7 @@ def vet(url: str) -> Target:
     if port not in (80, 443):
         raise Unreadable("not a web port")
     addresses = {str(info[4][0]) for info in found}
-    if not addresses or not all(_public(a) for a in addresses):
+    if not addresses or not all(is_public(a) for a in addresses):
         raise Unreadable("not on the public internet")
     path = parts.path or "/"
     if parts.query:
@@ -142,7 +142,7 @@ def vet(url: str) -> Target:
 _WRAPPED = (ipaddress.ip_network("64:ff9b::/96"), ipaddress.ip_network("::/96"))
 
 
-def _public(address: str) -> bool:
+def is_public(address: str) -> bool:
     """A public address; an IPv4 address wrapped in IPv6 is judged by the address inside."""
     ip = ipaddress.ip_address(address.split("%")[0])
     if isinstance(ip, ipaddress.IPv6Address) and any(ip in net for net in _WRAPPED):

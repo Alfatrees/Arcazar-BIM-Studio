@@ -253,6 +253,7 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
         reports,
         research,
         rule_sheets,
+        servers,
         tool_server,
     )
 
@@ -274,6 +275,7 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
         agents,
         agent_runs,
         ai,
+        servers,
         tool_server,
     )
     for module in routes:

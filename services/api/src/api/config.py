@@ -123,12 +123,17 @@ class Settings:
     def __post_init__(self) -> None:
         """A person's own plan serves that person, on their own computer (B0.25 R6). A real
         server always has a sign-in service's address, which `from_env` asks for."""
-        if self.ai_provider == "claude-code" and (
-            self.jwks_url
-            or not self.storage.startswith("local:")
-            or urlsplit(self.database_url).hostname not in HERE
-        ):
+        if self.ai_provider == "claude-code" and not self.own_computer:
             raise ConfigError("a person's own Claude plan works on their own computer only")
+
+    @property
+    def own_computer(self) -> bool:
+        """Whether the server runs on the computer of the person it serves."""
+        return (
+            not self.jwks_url
+            and self.storage.startswith("local:")
+            and urlsplit(self.database_url).hostname in HERE
+        )
 
     def __repr__(self) -> str:
         return f"Settings(issuer={self.issuer!r}, storage={self.storage!r})"

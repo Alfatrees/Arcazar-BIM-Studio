@@ -202,6 +202,7 @@ NOT_TRYOUT = tuple(
         "views-timing",
         # B0.29: the table of agents and tools, on a prepared project.
         "new-permissions",
+        "new-servers",
     )
 )
 

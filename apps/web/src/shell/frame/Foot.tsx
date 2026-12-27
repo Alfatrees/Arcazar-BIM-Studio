@@ -275,15 +275,17 @@ export function Foot({ sizes }: { sizes: FrameSizes }) {
     if (drawing !== null) s.fitView(drawing);
   };
   const zoomCell = drawing !== null && (
-    <div className="foot-cell" role="group" aria-label="Zoom">
+    <div className="foot-cell has-spare" role="group" aria-label="Zoom">
       <IconButton icon="minus" size="sm" label="Zoom out" onClick={zoom(1 / CLOSER)} />
       <span className="foot-reading" data-plan-scale>
         {drawing === "3d" ? "3D" : scale === null ? "–" : formatScale(scale)}
       </span>
       <IconButton icon="plus" size="sm" label="Zoom in" onClick={zoom(CLOSER)} />
       {reading !== null && !short && (
-        <span className="foot-reading" data-grid-reading role="note" aria-label={reading}>
-          {reading}
+        <span className="foot-spare">
+          <span className="foot-reading" data-grid-reading role="note" aria-label={reading}>
+            {reading}
+          </span>
         </span>
       )}
       <PlainButton className="foot-button" aria-label="Fit" onClick={fit}>

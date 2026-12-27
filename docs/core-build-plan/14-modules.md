@@ -132,6 +132,7 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `agents.profiles` | One profile per stage: brief, rules, planning, structure and the others. In B0.7: supervisor, massing designer, rule adviser, report maker, rule verifier and quality checker, and agents a person adds (`packs/skills/`, D-166) | B0.7, grows each phase |
 | `agents.evals` | The evaluation suites: 10 to 15 tasks graded by the core and a 10-case safety set first; a public scoreboard in B4 | B0.7, grows in B4 |
 | `agents.tool_server` | The tool server that outside assistants connect to through the person's own subscription (D-046). Exposes every model command as a tool, on an option of its own that waits to be kept, one project per connection (D-150, D-170). Reached from this computer only until go-live | B0.7 (D-148) |
+| `agents.servers` | The tool servers of a project: servers of someone else that a person adds, what they allow of each tool, for each agent and field, and the guarded way out to them. An answer is content: it approves nothing, changes nothing and is no source of a figure (B0.29 R11 to R13) | B0.29 |
 
 **Web**
 

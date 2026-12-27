@@ -17,7 +17,7 @@ const PARTS: [string, string][] = [
   ["Agents", ""],
   ["Approvals", "B0.29"],
   ["Tools and permissions", ""],
-  ["Tool servers (MCP)", "B0.29"],
+  ["Tool servers (MCP)", ""],
   ["Outside assistants", ""],
   ["Skills", "B1"],
   ["Knowledge", "B0.29"],

@@ -79,6 +79,9 @@ def test_migrations_build_the_schema_from_empty(pg_cluster):
         "ai_keys",
         "ai_settings",
         "ai_spending",
+        # B0.29 migration 0020: the tool servers of a project, and what a person allowed.
+        "tool_servers",
+        "tool_server_tools",
     }
     assert migrate_sync(owner, MIGRATIONS) == [], "a second run applies nothing"
 

@@ -683,6 +683,10 @@
   width: 100%;
   padding: var(--space-5) var(--space-9);
 }
+/* The bar of the page stays above; a heading does not come to rest behind it or over it. */
+.settings[data-narrow="true"] .fold-head {
+  position: static;
+}
 .settings[data-narrow="true"] > .settings-body {
   flex: none;
   width: 100%;
