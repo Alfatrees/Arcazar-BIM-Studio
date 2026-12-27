@@ -12,7 +12,7 @@ export const MODEL: Record<ModelInfo["kind"], string> = {
   test: "The test model is set up. It follows a fixed script and does not understand words. The figures and the rule checks are real.",
   "own-plan":
     "Arcazar AI thinks with your own Claude plan, through Claude Code on this computer. No key is used and nothing is charged beyond the plan. When the plan reaches its limit, the run stops and says when to go on.",
-  real: "An AI model is set up on the server.",
+  real: "Arcazar AI thinks with a model of Anthropic, by a key.",
 };
 
 /** The limits every run keeps, as the server gives them. */

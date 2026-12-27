@@ -11,6 +11,9 @@ from api.config import Settings
 from api.db import Conn, Database
 from api.gateway import spending
 
+# From so many hundredths of the month's cap on, the person is warned.
+NEAR = 80
+
 
 def money(sum_: Decimal) -> str:
     return str(sum_.quantize(Decimal("0.01"), ROUND_HALF_UP))
@@ -57,6 +60,7 @@ async def month(
             after,
         )
         spent = (await spending.sums(c, first, None, None))["month"]
+        chosen = await spending.choices(c)
     rows = [_row(r, r["project"], names.get(r["project"]), True) for r in by_key]
     for project, name in names.items():
         async with db.tx(account, project) as c:
@@ -77,4 +81,28 @@ async def month(
         rows += [_row(r, project, name, False) for r in found]
     rows.sort(key=lambda r: (r["day"], r["project_name"] or "", r["agent"], r["model"]))
     rows.reverse()
-    return {"month": first.isoformat()[:7], "month_rupees": money(spent), "rows": rows}
+    cap = chosen.month_rupees if chosen.by_key else None
+    return {
+        "month": first.isoformat()[:7],
+        "month_rupees": money(spent),
+        # The month's cap where a key pays, and whether it is nearly reached: a warning before it.
+        "cap": cap,
+        "near": cap is not None and spent * 100 >= cap * NEAR,
+        "sums": {what: _sums(rows, what) for what in ("day", "agent", "project_name")},
+        "rows": rows,
+    }
+
+
+def _sums(rows: list[dict[str, Any]], what: str) -> list[dict[str, Any]]:
+    """The rows added up by the day, the agent or the project; what a key paid for in rupees, a
+    plan's in tokens only. The order is that of the rows."""
+    found: dict[Any, dict[str, Any]] = {}
+    for r in rows:
+        # Two projects may have one name: each has its own line.
+        which = r["project"] if what == "project_name" else r[what]
+        first = {"id": which, "name": r[what] or which, "calls": 0, "tokens": 0}
+        one = found.setdefault(which, {**first, "rupees": Decimal(0)})
+        one["calls"] += r["calls"]
+        one["tokens"] += r["tokens"]
+        one["rupees"] += Decimal(r["rupees"] or 0)
+    return [{**one, "rupees": money(one["rupees"])} for one in found.values()]

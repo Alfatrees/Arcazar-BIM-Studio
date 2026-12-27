@@ -3,7 +3,7 @@ stored, of one account, never read back. Only the last four signs are shown."""
 
 import json
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 from api.auth.seal import Unreadable, opened, sealed
@@ -13,6 +13,15 @@ from api.gateway import GatewayError, ProviderDown, claude_api
 
 ANTHROPIC = "anthropic"
 Provider = Literal["anthropic"]  # whose keys can be kept
+# A provider that did not answer may be back after this; nobody knows without asking.
+DOWN = timedelta(minutes=2)
+# What the end of a call says of the key or its provider, until the next answer.
+TROUBLE = {
+    "server.gateway.unavailable": "provider_down",
+    "server.gateway.provider_down": "provider_down",
+    "server.gateway.no_credit": "no_credit",
+    "server.gateway.provider_limit": "provider_limit",
+}
 
 
 def no_seal() -> GatewayError:
@@ -92,7 +101,8 @@ async def put(
             " ON CONFLICT (account_id, provider) DO UPDATE SET key_id = excluded.key_id,"
             " sealed = excluded.sealed, last_four = excluded.last_four,"
             " added_by = excluded.added_by, added_at = now(), test = excluded.test,"
-            " tested_at = excluded.tested_at, last_used_at = NULL",
+            " tested_at = excluded.tested_at, last_used_at = NULL, trouble = NULL,"
+            " trouble_at = NULL",
             account,
             provider,
             identity,
@@ -124,16 +134,60 @@ async def test(db: Database, settings: Settings, account: str, provider: str) ->
         identity = await c.fetchval("SELECT key_id FROM app.ai_keys WHERE provider = $1", provider)
     found = await _tested(settings, key)
     if found is None:
+        await _troubled(db, account, provider, identity, "provider_down")
         raise claude_api.down()
     async with db.tx(account, None) as c:
         # Of this key only: it may have been replaced meanwhile.
         await c.execute(
-            "UPDATE app.ai_keys SET test = $3, tested_at = now()"
+            "UPDATE app.ai_keys SET test = $3, tested_at = now(), trouble = NULL,"
+            " trouble_at = NULL"
             " WHERE provider = $1 AND key_id = $2::uuid",
             provider,
             identity,
             found,
         )
+
+
+async def _troubled(db: Database, account: str, provider: str, identity: str, trouble: str) -> None:
+    async with db.tx(account, None) as c:
+        await c.execute(
+            "UPDATE app.ai_keys SET trouble = $3, trouble_at = now()"
+            " WHERE provider = $1 AND key_id = $2::uuid",
+            provider,
+            identity,
+            trouble,
+        )
+
+
+async def used(c: Conn) -> str | None:
+    """Which key would pay for a call now; none when none pays."""
+    found: str | None = await c.fetchval(
+        "SELECT key_id::text FROM app.ai_keys WHERE provider = $1"
+        " AND EXISTS (SELECT 1 FROM app.ai_settings WHERE pays = 'key')",
+        ANTHROPIC,
+    )
+    return found
+
+
+async def learned(db: Database, account: str, identity: str, code: str | None) -> None:
+    """What the end of a call says of the key that paid for it: `code` of its fault, none after an
+    answer. Of this key only: it may have been replaced meanwhile."""
+    if code in TROUBLE:
+        await _troubled(db, account, ANTHROPIC, identity, TROUBLE[code])
+        return
+    async with db.tx(account, None) as c:
+        if code is None:
+            await c.execute(
+                "UPDATE app.ai_keys SET trouble = NULL, trouble_at = NULL"
+                " WHERE key_id = $1::uuid AND trouble IS NOT NULL",
+                identity,
+            )
+        elif code == "server.gateway.key_refused":
+            await c.execute(
+                "UPDATE app.ai_keys SET test = 'refused', tested_at = now(), trouble = NULL,"
+                " trouble_at = NULL WHERE key_id = $1::uuid",
+                identity,
+            )
 
 
 async def remove(db: Database, account: str, user: str, provider: str) -> None:

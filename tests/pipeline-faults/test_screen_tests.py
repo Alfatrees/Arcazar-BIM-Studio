@@ -204,6 +204,8 @@ NOT_TRYOUT = tuple(
         "new-permissions",
         "new-servers",
         "new-privacy",
+        "new-keys",
+        "new-all-settings",
     )
 )
 

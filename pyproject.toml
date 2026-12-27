@@ -64,6 +64,8 @@ ignore = ["E501"]
 "core_py".msg = "use api.core"
 "uvicorn".msg = "only the start command (api/__main__.py) runs uvicorn"
 "cryptography".msg = "use api.auth"
+"httpx2".msg = "use api.agents.server_client"
+"httpcore2".msg = "use api.agents.server_client"
 "anthropic".msg = "use api.gateway; only its Claude adapter calls the provider"
 "pydantic".msg = "only the HTTP layer (api/web.py, api/routes/) uses pydantic"
 
@@ -74,6 +76,7 @@ ignore = ["E501"]
 "services/api/src/api/auth/tokens.py" = ["TID251"]
 "services/api/src/api/auth/seal.py" = ["TID251"]
 "services/api/src/api/gateway/claude_api.py" = ["TID251"]
+"services/api/src/api/agents/server_client.py" = ["TID251"]
 "services/api/src/api/auth/local_issuer.py" = ["TID251"]
 "services/api/src/api/storage/s3.py" = ["TID251"]
 "services/api/src/api/storage/gcs.py" = ["TID251"]

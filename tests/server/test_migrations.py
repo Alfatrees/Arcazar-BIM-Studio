@@ -2,6 +2,8 @@
 one before it (R11). Forward-only files in `infra/migrations/`, run as `arcazar_owner`.
 """
 
+import json
+
 import asyncpg  # noqa: TID251 - the database's own refusals are the subject of these tests
 import pytest
 from server_kit import MIGRATIONS, new_database, run_sql
@@ -85,6 +87,8 @@ def test_migrations_build_the_schema_from_empty(pg_cluster):
         # B0.29 migration 0021: the AI of a project, and what its last run sent.
         "project_ai",
         "ai_sent",
+        # B0.29 migration 0022: who put the invitation to connect an AI away.
+        "ai_invitations",
     }
     assert migrate_sync(owner, MIGRATIONS) == [], "a second run applies nothing"
 
@@ -845,6 +849,149 @@ def test_b027_0018_on_existing_data(pg_cluster, tmp_path):
     begin(", trial", ", 'namer'")
     with pytest.raises(asyncpg.CheckViolationError, match="trial"):
         begin(", trial", ", 'Not an id'")
+
+
+SAID = "Its summary says: Three levels were added."
+
+
+def _a_talk_that_is_quoted(admin):
+    """A run, an issue that repeats its words, and a repair of it that a person kept: its account,
+    project and run, and the tables that hold them."""
+    ids = run_sql(
+        admin,
+        "SELECT gen_random_uuid()::text AS a, gen_random_uuid()::text AS p,"
+        " gen_random_uuid()::text AS o, gen_random_uuid()::text AS r,"
+        " gen_random_uuid()::text AS t, gen_random_uuid()::text AS i,"
+        " gen_random_uuid()::text AS f",
+    )[0]
+    a, p, o, r, t, i, f = (ids[k] for k in "aportif")
+    steps = json.dumps([{"step": "confirm", "words": f"The fault is there: {SAID}"}])
+    into = {
+        "projects (account_id, project_id, name, current_option)": (
+            "$1::uuid, $2::uuid, 'P', $3::uuid",
+            (a, p, o),
+        ),
+        "options (account_id, project_id, option_id, name)": (
+            "$1::uuid, $2::uuid, $3::uuid, 'Main'",
+            (a, p, o),
+        ),
+        "agent_runs (account_id, project_id, run_id, person, request, base_option, base_sequence,"
+        " source, state)": (
+            "$1::uuid, $2::uuid, $3::uuid, $1::uuid, 'R', $4::uuid, 0, 'panel', 'finished'",
+            (a, p, r, o),
+        ),
+        "agent_tasks (account_id, project_id, task_id, run_id, number, round, role, agent_id, agent_version,"
+        " title, request, state, profile)": (
+            "$1::uuid, $2::uuid, $3::uuid, $4::uuid, 1, 1, 'worker', 'namer', '1', 'T', '{}', 'done', '{}'",
+            (a, p, t, r),
+        ),
+        "issues (account_id, project_id, issue_id, number, matched_by, check_id, module, kind,"
+        " severity, subject, place, evidence, repairable, state)": (
+            "$1::uuid, $2::uuid, $3::uuid, 1, 'm', 'run.summary_matches_history',"
+            " 'agents.runtime', 'project', 'medium', $4::uuid, 'run',"
+            " jsonb_build_object('found', $5::text), 'yes', 'fixed'",
+            (a, p, i, r, SAID),
+        ),
+        "issue_messages (account_id, project_id, issue_id, state, words)": (
+            "$1::uuid, $2::uuid, $3::uuid, 'open', $4",
+            (a, p, i, f"Found: {SAID}"),
+        ),
+        "repairs (account_id, project_id, repair_id, issue_id, asked_by, decided_by, state,"
+        " before, steps)": (
+            "$1::uuid, $2::uuid, $3::uuid, $4::uuid, $1::uuid, $1::uuid, 'kept',"
+            " jsonb_build_object('found', $5::text), $6::jsonb",
+            (a, p, f, i, SAID, steps),
+        ),
+    }
+    for table, (values, given) in into.items():
+        run_sql(admin, f"INSERT INTO app.{table} VALUES ({values}) RETURNING 1", *given)
+    return a, p, r, [table.split()[0] for table in into]
+
+
+def test_b029_0019_to_0023_on_existing_data(pg_cluster, tmp_path):
+    """B0.29: 0019 to 0023 on a database that holds the work of an agent, an issue about it and a
+    repair that a person kept. No row changes but for new, empty columns. Afterwards the words of
+    the issue and of the repair can go, and nothing else of them can change."""
+    from api.migrate import migrate_sync
+
+    files = _files()
+    _copy([f for f in files if f.name < "0019"], tmp_path / "before")
+    _copy([f for f in files if f.name < "0024"], tmp_path / "all")
+    name = new_database(pg_cluster, migrate=False)
+    owner, admin = pg_cluster.dsn(name, "arcazar_owner"), pg_cluster.dsn(name)
+    app = pg_cluster.dsn(name, "arcazar_app")
+    migrate_sync(owner, tmp_path / "before")
+    a, p, _, tables = _a_talk_that_is_quoted(admin)
+
+    def rows():
+        return {
+            n: run_sql(admin, f"SELECT jsonb_strip_nulls(to_jsonb(x)) AS r FROM app.{n} x")
+            for n in tables
+        }
+
+    before = rows()
+    assert migrate_sync(owner, tmp_path / "all") == [
+        f.name for f in files if "0019" <= f.name < "0024"
+    ]
+    assert rows() == before
+
+    def change(sql: str, *given: str):
+        return run_sql(app, f"UPDATE app.{sql} RETURNING 1", *given, context=(a, p))
+
+    gone = "The words of this talk were deleted."
+    other = json.dumps([{"step": "confirm", "words": "Other words."}])
+    for wrong in (
+        "issue_messages SET words = 'Other words.'",
+        "repairs SET state = 'refused'",
+        "repairs SET before = '{}'",
+        "repairs SET steps = '[]'",
+        f"repairs SET steps = '{other}'",
+        "repairs SET act = '{}'",
+    ):
+        with pytest.raises(asyncpg.InsufficientPrivilegeError):
+            change(wrong)
+    assert rows() == before
+    left = json.dumps([{"step": "confirm", "words": gone}])
+    assert len(change("issue_messages SET words = $1", gone)) == 1
+    found = json.dumps({"found": gone})
+    assert len(change("repairs SET before = $1::jsonb, steps = $2::jsonb", found, left)) == 1
+
+
+def test_b029_0023_clears_the_talks_that_were_deleted_before_it(pg_cluster, tmp_path):
+    """Deleting a talk came with 0021 and left its words in the self-audit. 0023 takes them out for
+    the talks deleted already, in every account, and for no other."""
+    from api.migrate import migrate_sync
+
+    files = _files()
+    _copy([f for f in files if f.name < "0023"], tmp_path / "before")
+    _copy([f for f in files if f.name < "0024"], tmp_path / "all")
+    name = new_database(pg_cluster, migrate=False)
+    owner, admin = pg_cluster.dsn(name, "arcazar_owner"), pg_cluster.dsn(name)
+    migrate_sync(owner, tmp_path / "before")
+    deleted = [_a_talk_that_is_quoted(admin) for _ in range(2)]
+    kept = _a_talk_that_is_quoted(admin)
+    run_sql(
+        admin,
+        "UPDATE app.agent_runs SET request = '', forgotten_at = now()"
+        " WHERE run_id = ANY ($1::uuid[]) RETURNING 1",
+        [d[2] for d in deleted],
+    )
+
+    def quoted():
+        return {
+            (table, r["p"])
+            for table in ("issues", "issue_messages", "repairs")
+            for r in run_sql(
+                admin,
+                f"SELECT project_id::text AS p FROM app.{table} x"
+                " WHERE strpos(x::text, 'Three levels') > 0",
+            )
+        }
+
+    assert len(quoted()) == 9
+    assert migrate_sync(owner, tmp_path / "all") == ["0023_audit_words.sql"]
+    assert quoted() == {(table, kept[1]) for table in ("issues", "issue_messages", "repairs")}
+    assert [r["s"] for r in run_sql(admin, "SELECT state AS s FROM app.repairs")] == ["kept"] * 3
 
 
 def test_b09_a_change_is_stored_when_counting_it_fails(pg_cluster):

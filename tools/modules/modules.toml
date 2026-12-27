@@ -412,11 +412,11 @@ e2e = [
 ]
 
 [modules."web.chat"]
-paths = ["apps/web/src/agents/", "apps/web/tests/tools/arcazar-ai.spec.ts", "apps/web/tests/screens/ai-switch.spec.ts", "apps/web/tests/screens/outside-assistant.spec.ts", "apps/web/tests/screens/new-chat.spec.ts", "apps/web/tests/screens/new-settings.spec.ts", "apps/web/tests/screens/agents-page.spec.ts", "apps/web/tests/screens/new-permissions.spec.ts", "apps/web/tests/screens/new-servers.spec.ts"]
+paths = ["apps/web/src/agents/", "apps/web/tests/tools/arcazar-ai.spec.ts", "apps/web/tests/screens/ai-switch.spec.ts", "apps/web/tests/screens/outside-assistant.spec.ts", "apps/web/tests/screens/new-chat.spec.ts", "apps/web/tests/screens/new-settings.spec.ts", "apps/web/tests/screens/agents-page.spec.ts", "apps/web/tests/screens/new-permissions.spec.ts", "apps/web/tests/screens/new-servers.spec.ts", "apps/web/tests/screens/new-privacy.spec.ts", "apps/web/tests/screens/new-keys.spec.ts", "apps/web/tests/screens/new-all-settings.spec.ts"]
 # The Arcazar AI panel (B0.7 module D): Work, Team and Log, and its two settings. In an error
 # boundary of its own, off with its switch.
 depends_on = ["web.design", "web.state", "agents.runtime", "agents.tool_server"]
-e2e = ["tests/tools/arcazar-ai.spec.ts", "tests/screens/ai-switch.spec.ts", "tests/screens/outside-assistant.spec.ts", "tests/screens/new-chat.spec.ts", "tests/screens/new-settings.spec.ts", "tests/screens/agents-page.spec.ts", "tests/screens/new-permissions.spec.ts", "tests/screens/new-servers.spec.ts"]
+e2e = ["tests/tools/arcazar-ai.spec.ts", "tests/screens/ai-switch.spec.ts", "tests/screens/outside-assistant.spec.ts", "tests/screens/new-chat.spec.ts", "tests/screens/new-settings.spec.ts", "tests/screens/agents-page.spec.ts", "tests/screens/new-permissions.spec.ts", "tests/screens/new-servers.spec.ts", "tests/screens/new-privacy.spec.ts", "tests/screens/new-keys.spec.ts", "tests/screens/new-all-settings.spec.ts"]
 vitest = ["src/agents"]
 
 [modules."web.programme"]

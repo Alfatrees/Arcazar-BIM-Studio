@@ -9,6 +9,7 @@ from decimal import Decimal
 from typing import Any
 
 from api import audit, gateway
+from api.agents import talks
 from api.agents.figures import COUNTED_WORDS, number_in
 from api.audit.look import Look
 from api.audit.registry import OUR_REPAIR, Act, Cannot, Check, Finding
@@ -255,11 +256,14 @@ async def summary_matches_history(look: Look) -> list[Finding]:
             false = false_claim(text, holds)
             if false is None:
                 continue
+            # A talk deleted while the audit looks is not written down again.
+            if not await talks.told(look.c, run["run_id"]):
+                break
             found.append(
                 Finding(
                     f"run {run['run_id']}",
                     holds.words(),
-                    f"Its summary says: {false}",
+                    f"{talks.SAYS}{false}",
                     name="An agent run",
                     subject=run["run_id"],
                     more={"words_of": place},

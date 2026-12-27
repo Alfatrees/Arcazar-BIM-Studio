@@ -3976,3 +3976,15 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 4. `close_traverse` takes the bulge of each side as an optional field, so that a curved side stays curved. A curved side takes no new corner; where a corner beside it is removed, the new side is straight.
 **Alternatives considered.** A tool of its own in the row: a second way to do one thing. A command for one corner: more to keep, with nothing gained over `site.set_plot`, which has one undo already.
 **Consequences.** B0.27 R21 and V12; `core.api`, `web.map`, `web.plot`. While it is being corrected, a curved side shows as a straight line on the map (backlog 161).
+
+## D-204: How a person's AI key, its cost, other people's tools and a deleted talk are kept safe
+
+**Date.** 2026-12-28. **Package.** B0.29 (R4 to R8, R11 to R16). **Decided** by Claude, within the rules of the specification that Prakash approved (D-198, D-199).
+**Context.** B0.29 lets a person bring a key that costs money, connect tools of others, and delete what was said. Each touches security or isolation, so the choices stand here and not only in the log.
+**Decision.**
+1. **A key, and the sign-in of a tool server, are sealed** with AES-256-GCM before they reach the database, and bound to their account, their place and their own identity: a row copied elsewhere does not open. The sealing key stands outside the database, on this computer in the secret store of Windows. Without it no key is taken. Only the last four signs of a key are kept in the clear.
+2. **No paid call before the caps are confirmed, and none beyond them.** The most that a call can cost is set aside under one lock of the account before it goes out, and settled after. The line stays when a project is deleted. The plan and the key never stand in for each other. Other caps than those that hold count only when the person confirms them, also when they are "put back".
+3. **A tool server is content, not a colleague.** Everything starts off, for each agent. Only allowed fields go out; a changed tool switches itself off; the address that was judged is the one connected to; no way inward, except by the person's word on their own computer.
+4. **Deleting a talk deletes its words everywhere the application copied them,** also in the issues of the self-audit and their repairs. The rows stay, with who did what. For this the database allows the words of a repair that was kept or refused to go; nothing else of it can change, so a decided repair stays final.
+**Alternatives considered.** Keys in the clear behind the rules of access: one stolen backup would give them away. Counting the cost after each call: two agents side by side would pass a cap. Leaving the audit's quotations, as part 4 first did: a person who deletes expects the words to go.
+**Consequences.** Migrations 0019 to 0023; `api.auth.seal`, `server.gateway`, `agents.servers`, `agents.runtime`, `server.audit`. At go-live the sealing key moves to the cloud's secret store.

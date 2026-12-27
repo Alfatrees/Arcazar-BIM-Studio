@@ -5,6 +5,7 @@ import csv
 import io
 import json
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import httpx
@@ -408,6 +409,109 @@ def test_v7_deleting_a_talk_takes_its_words_and_nothing_else(agents):
     assert "Rosewood" not in json.dumps(agents.a.ok("GET", path))
     # And the log has its lines.
     assert [x["run"] for x in log(agents, kind="run")["lines"]] == [run]
+
+
+def quoted(agents):
+    """A talk with a false sentence, and the issue of the self-audit that repeats it."""
+    agents.site()
+    agents.script({AGENT: [says(call("rules.permissible")), finish("The rules were read.")]})
+    run = agents.run(task(title="A task"), request="Please look.")["id"]
+    # The team's own checkers drop such a sentence; planted, as in the bench of the self-audit.
+    agents.env.admin(
+        "UPDATE app.agent_tasks SET result = jsonb_set(result, '{summary}', to_jsonb($2::text))"
+        " WHERE run_id = $1::uuid RETURNING 1",
+        run,
+        "A level was added for Rosewood.",
+    )
+    assert agents.a("POST", at(agents, "audits"), json={}).status_code == 202
+    agents.work()
+    found = agents.a.ok("GET", at(agents, "issues"))["issues"]
+    return run, next(i for i in found if i["subject"] == run)["id"]
+
+
+def proposed(agents, issue):
+    assert agents.a("POST", at(agents, "issues", issue, "fix"), json={}).status_code == 202
+    agents.work()
+    return agents.a.ok("GET", at(agents, "issues", issue))["repairs"][0]
+
+
+def decide(agents, repair, act):
+    return agents.a("POST", at(agents, "repairs", repair["id"], act), json={})
+
+
+@pytest.mark.parametrize("by", ["person", "worker"])
+@pytest.mark.parametrize("how", ["found", "proposed", "kept", "refused"])
+def test_v7_deleting_a_talk_takes_its_words_out_of_the_self_audit_too(agents, how, by):
+    """Close review, finding 1: an issue about a false summary repeats a sentence of the talk."""
+    from api.jobs.worker import forget_old_talks
+
+    run, issue = quoted(agents)
+    if how != "found":
+        repair = proposed(agents, issue)
+        assert repair["state"] == "proposed", repair
+        if how != "proposed":
+            answer = decide(agents, repair, {"kept": "keep", "refused": "refuse"}[how])
+            assert answer.status_code == 200, answer.text
+    held = {"issues", "issue_messages"} | (set() if how == "found" else {"repairs"})
+    assert held <= set(anywhere(agents, "Rosewood"))
+
+    if by == "person":
+        agents.a.ok("DELETE", at(agents, "talks", run))
+    else:
+        aged(agents, run)
+        asyncio.run(forget_old_talks(agents.worker_settings()))
+    assert anywhere(agents, "Rosewood") == []
+    # What was found and done is still told, without the words; and the next audit has no fault.
+    told = agents.a.ok("GET", at(agents, "issues", issue))
+    assert "The words of this talk were deleted." in json.dumps(told)
+    if how in ("kept", "refused"):
+        assert told["repairs"][0]["state"] == how
+    assert agents.a("POST", at(agents, "audits"), json={}).status_code == 202
+    agents.work()
+    assert anywhere(agents, "Rosewood") == []
+    assert agents.a.ok("GET", at(agents, "issues", issue))["issue"]["state"] == "fixed"
+
+
+def test_v7_a_repair_kept_while_its_talk_is_deleted_holds_up_neither(agents, monkeypatch):
+    """Both need the talk, the repair and the issue: taken in one order, one waits for the other."""
+    from api.audit import repair as repairs
+
+    run, issue = quoted(agents)
+    waiting = proposed(agents, issue)
+    real, deleted = repairs._look, []
+
+    async def look(*given):
+        if not deleted:
+            delete = asyncio.to_thread(agents.a, "DELETE", at(agents, "talks", run))
+            deleted.append(asyncio.ensure_future(delete))
+            await asyncio.sleep(1.5)  # until it waits for a lock
+        return await real(*given)
+
+    monkeypatch.setattr(repairs, "_look", look)
+    assert decide(agents, waiting, "keep").status_code == 200
+    for _ in range(100):
+        if deleted[0].done():
+            break
+        time.sleep(0.1)
+    assert deleted[0].result().status_code == 200
+    assert anywhere(agents, "Rosewood") == []
+
+
+def test_v7_a_repair_worked_out_late_does_not_write_the_words_again(agents, monkeypatch):
+    """The repair was stopped at its limit, and the talk deleted before its steps are stored."""
+    from api.audit import repair as repairs
+
+    run, issue = quoted(agents)
+
+    async def worked_out(ctx, row, issue, steps):
+        steps.add("confirm", "The fault is there: A level was added for Rosewood.", False)
+        await asyncio.to_thread(agents.a, "DELETE", at(agents, "talks", run))
+        return None, "It stopped at its limit."
+
+    monkeypatch.setattr(repairs, "_worked_out", worked_out)
+    repair = proposed(agents, issue)
+    assert repair["state"] == "not fixed"
+    assert anywhere(agents, "Rosewood") == []
 
 
 def test_v7_talks_past_their_time_are_cleared_by_the_worker(agents):

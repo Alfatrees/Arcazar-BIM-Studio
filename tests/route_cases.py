@@ -138,6 +138,7 @@ ACCOUNT_ROUTES = {
     "PUT /api/v1/ai/settings",
     "PUT /api/v1/ai/caps",
     "POST /api/v1/ai/stop",
+    "PUT /api/v1/ai/invitation",
     "GET /api/v1/ai/usage",
     "PUT /api/v1/ai/keys/{provider}",
     "DELETE /api/v1/ai/keys/{provider}",
@@ -189,6 +190,7 @@ CASES: dict[str, Case] = {
         "PUT", "/ai/caps", json={"run": 150, "day": 500, "month": 3000}
     ),
     "POST /api/v1/ai/stop": lambda c, i: c("POST", "/ai/stop"),
+    "PUT /api/v1/ai/invitation": lambda c, i: c("PUT", "/ai/invitation", json={"answered": True}),
     "GET /api/v1/ai/usage": lambda c, i: c("GET", "/ai/usage"),
     "PUT /api/v1/ai/keys/{provider}": lambda c, i: c(
         "PUT", "/ai/keys/anthropic", json={"key": "sk-ant-an-invented-key-of-the-tests"}

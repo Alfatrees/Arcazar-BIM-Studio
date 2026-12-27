@@ -38,6 +38,19 @@ def today(settings: Settings) -> date:
     return now().astimezone(zone(settings)).date()
 
 
+def _begins(settings: Settings, day: date) -> datetime:
+    return datetime(day.year, day.month, day.day, tzinfo=zone(settings))
+
+
+def next_day(settings: Settings) -> datetime:
+    return _begins(settings, today(settings) + timedelta(days=1))
+
+
+def next_month(settings: Settings) -> datetime:
+    day = today(settings)
+    return _begins(settings, date(day.year + day.month // 12, day.month % 12 + 1, 1))
+
+
 @dataclass(frozen=True)
 class Choices:
     """What an account chose. What is empty is as the server has it."""
@@ -138,6 +151,39 @@ async def of_run(c: Conn, run: str) -> tuple[Decimal, int]:
     return row["spent"], row["cap"]
 
 
+async def cap_here(
+    c: Conn, settings: Settings, chosen: Choices, project: str
+) -> tuple[str, datetime] | None:
+    """The cap that stops a paid call in this project now, and when it ends by itself. A cap stops
+    a call before it is full, when the most a call can use has no room: so what the last tasks here
+    ran into counts too, until the day or the month is over or the caps are confirmed anew."""
+    if not chosen.by_key or chosen.confirmed_at is None:
+        return None
+    day = today(settings)
+    spent = await sums(c, day, project, None)
+    ran_into = {
+        r["error_code"]
+        for r in await c.fetch(
+            "SELECT DISTINCT error_code FROM app.agent_tasks WHERE project_id = $1::uuid"
+            " AND finished_at > $2 AND (error_code = 'server.gateway.day_reached'"
+            " AND finished_at >= $3 OR error_code = 'server.gateway.month_reached'"
+            " AND finished_at >= $4)",
+            project,
+            chosen.confirmed_at,
+            _begins(settings, day),
+            _begins(settings, day.replace(day=1)),
+        )
+    }
+    for which, cap, ends in (
+        ("month", chosen.month_rupees, next_month(settings)),
+        ("day", chosen.day_rupees, next_day(settings)),
+    ):
+        code = f"server.gateway.{which}_reached"
+        if code in ran_into or (cap is not None and spent[which] >= cap):
+            return code, ends
+    return None
+
+
 async def set_aside(
     c: Conn,
     settings: Settings,
@@ -222,9 +268,17 @@ def checked(wanted: dict[str, Any]) -> None:
         )
 
 
-async def choose(c: Conn, account: str, user: str, wanted: dict[str, Any]) -> None:
+async def choose(c: Conn, account: str, user: str, wanted: dict[str, Any]) -> str | None:
+    """Changes what is named in `wanted`; the rest stays as it is, read under the lock. Who pays
+    now is given back."""
+    await c.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 21))", account)
+    now = await choices(c)
     names = ("pays", "model", "spare", "thought", "reply_tokens")
-    await _keep(c, account, user, {n: wanted[n] for n in names})
+    all_of_it = {n: wanted.get(n, getattr(now, n)) for n in names}
+    checked(all_of_it)
+    await _keep(c, account, user, all_of_it)
+    pays: str | None = all_of_it["pays"]
+    return pays
 
 
 async def confirm(c: Conn, account: str, user: str, caps: dict[str, int]) -> None:

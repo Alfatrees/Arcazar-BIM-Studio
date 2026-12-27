@@ -1189,10 +1189,12 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           density: s.density,
           reducedMotion: s.reducedMotion,
           plannedTools: s.plannedTools,
+          snap: s.snap,
         }),
         merge: (kept, first) => {
           const all = { ...first, ...(kept as Partial<ShellState> | undefined) };
-          return all.newScreen ? { ...all, panels: FOLDED } : all;
+          // Snap is a setting of the new screen (B0.29); the present one opens with it on, as ever.
+          return all.newScreen ? { ...all, panels: FOLDED } : { ...all, snap: first.snap };
         },
       },
     ),

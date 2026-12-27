@@ -18,6 +18,8 @@ LISTED = 50  # talks of one page
 OVER = "state NOT IN ('running', 'waiting') AND forgotten_at IS NULL"
 # The words of a refusal can be those of an agent.
 GONE = "The words of this talk were deleted."
+# How an issue of the self-audit repeats a sentence of a talk (`run_checks`).
+SAYS = "Its summary says: "
 
 
 def not_over() -> AgentError:
@@ -99,6 +101,8 @@ async def forget(c: Conn, runs: list[str]) -> int:
         " WHERE run_id = ANY ($1::uuid[])",
     ):
         await c.execute(change, *([mine] if "$2" not in change else [mine, GONE]))
+    # What the self-audit repeats of them (0023).
+    await c.execute("SELECT app.forget_quotes($1::uuid[])", mine)
     return len(mine)
 
 

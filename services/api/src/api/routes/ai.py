@@ -31,14 +31,15 @@ class KeyBody(BaseModel):
 
 
 class ChoiceBody(BaseModel):
-    """Who pays and which model works. Null: as the server has it."""
+    """Who pays and which model works. Null: as the server has it. Left out: as it was, so that a
+    page that was opened earlier never puts back what was changed elsewhere since."""
 
     model_config = ConfigDict(extra="forbid", strict=True)
-    pays: Literal["plan", "key"] | None
-    model: str | None = Field(max_length=100)
-    spare: str | None = Field(max_length=100)
-    thought: Literal["low", "medium", "high", "xhigh", "max"] | None
-    reply_tokens: int | None = Field(ge=1000, le=32_000)
+    pays: Literal["plan", "key"] | None = None
+    model: str | None = Field(None, max_length=100)
+    spare: str | None = Field(None, max_length=100)
+    thought: Literal["low", "medium", "high", "xhigh", "max"] | None = None
+    reply_tokens: int | None = Field(None, ge=1000, le=32_000)
 
 
 class CapsBody(BaseModel):
@@ -54,6 +55,11 @@ class CapsBody(BaseModel):
         if not self.run <= self.day <= self.month:
             raise ValueError("a run's cap is at most a day's, and a day's at most a month's")
         return self
+
+
+class InvitationBody(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    answered: bool
 
 
 def refusal(error: GatewayError) -> ApiError:
@@ -110,11 +116,12 @@ async def settings(request: Request, account: Signed) -> dict[str, Any]:
 async def choose(request: Request, account: Signed, body: ChoiceBody) -> dict[str, Any]:
     async with services(request).db.tx(account.account, None) as c:
         try:
-            spending.checked(body.model_dump())
+            now = await spending.choose(
+                c, account.account, account.user, body.model_dump(exclude_unset=True)
+            )
         except GatewayError as error:
             raise refusal(error) from None
-        await spending.choose(c, account.account, account.user, body.model_dump())
-        await keys.event(c, account.account, "ai_choice", {"user": account.user, "pays": body.pays})
+        await keys.event(c, account.account, "ai_choice", {"user": account.user, "pays": now})
     return await settings(request, account)
 
 
@@ -156,6 +163,22 @@ async def usage(
     """What the agents used in a month, by day, project, agent and model (R8)."""
     svc = services(request)
     return await month_of(svc.db, svc.settings, account.account, month)
+
+
+@router.put("/ai/invitation")
+async def invitation(request: Request, account: Signed, body: InvitationBody) -> dict[str, Any]:
+    """The person put the invitation to connect an AI away, or wants it back (R21)."""
+    async with services(request).db.tx(account.account, None) as c:
+        if body.answered:
+            await c.execute(
+                "INSERT INTO app.ai_invitations (account_id, user_id)"
+                " VALUES ($1::uuid, $2::uuid) ON CONFLICT DO NOTHING",
+                account.account,
+                account.user,
+            )
+        else:
+            await c.execute("DELETE FROM app.ai_invitations WHERE user_id = $1::uuid", account.user)
+    return {"answered": body.answered}
 
 
 async def _key(request: Request, account: Signed, provider: str) -> dict[str, Any]:

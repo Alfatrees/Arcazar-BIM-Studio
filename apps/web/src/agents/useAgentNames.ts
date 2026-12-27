@@ -8,9 +8,14 @@ const OTHERS: Record<string, string> = {
   research: "Bye-law research",
 };
 
-export function useAgentNames(server: ServerClient, project: string): (agent: string) => string {
+/** Without a project the built-in agents are named by what they are called everywhere. */
+export function useAgentNames(
+  server: ServerClient,
+  project: string | null,
+): (agent: string) => string {
   const [names, setNames] = useState<Record<string, string>>({});
   useEffect(() => {
+    if (project === null) return;
     server.agentTeam(project).then(
       (team) => {
         setNames(Object.fromEntries(team.agents.map((a) => [a.id, a.name])));

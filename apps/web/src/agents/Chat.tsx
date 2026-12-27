@@ -21,6 +21,7 @@ import { ListItem, Notice, TextArea } from "../design/parts.js";
 import { Tabs } from "../design/Tabs.js";
 import { planted } from "../panels/PanelBoundary.js";
 import { control, laterOnNew } from "../shell/commands.js";
+import { openSettings } from "../shell/settingsPath.js";
 import { useCueSpeaks } from "../shell/frame/Cue.js";
 import type { FrameSizes } from "../shell/frame/measure.js";
 import { shellStore, useShell } from "../shell/useShell.js";
@@ -45,18 +46,25 @@ import { LONGEST, ReadyJobs, TOO_LONG } from "./Jobs.js";
 import { Log } from "./Log.js";
 import { RoomBeside } from "./RoomBeside.js";
 import { RunView } from "./RunView.js";
+import { useChatChoice } from "./chatChoice.js";
 import { useAi, useInvitation, type AiTab } from "./store.js";
 import { Team } from "./Team.js";
-import { OFF, useSeen } from "./useSeen.js";
+import { Remedy } from "./Remedy.js";
+import { OFF, useHeard, useSeen } from "./useSeen.js";
 import { useWork } from "./useWork.js";
 import { Earlier } from "./Work.js";
-import { isBusy, offered, RUN_STATE } from "./words.js";
+import { useFinished } from "./useFinished.js";
+import { inShort, isBusy, offered, RUN_STATE } from "./words.js";
 
 const LIST = (server: AgentsServer) => server.work();
 const c = (name: string) => control(`panels.arcazar-ai.${name}`);
 const MODEL_AND_KEYS = "settings.arcazar-ai.model-and-keys";
 const INVITATION =
   "Connect an AI to let the agents work with you. Everything else works without one.";
+/** The longest task the server takes for one agent. */
+const LONGEST_TASK = 2000;
+const TOO_LONG_TASK =
+  "One agent takes at most 2,000 characters. Make it shorter, or let the supervisor answer first: AI settings, Chat.";
 const NOT_CONNECTED = "AI is not connected";
 const TITLES: Record<AiTab, string> = {
   work: "Arcazar AI",
@@ -69,7 +77,7 @@ const THINKS: Record<ModelInfo["kind"], string> = {
   none: "",
   test: "Test model. It follows a fixed script.",
   "own-plan": "Arcazar AI thinks with your own Claude plan.",
-  real: "Arcazar AI thinks with the model set up on the server.",
+  real: "Arcazar AI thinks with a model of Anthropic. Your key pays, within your caps.",
 };
 /** Refusals that are a state of the AI: its words say more than the refusal's (R36). */
 const STATES = new Set([
@@ -79,7 +87,25 @@ const STATES = new Set([
   "server.gateway.paid_usage",
   "server.gateway.program_missing",
   "server.gateway.signed_out",
+  "server.gateway.no_key",
+  "server.gateway.key_refused",
+  "server.gateway.caps_missing",
+  "server.gateway.no_seal",
+  "server.gateway.day_reached",
+  "server.gateway.month_reached",
+  "server.gateway.provider_down",
+  "server.gateway.no_credit",
+  "server.gateway.provider_limit",
+  "server.gateway.project_off",
 ]);
+
+const NOT_HERE =
+  "The agent you chose to answer first is not in this project, or is switched off here. Choose another one, or the supervisor.";
+/** Refused since the agent that answers first, chosen for all projects, is not one of this one. */
+const notHere = (e: unknown) =>
+  e instanceof ServerError &&
+  (e.code === "agents.profiles.unknown" || e.code === "agents.profiles.switched_off") &&
+  useChatChoice.getState().first !== "";
 
 const open = (tab?: AiTab) => {
   if (tab !== undefined) useAi.getState().setTab(tab);
@@ -132,7 +158,7 @@ export function Chat({ sizes, onSettings }: Props) {
     }
     const said = e instanceof Error ? e.message : "Something went wrong.";
     if (e instanceof ServerError && (e.status === 0 || STATES.has(e.code))) unsaid.current = said;
-    else setNote(said);
+    else setNote(notHere(e) ? NOT_HERE : said);
     looking.current();
   }, []);
   /** A read that nobody asked for: if the server is gone, the state says so. */
@@ -146,6 +172,9 @@ export function Chat({ sizes, onSettings }: Props) {
   const work = useWork(LIST, fault, missed);
   const { server, run, busy } = work;
   const { seen, look } = useSeen(server);
+  useHeard(seen);
+  const wanted = useChatChoice();
+  useFinished(run);
   useGhost(server, run, missed);
   const ghost = useDrawnProposal();
   const shownTask = run?.tasks?.find((t) => t.number === ghost?.task);
@@ -228,8 +257,19 @@ export function Chat({ sizes, onSettings }: Props) {
       setNote(TOO_LONG);
       return;
     }
+    const words = ask.trim();
+    // One agent chosen in the settings gets the words as its task; else the supervisor plans.
+    if (wanted.first !== "" && words.length > LONGEST_TASK) {
+      setNote(TOO_LONG_TASK);
+      return;
+    }
     open("work");
-    work.start(ask.trim(), []);
+    work.start(
+      words,
+      wanted.first === ""
+        ? []
+        : [{ agent: wanted.first, title: inShort(words).slice(0, 120), text: words }],
+    );
   };
   const take = (found: Found) => {
     if (found.id === "ask") {
@@ -255,7 +295,10 @@ export function Chat({ sizes, onSettings }: Props) {
     box.current?.querySelector<HTMLElement>(".chat-body button")?.focus();
   };
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+    // A tool that was moved to with the arrows is taken with Enter, whichever key sends.
+    const sends =
+      wanted.send === "enter" || e.ctrlKey || e.metaKey || (marked > 0 && list.length > 0);
+    if (e.key === "Enter" && !e.shiftKey && sends && !e.nativeEvent.isComposing) {
       e.preventDefault();
       const chosen = list[at];
       if (chosen === undefined) send();
@@ -327,6 +370,8 @@ export function Chat({ sizes, onSettings }: Props) {
       data-ai-state={state.kind}
       data-open={isOpen}
       data-aside={onlySign}
+      data-text={wanted.text}
+      data-glass={wanted.glass}
       onKeyDown={(e) => {
         if (e.key !== "Escape" || !isOpen) return;
         e.stopPropagation();
@@ -344,8 +389,8 @@ export function Chat({ sizes, onSettings }: Props) {
             <Button onClick={useInvitation.getState().answer}>Not now</Button>
           </span>
         )}
-        {(gone || (state.kind === "attention" && state.reason !== SIGNED_OUT)) && (
-          <Button onClick={look}>Try again</Button>
+        {!(state.kind === "attention" && state.reason === SIGNED_OUT) && (
+          <Remedy state={state} server={server?.keys ?? null} look={look} />
         )}
         {state.kind === "assistant" && (!isOpen || tab !== "connect") && (
           <Button onClick={connect}>Connections</Button>
@@ -410,13 +455,22 @@ export function Chat({ sizes, onSettings }: Props) {
                   />
                 </>
               )}
-              {!off && tab === "connect" && <Connect onFault={fault} />}
+              {!off && tab === "connect" && <Connect onFault={fault} onChange={look} />}
             </div>
           </>
         )}
         {(note ?? work.note) !== null && (
           <div className="chat-note">
             <Notice role="alert">{note ?? work.note}</Notice>
+            {note === NOT_HERE && (
+              <Button
+                onClick={() => {
+                  openSettings("chat", "first");
+                }}
+              >
+                Who answers first
+              </Button>
+            )}
             <IconButton
               icon="close"
               size="sm"

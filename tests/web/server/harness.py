@@ -52,6 +52,7 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT / "tests") not in sys.path:
     sys.path.insert(0, str(ROOT / "tests"))
 
+from provider_kit import Provider  # noqa: E402 - as below
 from server_kit import (  # noqa: E402 - the test kit is found through the path set above
     AUDIENCE,
     ISSUER,
@@ -630,6 +631,8 @@ def main() -> int:
             seal = base64.b64encode(os.urandom(32)).decode()
             worker_url = database.cluster.dsn(database.name, "arcazar_worker")
             admin = database.cluster.dsn(database.name)
+            # B0.29: a key typed in a test reaches this stand-in and never a real provider.
+            settings = dataclasses.replace(settings, provider_url=Provider().url)
         else:
             localdb = _localdb()
             local = localdb.Local()

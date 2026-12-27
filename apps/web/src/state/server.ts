@@ -449,6 +449,8 @@ export interface ModelInfo {
   ready: boolean;
   reason: string | null;
   until: string | null;
+  /** Whether this person put the invitation to connect an AI away (B0.29 R21). */
+  invitation_answered: boolean;
   limits: {
     run_tokens: number;
     run_rupees: number;
@@ -457,6 +459,73 @@ export interface ModelInfo {
     side_by_side: number;
     steps: number;
   };
+}
+
+/** The runs of a project, and why no AI may answer in it, in this project alone (B0.29 R19). */
+export interface AgentWork {
+  reason: string | null;
+  until: string | null;
+  runs: AgentRun[];
+}
+
+/** A stored key as the screen may have it: never more than its last four signs (B0.29 R4). */
+export interface AiKey {
+  provider: string;
+  last_four: string;
+  added_by: string | null;
+  added_at: string;
+  test: "ok" | "refused" | null;
+  tested_at: string | null;
+  last_used_at: string | null;
+}
+
+/** What a person chose; null: as the server has it. */
+export interface AiChoice {
+  pays: "plan" | "key" | null;
+  model: string | null;
+  spare: string | null;
+  thought: string | null;
+  reply_tokens: number | null;
+}
+
+export interface AiCaps {
+  run: number;
+  day: number;
+  month: number;
+}
+
+/** The AI settings of an account (B0.29 R6, R9). */
+export interface AiSettingsAnswer extends AiChoice {
+  /** Whether this server has a safe place for a key. */
+  keeps_keys: boolean;
+  keys: AiKey[];
+  /** Whether a Claude plan was switched on at the start of the application. */
+  plan: boolean;
+  usual: { model: string; thought: string; reply_tokens: number };
+  caps: AiCaps & { confirmed_at: string | null; most_run: number };
+  models: { id: string; name: string; rupees_in: number; rupees_out: number }[];
+  thoughts: string[];
+  prices_of: string;
+  rupees_per_dollar: number;
+}
+
+export interface AiUsageSum {
+  /** Two projects may have one name. */
+  id: string;
+  name: string;
+  calls: number;
+  tokens: number;
+  rupees: string;
+}
+
+/** What the agents used in a month (B0.29 R8). All rupees are estimates. */
+export interface AiUsage {
+  month: string;
+  month_rupees: string;
+  cap: number | null;
+  near: boolean;
+  sums: Record<"day" | "agent" | "project_name", AiUsageSum[]>;
+  rows: { not_told: number }[];
 }
 
 export interface AgentRecord {
@@ -477,6 +546,10 @@ export interface AgentRecord {
   tokens: number | null;
   /** Its version, counted from 1. */
   number: number;
+  /** What a person chose for it alone; none: as the team (B0.29 R9). */
+  model: string | null;
+  thought: string | null;
+  reply_tokens: number | null;
 }
 
 /** What a version of an agent holds (B0.27 R9). */
@@ -484,6 +557,8 @@ export type AgentContent = Pick<
   AgentRecord,
   "name" | "purpose" | "method" | "rules" | "tools" | "steps" | "tokens"
 >;
+/** Which model it thinks with, and how: chosen in the settings (B0.29 R9). */
+export type AgentThinks = Pick<AgentRecord, "model" | "thought" | "reply_tokens">;
 
 export interface AgentVersion extends AgentContent {
   number: number;
@@ -495,7 +570,7 @@ export interface AgentVersion extends AgentContent {
   at: string | null;
   /** The version whose content was taken again. */
   back: number | null;
-  changed: (keyof AgentContent | "enabled")[];
+  changed: (keyof AgentContent | keyof AgentThinks | "enabled")[];
 }
 
 /** An agent's workspace. */
@@ -1235,7 +1310,7 @@ export class ServerClient implements ProjectServer {
     project: string,
     agent: string,
     base: number,
-    content: Partial<AgentContent>,
+    content: Partial<AgentContent & AgentThinks>,
     enabled: boolean,
   ): Promise<void> {
     const path = `/projects/${project}/agents/${agent}/workspace`;
@@ -1271,8 +1346,48 @@ export class ServerClient implements ProjectServer {
   }
 
   /** The same list, which is read also while Arcazar AI is switched off (B0.24 R40). */
-  async agentWork(project: string): Promise<AgentRun[]> {
-    return (await this.call<{ runs: AgentRun[] }>("GET", `/projects/${project}/agent-work`)).runs;
+  agentWork(project: string): Promise<AgentWork> {
+    return this.call("GET", `/projects/${project}/agent-work`);
+  }
+
+  aiSettings(): Promise<AiSettingsAnswer> {
+    return this.call("GET", "/ai/settings");
+  }
+
+  /** What is not named stays as it is on the server. */
+  chooseAi(choice: Partial<AiChoice>): Promise<AiSettingsAnswer> {
+    return this.call("PUT", "/ai/settings", choice);
+  }
+
+  /** The person confirms what a key may cost: no paid call is made without it. */
+  confirmCaps(caps: AiCaps): Promise<AiSettingsAnswer> {
+    return this.call("PUT", "/ai/caps", caps);
+  }
+
+  /** Ends the work of all agents in every project. */
+  async stopAllAgents(): Promise<number> {
+    return (await this.call<{ stopped: number }>("POST", "/ai/stop")).stopped;
+  }
+
+  aiUsage(month?: string): Promise<AiUsage> {
+    return this.call("GET", `/ai/usage${month === undefined ? "" : `?month=${month}`}`);
+  }
+
+  async putAiKey(provider: string, key: string): Promise<AiKey> {
+    return (await this.call<{ key: AiKey }>("PUT", `/ai/keys/${provider}`, { key })).key;
+  }
+
+  /** Asks the provider whether it accepts the key; it costs nothing. */
+  async testAiKey(provider: string): Promise<AiKey> {
+    return (await this.call<{ key: AiKey }>("POST", `/ai/keys/${provider}/test`)).key;
+  }
+
+  async removeAiKey(provider: string): Promise<void> {
+    await this.call("DELETE", `/ai/keys/${provider}`);
+  }
+
+  async answerInvitation(answered: boolean): Promise<void> {
+    await this.call("PUT", "/ai/invitation", { answered });
   }
 
   async agentRun(project: string, run: string): Promise<AgentRun> {

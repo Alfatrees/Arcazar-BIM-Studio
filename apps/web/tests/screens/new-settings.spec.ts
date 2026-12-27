@@ -11,17 +11,17 @@ import { SCREENS, toNewScreen } from "../workspace.js";
 
 const PARTS: [string, string][] = [
   ["Overview", ""],
-  ["Providers and keys", "B0.29"],
-  ["Models", "B0.29"],
+  ["Providers and keys", ""],
+  ["Models", ""],
   ["Spending and limits", ""],
   ["Agents", ""],
-  ["Approvals", "B0.29"],
+  ["Approvals", ""],
   ["Tools and permissions", ""],
   ["Tool servers (MCP)", ""],
   ["Outside assistants", ""],
   ["Skills", "B1"],
-  ["Knowledge", "B0.29"],
-  ["Chat", "B0.29"],
+  ["Knowledge", ""],
+  ["Chat", ""],
   ["Files and voice", "B1"],
   ["History and memory", ""],
   ["Privacy", ""],
@@ -104,7 +104,7 @@ test("Overview says what thinks, who pays, what is connected and what needs atte
   await expect(body(page).getByRole("region", { name: "Needs attention" })).toContainText(
     "Nothing needs attention.",
   );
-  await expect(body(page).locator('[data-phase="B0.29"]')).toContainText("Spent this month");
+  await expect(body(page).getByRole("region", { name: "Spent this month" })).toContainText("₹0.00");
   // Straight to the assistants, and back to the drawing.
   await body(page).getByRole("button", { name: "Outside assistants" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Outside assistants" })).toBeVisible();
@@ -153,7 +153,7 @@ test("the limits of a run, and an assistant connected and ended, work from here"
   await openSettings(page);
   await show(page, "Spending and limits", false);
   await expect(body(page)).toContainText("One run: 150,000 tokens and ₹150");
-  await expect(body(page).locator("[data-phase]")).toHaveCount(4);
+  await expect(body(page).locator("[data-phase]")).toHaveCount(1);
 
   await show(page, "Outside assistants", false);
   await body(page).getByRole("button", { name: "Connect an assistant" }).click();

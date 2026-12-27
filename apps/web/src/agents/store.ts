@@ -62,32 +62,96 @@ interface Invitation {
   answered: boolean;
   signedIn: (person: string) => void;
   answer: () => void;
+  /** Shows it again (B0.29 R2). Whether the server has it so. */
+  again: () => Promise<boolean>;
+  /** Keeps the answer with the person on the server (B0.29 R21); given by the application. */
+  keep: ((answered: boolean) => Promise<void>) | null;
+  /** How often it was changed here: an answer of the server asked for before a change is old. */
+  changes: number;
+  /** What the server holds. It counts, in every browser; only an answer given here that the server
+   * does not have yet is handed to it. */
+  heard: (answered: boolean, asked: number) => void;
 }
 
 const keyOf = (person: string) => `arcazar.ai-invitation.${person}`;
+/** Answered here, and not yet with the server. */
+const HERE = "answered";
+/** Answered, and the server knows. */
+const KEPT = "kept";
 
 /** The invitation to connect an AI, for each person on this browser. */
-export const useInvitation = create<Invitation>((set, get) => ({
-  person: null,
-  answered: false,
-  signedIn: (person) => {
-    if (get().person === person) return;
-    let answered = false;
-    try {
-      answered = localStorage.getItem(keyOf(person)) === "answered";
-    } catch {
-      // Without storage the answer lasts as long as the page.
-    }
-    set({ person, answered });
-  },
-  answer: () => {
-    set({ answered: true });
-    const { person } = get();
-    if (person === null) return;
-    try {
-      localStorage.setItem(keyOf(person), "answered");
-    } catch {
-      // As above.
-    }
-  },
-}));
+export const useInvitation = create<Invitation>((set, get) => {
+  const hand = () => {
+    const { keep, person, changes } = get();
+    void keep?.(true).then(
+      () => {
+        if (get().person !== person || get().changes !== changes) return;
+        waits = false;
+        write(person, KEPT);
+      },
+      // Not reached: this browser still knows, and tells the server with the next look.
+      () => undefined,
+    );
+  };
+  return {
+    person: null,
+    answered: false,
+    keep: null,
+    changes: 0,
+    signedIn: (person) => {
+      if (get().person === person) return;
+      set((s) => ({ person, answered: typeof read(person) === "string", changes: s.changes + 1 }));
+    },
+    answer: () => {
+      set((s) => ({ answered: true, changes: s.changes + 1 }));
+      waits = true;
+      write(get().person, HERE);
+      hand();
+    },
+    again: async () => {
+      const { keep, person } = get();
+      try {
+        await keep?.(false);
+      } catch {
+        return false;
+      }
+      if (get().person !== person) return true;
+      set((s) => ({ answered: false, changes: s.changes + 1 }));
+      write(person, null);
+      return true;
+    },
+    heard: (answered, asked) => {
+      const { person, changes } = get();
+      if (asked !== changes) return;
+      const mark = read(person);
+      if (!answered && (mark === undefined ? waits : mark === HERE)) {
+        hand();
+        return;
+      }
+      write(person, answered ? KEPT : null);
+      set({ answered });
+    },
+  };
+});
+
+/** Whether an answer given here is not with the server yet, where the browser keeps nothing. */
+let waits = false;
+
+/** The mark of the person; undefined where the browser keeps nothing. */
+function read(person: string | null): string | null | undefined {
+  if (person === null) return null;
+  try {
+    return localStorage.getItem(keyOf(person));
+  } catch {
+    return undefined;
+  }
+}
+function write(person: string | null, mark: string | null) {
+  if (person === null) return;
+  try {
+    if (mark === null) localStorage.removeItem(keyOf(person));
+    else localStorage.setItem(keyOf(person), mark);
+  } catch {
+    // Without storage the answer lasts as long as the page.
+  }
+}

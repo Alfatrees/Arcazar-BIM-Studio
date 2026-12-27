@@ -223,3 +223,23 @@
 .chat .ai-picture {
   height: calc(var(--picture) * 0.4);
 }
+/* As the person chose it in the settings (B0.29): the size of the words, and how much of the
+ * drawing shows through. */
+.chat[data-text="small"] {
+  font-size: var(--font-xs);
+}
+.chat[data-text="large"] {
+  font-size: var(--font-lg);
+}
+.chat[data-text="large"] :is(textarea, .chat-body p, .chat-body li, .notice) {
+  font-size: inherit;
+}
+.chat[data-text="small"] :is(textarea, .chat-body p, .chat-body li, .notice) {
+  font-size: inherit;
+}
+.chat[data-glass="less"] {
+  --chat-glass: var(--chat-glass-less);
+}
+.chat[data-glass="solid"] {
+  --chat-glass: var(--surface);
+}

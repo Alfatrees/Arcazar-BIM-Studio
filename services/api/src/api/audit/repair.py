@@ -75,6 +75,17 @@ async def repair_row(c: Conn, project: str, repair: str, lock: bool = False) -> 
     return row
 
 
+async def _still_told(c: Conn, issue: Row) -> bool:
+    """False when the issue is about a talk whose words were deleted. Until this transaction ends no
+    such deletion begins. It comes before the locks of the repair and the issue, in the order of
+    `app.forget_quotes`, so that neither waits for the other."""
+    kept = await c.fetchval(
+        "SELECT forgotten_at IS NULL FROM app.agent_runs WHERE run_id = $1::uuid FOR KEY SHARE",
+        issue["subject"],
+    )
+    return kept is not False
+
+
 def shown(row: Row) -> dict[str, Any]:
     """A repair as the log shows it. What it replaced is kept, and only named here."""
 
@@ -249,6 +260,9 @@ async def repair_job(ctx: JobContext) -> None:
         why = errors.switched_off().message
     else:
         done, why = await _worked_out(ctx, row, issue, steps)
+    if not await _still_told(c, issue):
+        # Deleted while it was worked out: what was looked at is not written down.
+        done, why, steps = None, "", _Log()
     # Only now are its rows taken: nobody waits for the working out.
     row = await repair_row(c, ctx.project, repair, lock=True)
     if row["state"] != "running":
@@ -380,6 +394,9 @@ async def keep(svc: Services, account: str, person: str, project: str, repair: s
             raise
         why = _said(error)
     async with svc.db.tx(account, project) as c:
+        row = await repair_row(c, project, repair)
+        if not await _still_told(c, await issue_row(c, project, row["issue_id"])):
+            why = GONE
         row = await repair_row(c, project, repair, lock=True)
         if row["state"] == "proposed":
             issue = await issue_row(c, project, row["issue_id"], lock=True)
@@ -418,6 +435,7 @@ async def _keep(svc: Services, account: str, person: str, project: str, repair: 
             # An audit writes its issues in a moment. Saves wait behind this one, so it does not
             # wait long for anything.
             await c.execute("SET LOCAL lock_timeout = '2s'")
+            await _still_told(c, issue)
             row = await repair_row(c, project, repair, lock=True)
             if row["state"] == "kept":
                 return row  # pressed twice: it was carried out once
