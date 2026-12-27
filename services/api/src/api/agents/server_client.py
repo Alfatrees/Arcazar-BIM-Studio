@@ -135,7 +135,12 @@ def parsed(url: str) -> Address:
             " has a field of its own.",
         )
     secure = parts.scheme == "https"
-    return Address(url, parts.hostname, port or (443 if secure else 80), secure)
+    try:
+        # As the library writes it, by which a redirect is told from another address.
+        host = httpx2.URL(url).host
+    except httpx2.InvalidURL:
+        raise refused("not_allowed", "This is not an address.") from None
+    return Address(url, host, port or (443 if secure else 80), secure)
 
 
 class _Way(httpcore2.AsyncNetworkBackend):
@@ -143,7 +148,9 @@ class _Way(httpcore2.AsyncNetworkBackend):
 
     def __init__(self, secure: bool, inward: bool) -> None:
         self.secure, self.inward = secure, inward
-        self.inner = httpcore2.AnyIOBackend()
+        self.inner: httpcore2.AsyncNetworkBackend = httpcore2.AnyIOBackend()
+        # The one that answered is asked first the next time, if the name still leads there.
+        self.good = ""
 
     async def connect_tcp(
         self,
@@ -153,15 +160,20 @@ class _Way(httpcore2.AsyncNetworkBackend):
         local_address: str | None = None,
         socket_options: Any = None,
     ) -> httpcore2.AsyncNetworkStream:
-        *others, last = await judged(host, port, self.secure, self.inward)
-        for address in others:
+        addresses = await judged(host, port, self.secure, self.inward)
+        addresses.sort(key=lambda a: a != self.good)
+        for address in addresses:
             try:
-                return await self.inner.connect_tcp(
+                found = await self.inner.connect_tcp(
                     address, port, timeout, local_address, socket_options
                 )
             except httpcore2.ConnectError, httpcore2.ConnectTimeout:
-                continue
-        return await self.inner.connect_tcp(last, port, timeout, local_address, socket_options)
+                if address == addresses[-1]:
+                    raise
+            else:
+                self.good = address
+                return found
+        raise AssertionError("unreachable")
 
     async def connect_unix_socket(
         self, path: str, timeout: float | None = None, socket_options: Any = None
@@ -296,7 +308,10 @@ class Visit:
         if self.sign_in is None:
             return value
         if isinstance(value, str):
-            return value.replace(self.sign_in, "(the sign-in)")
+            # Also as it is written within JSON.
+            for form in (self.sign_in, json.dumps(self.sign_in)[1:-1]):
+                value = value.replace(form, "(the sign-in)")
+            return value
         if isinstance(value, list):
             return [self._without(v) for v in value]
         if isinstance(value, dict):

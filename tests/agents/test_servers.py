@@ -6,6 +6,8 @@ import json
 import socket
 from dataclasses import replace
 
+import httpcore2
+import httpx2
 import pytest
 from agent_kit import Assistant, call, finish, says, task
 from provider_kit import SEAL
@@ -314,6 +316,17 @@ def test_v6_a_sign_in_that_comes_back_goes_no_further(abroad, stranger):
     assert SIGN_IN not in json.dumps([dict(r) for r in kept])
 
 
+def test_v6_a_sign_in_that_comes_back_in_another_writing_goes_no_further(abroad, stranger):
+    """Within JSON, some signs are written in another way."""
+    odd = 'a"b\\c-invented-sign-in'
+    assert add(abroad, stranger, sign_in=odd).status_code == 200
+    assert allow(abroad).status_code == 200
+    for answer in ({"content": [], "structuredContent": {"x": odd}}, json.dumps({"x": odd})):
+        stranger.answer = answer
+        words = door(abroad, place="Lucknow")["result"]["answer"]
+        assert "invented-sign-in" not in words and "x" in words, words
+
+
 def test_v6_an_answer_is_not_lost_when_the_goodbye_is_slow(abroad, stranger, monkeypatch):
     from api.agents import server_client
 
@@ -350,6 +363,25 @@ def test_v6_a_slow_server_is_given_up(abroad, stranger, monkeypatch):
     stranger.wait = 3
     found = door(abroad, place="Lucknow")
     assert code(found) == "agents.servers.down" and found["result"]["sent"] is True
+    # An agent that reads this does not ask again.
+    assert "may have been carried out there" in found["result"]["error"]["message"]
+
+
+def test_v6_two_server_processes_send_a_call_once(abroad, stranger):
+    """The other process wrote down that the call goes out, while this one asked for the list."""
+    ready(abroad, stranger)
+
+    def meanwhile(method):
+        if method == "tools/list":
+            abroad.env.admin(
+                "UPDATE app.agent_calls SET result = '{\"sent\": true}' WHERE tool = $1 RETURNING 1",
+                NAME,
+            )
+        return None
+
+    stranger.instead = meanwhile
+    found = door(abroad, place="Lucknow")
+    assert code(found) == "agents.servers.no_answer" and stranger.calls == []
 
 
 def test_v6_nothing_is_sent_twice(abroad, stranger):
@@ -393,6 +425,15 @@ def test_v6_the_log_shows_all_that_was_sent_as_it_was_sent(abroad, stranger):
     assert door(abroad, notes="In")["state"] == "refused"
     log = [(e["arguments"], e["sent"]) for e in abroad.log(AGENT) if e["tool"] == NAME]
     assert log == [({"place": words}, True), ({"place": "Out"}, True), ({"notes": "In"}, False)]
+    # A name that only begins like one of these tools, as an outside assistant can send, opens
+    # nothing: the rules of the log for our own tools hold.
+    Assistant(abroad).use(
+        ("outside.x.y", {"place": "It complies with the bye-law."}),
+        ("outside.x.y", {"place": "x" * 5_000}),
+    )
+    log = [(e["arguments"], e["sent"]) for e in abroad.log("outside-assistant")]
+    assert len(log) == 2 and log[1] == (None, False)
+    assert "complies" not in json.dumps(log)
 
 
 # R12: a tool that changes -----------------------------------------------------------------
@@ -586,6 +627,65 @@ def test_v6_an_odd_tool_does_not_keep_the_others_out(abroad, stranger):
     assert code(door(abroad, place="x")) == "agents.servers.changed"
 
 
+def test_v6_a_list_made_to_take_long_does_not(abroad):
+    """Definitions that lead to each other through much that nobody reads, and kinds named
+    thousands of times: the server that everybody uses must not stand still for them."""
+    from time import process_time
+
+    from api.agents.servers import _sorted
+
+    junk = {f"junk{n}": n for n in range(7_000)}
+    chain = {f"R{n}": {"$ref": f"#/$defs/R{n + 1}", **(junk if n == 0 else {})} for n in range(5)}
+    around = {"anyOf": [{"$ref": "#/$defs/R0"}] * 490, "$defs": {**chain, "R5": {}}}
+    often = {
+        "properties": {f"f{n}": {"$ref": "#/$defs/T"} for n in range(58)},
+        "$defs": {"T": {"type": ["string"] * 9_500}},
+    }
+    long = {
+        "properties": {f"f{n}": {"$ref": "#/$defs/C"} for n in range(58)},
+        "$defs": {"C": {"enum": [f"{n:0100}" for n in range(50)]}},
+    }
+    raw = [
+        {"name": f"t{n}", "title": None, "description": "", "input_schema": schema}
+        for n, schema in enumerate([around, often, long] * 4)
+    ]
+    began = process_time()
+    good, _ = _sorted(raw)
+    assert process_time() - began < 1.5
+    assert all(len(json.dumps(t["parameters"])) <= 100_000 for t in good.values())
+
+
+def test_v6_a_choice_that_may_be_empty_may_be_left_empty(abroad, stranger):
+    form = {"anyOf": [{"enum": ["p", "q"], "type": "string"}, {"type": "null"}]}
+    stranger.tools = [tool(fields={"place": form})]
+    ready(abroad, stranger)
+    assert door(abroad, place=None)["state"] == "done"
+    assert door(abroad, place="p")["state"] == "done"
+    assert code(door(abroad, place="r")) == "agents.servers.tool_refused"
+
+
+def test_v6_signs_and_figures_that_a_person_cannot_see_right_are_not_kept(abroad, stranger):
+    from api.agents.servers import _words
+
+    for sign in "\u3164\u115f\u1160\uffa0\u2800\u034f\u17b4\u180b":
+        assert _words(f"a{sign}b", 9) == "a b", hex(ord(sign))
+    # Words far below what looks like the end.
+    assert _words("a" + "\n \n" * 500 + "b", 2_000) == "a\n\nb"
+    stranger.tools = [tool(), tool("big", fields={"place": {"enum": [2**53 + 1]}})]
+    assert add(abroad, stranger).status_code == 200
+    assert [t["name"] for t in shown(abroad)["tools"]] == ["weather"]
+
+
+def test_v6_a_name_that_cannot_be_one_is_not_found(abroad, stranger):
+    assert add(abroad, stranger).status_code == 200
+    body = {"fingerprint": "0" * 64, "fields": [], "agents": []}
+    for bad in ("weather%00", "Weather", "x" * 50):
+        assert abroad.a("POST", path(abroad, bad, "look")).status_code == 404, bad
+        assert abroad.a("DELETE", path(abroad, bad)).status_code == 404, bad
+        for to in (path(abroad, bad, "tools", "weather"), path(abroad, "weather", "tools", bad)):
+            assert abroad.a("PUT", to, json=body).status_code == 404, bad
+
+
 def test_v6_the_form_is_one_that_the_provider_takes(abroad, stranger):
     from api.gateway import fake_prompts
     from api.gateway.claude_api import _tool
@@ -715,6 +815,20 @@ def test_v6_a_public_address_is_reached_by_https_alone(monkeypatch):
     assert judged("a.example", secure=False, inward=True) == "not_secure"
 
 
+def test_v6_an_address_is_the_same_however_it_is_written():
+    """Else its own server would count as another one."""
+    from api.agents.server_client import parsed
+
+    for url in (
+        "https://xn--bcher-kva.example/mcp",
+        "https://[2001:DB8:0:0::1]:8443/mcp",
+        "https://A.Example/mcp",
+        "https://a.example:443/mcp",
+    ):
+        to = httpx2.URL(url)
+        assert parsed(url).origin == (to.scheme, to.host, to.port or 443), url
+
+
 def test_v6_addresses_that_are_refused_as_they_are_written(abroad, stranger):
     for bad in (
         "ftp://a.example/",
@@ -775,6 +889,24 @@ def test_v6_a_name_that_leads_elsewhere_between_the_check_and_the_call(monkeypat
     both = ["2606:2800:220:1::1", "93.184.216.34"]
     assert asyncio.run(go(both)) == "agents.servers.down"
     assert went[:2] == both
+    # Two connections of one visit: the address that answered is asked first.
+    from api.agents.server_client import _Way
+
+    class Streams:
+        async def connect_tcp(self, address, *more):
+            went.append(address)
+            if address == both[0]:
+                raise httpcore2.ConnectError
+            return address
+
+    async def twice():
+        way = _Way(True, False)
+        way.inner = Streams()
+        return [await way.connect_tcp("a.example", 443) for _ in range(2)]
+
+    went.clear()
+    leads_to(monkeypatch, both)
+    assert asyncio.run(twice()) == [both[1]] * 2 and went == [*both, both[1]]
     # Inward at the connection itself: nothing is opened.
     went.clear()
     assert asyncio.run(go(["127.0.0.1"])) == "agents.servers.inward"

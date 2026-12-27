@@ -34,6 +34,12 @@ export function ToolServers({ server, project }: Props) {
   const [note, setNote] = useState<Note | null>(null);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The keyboard goes on from the button that opened the form.
+  const [back, setBack] = useState(false);
+  const close = () => {
+    setBack(true);
+    setAdding(false);
+  };
 
   const look = useCallback(() => {
     server.toolServers(project).then(
@@ -87,9 +93,15 @@ export function ToolServers({ server, project }: Props) {
           found={found}
           busy={busy}
           onLook={() => work(server.lookToolServer(project, s.id), `${s.name} was asked again.`)}
-          onRemove={() =>
-            work(server.removeToolServer(project, s.id), `${s.name} is removed, with its sign-in.`)
-          }
+          onRemove={async () => {
+            const said = `${s.name} is removed, with its sign-in.`;
+            const gone = await work(server.removeToolServer(project, s.id), said);
+            if (gone)
+              requestAnimationFrame(() =>
+                document.querySelector<HTMLElement>('[data-control="servers.add"]')?.focus(),
+              );
+            return gone;
+          }}
           onAllow={(tool, fields, agents) =>
             work(
               server.allowServerTool(project, s.id, tool, fields, agents),
@@ -104,17 +116,17 @@ export function ToolServers({ server, project }: Props) {
         <Adding
           found={found}
           busy={busy}
-          onCancel={() => {
-            setAdding(false);
-          }}
+          onCancel={close}
           onAdd={async (body) => {
             const said = `${body.name} is added. All of its tools are switched off.`;
-            if (await work(server.addToolServer(project, body), said)) setAdding(false);
+            if (await work(server.addToolServer(project, body), said)) close();
           }}
         />
       ) : (
         <Button
           tone="accent"
+          control="servers.add"
+          autoFocus={back}
           onClick={() => {
             setAdding(true);
           }}
@@ -232,6 +244,7 @@ function OneServer(p: {
 }) {
   const { s, busy } = p;
   const [asking, setAsking] = useState(false);
+  const [asked, setAsked] = useState(false);
   const [open, setOpen] = useState<string[]>([]);
   return (
     <section className="settings-card server-card" aria-label={s.name} data-tool-server={s.id}>
@@ -291,6 +304,7 @@ function OneServer(p: {
               Remove
             </Button>
             <Button
+              autoFocus
               onClick={() => {
                 setAsking(false);
               }}
@@ -306,7 +320,9 @@ function OneServer(p: {
           </Button>
           <Button
             label={`Remove ${s.name}`}
+            autoFocus={asked}
             onClick={() => {
+              setAsked(true);
               setAsking(true);
             }}
           >
@@ -330,7 +346,8 @@ const kinds = (all: string[]) => all.map((k) => KIND[k] ?? k).join(" or ");
 
 /** What a field takes, in words. */
 function takes(f: ServerField): string {
-  if (f.choices.length > 0) return `one of: ${f.choices.map(String).join(", ")}`;
+  if (f.choices.length > 0)
+    return `one of: ${f.choices.map((c) => (c === null ? "nothing" : String(c))).join(", ")}`;
   if (f.anything) return "anything: you cannot see beforehand what will stand in it";
   return f.of.length > 0 ? `a list of ${kinds(f.of)}` : kinds(f.kinds);
 }
@@ -345,6 +362,14 @@ function OneTool(p: {
   const { t } = p;
   const [fields, setFields] = useState(t.allowed);
   const [agents, setAgents] = useState(t.agents);
+  // What another window allowed meanwhile is shown, in place of what was ticked here.
+  const now = JSON.stringify([t.allowed, t.agents]);
+  const [saw, setSaw] = useState(now);
+  if (saw !== now) {
+    setSaw(now);
+    setFields(t.allowed);
+    setAgents(t.agents);
+  }
   const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
   const missing = t.fields.filter((f) => f.needed && !f.heading && !fields.includes(f.path));
   const flip = (all: string[], one: string, on: boolean) =>

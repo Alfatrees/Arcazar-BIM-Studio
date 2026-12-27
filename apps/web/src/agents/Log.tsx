@@ -83,7 +83,9 @@ export function LogList({ log }: { log: AgentCall[] | null }) {
               {c.sent !== null && (
                 <span className="ai-sent">
                   {c.sent ? "Sent: " : "Not sent: "}
-                  {JSON.stringify(c.arguments, null, 1)}
+                  {c.arguments === null
+                    ? "too long to show here"
+                    : JSON.stringify(c.arguments, null, 1)}
                 </span>
               )}
               {c.error !== null && <span>Refused: {c.error.message}</span>}

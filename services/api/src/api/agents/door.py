@@ -60,6 +60,9 @@ def refused(code: str, message: str) -> dict[str, Any]:
     return {"state": "refused", "result": {"error": {"code": code, "message": message[:500]}}}
 
 
+WENT_OUT = "The call went out, and may have been carried out there. Do not send it again."
+
+
 def _made_from(*place: Any) -> str:
     """An identity that is the same each time it is made from the same place."""
     return uuid.uuid5(SEED, ":".join(str(p) for p in place)).hex
@@ -305,13 +308,10 @@ class Call:
     async def abroad(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         """A call of a tool server's tool (B0.29 R11 to R13)."""
         who, place = self.who, (self.who.task, self.step, self.number)
+        # What the first one did there, nobody here knows.
+        lost = AgentError(503, "agents.servers.no_answer", "The answer was lost.")
         if self.sent:
-            # Sent again after a restart: what the first one did there, nobody here knows.
-            raise AgentError(
-                503,
-                "agents.servers.no_answer",
-                "The call went out and its answer was lost. It may have been carried out there.",
-            )
+            raise lost
 
         async def goes_out(c: Conn) -> None:
             state = await c.fetchrow(
@@ -320,12 +320,16 @@ class Call:
             )
             if state is None or state["stopping"] or state["state"] != "running":
                 raise AgentError(409, "agents.runtime.stopped", "This run was stopped.")
-            await c.execute(
+            mine = await c.fetchval(
                 "UPDATE app.agent_calls SET result = '{\"sent\": true}'"
-                " WHERE task_id = $1::uuid AND step = $2 AND call = $3",
+                " WHERE task_id = $1::uuid AND step = $2 AND call = $3 AND result IS NULL"
+                " RETURNING true",
                 *place,
             )
             self.sent = True
+            if not mine:
+                # Another server process sent it a moment ago.
+                raise lost
 
         return await servers.use(
             self.svc.db,
@@ -502,6 +506,8 @@ async def use(
             if name == tools.FROM_BRIEF and isinstance(error.details, dict):
                 answer["result"]["refused"] = error.details.get("refused", [])
             if call.sent:
+                said = f"{error.message[:300]} {WENT_OUT}"
+                answer = refused(error.code, said)
                 answer["result"]["sent"] = True
         async with svc.db.tx(who.account, who.project) as c:
             await _write_down(c, call, answer)

@@ -155,6 +155,32 @@ test("a server is added; its tools are off until a person allows fields and agen
   await expect(head(page)).toContainText("Off");
 });
 
+test("what another window switches off is no longer ticked here", async ({ page }) => {
+  const project = await open(page);
+  await add(page);
+  const agent = (at: Page) => weather(at).getByRole("checkbox", { name: "Rule adviser" });
+  await head(page).click();
+  await weather(page)
+    .getByRole("checkbox", { name: /^place/ })
+    .check();
+  await agent(page).check();
+  await button(page, "Save weather").click();
+  await expect(head(page)).toContainText("On for Rule adviser");
+  const other = await page.context().newPage();
+  await other.goto(project);
+  await linkReady(other);
+  await other.getByRole("button", { name: "AI settings" }).click();
+  await show(other);
+  await head(other).click();
+  await agent(other).uncheck();
+  await button(other, "Save weather").click();
+  await expect(head(other)).toContainText("Off");
+
+  await button(page, "Ask Weather again").click();
+  await expect(head(page)).toContainText("Off");
+  await expect(agent(page)).not.toBeChecked();
+});
+
 test("a tool that changed is off, and says that it must be looked at again", async ({ page }) => {
   const project = await open(page);
   await add(page);
@@ -204,6 +230,7 @@ test("an address that leads inward is refused without the person's word, and sai
   expect(signIns).toEqual([]);
   await button(page, "Cancel").click();
   await expect(body(page)).toContainText("No tool server is added to this project.");
+  await expect(button(page, "Add a tool server")).toBeFocused();
 });
 
 test("a server is removed after a question", async ({ page }) => {
@@ -211,12 +238,16 @@ test("a server is removed after a question", async ({ page }) => {
   await add(page);
   await button(page, "Remove Weather").click();
   const question = body(page).getByRole("alertdialog", { name: "Remove Weather" });
-  await question.getByRole("button", { name: "Keep it" }).click();
+  // The keyboard is led to the question, and back.
+  await expect(question.getByRole("button", { name: "Keep it" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(button(page, "Remove Weather")).toBeFocused();
   await expect(weather(page)).toBeVisible();
   await button(page, "Remove Weather").click();
   await question.getByRole("button", { name: "Remove" }).click();
   await expect(weather(page)).toHaveCount(0);
   await expect(body(page).getByRole("status")).toContainText("Weather is removed");
+  await expect(button(page, "Add a tool server")).toBeFocused();
 });
 
 test("without a project it says to open one", async ({ page }) => {
