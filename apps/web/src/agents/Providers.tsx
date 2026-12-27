@@ -9,7 +9,7 @@ import { Notice, Question } from "../design/parts.js";
 import { openSettings } from "../shell/settingsPath.js";
 import { focusAt, Setting } from "../shell/Setting.js";
 import type { ServerClient } from "../state/server.js";
-import { AddKey, KeyField, testWords } from "./AddKey.js";
+import { AddKey, KeyField, tested } from "./AddKey.js";
 import { ANTHROPIC, keyOf, useAiSettings } from "./useAiSettings.js";
 import { when } from "./words.js";
 
@@ -70,7 +70,7 @@ export function Providers({ server }: { server: ServerClient }) {
                 onClick={() =>
                   void run(async () => {
                     try {
-                      return testWords(await server.testAiKey(ANTHROPIC));
+                      return tested(await server.testAiKey(ANTHROPIC));
                     } finally {
                       await look();
                     }

@@ -190,7 +190,9 @@ test("no credit left at Anthropic is said with its button", async ({ page }) => 
   await open(page);
   await paying(page, POOR, [150, 500, 3000]);
   await ask(page);
-  await expect(edge(page)).toContainText("no credit left at Anthropic", { timeout: 60_000 });
+  await expect(edge(page)).toContainText("Your account at Anthropic has no credit left.", {
+    timeout: 60_000,
+  });
   await edge(page).getByRole("button", { name: "Try again" }).click();
   await state(page, "ready");
 });

@@ -20,11 +20,11 @@ interface Props {
   onDone?: () => void;
 }
 
-/** How the free test of a key went. */
-export const testWords = (key: AiKey) =>
-  key.test === "ok"
-    ? "Anthropic accepts the key. The test cost nothing."
-    : "Anthropic does not accept this key. Give another one.";
+/** How the free test of a key went, in words; a key that is refused is a fault. */
+export function tested(key: AiKey): string {
+  if (key.test === "ok") return "Anthropic accepts the key. The test cost nothing.";
+  throw new Error("Anthropic does not accept this key. Give another one.");
+}
 
 /** The field for a key, and what the server says of it. */
 export function KeyField({ server, task, onChange, onDone }: Props) {
@@ -148,7 +148,7 @@ export function AddKey(p: Props) {
                   setAnother(false);
                 }}
               />
-              {key?.test === "refused" && !another && (
+              {key?.test === "refused" && !another && note === null && (
                 <p>Anthropic does not accept the key ending in {key.last_four}.</p>
               )}
             </>
@@ -168,7 +168,7 @@ export function AddKey(p: Props) {
                 onClick={() =>
                   void run(async () => {
                     try {
-                      return testWords(await server.testAiKey(ANTHROPIC));
+                      return tested(await server.testAiKey(ANTHROPIC));
                     } finally {
                       await look();
                     }
