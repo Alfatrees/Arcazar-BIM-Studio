@@ -10,7 +10,7 @@ import { formatNumber } from "../format.js";
 import { openSettings } from "../shell/settingsPath.js";
 import { focusSetting, Setting } from "../shell/Setting.js";
 import type { AiUsage, ModelInfo, ServerClient } from "../state/server.js";
-import { CapsForm } from "./Caps.js";
+import { CapsForm, PROPOSED } from "./Caps.js";
 import { Limits } from "./ModelSettings.js";
 import { useAgentNames } from "./useAgentNames.js";
 import { keyOf, useAiSettings } from "./useAiSettings.js";
@@ -59,11 +59,28 @@ export function Spending({ server, project, limits, words }: Props) {
   const task = useAiSettings(server);
   const { found, note, busy, run, take } = task;
   const key = found === null ? undefined : keyOf(found);
+  const [back, setBack] = useState(0);
   return (
     <>
       <Setting
         id="caps"
         title="Caps in rupees"
+        changed={
+          key !== undefined &&
+          found !== null &&
+          (found.caps.run !== PROPOSED.run ||
+            found.caps.day !== PROPOSED.day ||
+            found.caps.month !== PROPOSED.month)
+        }
+        // Money: they are filled in, and hold only when the person confirms them.
+        onBack={() =>
+          run(() => {
+            setBack((n) => n + 1);
+            return Promise.resolve(
+              "The caps proposed at first are filled in. They hold when you confirm them.",
+            );
+          })
+        }
         what="The most a key may cost. No answer is asked for that could pass a cap; the agents stop and say so."
       >
         {found === null ? (
@@ -92,13 +109,15 @@ export function Spending({ server, project, limits, words }: Props) {
               )}
             </p>
             <CapsForm
-              key={`${String(found.caps.run)} ${String(found.caps.day)} ${String(found.caps.month)}`}
+              key={`${String(found.caps.run)} ${String(found.caps.day)} ${String(found.caps.month)} ${String(back)}`}
               caps={found.caps}
+              back={back > 0}
               busy={busy}
               confirm={found.caps.confirmed_at === null ? "Confirm the caps" : "Confirm these caps"}
               onConfirm={(caps) =>
                 void run(async () => {
                   take(await server.confirmCaps(caps));
+                  setBack(0);
                   // The form is made again with what holds now; the keyboard stays at the setting.
                   focusSetting("caps");
                   return "The caps are confirmed and hold at once.";

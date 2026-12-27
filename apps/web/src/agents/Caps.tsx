@@ -14,12 +14,14 @@ const LINES: [keyof AiCaps, string][] = [
   ["month", "One month, all projects together, ₹"],
 ];
 /** The caps that are proposed at first (B0.29 part 1). */
-const PROPOSED: AiCaps = { run: 150, day: 500, month: 3000 };
+export const PROPOSED: AiCaps = { run: 150, day: 500, month: 3000 };
 const MOST: Omit<AiCaps, "run"> = { day: 100_000, month: 1_000_000 };
 
 interface Props {
   caps: AiSettingsAnswer["caps"];
   busy: boolean;
+  /** Whether the proposed caps are filled in, in place of those that hold. */
+  back?: boolean;
   /** The words of the button that confirms. */
   confirm: string;
   onConfirm: (caps: AiCaps) => void;
@@ -40,9 +42,9 @@ function wrong(typed: Record<keyof AiCaps, string>, mostRun: number): string | n
   return null;
 }
 
-export function CapsForm({ caps, busy, confirm, onConfirm }: Props) {
+export function CapsForm({ caps, back = false, busy, confirm, onConfirm }: Props) {
   const words = (c: AiCaps) => ({ run: String(c.run), day: String(c.day), month: String(c.month) });
-  const [typed, setTyped] = useState(() => words(caps));
+  const [typed, setTyped] = useState(() => words(back ? PROPOSED : caps));
   const [fault, setFault] = useState<string | null>(null);
   const proposed = LINES.every(([what]) => typed[what].trim() === String(PROPOSED[what]));
   return (

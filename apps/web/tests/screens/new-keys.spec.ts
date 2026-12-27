@@ -289,6 +289,28 @@ test("the cap of a run, of a day and of a month: each is said, and raising it he
   await same();
 });
 
+test("caps that were changed are marked, and put back only when confirmed", async ({ page }) => {
+  await open(page);
+  await paying(page, GOOD, [200, 700, 4000]);
+  await toSettings(page, "Spending and limits");
+  const setting = body(page).locator('[data-setting="caps"]');
+  const run = page.getByLabel("One run, ₹");
+  await expect(setting).toContainText("Changed");
+  await page.getByRole("button", { name: "Put back: Caps in rupees" }).click();
+  await expect(run).toHaveValue("150");
+  await expect(setting).toContainText("They hold when you confirm them.");
+  // Money: nothing is kept without a person's word.
+  await page.reload();
+  await expect(run).toHaveValue("200");
+  await press(page, "Put this whole part back");
+  await expect(run).toHaveValue("150");
+  await press(page, AGAIN);
+  await expect(setting).toContainText("The caps are confirmed and hold at once.");
+  await expect(setting).not.toContainText("Changed");
+  await page.reload();
+  await expect(run).toHaveValue("150");
+});
+
 test("switched off for this project: the button leads to the switch, and back on it answers", async ({
   page,
 }) => {

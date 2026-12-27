@@ -2,8 +2,12 @@
 (R11 to R13)."""
 
 import asyncio
+import base64
+import io
 import json
+import logging
 import socket
+import zipfile
 from dataclasses import replace
 
 import httpcore2
@@ -97,6 +101,69 @@ def test_v6_a_server_is_added_and_every_tool_starts_off(abroad, stranger):
     assert stranger.calls == []
     refused = next(e for e in abroad.log(AGENT) if e["tool"] == NAME)
     assert refused["state"] == "refused"
+
+
+def test_v2_a_sign_in_is_found_nowhere_in_the_clear(abroad, stranger, caplog):
+    """V2 for the sign-in of a tool server, as `test_ai_keys.py` has it for a key: in no answer,
+    log, table or export."""
+    caplog.set_level(logging.DEBUG)
+    env = abroad.env
+    answers = [
+        add(abroad, stranger, sign_in=SIGN_IN),
+        allow(abroad),
+        abroad.a("GET", path(abroad)),
+        abroad.a("POST", path(abroad, "weather", "look")),
+        add(abroad, stranger, sign_in=[SIGN_IN]),
+        add(abroad, stranger, **{SIGN_IN: 1}),
+    ]
+    assert [r.status_code for r in answers] == [200, 200, 200, 200, 422, 422]
+    assert door(abroad, place="Lucknow")["state"] == "done"
+    stranger.instead = lambda _: (401, {}, b"not with " + SIGN_IN.encode())
+    answers.append(abroad.a("POST", path(abroad, "weather", "look")))
+    assert code(answers[-1]) == "agents.servers.sign_in"
+    answers.append(abroad.a("POST", f"/projects/{abroad.project}/export", json={}))
+    abroad.work()
+    job = answers[-1].json()["job"]["id"]
+    packed = abroad.a.ok("GET", f"/projects/{abroad.project}/jobs/{job}/result")
+    with zipfile.ZipFile(io.BytesIO(packed)) as z:
+        assert "manifest.json" in z.namelist()
+        export = b"".join(n.encode() + z.read(n) for n in z.namelist())
+    said = "".join(r.text + str(r.headers) for r in answers).encode()
+    logged = "".join(r.getMessage() + str(r.__dict__) for r in caplog.records).encode()
+    tables = env.admin("SELECT tablename AS t FROM pg_tables WHERE schemaname = 'app'")
+    stored = "\n".join(
+        str(r["row"])
+        for t in tables
+        for r in env.admin(f"SELECT x::text AS row FROM app.{t['t']} x")
+    ).encode()
+    assert stranger.url.encode() in stored  # the search does read the table of servers
+    raw = SIGN_IN.encode()
+    for name, place in (("said", said), ("log", logged), ("table", stored), ("export", export)):
+        for form in (raw, raw.hex().encode(), base64.b64encode(raw).rstrip(b"=")):
+            assert form not in place, name
+
+
+def test_v2_a_sign_in_copied_to_another_project_does_not_open_there(abroad, stranger):
+    assert add(abroad, stranger, sign_in=SIGN_IN).status_code == 200
+    mine, other = abroad.project, create_project(abroad.a, "Another")
+    columns = ", ".join(
+        r["c"]
+        for r in abroad.env.admin(
+            "SELECT quote_ident(column_name) AS c FROM information_schema.columns WHERE"
+            " table_schema = 'app' AND table_name = 'tool_servers' AND column_name <> 'project_id'"
+        )
+    )
+    abroad.env.admin(
+        f"INSERT INTO app.tool_servers (project_id, {columns}) SELECT $1::uuid, {columns}"
+        " FROM app.tool_servers WHERE project_id = $2::uuid RETURNING 1",
+        other,
+        mine,
+    )
+    stranger.heads.clear()
+    abroad.project = other
+    answer = abroad.a("POST", path(abroad, "weather", "look"))
+    assert code(answer) == "agents.servers.sign_in_unreadable"
+    assert stranger.heads == []
 
 
 def test_v6_an_allowed_tool_is_used_by_that_agent_alone(abroad, stranger):

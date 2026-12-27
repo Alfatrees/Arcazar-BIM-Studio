@@ -23,7 +23,7 @@ const TIMES: [number, string][] = [
   [3650, "10 years"],
 ];
 const GOES =
-  "Its words go: what was asked, what the agents answered, and what was sent. The design, its history, your approvals and what was spent stay, and so does the name of an option made for it. A finding of the audit, and its repair, keep the sentence of an agent that they quote. A kept proposal can then no longer be taken back in one step.";
+  "Its words go: what was asked, what the agents answered, and what was sent. The design, its history, your approvals and what was spent stay, and so does the name of an option made for it. A finding of the audit, and its repair, stay without the sentence of an agent that they quoted. A kept proposal can then no longer be taken back in one step.";
 
 /** As the server has it at first (R15). */
 const USUAL = 180;
