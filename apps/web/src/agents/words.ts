@@ -139,6 +139,14 @@ export const toolWords = (tool: string): string => {
   return TOOL[tool] ?? tool.replace(/[._]/g, " ");
 };
 
+const PROVIDER: Record<string, string> = {
+  anthropic: "Anthropic, by your key",
+  "claude-code": "Anthropic, by your Claude plan",
+  fake: "The test model, on this computer",
+};
+/** Whom a model belongs to, and who pays. */
+export const providerWords = (provider: string): string => PROVIDER[provider] ?? provider;
+
 export const RUN_STATE: Record<AgentRun["state"], string> = {
   running: "Working",
   stopping: "Stopping",

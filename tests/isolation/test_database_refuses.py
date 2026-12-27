@@ -184,6 +184,9 @@ REQUIRED_TABLES = {
     # B0.29 migration 0020 (R11 to R13, V6): the tool servers of a project.
     "tool_servers",
     "tool_server_tools",
+    # B0.29 migration 0021 (R14, V7): the AI of a project, and what its last run sent.
+    "project_ai",
+    "ai_sent",
 }
 APP_TABLES = (
     "SELECT c.relname AS name, c.relrowsecurity AS on, c.relforcerowsecurity AS forced"

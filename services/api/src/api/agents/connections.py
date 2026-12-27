@@ -6,7 +6,17 @@ ends it."""
 import uuid
 from typing import TYPE_CHECKING
 
-from api.agents import OUTSIDE, AgentError, checks, limit_reached, profiles, team, tokens, tools
+from api.agents import (
+    OUTSIDE,
+    AgentError,
+    checks,
+    limit_reached,
+    profiles,
+    refuse_off,
+    team,
+    tokens,
+    tools,
+)
 from api.history.store import option_row
 
 if TYPE_CHECKING:
@@ -39,6 +49,7 @@ async def make(
     """A new connection: its run, and the token, which is shown once and never again."""
     async with svc.db.tx(account, project) as c:
         await c.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 11))", project)
+        await refuse_off(c)
         have = await c.fetchval(
             "SELECT count(*) FROM app.agent_runs WHERE project_id = $1::uuid"
             " AND source = 'outside' AND state = 'running'"

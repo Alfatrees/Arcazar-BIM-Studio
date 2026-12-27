@@ -28,7 +28,7 @@ SUPERVISOR = "supervisor"
 async def run_row(c: Conn, project: str, run: str, lock: bool = False) -> dict[str, Any]:
     row = await c.fetchrow(
         "SELECT * FROM app.agent_runs WHERE project_id = $1::uuid AND run_id = $2::uuid"
-        + (" FOR UPDATE" if lock else ""),
+        " AND forgotten_at IS NULL" + (" FOR UPDATE" if lock else ""),
         project,
         run,
     )

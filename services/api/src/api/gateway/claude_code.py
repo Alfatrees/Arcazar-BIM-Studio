@@ -164,22 +164,38 @@ class ClaudeCode:
 
     def __init__(self, settings: Settings) -> None:
         self._program = settings.claude_program
-        self._model = settings.claude_model
+        self.model = settings.claude_model
         self._thought = settings.claude_thought
         self._most_out = settings.claude_reply or MOST_OUT
         self._seconds = settings.ai_seconds
 
-    async def complete(self, messages: list[str], call: int) -> gateway.Reply:
-        shape = {
-            "type": "object",
-            "properties": {"text": {"type": "string"}},
-            "required": ["text"],
-        }
-        found = await self._ask(
-            "Do what the message asks. Put your whole answer in `text`.",
-            "\n\n".join(messages),
-            shape,
+    def request(self, asked: gateway.Turn | list[str]) -> dict[str, Any]:
+        if isinstance(asked, list):
+            shape = {
+                "type": "object",
+                "properties": {"text": {"type": "string"}},
+                "required": ["text"],
+            }
+            method = "Do what the message asks. Put your whole answer in `text`."
+            return self._whole(method, "\n\n".join(asked), shape)
+        tools = json.dumps(asked.tools, ensure_ascii=False)
+        return self._whole(
+            f"{asked.system}\n\n{SHAPE}\n{tools}",
+            _written(asked.messages),
+            _schema([t["name"] for t in asked.tools]),
         )
+
+    def _whole(self, system: str, said: str, shape: dict[str, Any]) -> dict[str, Any]:
+        return {"system": system, "said": said, "shape": shape, "thought": self._thought}
+
+    def goes(self) -> bool:
+        """Whether a call would leave this computer, as far as is known: not one that is refused
+        here before the program is started."""
+        known = _paid.is_set() or time.time() < _limited
+        return not known and _found(self._program[0]) is not None
+
+    async def complete(self, messages: list[str], call: int) -> gateway.Reply:
+        found = await self._ask(self.request(messages))
         return gateway.Reply(
             str(found["text"]), found["model"], found["input_tokens"], found["output_tokens"]
         )
@@ -189,14 +205,9 @@ class ClaudeCode:
         return len(said.encode()) // 3 + OVERHEAD, self._most_out
 
     async def converse(self, turn: gateway.Turn) -> Any:
-        tools = json.dumps(turn.tools, ensure_ascii=False)
-        return await self._ask(
-            f"{turn.system}\n\n{SHAPE}\n{tools}",
-            _written(turn.messages),
-            _schema([t["name"] for t in turn.tools]),
-        )
+        return await self._ask(self.request(turn))
 
-    async def _ask(self, system: str, said: str, shape: dict[str, Any]) -> dict[str, Any]:
+    async def _ask(self, asked: dict[str, Any]) -> dict[str, Any]:
         if _paid.is_set():
             raise paid_usage()
         if time.time() < _limited:
@@ -204,7 +215,8 @@ class ClaudeCode:
         started: list[subprocess.Popen[str]] = []
         given_up = threading.Event()
         try:
-            return await asyncio.to_thread(self._run, system, said, shape, started, given_up)
+            parts = (asked["system"], asked["said"], asked["shape"])
+            return await asyncio.to_thread(self._run, *parts, started, given_up)
         except asyncio.CancelledError:
             # The time ran out, or the run was stopped: no process is left behind.
             given_up.set()
@@ -240,7 +252,7 @@ class ClaudeCode:
                     "--disable-slash-commands",
                     "--no-session-persistence",
                     *("--permission-mode", "dontAsk"),
-                    *("--model", self._model),
+                    *("--model", self.model),
                     *(("--effort", self._thought) if self._thought else ()),
                     *("--system-prompt-file", method),
                     *("--json-schema", json.dumps(shape)),

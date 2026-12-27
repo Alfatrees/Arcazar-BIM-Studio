@@ -28,6 +28,7 @@ from api.agents import (
     profiles,
     servers,
     switched_off,
+    talks,
     team,
     tokens,
 )
@@ -35,6 +36,7 @@ from api.agents import tools as toolbox
 from api.agents.profiles import Agent
 from api.core import Model
 from api.db import Conn
+from api.gateway import privacy
 from api.history.store import option_row
 from api.jobs.worker import Ended, JobContext
 from api.register import fresh
@@ -80,6 +82,11 @@ async def step_job(ctx: JobContext) -> None:
         off = switched_off()
         changes = {"changes": await _changes(c, task_id)}
         await team.end_task(c, task, "failed", changes, off.code, off.message)
+        return
+    if (await privacy.choice(c)).off:
+        off_here = privacy.switched_off()
+        changes = {"changes": await _changes(c, task_id)}
+        await team.end_task(c, task, "failed", changes, off_here.code, off_here.message)
         return
     row = await c.fetchrow(
         "SELECT state, reply FROM app.agent_steps WHERE task_id = $1::uuid AND step = $2",
@@ -153,6 +160,8 @@ async def _ask(
     )
 
     async def save(c: Conn, answer: gateway.Answer) -> None:
+        if not await talks.told(c, run["run_id"]):
+            return
         await c.execute(
             "UPDATE app.agent_steps SET state = 'replied', reply = $3::jsonb, model = $4,"
             " replied_at = now() WHERE task_id = $1::uuid AND step = $2 AND state = 'asked'",

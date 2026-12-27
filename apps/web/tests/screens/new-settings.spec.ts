@@ -23,10 +23,10 @@ const PARTS: [string, string][] = [
   ["Knowledge", "B0.29"],
   ["Chat", "B0.29"],
   ["Files and voice", "B1"],
-  ["History and memory", "B0.29"],
-  ["Privacy", "B0.29"],
+  ["History and memory", ""],
+  ["Privacy", ""],
   ["Images and renders", "B1"],
-  ["Log", "B0.29"],
+  ["Log", ""],
 ];
 const SIZES = [
   { width: 1440, height: 900, touch: false },

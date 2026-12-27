@@ -425,6 +425,34 @@ CASES: dict[str, Case] = {
         f"/projects/{i['project']}/tool-servers/probe/tools/probe",
         json={"fingerprint": "0" * 64, "fields": [], "agents": []},
     ),
+    # B0.29: privacy, talks and the log of a project's AI.
+    "GET /api/v1/projects/{project}/ai-privacy": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/ai-privacy"
+    ),
+    "PUT /api/v1/projects/{project}/ai-privacy": lambda c, i: c(
+        "PUT", f"/projects/{i['project']}/ai-privacy", json={"off": True}
+    ),
+    "GET /api/v1/projects/{project}/ai-privacy/sent/{sent}": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/ai-privacy/sent/{i.get('sent', NO_SUCH)}"
+    ),
+    "GET /api/v1/projects/{project}/talks": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/talks"
+    ),
+    "GET /api/v1/projects/{project}/talks/file": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/talks/file"
+    ),
+    "DELETE /api/v1/projects/{project}/talks/{talk}": lambda c, i: c(
+        "DELETE", f"/projects/{i['project']}/talks/{i.get('run', NO_SUCH)}"
+    ),
+    "DELETE /api/v1/projects/{project}/talks": lambda c, i: c(
+        "DELETE", f"/projects/{i['project']}/talks"
+    ),
+    "GET /api/v1/projects/{project}/ai-log": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/ai-log"
+    ),
+    "GET /api/v1/projects/{project}/ai-log/file": lambda c, i: c(
+        "GET", f"/projects/{i['project']}/ai-log/file"
+    ),
     "POST /api/v1/projects/{project}/agent-connections": lambda c, i: c(
         "POST", f"/projects/{i['project']}/agent-connections", json={"label": "Leak case"}
     ),

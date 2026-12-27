@@ -498,3 +498,79 @@
   flex-wrap: wrap;
   gap: var(--space-5) var(--space-9);
 }
+/* Privacy, talks and the log of a project (B0.29 R14 to R16). */
+.settings-card > :is(.sent-list, .sent-servers, .talks, .log-wanted) {
+  width: 100%;
+}
+.sent-one {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+  padding-block: var(--space-5);
+}
+/* A request can be very long: it scrolls by itself. */
+.sent-body {
+  width: 100%;
+  max-height: var(--panel-ai-most);
+  overflow: auto;
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--field);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sent-servers,
+.talks,
+.log-lines {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sent-servers li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-block: var(--space-4);
+}
+.talks li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-7);
+  padding-block: var(--space-5);
+}
+.talk-words {
+  flex: 1 1 var(--panel-width);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.talk-words .ai-quiet {
+  display: block;
+}
+.log-wanted {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--panel-width), 1fr));
+  gap: var(--space-5) var(--space-9);
+}
+.log-lines {
+  margin-block: var(--space-7);
+}
+.log-lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-7);
+  padding-block: var(--space-5);
+  overflow-wrap: anywhere;
+}
+.log-lines li > :nth-child(even):not(.log-wide) {
+  text-align: end;
+}
+.log-what {
+  font-weight: var(--weight-medium);
+}
+.log-wide {
+  grid-column: 1 / -1;
+}

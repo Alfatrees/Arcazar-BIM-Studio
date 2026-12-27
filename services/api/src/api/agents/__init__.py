@@ -5,7 +5,9 @@ limits, restart), `team` (runs and rounds), `checks` (the verifier and the check
 (who changed what)."""
 
 from api.config import Settings
+from api.db import Conn
 from api.errors import ApiError
+from api.gateway import GatewayError, privacy
 
 MODULE = "web.chat"  # the operator's switch for the agents, screen and server alike
 
@@ -45,6 +47,14 @@ def switched_off() -> AgentError:
     return AgentError(
         503, "agents.runtime.switched_off", "Arcazar AI is switched off for this account."
     )
+
+
+async def refuse_off(c: Conn) -> None:
+    """Refuses when a person switched the AI of this project off (B0.29 R14)."""
+    try:
+        await privacy.refuse_off(c)
+    except GatewayError as error:
+        raise AgentError(409, error.code, error.message) from None
 
 
 def is_off(settings: Settings, account: str) -> bool:

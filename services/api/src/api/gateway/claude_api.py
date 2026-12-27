@@ -166,6 +166,11 @@ class Claude:
                 raise ProviderDown("the provider was not reached") from None
         return found.input_tokens * 11 // 10 + 500, turn.reply_tokens
 
+    def request(self, asked: Turn | list[str]) -> dict[str, Any]:
+        assert isinstance(asked, Turn)
+        # The library asks for the answer as a stream.
+        return {**self._body(asked), "stream": True}
+
     def _body(self, turn: Turn) -> dict[str, Any]:
         return {
             "model": self.model,
