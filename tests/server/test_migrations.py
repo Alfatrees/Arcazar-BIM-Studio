@@ -85,6 +85,8 @@ def test_migrations_build_the_schema_from_empty(pg_cluster):
         # B0.29 migration 0021: the AI of a project, and what its last run sent.
         "project_ai",
         "ai_sent",
+        # B0.29 migration 0022: who put the invitation to connect an AI away.
+        "ai_invitations",
     }
     assert migrate_sync(owner, MIGRATIONS) == [], "a second run applies nothing"
 

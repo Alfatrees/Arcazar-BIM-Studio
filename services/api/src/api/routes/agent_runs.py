@@ -213,11 +213,17 @@ async def ai_model(request: Request, account: Signed) -> dict[str, Any]:
     async with svc.db.tx(account.account, None) as c:
         kind, reason, until = await gateway.state(c, svc.settings)
         settings = spending.limits(svc.settings, await spending.choices(c))
+        answered = await c.fetchval(
+            "SELECT EXISTS (SELECT 1 FROM app.ai_invitations WHERE user_id = $1::uuid)",
+            account.user,
+        )
     return {
         "kind": kind,
         # Whether it can answer now, as far as the server knows (B0.24 R36).
         "ready": reason is None,
         "reason": reason,
+        # Whether this person put the invitation to connect an AI away (B0.29 R21).
+        "invitation_answered": answered,
         "until": None if until is None else datetime.fromtimestamp(until, UTC).isoformat(),
         "limits": {
             "run_tokens": settings.run_tokens,
@@ -271,6 +277,7 @@ async def _work(request: Request, account: Account, project: str) -> dict[str, A
     project = identity(project)
     async with services(request).db.tx(account.account, project) as c:
         await one(c, project)
+        reason, until = await gateway.state_here(c, services(request).settings, project)
         rows = await c.fetch(
             "SELECT * FROM app.agent_runs WHERE project_id = $1::uuid AND forgotten_at IS NULL"
             " ORDER BY (source = 'outside' AND state = 'running') DESC, created_at DESC, run_id"
@@ -281,6 +288,9 @@ async def _work(request: Request, account: Account, project: str) -> dict[str, A
         calls = await _calls(c, rows)
     # A request may be a whole brief: the list has its beginning, the run itself all of it.
     return {
+        # Why no AI may answer in this project alone, and until when (B0.29 R19).
+        "reason": reason,
+        "until": None if until is None else until.isoformat(),
         "runs": [
             {
                 **_shown(r, calls.get(r["run_id"], 0)),
@@ -288,7 +298,7 @@ async def _work(request: Request, account: Account, project: str) -> dict[str, A
                 "can_go_back": b,
             }
             for r, b in zip(rows, back, strict=True)
-        ]
+        ],
     }
 
 

@@ -56,6 +56,11 @@ class CapsBody(BaseModel):
         return self
 
 
+class InvitationBody(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    answered: bool
+
+
 def refusal(error: GatewayError) -> ApiError:
     return ApiError(STATUS.get(error.code, 503), error.code, error.message)
 
@@ -156,6 +161,22 @@ async def usage(
     """What the agents used in a month, by day, project, agent and model (R8)."""
     svc = services(request)
     return await month_of(svc.db, svc.settings, account.account, month)
+
+
+@router.put("/ai/invitation")
+async def invitation(request: Request, account: Signed, body: InvitationBody) -> dict[str, Any]:
+    """The person put the invitation to connect an AI away, or wants it back (R21)."""
+    async with services(request).db.tx(account.account, None) as c:
+        if body.answered:
+            await c.execute(
+                "INSERT INTO app.ai_invitations (account_id, user_id)"
+                " VALUES ($1::uuid, $2::uuid) ON CONFLICT DO NOTHING",
+                account.account,
+                account.user,
+            )
+        else:
+            await c.execute("DELETE FROM app.ai_invitations WHERE user_id = $1::uuid", account.user)
+    return {"answered": body.answered}
 
 
 async def _key(request: Request, account: Signed, provider: str) -> dict[str, Any]:

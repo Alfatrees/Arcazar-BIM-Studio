@@ -12,9 +12,10 @@ import asyncio
 import json
 import logging
 import math
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
@@ -325,8 +326,10 @@ async def state(c: Conn, settings: Settings) -> tuple[str, str | None, float | N
     chosen = await spending.choices(c)
     if not chosen.by_key:
         return model_kind(settings), *not_ready(settings)
-    test = await c.fetchrow("SELECT test FROM app.ai_keys WHERE provider = $1", keys.ANTHROPIC)
-    reason = None
+    test = await c.fetchrow(
+        "SELECT test, trouble, trouble_at FROM app.ai_keys WHERE provider = $1", keys.ANTHROPIC
+    )
+    reason = until = None
     if test is None:
         reason = keys.no_key().code
     elif not settings.seal_key:
@@ -339,7 +342,44 @@ async def state(c: Conn, settings: Settings) -> tuple[str, str | None, float | N
         spent = await spending.sums(c, spending.today(settings), None, None)
         if spent["month"] >= chosen.month_rupees:
             reason = "server.gateway.month_reached"
-    return "real", reason, None
+            until = spending.next_month(settings).timestamp()
+        elif test["trouble"] == "provider_down":
+            ends = test["trouble_at"] + keys.DOWN
+            if ends > datetime.now(UTC):
+                reason, until = "server.gateway.provider_down", ends.timestamp()
+        elif test["trouble"] is not None:
+            reason = f"server.gateway.{test['trouble']}"
+    return "real", reason, until
+
+
+async def state_here(
+    c: Conn, settings: Settings, project: str
+) -> tuple[str | None, datetime | None]:
+    """Why no AI may answer in this project alone, and until when (B0.29 R19)."""
+    from api.gateway import privacy, spending
+
+    if (await privacy.choice(c)).off:
+        return privacy.switched_off().code, None
+    found = await spending.cap_here(c, settings, await spending.choices(c), project)
+    return found or (None, None)
+
+
+@asynccontextmanager
+async def _learning(db: Database, account: str) -> AsyncIterator[None]:
+    """Remembers what the end of a paid call says of the key, for the chat (B0.29 R19)."""
+    from api.gateway import keys
+
+    async with db.tx(account, None) as c:
+        paying = await keys.used(c)
+    if paying is None:
+        yield
+        return
+    try:
+        yield
+    except GatewayError as error:
+        await keys.learned(db, account, paying, error.code)
+        raise
+    await keys.learned(db, account, paying, None)
 
 
 async def set_up(c: Conn, settings: Settings, account: str) -> None:
@@ -354,6 +394,20 @@ async def set_up(c: Conn, settings: Settings, account: str) -> None:
 
 
 async def call(
+    db: Database,
+    settings: Settings,
+    account: str,
+    project: str,
+    job: str,
+    messages: list[str],
+    budget: int,
+) -> Reply:
+    """`_call_now`, and what its end says of the key is remembered."""
+    async with _learning(db, account):
+        return await _call_now(db, settings, account, project, job, messages, budget)
+
+
+async def _call_now(
     db: Database,
     settings: Settings,
     account: str,
@@ -579,6 +633,20 @@ def _answer(raw: Any) -> Answer:
 
 
 async def converse(
+    db: Database,
+    settings: Settings,
+    account: str,
+    project: str,
+    job: str,
+    turn: Turn,
+    save: Callable[[Conn, Answer], Awaitable[None]],
+) -> Answer:
+    """`_converse`, and what its end says of the key is remembered."""
+    async with _learning(db, account):
+        return await _converse(db, settings, account, project, job, turn, save)
+
+
+async def _converse(
     db: Database,
     settings: Settings,
     account: str,
