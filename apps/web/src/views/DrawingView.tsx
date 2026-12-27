@@ -177,7 +177,7 @@ export function DrawingView({ kind }: { kind: DrawnKind }) {
     };
   }, []);
 
-  const fit = useCallback(() => {
+  const fitDrawing = useCallback(() => {
     const el = root.current;
     if (el === null || drawing === null) return;
     const text = TEXT * scale;
@@ -196,17 +196,17 @@ export function DrawingView({ kind }: { kind: DrawnKind }) {
   const { width, height } = cam;
   useEffect(() => {
     if (drawing === null || width <= 1) return;
-    if (seen.current !== key || fitted.current === key) fit();
+    if (seen.current !== key || fitted.current === key) fitDrawing();
     seen.current = key;
-  }, [drawing, key, width, height, fit]);
+  }, [drawing, key, width, height, fitDrawing]);
 
   const fits = useShell((s) => s.fits[kind] ?? 0);
   const lastFit = useRef(fits);
   useEffect(() => {
     if (lastFit.current === fits) return;
     lastFit.current = fits;
-    if (inHand) fit();
-  }, [fits, fit, inHand]);
+    if (inHand) fitDrawing();
+  }, [fits, fitDrawing, inHand]);
 
   const move = (next: (c: PlanCamera) => PlanCamera) => {
     fitted.current = null;

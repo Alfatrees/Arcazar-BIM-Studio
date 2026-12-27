@@ -259,6 +259,7 @@ export const ICONS = {
 
 /** The signs that only the new screen uses (B0.24): the present screen's gallery leaves them out. */
 export const NEW_SIGNS: readonly string[] = [
+  "enlarge",
   "check",
   "warn",
   "stop",

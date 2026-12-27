@@ -157,7 +157,11 @@ QUESTIONS: dict[str, tuple[str, str | None, str]] = {
     # `option.check` holds its answer already.
     "massing.look": (SCREEN, None, ""),
     "views": (PARAMETER, None, "The views of the project: plans, elevations, sections, 3D."),
-    "layers": (PARAMETER, None, "The locked layers, which only a person unlocks, and the kept sets."),
+    "layers": (
+        PARAMETER,
+        None,
+        "The locked layers, which only a person unlocks, and the kept sets.",
+    ),
     "view.drawing": (
         PARAMETER,
         "ViewDrawingArgs",

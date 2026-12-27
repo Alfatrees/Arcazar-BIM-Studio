@@ -5,7 +5,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { controls, laterOf, laterOnNew } from "../../src/shell/commands.js";
+import { controls, laterOf } from "../../src/shell/commands.js";
 import { ask, clickAt, commandCount, openPrepared, screenOf, shown as asShown } from "../canvas.js";
 import { linkReady } from "../session.js";
 import { newTheme, openWorkspace, SCREENS, toNewScreen } from "../workspace.js";
@@ -184,19 +184,20 @@ test("R16, R34: every tool of the list is reached; a planned one is grey and doe
   await openWorkspace(page);
   await toNewScreen(page);
   // What the new screen has and the present one has not: these five of B0.28, and no other.
-  const ahead = controls.filter((c) => laterOf(c) !== laterOnNew(c));
-  expect(ahead.map((c) => [c.id, laterOf(c)])).toEqual([
-    ["view.windows.four", "B0.28"],
-    ["view.views.elevations", "B0.28"],
-    ["view.views.sections", "B0.28"],
-    ["view.views.section-line", "B0.28"],
-    ["view.views.elevation-line", "B0.28"],
-  ]);
+  const ahead = [
+    "view.windows.four",
+    "view.views.elevations",
+    "view.views.sections",
+    "view.views.section-line",
+    "view.views.elevation-line",
+  ];
+  const grey = controls.filter((c) => ahead.includes(c.id)).map((c) => laterOf(c));
+  expect(grey).toEqual(ahead.map(() => "B0.28"));
   const skipped = ["Panels", "Settings", "Top bar", "File", "Home"];
   const reached = new Set<string>();
   const status = page.locator("[data-status-message]");
   const check = async (c: (typeof controls)[number], e: Locator) => {
-    const later = laterOnNew(c);
+    const later = ahead.includes(c.id) ? undefined : laterOf(c);
     reached.add(c.id);
     if (later === undefined) {
       await expect(e, c.id).not.toHaveAttribute("aria-disabled", "true");
