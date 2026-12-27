@@ -9,7 +9,7 @@ import { save } from "../state/save.js";
 import type { AiLogLine, AiLogWanted, ServerClient } from "../state/server.js";
 import { useAgentNames } from "./useAgentNames.js";
 import { useTask } from "./useTask.js";
-import { toolWords } from "./words.js";
+import { providerWords, toolWords } from "./words.js";
 
 const KIND: Record<AiLogLine["kind"], string> = {
   run: "Runs",
@@ -46,7 +46,12 @@ function what(line: AiLogLine): string {
   if (line.kind === "run")
     return line.what === "outside" ? "A connection of your own assistant" : "A run";
   if (line.kind === "task") return "A task";
-  if (line.kind === "model") return `Asked ${line.what}`;
+  if (line.kind === "model") {
+    // The provider, then its model.
+    const [provider = "", ...model] = line.what.split(" ");
+    const name = model.join(" ");
+    return `Question to a model: ${name === provider ? "" : `${name}. `}${providerWords(provider)}`;
+  }
   return toolWords(line.what);
 }
 

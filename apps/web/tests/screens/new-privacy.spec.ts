@@ -43,7 +43,7 @@ async function open(page: Page, title: Title) {
   await toSettings(page, title);
 }
 async function toSettings(page: Page, title: Title) {
-  await page.getByRole("button", { name: "AI settings" }).click();
+  await page.getByRole("button", { name: "AI settings" }).first().click();
   await show(page, title);
 }
 async function toDrawing(page: Page) {
@@ -98,6 +98,12 @@ test("AI off for the project stops the agents, and on lets them work again", asy
   test.setTimeout(180_000);
   await open(page, "Privacy");
   await expect(mayWork(page)).toBeChecked();
+  // The server out of reach: the tick goes back, and the page says why.
+  await page.route("**/ai-privacy", (route) => route.abort());
+  await mayWork(page).click();
+  await expect(body(page).getByRole("alert")).toContainText("cannot be reached");
+  await expect(mayWork(page)).toBeChecked();
+  await page.unroute("**/ai-privacy");
   await mayWork(page).uncheck();
   await expect(said(page)).toContainText("Nothing more is sent.");
   // It stays off after a reload, and a request is refused with the way to put it right.
@@ -167,7 +173,7 @@ test("the log is searched by agent, kind and time, and saved as a table", async 
   const kinds = () =>
     lines
       .locator("li")
-      .evaluateAll((all) => [...new Set(all.map((e) => (e as HTMLElement).dataset["kind"]))]);
+      .evaluateAll((all) => [...new Set(all.map((e) => e.getAttribute("data-kind")))]);
   expect((await kinds()).sort()).toEqual(["model", "run", "task", "tool"]);
   await body(page).getByLabel("Kind").selectOption("Questions to a model");
   await expect.poll(kinds).toEqual(["model"]);
@@ -180,7 +186,7 @@ test("the log is searched by agent, kind and time, and saved as a table", async 
   // One line of headings, and one for each line in sight.
   expect(file.text.trim().split("\n")).toHaveLength(count + 1);
   // A day long past: nothing.
-  await body(page).getByLabel("To").fill("2020-01-01");
+  await body(page).getByRole("textbox", { name: "To", exact: true }).fill("2020-01-01");
   await expect(body(page)).toContainText("Nothing of this kind was done in this time.");
   await expect(button(page, "Save as a table")).toHaveAttribute("aria-disabled", "true");
 });

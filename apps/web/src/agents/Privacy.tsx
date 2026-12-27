@@ -10,7 +10,7 @@ import { save } from "../state/save.js";
 import type { AiPrivacy, AiSent, ServerClient } from "../state/server.js";
 import { useTask } from "./useTask.js";
 import { useAgentNames } from "./useAgentNames.js";
-import { inShort, toolWords, when } from "./words.js";
+import { inShort, providerWords, toolWords, when } from "./words.js";
 
 interface Props {
   server: ServerClient;
@@ -48,7 +48,14 @@ export function Privacy({ server, project }: Props) {
           onChange={(on) => {
             if (busy) return;
             void run(async () => {
-              setFound(await server.setAiPrivacy(project, { off: !on }));
+              // The tick follows the hand; it goes back when the server did not take it.
+              setFound({ ...found, off: !on });
+              try {
+                setFound(await server.setAiPrivacy(project, { off: !on }));
+              } catch (e) {
+                setFound(found);
+                throw e;
+              }
               return on
                 ? "Arcazar AI may work in this project again."
                 : "Arcazar AI is off for this project. Nothing more is sent.";
@@ -109,11 +116,9 @@ export function Privacy({ server, project }: Props) {
   );
 }
 
-const PROVIDER: Record<string, string> = {
-  anthropic: "Anthropic, by your key",
-  "claude-code": "Anthropic, by your Claude plan",
-  fake: "The test model, on this computer",
-};
+/** With its line breaks as line breaks, for the eye; the file has it to the letter. */
+const readable = (json: string) =>
+  json.replace(/\\(.)/g, (pair, sign: string) => (sign === "n" ? "\n" : pair));
 
 /** One request: to whom and when; opened, all of it. */
 function Request(p: { s: AiSent; name: string; server: ServerClient; project: string }) {
@@ -129,7 +134,7 @@ function Request(p: { s: AiSent; name: string; server: ServerClient; project: st
   return (
     <Fold
       title={title}
-      note={`${PROVIDER[s.provider] ?? s.provider}, ${when(s.at)}`}
+      note={`${providerWords(s.provider)}, ${when(s.at)}`}
       open={open}
       onToggle={() => {
         setOpen(!open);
@@ -143,7 +148,7 @@ function Request(p: { s: AiSent; name: string; server: ServerClient; project: st
       <div className="sent-one">
         <p className="ai-quiet">
           {s.model === s.provider ? "" : `Model ${s.model}. `}
-          {s.signs.toLocaleString()} signs.
+          {s.signs.toLocaleString()} characters. The file holds them exactly as they were sent.
         </p>
         {text === null ? (
           <Notice role={note?.role ?? "status"}>{note?.words ?? "Looking."}</Notice>
@@ -151,7 +156,7 @@ function Request(p: { s: AiSent; name: string; server: ServerClient; project: st
           <>
             {/* Long: it scrolls by itself, also with the keyboard. */}
             <div className="sent-body" role="region" aria-label={`Sent by ${title}`} tabIndex={0}>
-              {text}
+              {readable(text)}
             </div>
             <Button
               label={`Save what ${title} sent`}

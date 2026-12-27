@@ -114,7 +114,7 @@ export function Talks({ server, project }: Props) {
           </Select>
         </FormRow>
         <p className="ai-quiet">
-          After that their words are deleted by themselves. 180 days at first.
+          After that their words are deleted by themselves. It is 180 days unless you change it.
         </p>
         {shorter !== null && (
           <Question label="Delete older talks">
