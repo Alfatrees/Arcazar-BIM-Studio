@@ -268,9 +268,17 @@ def checked(wanted: dict[str, Any]) -> None:
         )
 
 
-async def choose(c: Conn, account: str, user: str, wanted: dict[str, Any]) -> None:
+async def choose(c: Conn, account: str, user: str, wanted: dict[str, Any]) -> str | None:
+    """Changes what is named in `wanted`; the rest stays as it is, read under the lock. Who pays
+    now is given back."""
+    await c.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 21))", account)
+    now = await choices(c)
     names = ("pays", "model", "spare", "thought", "reply_tokens")
-    await _keep(c, account, user, {n: wanted[n] for n in names})
+    all_of_it = {n: wanted.get(n, getattr(now, n)) for n in names}
+    checked(all_of_it)
+    await _keep(c, account, user, all_of_it)
+    pays: str | None = all_of_it["pays"]
+    return pays
 
 
 async def confirm(c: Conn, account: str, user: str, caps: dict[str, int]) -> None:

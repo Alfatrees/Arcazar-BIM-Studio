@@ -53,6 +53,7 @@ class Provider:
         # How many paid calls were at work at the same moment, at most.
         self.at_once = 0
         self._at_work = 0
+        self._told: set[str] = set()
         self._lock = threading.Lock()
         outer = self
 
@@ -88,6 +89,10 @@ class Provider:
                 self.keys_seen.append(key)
         if self.down:
             return _json(h, 529, _error("overloaded_error"))
+        # The first question of these gets no answer.
+        if "later" in key and key not in self._told:
+            self._told.add(key)
+            return _json(h, 529, _error("overloaded_error"))
         if "refused" in key:
             return _json(h, 401, _error("authentication_error"))
         if path == "/v1/models":
@@ -97,6 +102,13 @@ class Provider:
             ]
             found = {"data": data, "has_more": False, "first_id": MODELS[0], "last_id": MODELS[-1]}
             return _json(h, 200, found)
+        # Keys that pass the free test and fail at work, for the browser tests.
+        if "busy" in key:
+            return _json(h, 529, _error("overloaded_error"))
+        if "poor" in key:
+            return _json(h, 402, _error("billing_error"))
+        if "withdrawn" in key:
+            return _json(h, 401, _error("authentication_error"))
         if path == "/v1/messages/count_tokens":
             return _json(h, 200, {"input_tokens": self.tokens_in})
         with self._lock:

@@ -1,6 +1,7 @@
 """B0.29 R19 to R21, V11: why no AI answers, as the server says it to the chat; each reason made with
 the stand-in provider, then put right. No answer holds a key or a part of one."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -97,6 +98,22 @@ def test_an_account_without_credit_is_said_until_it_is_tested_again(paid):
     assert says(paid) == (None, None)
 
 
+def test_the_spending_limit_at_the_provider_is_said_until_it_is_tested_again(paid):
+    paid.provider.fault = (429, "rate_limit_error")
+    paid.provider.fault_code = "enforced_spend_limit_reached"
+    paid.run(ask())
+    assert says(paid)[0] == "server.gateway.provider_limit"
+    paid.provider.fault = None
+    paid.a.ok("POST", "/ai/keys/anthropic/test")
+    assert says(paid) == (None, None)
+
+
+def test_a_server_that_lost_its_lock_for_keys_says_so(paid):
+    services = paid.app.state.services
+    services.settings = replace(services.settings, seal_key=None)
+    assert says(paid)[0] == "server.gateway.no_seal"
+
+
 def test_a_key_whose_caps_are_not_confirmed_is_kept_and_cannot_be_used(paid):
     paid.a.ok("DELETE", "/ai/keys/anthropic")
     # A key that was removed is no fault: nothing is connected.
@@ -183,3 +200,50 @@ def test_the_invitation_that_was_put_away_stays_away_for_that_person(agents):
     # Put back, as every setting can be (R2).
     a.ok("PUT", "/ai/invitation", json={"answered": False})
     assert a.ok("GET", "/ai-model")["invitation_answered"] is False
+
+
+def test_the_month_is_added_up_and_warns_before_its_cap(paid):
+    paid.provider.tokens_out = 1000  # 2.1216 rupees a run
+    paid.provider.content = uses("task.finish", summary="Done.")
+    caps(paid, run=3, day=5, month=6)
+    paid.run(ask())
+    found = paid.a.ok("GET", "/ai/usage")
+    # 2.12 of 6 is 35 in a hundred, 4.24 is 71, and with a cap of 5 it is 85.
+    assert (found["cap"], found["near"]) == (6, False)
+    paid.run(ask())
+    found = paid.a.ok("GET", "/ai/usage")
+    assert (found["month_rupees"], found["near"]) == ("4.24", False)
+    caps(paid, run=3, day=5, month=5)
+    found = paid.a.ok("GET", "/ai/usage")
+    assert (found["cap"], found["near"]) == (5, True)
+    for what, name in (("day", None), ("agent", "rule-adviser"), ("project_name", "Agents")):
+        (one,) = found["sums"][what]
+        assert (one["calls"], one["tokens"], one["rupees"]) == (2, 2600, "4.24"), what
+        assert name is None or one["name"] == name
+
+
+def test_a_month_without_a_key_has_no_cap(agents):
+    found = agents.a.ok("GET", "/ai/usage")
+    assert (found["cap"], found["near"], found["sums"]["day"]) == (None, False, [])
+
+
+def test_two_projects_of_one_name_have_a_line_each(paid):
+    paid.provider.content = uses("task.finish", summary="Done.")
+    paid.run(ask())
+    paid.project = paid.a.ok("POST", "/projects", json={"name": "Agents"})["project"]["id"]
+    paid.site()
+    paid.run(ask())
+    found = paid.a.ok("GET", "/ai/usage")["sums"]["project_name"]
+    assert [one["calls"] for one in found] == [1, 1]
+    assert len({one["id"] for one in found}) == 2
+    assert len({one["name"] for one in found}) == 1
+
+
+def test_a_choice_leaves_what_was_changed_elsewhere_since(paid):
+    """A page opened earlier changes one thing: who pays was changed in another tab, and stays."""
+    paid.a.ok("PUT", "/ai/settings", json={"pays": "plan", "model": "claude-haiku-5-5"})
+    found = paid.a.ok("PUT", "/ai/settings", json={"thought": "low"})
+    assert (found["pays"], found["model"], found["thought"]) == ("plan", "claude-haiku-5-5", "low")
+    # Checked as a whole: the spare one may not be the first one, whoever changed which.
+    assert paid.a("PUT", "/ai/settings", json={"spare": "claude-haiku-5-5"}).status_code == 422
+    assert paid.a.ok("PUT", "/ai/settings", json={"model": None})["pays"] == "plan"

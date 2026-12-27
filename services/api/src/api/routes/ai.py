@@ -31,14 +31,15 @@ class KeyBody(BaseModel):
 
 
 class ChoiceBody(BaseModel):
-    """Who pays and which model works. Null: as the server has it."""
+    """Who pays and which model works. Null: as the server has it. Left out: as it was, so that a
+    page that was opened earlier never puts back what was changed elsewhere since."""
 
     model_config = ConfigDict(extra="forbid", strict=True)
-    pays: Literal["plan", "key"] | None
-    model: str | None = Field(max_length=100)
-    spare: str | None = Field(max_length=100)
-    thought: Literal["low", "medium", "high", "xhigh", "max"] | None
-    reply_tokens: int | None = Field(ge=1000, le=32_000)
+    pays: Literal["plan", "key"] | None = None
+    model: str | None = Field(None, max_length=100)
+    spare: str | None = Field(None, max_length=100)
+    thought: Literal["low", "medium", "high", "xhigh", "max"] | None = None
+    reply_tokens: int | None = Field(None, ge=1000, le=32_000)
 
 
 class CapsBody(BaseModel):
@@ -115,11 +116,12 @@ async def settings(request: Request, account: Signed) -> dict[str, Any]:
 async def choose(request: Request, account: Signed, body: ChoiceBody) -> dict[str, Any]:
     async with services(request).db.tx(account.account, None) as c:
         try:
-            spending.checked(body.model_dump())
+            now = await spending.choose(
+                c, account.account, account.user, body.model_dump(exclude_unset=True)
+            )
         except GatewayError as error:
             raise refusal(error) from None
-        await spending.choose(c, account.account, account.user, body.model_dump())
-        await keys.event(c, account.account, "ai_choice", {"user": account.user, "pays": body.pays})
+        await keys.event(c, account.account, "ai_choice", {"user": account.user, "pays": now})
     return await settings(request, account)
 
 
