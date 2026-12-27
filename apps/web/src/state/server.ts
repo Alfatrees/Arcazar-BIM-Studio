@@ -528,6 +528,22 @@ export interface AgentTeam {
   faults: { code: string; file: string; message: string }[];
 }
 
+/** One agent in the table of agents and tools: each tool as "always", "on", "off", or the reason
+ * why it never has it. */
+export interface PermissionAgent {
+  id: string;
+  name: string;
+  enabled: boolean;
+  number: number;
+  may: Record<string, string>;
+}
+
+export interface PermissionTable {
+  agents: PermissionAgent[];
+  tools: { name: string; description: string; proposes: boolean; screen: boolean }[];
+  reasons: Record<string, string>;
+}
+
 export interface AgentTaskAsk {
   agent: string;
   title: string;
@@ -973,6 +989,12 @@ export class ServerClient implements ProjectServer {
 
   agentTeam(project: string): Promise<AgentTeam> {
     return this.call("GET", `/projects/${project}/agents`);
+  }
+
+  /** Every agent and every tool (B0.29 R10). */
+  async agentPermissions(project: string): Promise<PermissionTable> {
+    const path = `/projects/${project}/agents?table=true`;
+    return (await this.call<{ table: PermissionTable }>("GET", path)).table;
   }
 
   /** Adds an agent, or writes a new version of `agent`. */

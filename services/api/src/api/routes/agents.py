@@ -9,7 +9,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from api import gateway
-from api.agents import profiles, team, tools
+from api.agents import permissions, profiles, team, tools
 from api.errors import ApiError, identity
 from api.projects import one
 from api.routes import Signed
@@ -83,8 +83,11 @@ def _shown(a: profiles.Agent) -> dict[str, Any]:
 
 
 @router.get("/projects/{project}/agents")
-async def listed(request: Request, account: Signed, project: str) -> dict[str, Any]:
-    """The team, the tools an agent may be given, and the agent files left out as faulty."""
+async def listed(
+    request: Request, account: Signed, project: str, table: bool = False
+) -> dict[str, Any]:
+    """The team, the tools an agent may be given, and the agent files left out as faulty. With
+    `table`, also every agent and every tool: has it, may be given it, or never, and why."""
     on(request, account)
     project = identity(project)
     settings = services(request).settings
@@ -98,6 +101,7 @@ async def listed(request: Request, account: Signed, project: str) -> dict[str, A
             for t in tools.choices()
         ],
         "faults": profiles.built_in(settings)[1],
+        **({"table": permissions.table(found)} if table else {}),
     }
 
 

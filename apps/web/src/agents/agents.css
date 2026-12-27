@@ -398,3 +398,35 @@
   bottom: var(--space-12);
   padding-block: var(--space-5);
 }
+/* The table of agents and tools (B0.29 R10). Side by side it takes the whole page, and the names
+ * of the agents stay in sight below the heading. */
+.settings-body:has(.may-table[data-one="false"]) {
+  max-width: none;
+}
+.may-table[data-one="false"] {
+  table-layout: fixed;
+}
+.may-table[data-one="false"] th:first-child {
+  width: 24%;
+}
+.may-table[data-one="false"] thead th {
+  position: sticky;
+  top: var(--row);
+  background: var(--bg);
+}
+.may-table[data-one="false"] :is(td, thead th:not(:first-child)) {
+  text-align: center;
+  overflow-wrap: break-word;
+}
+.may-table .check {
+  justify-content: center;
+}
+.may-table[data-one="true"] .check {
+  justify-content: flex-end;
+}
+.may-fixed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--muted);
+}

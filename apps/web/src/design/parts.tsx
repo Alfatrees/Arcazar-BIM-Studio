@@ -56,16 +56,28 @@ export function Select({
 interface CheckboxProps {
   checked: boolean;
   onChange: (on: boolean) => void;
-  children: ReactNode;
+  children?: ReactNode;
+  /** The name for assistive technology, where the words stand elsewhere, as in a table. */
+  label?: string;
+  disabled?: boolean;
   className?: string;
 }
 
 /** A tick with its words; the words can be pressed too. */
-export function Checkbox({ checked, onChange, children, className }: CheckboxProps) {
+export function Checkbox({
+  checked,
+  onChange,
+  children,
+  label,
+  disabled,
+  className,
+}: CheckboxProps) {
   return (
     <label className={classes("check", className)}>
       <input
         type="checkbox"
+        aria-label={label}
+        disabled={disabled}
         checked={checked}
         onChange={(e) => {
           onChange(e.currentTarget.checked);

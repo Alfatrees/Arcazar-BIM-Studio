@@ -15,9 +15,11 @@ import { chatState, stateWords, type ChatState } from "./chatState.js";
 import { Connect, OwnAssistant } from "./Connect.js";
 import type { ConnectionsServer } from "./Connections.js";
 import { Limits, MODEL } from "./ModelSettings.js";
+import { openAgents } from "./agentsPath.js";
+import { Permissions } from "./Permissions.js";
 import { useSeen } from "./useSeen.js";
 
-export type AiPart = "overview" | "limits" | "agents" | "outside";
+export type AiPart = "overview" | "limits" | "agents" | "permissions" | "outside";
 
 /** The parts, in the order the owner approved. `control` is the line of the register it holds. */
 export const AI_PARTS: { label: string; part?: AiPart; later?: string; control?: string }[] = [
@@ -27,7 +29,7 @@ export const AI_PARTS: { label: string; part?: AiPart; later?: string; control?:
   { label: "Spending and limits", part: "limits", control: "limits-and-usage" },
   { label: "Agents", part: "agents", control: "autonomy-and-agents" },
   { label: "Approvals", later: "B0.29" },
-  { label: "Tools and permissions", later: "B0.29" },
+  { label: "Tools and permissions", part: "permissions" },
   { label: "Tool servers (MCP)", later: "B0.29" },
   { label: "Outside assistants", part: "outside" },
   { label: "Skills", later: "B1" },
@@ -163,6 +165,26 @@ export function AiSettings({ part, server, project, onPart }: Props) {
           <p className="settings-lead">
             The agents work in a project. Open a project first, then come back here.
           </p>
+        </>
+      )}
+      {part === "permissions" && (
+        <>
+          <h1 className="settings-title">Tools and permissions</h1>
+          <p className="settings-lead">
+            What each agent may do. A tick is saved at once, as a new version of the agent. A lock
+            stays, whatever anybody asks, and says why.
+          </p>
+          {project === null ? (
+            <p>The agents work in a project. Open a project first, then come back here.</p>
+          ) : (
+            <Permissions
+              server={server}
+              project={project}
+              onAgents={() => {
+                openAgents(project);
+              }}
+            />
+          )}
         </>
       )}
       {part === "outside" && (
