@@ -9,7 +9,8 @@ document, by asking the AI model one topic at a time through the gateway:
    quotation, spaces collapsed and case folded, and for the value inside the quotation.
 3. A value that passes is kept `unverified`, with the quotation's SHA-256, and the core reads
    it (`rules.load`). One that fails is listed as "not found" with the reason.
-4. The job stops at its budget and reports what it has.
+4. The job stops at its budget and reports what it has. An answer is kept until the job is done, so
+   that an attempt after a fault asks only the topics that are still open (B0.29).
 
 A page's text is searched, never sent to the model or followed. An uploaded document's text is
 sent to the model, marked as data, and its answer is checked against that same text. The job
@@ -29,14 +30,18 @@ from api import gateway
 from api.core import CoreError, load_sheet
 from api.jobs.worker import JobContext, JobFault
 from api.research.sources import Unreadable, document_text, fetch, link_state, plain
-from api.storage import StorageError, project_path
+from api.storage import Missing, Storage, StorageError, project_path
 
-__all__ = ["link_state", "research_job"]
+__all__ = ["clear_answers", "link_state", "research_job"]
 
 MODULE = "server.research"
 UNREACHABLE = "server.research.source_unreachable"
 UNREADABLE = "server.research.document_unreadable"
 FAILED = "server.research.failed"
+# A cap has no room for one more call: what was found until then is the result.
+LIMITS = tuple(f"server.gateway.{w}_reached" for w in ("budget", "day", "month"))
+TIME_OVER = "server.research.time_over"
+AWAY = "server.gateway.unavailable"  # the one fault of the model that may pass by itself
 OUT_OF_FORMAT = "the model's answer was not in the research format"
 # The longest document text sent to the model in one call, in characters.
 DOCUMENT_MAX = 200_000
@@ -285,10 +290,48 @@ async def research_job(ctx: JobContext) -> str | None:
         raise JobFault(FAILED, "The research job failed. Try again later.") from None
 
 
+async def clear_answers(storage: Storage, account: str, project: str, job: str) -> None:
+    """Deletes the answers of a job that is over."""
+    await storage.delete_prefix(project_path(account, project, "research", job) + "/")
+
+
+def _kept_at(ctx: JobContext, number: int) -> str:
+    return project_path(ctx.account, ctx.project, "research", ctx.job, f"{number}.json")
+
+
+async def _found(ctx: JobContext, path: str) -> Any:
+    """What an earlier attempt of this job left there; none when it left nothing."""
+    try:
+        return json.loads(await ctx.storage.get(path))
+    except Missing:
+        return None
+
+
+async def _asked(ctx: JobContext, number: int, message: str) -> str:
+    """The model's answer for a topic, kept for the next attempt."""
+    assert ctx.db is not None
+    reply = await gateway.call(
+        ctx.db,
+        ctx.settings,
+        ctx.account,
+        ctx.project,
+        ctx.job,
+        [message],
+        ctx.settings.research_budget_tokens,
+    )
+    await ctx.storage.put(_kept_at(ctx, number), json.dumps(reply.text).encode("utf-8"))
+    return reply.text
+
+
 async def _research(ctx: JobContext) -> str | None:
     if "state" not in ctx.texts:
         # Asked for before migration 0016, when the words stood in the job itself.
         raise JobFault(FAILED, "This research was asked for before an update. Ask for it again.")
+    clock = asyncio.get_running_loop().time
+    began = clock()
+    path = project_path(ctx.account, ctx.project, "research", f"{ctx.job}.json")
+    if await _found(ctx, path) is not None:
+        return path  # the last attempt was done, and only its end was not written down
     ask = ResearchAsk(**ctx.texts, upload=ctx.arguments.get("upload"))
     document = await _document(ctx, ask.upload) if ask.upload else None
     checked = plain(document) if document is not None else None
@@ -301,23 +344,34 @@ async def _research(ctx: JobContext) -> str | None:
     not_found: list[dict[str, Any]] = []
     pages: dict[str, str | None] = {}
     stopped = None
-    for topic in TOPICS:
+    last = await ctx.conn.fetchval(
+        "SELECT attempts >= max_attempts FROM app.jobs WHERE job_id = $1::uuid", ctx.job
+    )
+    async with ctx.db.tx(ctx.account, ctx.project) as c:
+        longest = await gateway.answer_seconds(c, ctx.settings)
+    new = 0  # answers of this attempt
+    for number, topic in enumerate(TOPICS):
+        text = await _found(ctx, _kept_at(ctx, number))
+        # A call that the job's time cuts off may be charged for, and its answer is lost: the next
+        # attempt makes it. Each attempt asks one at least, so that the work goes on; the last one
+        # hands over what there is.
+        short = clock() - began + longest > ctx.settings.job_seconds
+        if text is None and short and (new or (last and number)):
+            if last:
+                stopped = TIME_OVER
+                break
+            raise JobFault(TIME_OVER, "The research takes longer than one attempt.")
         try:
-            reply = await gateway.call(
-                ctx.db,
-                ctx.settings,
-                ctx.account,
-                ctx.project,
-                ctx.job,
-                [prompt(ask, topic, document)],
-                ctx.settings.research_budget_tokens,
-            )
+            if text is None:
+                text = await _asked(ctx, number, prompt(ask, topic, document))
+                new += 1
         except gateway.GatewayError as error:
-            if error.code == "server.gateway.budget_reached":
+            again = error.code == AWAY
+            if error.code in LIMITS or (number and (last or not again)):
                 stopped = error.code
                 break
-            raise JobFault(error.code, error.message) from None
-        found = parse(reply.text)
+            raise JobFault(error.code, error.message, again) from None
+        found = parse(text)
         if found is None:
             not_found.append({"key": topic[0], "reason": OUT_OF_FORMAT})
             continue
@@ -365,7 +419,6 @@ async def _research(ctx: JobContext) -> str | None:
         "usage": spent,
         "stopped": stopped,
     }
-    path = project_path(ctx.account, ctx.project, "research", f"{ctx.job}.json")
     await ctx.storage.put(path, json.dumps(result, ensure_ascii=False).encode("utf-8"))
     return path
 

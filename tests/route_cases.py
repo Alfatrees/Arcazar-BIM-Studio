@@ -133,6 +133,15 @@ ACCOUNT_ROUTES = {
     "GET /api/v1/switches",
     # B0.7 module D: which AI model the server has, and the limits.
     "GET /api/v1/ai-model",
+    # B0.29: the AI settings and the keys of the signed-in account.
+    "GET /api/v1/ai/settings",
+    "PUT /api/v1/ai/settings",
+    "PUT /api/v1/ai/caps",
+    "POST /api/v1/ai/stop",
+    "GET /api/v1/ai/usage",
+    "PUT /api/v1/ai/keys/{provider}",
+    "DELETE /api/v1/ai/keys/{provider}",
+    "POST /api/v1/ai/keys/{provider}/test",
     "GET /api/v1/projects",
     "POST /api/v1/projects",
     # B0.11 module C4: the account's own office layer.
@@ -156,11 +165,36 @@ ACCOUNT_ROUTES = {
     "GET /api/v1/audit/health",
 }
 
+# Of these, the ones that need a stored key or a place to seal one (B0.29): an account without
+# either is refused by name, and nothing is asked of a provider.
+KEY_ROUTES = {
+    "PUT /api/v1/ai/keys/{provider}": (503, "server.gateway.no_seal"),
+    "DELETE /api/v1/ai/keys/{provider}": (404, "server.gateway.no_key"),
+    "POST /api/v1/ai/keys/{provider}/test": (404, "server.gateway.no_key"),
+}
+
 CASES: dict[str, Case] = {
     "GET /api/v1/health": lambda c, i: c("GET", "/health"),
     "GET /api/v1/me": lambda c, i: c("GET", "/me"),
     "GET /api/v1/ai-model": lambda c, i: c("GET", "/ai-model"),
     "GET /api/v1/switches": lambda c, i: c("GET", "/switches"),
+    # Without a sealing key and without a stored key, so nothing is asked of a provider.
+    "GET /api/v1/ai/settings": lambda c, i: c("GET", "/ai/settings"),
+    "PUT /api/v1/ai/settings": lambda c, i: c(
+        "PUT",
+        "/ai/settings",
+        json={"pays": None, "model": None, "spare": None, "thought": None, "reply_tokens": None},
+    ),
+    "PUT /api/v1/ai/caps": lambda c, i: c(
+        "PUT", "/ai/caps", json={"run": 150, "day": 500, "month": 3000}
+    ),
+    "POST /api/v1/ai/stop": lambda c, i: c("POST", "/ai/stop"),
+    "GET /api/v1/ai/usage": lambda c, i: c("GET", "/ai/usage"),
+    "PUT /api/v1/ai/keys/{provider}": lambda c, i: c(
+        "PUT", "/ai/keys/anthropic", json={"key": "sk-ant-an-invented-key-of-the-tests"}
+    ),
+    "DELETE /api/v1/ai/keys/{provider}": lambda c, i: c("DELETE", "/ai/keys/anthropic"),
+    "POST /api/v1/ai/keys/{provider}/test": lambda c, i: c("POST", "/ai/keys/anthropic/test"),
     "GET /api/v1/library/office": lambda c, i: c("GET", "/library/office"),
     "PUT /api/v1/library/office": lambda c, i: c(
         "PUT", "/library/office", json={"file": "office.json", "text": _LAYER % "office"}

@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from api.auth.seal import key_of
 from api.auth.tokens import SIGN_IN_SERVICES
 from api.jobs.waker import valid as waker_valid
 
@@ -77,6 +78,9 @@ class Settings:
     # With "claude-code": the program and its first arguments, and the model it is asked for.
     claude_program: tuple[str, ...] = ("claude",)
     claude_model: str = "opus"
+    # What a person chose for it (B0.29 R9): the thought, and the longest answer; empty, its own.
+    claude_thought: str = ""
+    claude_reply: int = 0
     # The research job's source pages for tests, a JSON file `{url: text | {"fail": true} |
     # {"status": 404}}`;
     # empty: pages are fetched from the web.
@@ -94,6 +98,15 @@ class Settings:
     run_tokens: int = 150_000
     run_rupees: int = 150
     rupees_per_dollar: float = 100.0
+    # What seals the keys of persons (B0.29 R4): 32 bytes in base 64, kept outside the database;
+    # empty: no key can be kept. The provider's address is given here and never by the
+    # environment, so nobody sends keys elsewhere by it; the tests name a stand-in in code.
+    seal_key: str = field(default="", repr=False)
+    provider_url: str = "https://api.anthropic.com"
+    # The longest a model may take with a person's key: it thinks before it answers.
+    key_seconds: float = 300.0
+    # When a day of the caps begins, in minutes before midnight in London: in India (D-061).
+    day_begins_minutes: int = 330
     # How many jobs one worker process runs side by side.
     job_lanes: int = 4
     # Where the job worker finds the server's agent door.
@@ -145,7 +158,9 @@ class Settings:
             s3_region=env.get("ARCAZAR_S3_REGION", ""),
             sign_in=sign_in,
             job_waker=job_waker,
-            secrets=_secret_parts(database_url) + _present(env.get("ARCAZAR_AI_KEY", "")),
+            secrets=_secret_parts(database_url)
+            + _present(env.get("ARCAZAR_AI_KEY", ""))
+            + _present(_seal_key(env)),
             register_off=_register_off(env),
             register_off_accounts=tuple(
                 a.strip().replace("-", "").lower()
@@ -163,6 +178,7 @@ class Settings:
             server_url=_server_url(env),
             hosts=_hosts(env),
             skills=env.get("ARCAZAR_SKILLS", ""),
+            seal_key=_seal_key(env),
         )
 
 
@@ -209,6 +225,17 @@ def _ai_provider(env: Mapping[str, str]) -> str:
     value = env.get("ARCAZAR_AI", "")
     if value not in AI_PROVIDERS:
         raise ConfigError("the setting ARCAZAR_AI must be empty or fake")
+    return value
+
+
+def _seal_key(env: Mapping[str, str]) -> str:
+    """`ARCAZAR_SEAL_KEY`: what seals the keys of persons (B0.29); empty, none can be kept."""
+    value = env.get("ARCAZAR_SEAL_KEY", "")
+    try:
+        if value:
+            key_of(value)
+    except ValueError:
+        raise ConfigError("the setting ARCAZAR_SEAL_KEY must be 32 bytes in base 64") from None
     return value
 
 

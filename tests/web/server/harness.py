@@ -27,6 +27,7 @@ folders left by a forced stop are removed at the next start.
 """
 
 import argparse
+import base64
 import dataclasses
 import json
 import mimetypes
@@ -626,11 +627,15 @@ def main() -> int:
         # the worker runs beside the server in a deployment (D-037).
         if database is not None:
             settings = database.settings()
+            seal = base64.b64encode(os.urandom(32)).decode()
             worker_url = database.cluster.dsn(database.name, "arcazar_worker")
             admin = database.cluster.dsn(database.name)
         else:
-            local = _localdb().Local()
+            localdb = _localdb()
+            local = localdb.Local()
             settings = open_local(local)
+            # B0.29 R4: from the computer's own secret store.
+            seal = localdb.seal_key()
             worker_url = local.dsn("arcazar_worker")
         # B0.7 module D: the agents work with the scripted test model, which the screen names as
         # such. It calls nothing outside this computer and costs nothing.
@@ -639,6 +644,8 @@ def main() -> int:
             ai_provider="fake",
             fake_model=str(MODEL),
             server_url=f"http://127.0.0.1:{options.port}",
+            seal_key=seal,
+            secrets=(*settings.secrets, seal) if seal else settings.secrets,
         )
         if options.own_plan:
             # Only when asked for by name. The plan has no price per token; the cap in tokens

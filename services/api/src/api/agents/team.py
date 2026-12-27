@@ -421,6 +421,19 @@ async def stop(c: Conn, project: str, run: str) -> None:
     await settle(c, project, run)
 
 
+async def stop_all(c: Conn, project: str) -> int:
+    """Asks every run of the project's agents to stop; how many. What an outside assistant does
+    asks no model of ours and is ended by its connection. The runs are locked as they are read: one
+    that ends at this moment is no longer among them."""
+    runs = await c.fetch(
+        "SELECT run_id::text AS id FROM app.agent_runs WHERE state = 'running'"
+        " AND source <> 'outside' ORDER BY created_at FOR UPDATE"
+    )
+    for r in runs:
+        await stop(c, project, r["id"])
+    return len(runs)
+
+
 def incomplete(task: dict[str, Any]) -> bool:
     """A task that stopped early and whose work so far is offered all the same."""
     return bool(task["result"]) and json.loads(task["result"]).get("incomplete") is True
