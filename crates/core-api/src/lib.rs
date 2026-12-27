@@ -25,6 +25,7 @@ mod rule_questions;
 pub mod schema;
 pub mod shapes;
 mod table;
+mod view_drawing;
 
 pub use audit::audit;
 pub use canvas::{angle, measure};
@@ -121,6 +122,12 @@ pub const QUERIES: &[&str] = &[
     // B0.27 R17: an agent's proposal as a ghost over the design (`proposal`).
     "proposal.shapes",
     "proposal.difference",
+    // B0.28: the views of the project, and the drawing of an elevation or a section
+    // (`view_drawing`).
+    "views",
+    "view.drawing",
+    "view.plan",
+    "layers",
 ];
 
 /// The rule questions among [`QUERIES`], as the project routes them (B0.6 module D); a test
@@ -977,6 +984,26 @@ impl Project {
                     to(serde_json::to_value(massing::met(&self.session, &a)?))
                 }
                 "massing.look" => to(serde_json::to_value(look::look(&self.session))),
+                "views" => to(serde_json::to_value(model::views::views(
+                    self.session.model(),
+                ))),
+                "layers" => to(serde_json::to_value(model::kept::layers(
+                    self.session.model(),
+                ))),
+                "view.drawing" => {
+                    let a: view_drawing::ViewDrawingArgs = read_args("view.drawing", &args)?;
+                    to(serde_json::to_value(view_drawing::view_drawing(
+                        &self.session,
+                        &a,
+                    )?))
+                }
+                "view.plan" => {
+                    let a: view_drawing::ViewPlanArgs = read_args("view.plan", &args)?;
+                    to(serde_json::to_value(view_drawing::view_plan(
+                        self.session.model(),
+                        &a,
+                    )?))
+                }
                 "proposal.shapes" => to(serde_json::to_value(proposal::shapes(&self.session)?)),
                 "proposal.difference" => {
                     let a: proposal::ProposalDifferenceArgs =

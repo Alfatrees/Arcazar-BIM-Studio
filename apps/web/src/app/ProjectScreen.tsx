@@ -14,6 +14,7 @@
  * The map and the Site panel (module D) work on the same worker and link: their commands are
  * queued and sent like any other, and what they show is asked of the worker.
  */
+import { DrawingView } from "../views/DrawingView.js";
 import { Notice } from "../design/parts.js";
 import { FaultsProvider, PanelBoundary } from "../panels/PanelBoundary.js";
 import { setServerOff } from "../shell/switches.js";
@@ -503,6 +504,24 @@ export function ProjectScreen(props: ProjectScreenProps) {
                             showError
                           >
                             <PlanView />
+                          </PanelBoundary>
+                        ),
+                        elevation: (
+                          <PanelBoundary
+                            code="web.views.elevation_failed"
+                            message="The elevation stopped working."
+                            showError
+                          >
+                            <DrawingView kind="elevation" />
+                          </PanelBoundary>
+                        ),
+                        section: (
+                          <PanelBoundary
+                            code="web.views.section_failed"
+                            message="The section stopped working."
+                            showError
+                          >
+                            <DrawingView kind="section" />
                           </PanelBoundary>
                         ),
                         "3d": (

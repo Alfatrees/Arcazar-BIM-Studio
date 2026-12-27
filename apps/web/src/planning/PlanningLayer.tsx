@@ -27,7 +27,7 @@ import { planted } from "../panels/PanelBoundary.js";
 import type { MeasureAnswer } from "../state/generated/core-api.js";
 import { useModelTools } from "../state/modelContext.js";
 import { formatQuantity, useUnits } from "../state/units.js";
-import { layerShown } from "../shell/layers.js";
+import { layerFaint, layerShown } from "../shell/layers.js";
 import { valuesPlace } from "../shell/store.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import {
@@ -50,6 +50,9 @@ import {
   type LabelParts,
   type Size,
 } from "./labels.js";
+import { lockOf } from "../views/layers.js";
+import { useLook, usePlanShows } from "../views/look.js";
+import { useViews } from "../views/store.js";
 import { carried, shownRooms, usePlanning, type Carry, type SpaceRow } from "./store.js";
 import { placeDragged } from "./tools.js";
 import "./planning.css";
@@ -116,9 +119,13 @@ export function PlanningLayer({
   const chosen = usePlanning((s) => s.choice.level);
   const selection = useShell((s) => s.selection);
   // The new screen lists rooms and the structural grid as layers (B0.24 R35).
-  const roomsOn = useShell((s) => !s.newScreen || layerShown(s.layers, "rooms"));
-  const gridOn = useShell((s) => !s.newScreen || layerShown(s.layers, "grid"));
   const units = useUnits();
+  const plan = usePlanShows();
+  const look = useLook("plan");
+  const onNew = useShell((s) => s.newScreen);
+  const roomsOn = !onNew || layerShown(look.layers, "rooms");
+  const gridOn = !onNew || layerShown(look.layers, "grid");
+  const faint = (layer: string) => (layerFaint(look.layers, layer) ? " is-faint" : "");
   // The new screen's bubbles belong to the drawing: the core gives their place and their size
   // for the drawing scale (B0.24 R26).
   const newScreen = useShell((s) => s.newScreen);
@@ -143,7 +150,7 @@ export function PlanningLayer({
   const bubblePx =
     sheet === null ? null : Math.abs(sp([sheet.bubble_radius, 0])[0] - sp([0, 0])[0]);
   // The chosen room keeps its label on the drawing; what stands over it is its grip only.
-  const labelled = useSheetChoice((s) => s.on && s.shown.names) && newScreen;
+  const labelled = useSheetChoice((s) => s.shown.names) && look.labels && newScreen;
   const layer = useRef<HTMLDivElement>(null);
   const drag = useRef<RoomDrag | null>(null);
   const [preview, setPreview] = useState<{ room: string; outline: Vertex[] } | null>(null);
@@ -161,7 +168,9 @@ export function PlanningLayer({
     [levels, spaces, stored, storedConflicts, carry],
   );
   const grids = gridOn ? drawn.grids : [];
-  const shown = roomsOn ? shownRooms({ levels, spaces: drawn.spaces }, chosen) : [];
+  const shown = roomsOn
+    ? shownRooms({ levels, spaces: drawn.spaces }, chosen, plan?.rooms ?? null)
+    : [];
   // The selected room's sides, each measured by the core, first corner to second and so on.
   const measured = shown.find((s) => s.id === selection);
   const [sides, setSides] = useState<{ room: string; lengths: number[] } | null>(null);
@@ -256,6 +265,8 @@ export function PlanningLayer({
     e.stopPropagation();
     if (waiting()) return;
     pick(r);
+    // One on a locked layer is not picked up; the choice says that it is locked.
+    if (onNew && lockOf(useViews.getState().layers.locked, "rooms") !== undefined) return;
     const at = local(e);
     drag.current = {
       pointer: e.pointerId,
@@ -378,10 +389,21 @@ export function PlanningLayer({
     <div ref={layer} className="planning-layer">
       <svg aria-hidden="true">
         {editable && grids.filter((g) => g.id !== selection).map(hits)}
+        {roomsOn &&
+          drawn.spaces
+            .filter((r) => plan?.rooms_below.includes(r.id) === true && r.outline != null)
+            .map((r) => (
+              <polygon
+                key={r.id}
+                className="planning-below"
+                data-space-below={r.id}
+                points={(r.outline ?? []).map(([x, y]) => sp([x, y]).join(",")).join(" ")}
+              />
+            ))}
         {rooms.map((r) => (
           <polygon
             key={r.id}
-            className={`planning-room${editable ? " is-editable" : ""}${
+            className={`planning-room${faint("rooms")}${editable ? " is-editable" : ""}${
               picked?.id === r.id ? " is-selected" : ""
             }`}
             data-space={r.id}
@@ -398,7 +420,11 @@ export function PlanningLayer({
           />
         ))}
         {grids.map((g) => (
-          <g key={g.id} data-grid={g.id} className={selection === g.id ? "is-selected" : undefined}>
+          <g
+            key={g.id}
+            data-grid={g.id}
+            className={`${selection === g.id ? "is-selected" : ""}${faint("grid")}`}
+          >
             {g.lines.map((l) => {
               const [x1, y1] = sp(l.start);
               const [x2, y2] = sp(l.end);

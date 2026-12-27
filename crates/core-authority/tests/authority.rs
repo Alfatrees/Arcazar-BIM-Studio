@@ -457,3 +457,19 @@ fn a_stale_command_naming_the_project_is_refused_as_stale() {
     assert_eq!(e.module_code, Some("core.authority.stale_base"), "{e}");
     assert_eq!(e.detail, Some(json!({"conflicts": [first]})));
 }
+
+#[test]
+fn b028_a_view_or_a_set_of_layers_kept_on_an_older_state_is_refused() {
+    let mut s = house();
+    let view = |scale: u32| json!({"name": "view.set", "version": 1, "args": {"key": "3d", "settings": {"scale": scale}}});
+    let set = |layer: &str| json!({"name": "layer.keep_set", "version": 1, "args": {"name": "Mine", "states": {"hidden": [layer]}}});
+    // Each replaces all that is kept, so the second would undo the first unseen.
+    for [first, second] in [[view(50), view(20)], [set("map"), set("grid")]] {
+        let base = (s.epoch(), s.sequence());
+        on(&mut s, base, first).unwrap();
+        let hash = s.state_hash();
+        let e = on(&mut s, base, second).unwrap_err();
+        assert_eq!(e.module_code, Some("core.authority.stale_base"), "{e}");
+        assert_eq!(s.state_hash(), hash);
+    }
+}

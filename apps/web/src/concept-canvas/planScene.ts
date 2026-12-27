@@ -40,6 +40,9 @@ import { KIND_TOKEN, tokenColour, tokenNumber } from "../viewport3d/sceneData.js
 import type { PlanCamera } from "./camera.js";
 import type { Affine } from "./gestures.js";
 
+/** How an object is drawn: as it is, faint, or not at all. */
+export type Shown = "shown" | "faint" | "hidden";
+
 interface Drawn {
   kind: string;
   /** The batch's objects; the dragged object alone has none. */
@@ -65,7 +68,9 @@ export class PlanScene {
   private wire = false;
   private previewed: string | null = null;
   private retired: Drawn[] = [];
-  private shown: (id: string, kind: string) => boolean = () => true;
+  private state: (id: string, kind: string) => Shown = () => "shown";
+  /** Which objects are faint or hidden, as the batches now split them. */
+  private split = "";
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, stencil: true });
@@ -74,6 +79,9 @@ export class PlanScene {
       this.ratio.apply();
       this.renderer.render(this.scene, this.camera);
     });
+    // The shaders are the library's own: asking the card about each for errors stops the page
+    // until it has made it (B0.28 R15).
+    this.renderer.debug.checkShaderErrors = false;
     this.renderer.setClearAlpha(0);
     this.camera.position.set(0, 0, 5000);
   }
@@ -111,8 +119,9 @@ export class PlanScene {
     this.scene.clear();
     const s = this.snapshot;
     if (s === null) return;
+    this.split = this.splitNow();
     const apart = this.previewed === null ? new Set<string>() : new Set([this.previewed]);
-    batches(s, apart).forEach((b, i) => {
+    batches(s, apart, this.state).forEach((b, i) => {
       this.add(b.kind, b.ids[0] ?? "", b, b.fill, b.lines, i + 1, i);
     });
     const one = this.previewed === null ? undefined : objectGeometry(s, this.previewed);
@@ -134,10 +143,12 @@ export class PlanScene {
     const colour = tokenColour(KIND_TOKEN[kind] ?? "--box");
     const plot = kind === "plot";
     const wire = this.wire;
+    const strength = this.state(id, kind) === "faint" ? tokenNumber("--faint-strength") : 1;
     const fill = new MeshBasicMaterial({
       color: colour,
       transparent: true,
-      opacity: tokenNumber(plot ? "--plan-plot-fill" : wire ? "--wire-fill" : "--plan-fill"),
+      opacity:
+        strength * tokenNumber(plot ? "--plan-plot-fill" : wire ? "--wire-fill" : "--plan-fill"),
       depthTest: false,
       depthWrite: false,
       stencilWrite: true,
@@ -151,6 +162,8 @@ export class PlanScene {
       plot || kind === "bubble"
         ? new LineDashedMaterial({ color: edge, dashSize: 1, gapSize: 0.6, depthTest: false })
         : new LineBasicMaterial({ color: edge, depthTest: false });
+    lineMaterial.transparent = strength < 1;
+    lineMaterial.opacity = strength;
     const lines = new LineSegments(lineGeometry, lineMaterial);
     if (lineMaterial instanceof LineDashedMaterial) lines.computeLineDistances();
     const group = new Group();
@@ -161,14 +174,24 @@ export class PlanScene {
     this.drawn.push({ kind, batch, id, group, mesh, lines });
   }
 
-  /** Which objects the Layers panel lets the plan draw. */
-  setShown(shown: (id: string, kind: string) => boolean): void {
-    this.shown = shown;
-    this.applyShown();
+  /** Which objects the layers and the cut of the plan let it draw, and which faint. */
+  setShown(state: (id: string, kind: string) => Shown): void {
+    this.state = state;
+    const split = this.splitNow();
+    if (split === this.split) this.applyShown();
+    else this.build();
+  }
+
+  private splitNow(): string {
+    const all = this.snapshot?.objects ?? [];
+    return all
+      .map((o) => [o.id, this.state(o.id, o.kind)])
+      .filter(([, state]) => state !== "shown")
+      .join(";");
   }
 
   private applyShown() {
-    for (const d of this.drawn) d.group.visible = this.shown(d.id, d.kind);
+    for (const d of this.drawn) d.group.visible = this.state(d.id, d.kind) !== "hidden";
     this.request();
   }
 
@@ -207,7 +230,7 @@ export class PlanScene {
     }
     d.group.matrix.copy(m);
     d.group.matrixWorldNeedsUpdate = true;
-    d.group.visible = this.shown(d.id, d.kind) && !hide;
+    d.group.visible = this.state(d.id, d.kind) !== "hidden" && !hide;
     this.request();
   }
 

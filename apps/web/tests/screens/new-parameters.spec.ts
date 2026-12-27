@@ -16,6 +16,7 @@ import {
   ask,
   clickAt,
   commandCount,
+  drawn,
   openPrepared,
   screenOf,
   selected,
@@ -200,6 +201,11 @@ test("a sketch: its values, and what is typed for one never reaches another", as
   await clickAt(page, [8, 10]);
   await tool.click();
   await clickAt(page, [22, 30]);
+  // Both bubbles are drawn before one of them is pressed.
+  await expect
+    .poll(async () => (await names(page)).filter((n) => n === "sketch.add").length)
+    .toBe(2);
+  await drawn(page);
   await page.locator(".tools-row").getByRole("button", { name: "Select", exact: true }).click();
   await clickAt(page, [8, 10]);
   await expect(panel(page).locator(".parameters-head")).toContainText("Sketch");

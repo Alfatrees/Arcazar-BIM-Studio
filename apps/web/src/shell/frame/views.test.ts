@@ -25,11 +25,19 @@ test("each entry can be reached from each other one, and is then the chosen one"
   }
 });
 
-test("elevations, sections and four windows are grey until B0.28", () => {
+test("elevations, sections and four windows open, and nothing of the list is grey", () => {
   const items = viewItems(createShellStore(storage).getState());
-  expect(items.filter((i) => i.later !== undefined).map((i) => [i.label, i.later])).toEqual([
-    ["Elevations", "B0.28"],
-    ["Sections", "B0.28"],
-    ["Four windows", "B0.28"],
-  ]);
+  expect(items.filter((i) => i.later !== undefined)).toEqual([]);
+  for (const [choice, label] of [
+    ["elevation", "Elevations"],
+    ["section", "Sections"],
+    ["four", "Four windows"],
+  ] as const) {
+    const store = createShellStore(storage);
+    chooseView(store.getState(), "plan");
+    chooseView(store.getState(), choice);
+    expect(chosenView(store.getState())).toBe(choice);
+    const checked = viewItems(store.getState()).filter((i) => i.checked === true);
+    expect(checked.map((i) => i.label)).toEqual([label]);
+  }
 });

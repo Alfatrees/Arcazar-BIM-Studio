@@ -196,6 +196,10 @@ NOT_TRYOUT = tuple(
         "new-sides",
         # B0.27: the open questions of the bye-law, and an order in English.
         "new-questions",
+        # B0.28: views, sections, four windows and layers, measured on prepared models.
+        "new-views",
+        "new-layers",
+        "views-timing",
     )
 )
 
@@ -411,6 +415,12 @@ ALLOW: tuple[Exempt, ...] = (
         _PLANTED,
         only=("request POST /dev/planted",),
         count=1,
+    ),
+    Exempt(
+        "views-timing.spec.ts",
+        "V10: with 200 elements each view appears within 200 ms and holds nothing up",
+        f"{_MEASURE}: its speed test applies a plot, 200 elements and a section (B0.28 R15).",
+        only=("link.apply",),
     ),
     Exempt(
         "new-sides.spec.ts",

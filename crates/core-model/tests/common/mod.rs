@@ -184,6 +184,10 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
             "edges": [{"role": "front", "road_width": 12.0}, {"role": "side", "road_width": null},
                       {"role": "rear", "road_width": null}, {"role": "side", "road_width": null}]}});
     }
+    // What stands on a locked layer cannot be changed (B0.28 R11): the next command unlocks it.
+    if let Some(l) = s.model().project.locked_layers.first() {
+        return json!({"name": "layer.lock", "version": 1, "args": {"layer": l, "locked": false}});
+    }
     let objs = s.objects();
     let of = |k: &str| -> Vec<String> {
         objs.iter()
@@ -195,7 +199,7 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
     let movable: Vec<String> = blocks.iter().chain(sketches.iter()).cloned().collect();
     loop {
         let (x, y) = (r3(rng.range(-5.0, 35.0)), r3(rng.range(-5.0, 45.0)));
-        let c = match rng.int(0, 33) {
+        let c = match rng.int(0, 38) {
             0 | 1 => {
                 let mut parents = vec!["site".to_string(), "site".to_string()];
                 parents.extend(blocks.iter().cloned());
@@ -612,6 +616,11 @@ pub fn random_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Value {
             // A person marks the plot's sides (B0.27), refused to an agent's run. Edge 1 stays a
             // side, as `rules_command` needs it.
             33 => sides_command(rng, s),
+            // The views and layers of B0.28.
+            34..=38 => match views_command(rng, s, n) {
+                Some(c) => c,
+                None => continue,
+            },
             _ => {
                 json!({"name": "site.set_edge", "version": 1, "args": {"index": rng.int(0, 3), "role": "side", "road_width": r3(rng.range(6.0, 20.0))}})
             }
@@ -639,6 +648,71 @@ fn sides_command(rng: &mut Rng, s: &Session) -> Value {
             json!({"name": "site.set_bend", "version": 1, "args": {"vertex": vertex, "joined": joined}})
         }
     }
+}
+
+/// One of the five commands of B0.28, none where the model has nothing for it. A person gives
+/// them; a section through an element may come from an agent's run.
+fn views_command(rng: &mut Rng, s: &Session, n: &mut u64) -> Option<Value> {
+    let m = s.model();
+    let layer = |rng: &mut Rng| core_model::kept::LAYERS[rng.int(0, 10)].0;
+    let all = core_model::views::views(m);
+    Some(match rng.int(0, 4) {
+        0 => {
+            // A new section, or one of the views in the list: an added one keeps its place.
+            let v = pick(rng, &all).filter(|_| rng.chance(0.6));
+            let id = fresh(n);
+            let (key, place) = match v {
+                Some(v) => (v.key.clone(), v.line.map(|l| json!({"section": l}))),
+                None => {
+                    let x = r3(rng.range(1.0, 29.0));
+                    (
+                        id.clone(),
+                        Some(json!({"section": [[x, -1.0], [x + 0.5, 41.0]]})),
+                    )
+                }
+            };
+            json!({"name": "view.set", "version": 1, "args": {"key": key, "name": format!("View {id}"),
+                "place": place, "settings": {"scale": rng.int(1, 50) * 10, "grid": rng.chance(0.5),
+                    "layers": {"hidden": [layer(rng)], "faded": [layer(rng)]}}}})
+        }
+        1 => {
+            let kept: Vec<&str> = all
+                .iter()
+                .filter(|v| m.project.views.contains_key(&v.key))
+                .map(|v| v.key.as_str())
+                .collect();
+            json!({"name": "view.delete", "version": 1, "args": {"key": pick(rng, &kept)?}})
+        }
+        2 => {
+            let shaped: Vec<String> = s
+                .objects()
+                .iter()
+                .filter(|o| o.kind == "block" || o.shape.as_deref() == Some("free"))
+                .map(|o| o.id.clone())
+                .collect();
+            let way = *pick(rng, &["along", "across"])?;
+            json!({"name": "view.add_section", "version": 1, "agent": rng.chance(0.5),
+                "args": {"id": fresh(n), "through": pick(rng, &shaped)?, "way": way}})
+        }
+        3 => {
+            // The envelope follows the rules: it has nothing to lock.
+            let l = layer(rng);
+            if l == "envelope" {
+                return None;
+            }
+            json!({"name": "layer.lock", "version": 1, "args": {"layer": l, "locked": true}})
+        }
+        _ => {
+            let name = format!("Set {}", rng.int(0, 3));
+            let there = m.project.layer_sets.iter().any(|x| x.name == name);
+            let states = if there && rng.chance(0.4) {
+                Value::Null
+            } else {
+                json!({"solo": layer(rng)})
+            };
+            json!({"name": "layer.keep_set", "version": 1, "args": {"name": name, "states": states}})
+        }
+    })
 }
 
 /// The synthetic rule sheet `TEST-C` of `tests/rules/sheets/`.

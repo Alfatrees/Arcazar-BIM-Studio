@@ -316,6 +316,11 @@ fn plot_query_names_are_all_answered() {
             // B0.27 R17: an agent's proposal as a ghost over the design.
             "proposal.shapes",
             "proposal.difference",
+            // B0.28: the views of the project, what each shows, and its layers.
+            "views",
+            "view.drawing",
+            "view.plan",
+            "layers",
         ]
     );
     for name in QUERIES {

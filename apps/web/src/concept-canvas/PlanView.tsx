@@ -43,12 +43,12 @@ import type { DrawnObject } from "../state/modelView.js";
 import { CoreRefusal } from "../state/worker/client.js";
 import { control } from "../shell/commands.js";
 import { fitInsets, panelInsets, type Insets } from "../shell/insets.js";
-import { layerOf, layerShown } from "../shell/layers.js";
+import { layerFaint, layerOf, layerShown } from "../shell/layers.js";
 import { sideAt } from "../rules/edges.js";
 import { sideName, sideOf } from "../rules/PlotSides.js";
 import { useRules } from "../rules/store.js";
 import { RulesLayer } from "../rules/RulesLayer.js";
-import { READY, valuesPlace } from "../shell/store.js";
+import { READY, valuesPlace, type DrawnKind } from "../shell/store.js";
 import { useUnfinished } from "../shell/unfinished.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 import { cameraBus } from "../viewport3d/cameraBus.js";
@@ -113,6 +113,10 @@ import {
   type Tool,
 } from "./tools.js";
 import { addHook } from "../state/pageLink.js";
+import { Cut, SectionLines } from "../views/SectionLines.js";
+import { useLook, usePlanShows } from "../views/look.js";
+import { lockOf } from "../views/layers.js";
+import { nextName, placeOf, useViews } from "../views/store.js";
 import "./plan.css";
 
 /** Pixels a press must travel before it is a drag rather than a click. */
@@ -216,10 +220,10 @@ export function PlanView() {
   const activeTool = useShell((s) => s.activeTool);
   const selection = useShell((s) => s.selection);
   const snapOn = useShell((s) => s.snap);
-  const layers = useShell((s) => s.layers);
+  const { layers, style, grid: gridShown } = useLook("plan");
+  const planShows = usePlanShows();
   const historyMoves = useShell((s) => s.historyMoves);
   const fitCount = useShell((s) => s.fits.plan);
-  const style = useShell((s) => s.styles.plan);
   const theme = useShell((s) => s.theme);
   const tool = toolOf(activeTool);
   // B0.12 module F: the Room, Promote to Room and Grid tools, unless switched off.
@@ -291,6 +295,8 @@ export function PlanView() {
   }, [held, sameRows]);
   const drag = useRef<Drag | null>(null);
   const [drawing, setDrawing] = useState<FreeDrawing>(EMPTY_FREE);
+  /** The start of a section line that is being drawn (B0.28). */
+  const [cutStart, setCutStart] = useState<Point | null>(null);
   const [hover, setHover] = useState<Point | null>(null);
   const [measure, setMeasure] = useState<{ points: Point[]; total?: number }>({ points: [] });
   const [options, setOptions] = useState({ width: 10, depth: 10, floorHeight: 3, area: 50 });
@@ -410,8 +416,12 @@ export function PlanView() {
   }, [snapshot, style, theme]);
 
   useEffect(() => {
-    scene.current?.setShown((_id, kind) => shown(kind));
-  }, [shown]);
+    scene.current?.setShown((id, kind) => {
+      if (!shown(kind) || planShows?.above.includes(id) === true) return "hidden";
+      const faint = layerFaint(layers, layerOf(kind)) || planShows?.below.includes(id) === true;
+      return faint ? "faint" : "shown";
+    });
+  }, [shown, layers, planShows]);
 
   // With a pin, the plan follows the map: the pin is the grid's origin, and the map's scale is
   // read from where the core places a point 100 m east of it.
@@ -704,6 +714,7 @@ export function PlanView() {
     setDrawing(EMPTY_FREE);
     setMeasure({ points: [] });
     setRoomStart(null);
+    setCutStart(null);
     const reading = lastReading.current;
     lastReading.current = null;
     if (reading !== null) s().setStatus(`${s().status} Last measure: ${reading}.`);
@@ -718,10 +729,13 @@ export function PlanView() {
       ? { count: corners, what: corners === 1 ? "corner" : "corners" }
       : roomStart !== null
         ? { count: 1, what: "corner", finish: "a click on the opposite corner" }
-        : null;
+        : cutStart !== null
+          ? { count: 1, what: "line", finish: "a click where it ends" }
+          : null;
   useUnfinished(`plan${owner}`, work, () => {
     setDrawing(EMPTY_FREE);
     setRoomStart(null);
+    setCutStart(null);
   });
   if (planted("web.canvas.plan") && work !== null) throw new Error("A fault planted by a test.");
 
@@ -932,6 +946,36 @@ export function PlanView() {
     }
   };
 
+  /** The two ends of the line of a section or an elevation: one command. It looks to the left of it, as the arrows say. */
+  const lineClick = (p: Point, kind: DrawnKind) => {
+    if (cutStart === null) {
+      setCutStart(p);
+      s().setStatus("Click its end. It looks the way the arrows point.");
+      return;
+    }
+    if (Math.hypot(p[0] - cutStart[0], p[1] - cutStart[1]) * ppm < DRAG_PX) return;
+    const key = newId();
+    const name = nextName(useViews.getState().list, kind);
+    const start = cutStart;
+    const armed = s().activeTool;
+    void run(
+      {
+        name: "view.set",
+        version: 1,
+        args: { key, name, place: placeOf(kind, [start, p]), settings: {} },
+      },
+      () => {
+        setCutStart(null);
+        // The line is finished: a tool that waited takes its turn, else none is in hand.
+        s().setWork(`plan${owner}`, null);
+        if (s().activeTool === armed) s().stopTool();
+        s().select(null);
+        useViews.setState({ chosen: key });
+        s().setStatus(`${name} is drawn. Open shows it; its ends can be moved.`);
+      },
+    );
+  };
+
   const click = (e: ReactPointerEvent) => {
     if (planning !== null) {
       planningClick(e, worldAt(e));
@@ -958,6 +1002,11 @@ export function PlanView() {
       measureClick(p);
       return;
     }
+    if (tool === "section" || tool === "elevation") {
+      lineClick(p, tool);
+      return;
+    }
+    useViews.getState().choose(null);
     const [sx, sy] = screenAt(e);
     const hit = scene.current?.pick(sx, sy, cam.current.width, cam.current.height) ?? null;
     if (tool === "delete" && hit !== null) {
@@ -1015,7 +1064,11 @@ export function PlanView() {
     if (e.button !== 0) return;
     if (tool !== null && EDIT_TOOLS.includes(tool)) {
       const hit = scene.current?.pick(at[0], at[1], cam.current.width, cam.current.height) ?? null;
-      const o = objects.find((x) => x.id === hit);
+      const found = objects.find((x) => x.id === hit);
+      // A press on a locked element says that it is; it does not begin to move it.
+      const held =
+        found !== undefined && lockOf(useViews.getState().layers.locked, layerOf(found.kind));
+      const o = held === undefined || held === false ? found : undefined;
       const shape = o?.answer === undefined ? null : shapeOf(o.answer.parameters);
       if (hit !== null && shape !== null) {
         if (hit !== selection) choose(hit);
@@ -1029,7 +1082,8 @@ export function PlanView() {
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
-    if (tool === "free" || tool === "measure") setHover(snapped(worldAt(e)));
+    if (tool === "free" || tool === "measure" || tool === "section" || tool === "elevation")
+      setHover(snapped(worldAt(e)));
     if (planning === "room" && (roomStart !== null || drawing.points.length > 0))
       setHover(worldAt(e));
     if (d === null || d.id !== e.pointerId) return;
@@ -1243,11 +1297,14 @@ export function PlanView() {
       o.answer !== undefined &&
       shapeOf(o.answer.parameters) !== null &&
       shown(o.kind) &&
+      planShows?.above.includes(o.id) !== true &&
       o.id !== preview?.object,
   );
-  const rooms = (planningOff || carry !== null ? [] : shownRooms({ levels, spaces }, level)).filter(
-    (r) => r.id !== selection,
-  );
+  const rooms = (
+    planningOff || carry !== null
+      ? []
+      : shownRooms({ levels, spaces }, level, planShows?.rooms ?? null)
+  ).filter((r) => r.id !== selection);
 
   return (
     <div
@@ -1276,18 +1333,22 @@ export function PlanView() {
       onWheel={onWheel}
       onKeyDown={onKeyDown}
     >
-      <div className={`plan-map${mapShown ? "" : " is-hidden"}`}>
+      <div
+        className={`plan-map${mapShown ? "" : " is-hidden"}${layerFaint(layers, "map") ? " is-faint" : ""}`}
+      >
         <SiteMap />
       </div>
-      <div
-        className={`plan-grid${newScreen ? " is-reference" : ""}`}
-        style={{
-          backgroundSize: (newScreen ? [grid * 5, grid * 5, grid, grid] : [grid])
-            .map((g) => `${String(g)}px ${String(g)}px`)
-            .join(", "),
-          backgroundPosition: `${String(origin[0])}px ${String(origin[1])}px`,
-        }}
-      />
+      {gridShown && (
+        <div
+          className={`plan-grid${newScreen ? " is-reference" : ""}`}
+          style={{
+            backgroundSize: (newScreen ? [grid * 5, grid * 5, grid, grid] : [grid])
+              .map((g) => `${String(g)}px ${String(g)}px`)
+              .join(", "),
+            backgroundPosition: `${String(origin[0])}px ${String(origin[1])}px`,
+          }}
+        />
+      )}
       <canvas ref={canvas} className="plan-canvas" />
       {noGraphics && <NoGraphics what="plan" />}
       {!planningOff && (
@@ -1367,6 +1428,7 @@ export function PlanView() {
               .join(" ")}
           />
         )}
+        {cutStart !== null && hover !== null && <Cut at={[sp(cutStart), sp(hover)]} chosen />}
         {measure.points.length > 0 && (
           <polyline
             className="plan-measure"
@@ -1403,7 +1465,7 @@ export function PlanView() {
           <SheetLayer
             sp={sp}
             ppm={ppm}
-            rooms={spaces.map((r) => r.id)}
+            rooms={layerFaint(layers, "rooms") ? [] : spaces.map((r) => r.id)}
             hidden={(item) =>
               item === preview?.object || (carry !== null && spaces.some((r) => r.id === item))
             }
@@ -1489,6 +1551,21 @@ export function PlanView() {
             />
           </PanelBoundary>
         )}
+      {newScreen && (
+        <PanelBoundary
+          code="web.views.lines_failed"
+          message="The section lines stopped working."
+          showError
+        >
+          <SectionLines
+            sp={sp}
+            world={worldAt}
+            snapped={snapped}
+            step={step ?? 0.1}
+            free={tool === null || tool === "select" || tool === "move"}
+          />
+        </PanelBoundary>
+      )}
       <div className="plan-north" aria-label="North" role="img">
         <svg
           viewBox="-12 -12 24 24"

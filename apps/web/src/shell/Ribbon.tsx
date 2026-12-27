@@ -65,7 +65,7 @@ export function isOn(c: Control, s: ShellState): boolean | undefined {
     case "panel.rules":
       return panelShown(s, "rules");
     case "rules.envelope":
-      return layerShown(s.layers, "envelope");
+      return s.newScreen ? s.envelopeOn : layerShown(s.layers, "envelope");
     case "figures.limits":
       return s.figureLimits;
     default:

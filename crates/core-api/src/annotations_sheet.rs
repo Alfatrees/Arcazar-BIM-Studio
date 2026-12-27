@@ -59,6 +59,9 @@ pub struct SheetTextArgs {
     pub grids: Vec<ObjectId>,
     /// Which texts are wanted.
     pub show: SheetTextShown,
+    /// The scale of the view, when it has one of its own (B0.28 R9); else the project's.
+    #[serde(default)]
+    pub scale: Option<u32>,
 }
 
 /// A text of the drawing.
@@ -106,6 +109,10 @@ pub struct SheetText {
     pub scale: u32,
     /// Whether the scale is only proposed, from the size of the plot.
     pub proposed: bool,
+    /// The scale of the project, which every view without its own has.
+    pub project_scale: u32,
+    /// Whether that one is only proposed.
+    pub project_proposed: bool,
     /// The height of capitals on the site as asked for, m. A label with little room is lower.
     pub height: f64,
     /// The words `name_widths` did not give. While there are any, or any in
@@ -223,7 +230,18 @@ pub(crate) fn sheet(session: &Session, args: &SheetTextArgs) -> Result<SheetText
         .with_module_code(crate::BAD_REQUEST));
     };
     let heights: Vec<f64> = HEIGHTS_MM[..=most].iter().rev().copied().collect();
-    let (scale, proposed) = session.model().drawing_scale();
+    let (project_scale, project_proposed) = session.model().drawing_scale();
+    let (scale, proposed) = match args.scale {
+        None => (project_scale, project_proposed),
+        Some(own) if model::scale::RANGE.contains(&own) => (own, false),
+        Some(own) => {
+            return Err(ModelError::new(
+                model::ErrorCode::InvalidArgument,
+                format!("annotations.sheet: 1:{own} is no drawing scale"),
+            )
+            .with_module_code(crate::BAD_REQUEST));
+        }
+    };
     // Metres on the site in a millimetre of the sheet.
     let metres = f64::from(scale) / 1000.0;
     let height = args.text_mm * metres;
@@ -251,6 +269,8 @@ pub(crate) fn sheet(session: &Session, args: &SheetTextArgs) -> Result<SheetText
     let mut out = SheetText {
         scale,
         proposed,
+        project_scale,
+        project_proposed,
         height,
         unmeasured_names: Vec::new(),
         unmeasured_figures: Vec::new(),

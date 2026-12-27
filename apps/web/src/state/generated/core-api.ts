@@ -701,6 +701,9 @@ export type Header = {
   version: string;
 };
 
+/** The height the bye-law allows. */
+export type HeightLimit = { text: string; unverified: boolean; up: number };
+
 /** Arguments of the `history` question. */
 export type HistoryArgs = { from?: number | null; limit?: number | null };
 
@@ -712,6 +715,14 @@ export type IdArgs = { id: string };
 
 /** Which way from an edge the room it bounds lies (B0.18 T22, fault F14): towards the higher x (or y), as the west or south edge of a room drawn corner to corner, or the lower, as its east or north edge. */
 export type Inside = "higher" | "lower";
+
+/** What the project keeps of one view. */
+export type KeptView = {
+  levels?: Id[];
+  name?: string | null;
+  place?: ViewPlace | null;
+  settings?: ViewSettings;
+};
 
 /** A line of the key beneath a drawing: a label that had no room on the drawing. */
 export type KeyEntry = { figure: string; marker: number; name?: string | null };
@@ -731,14 +742,29 @@ export type Label = {
 /** The widths of a drawing's label texts, measured in the report's font by the core's `text_width`, so labels are placed clear of each other (R34). */
 export type LabelMeasures = { line_mm: number; widths: Record<string, number> };
 
+/** `layer.keep_set`: keeps a set of layer states by its name, or drops the set. */
+export type LayerKeepSet = { name: string; states?: LayerStates | null };
+
+/** `layer.lock`: locks a layer, or unlocks it. What stands on a locked layer, or on one below it, cannot be changed. */
+export type LayerLock = { layer: string; locked: boolean };
+
 /** One layer refused, with its module code and `<file>, line <n>: <fault>`. */
 export type LayerRefusal = { code: string; message: string };
+
+/** A set of layer states with its name. */
+export type LayerSet = { name: string; states: LayerStates };
+
+/** What a view does with the layers. */
+export type LayerStates = { faded?: string[]; hidden?: string[]; solo?: string | null };
 
 /** One catalogue layer file: its name, for messages, and its text (D-074). */
 export type LayerText = { file: string; text: string };
 
 /** The office and project layers at their versions; none where there is no layer. */
 export type LayerVersions = { office?: VersionedLayer | null; project?: VersionedLayer | null };
+
+/** What the project keeps of its layers: which are locked, and the sets (`layers`). */
+export type Layers = { locked: string[]; sets: LayerSet[] };
 
 /** The answer to `check_layers`. */
 export type LayersAnswer = {
@@ -774,6 +800,9 @@ export type LengthUnit = "m" | "mm" | "cm" | "ft_in" | "ft";
 
 /** `level.add`. */
 export type LevelAdd = { elevation: number; id: Id; name: string; parent: Parent };
+
+/** A level beside an elevation or a section. */
+export type LevelLine = { name: string; text: string; up: number };
 
 /** A limit checked against the design. */
 export type LimitCheck = {
@@ -1207,6 +1236,8 @@ export type ProgrammeTable = { rows: Table; settings: Table };
 export type ProjectInfo = {
   adjacency?: PairRule[];
   drawing_scale?: number | null;
+  layer_sets?: LayerSet[];
+  locked_layers?: string[];
   name: string;
   number_format: NumberFormat;
   programme?: Programme | null;
@@ -1216,6 +1247,7 @@ export type ProjectInfo = {
   stage?: string;
   units: Units;
   upgrade?: UpgradeCatalogue | null;
+  views?: Record<string, KeptView>;
 };
 
 /** `sketch.promote`. */
@@ -1461,6 +1493,15 @@ export type Retire = { id: string };
 /** The role of a plot edge. */
 export type Role = "front" | "rear" | "side";
 
+/** A room where a section cuts it. */
+export type RoomCut = {
+  from: [number, number];
+  name: string;
+  of: Id;
+  text: string;
+  to: [number, number];
+};
+
 /** The edge of a room being drawn corner to corner (B0.18 T22, fault F14): which way the room lies from it, and its extent along the other axis (its lowest and highest y for an edge across, x for an edge along), site metres. */
 export type RoomEdge = { inside: Inside; span: [number, number] };
 
@@ -1631,6 +1672,31 @@ export type ScriptStep = { command: RawCommand; op: "apply" } | { op: "undo" } |
 /** Why a section could not be prepared. */
 export type SectionError = { code: string; message: string };
 
+/** Where a section is cut. It looks to the left of its line, from its start to its end. */
+export type SectionLine = { depth?: number | null; line: [[number, number], [number, number]] };
+
+/** The direction of a section through an element. */
+export type SectionWay = "along" | "across";
+
+/** An upright rectangle of the view: a part of an element that is cut or seen. No two areas that are seen lie over each other. */
+export type SeenArea = {
+  from: [number, number];
+  of: string;
+  state: SeenState;
+  to: [number, number];
+};
+
+/** A line of the view. */
+export type SeenLine = {
+  from: [number, number];
+  of: string;
+  state: SeenState;
+  to: [number, number];
+};
+
+/** How a line or an area stands in the view. */
+export type SeenState = "cut" | "seen" | "hidden";
+
 /** `site.set_bend` (B0.27 R6): a person joins the two sides that meet at a corner into one, or splits a side there; without a reading, the corner goes back to the rule of 5 degrees. */
 export type SetBend = { joined?: boolean | null; vertex: number };
 
@@ -1715,6 +1781,8 @@ export type SheetText = {
   height: number;
   labels: SheetTextLabel[];
   left_out: number;
+  project_proposed: boolean;
+  project_scale: number;
   proposed: boolean;
   scale: number;
   unmeasured_figures: string[];
@@ -1727,6 +1795,7 @@ export type SheetTextArgs = {
   grids: Id[];
   items: Id[];
   name_widths: Record<string, number>;
+  scale?: number | null;
   show: SheetTextShown;
   text_mm: number;
 };
@@ -2127,6 +2196,87 @@ export type ValueAnswer = { value: unknown };
 /** A layer at a version, for a preview (B0.14, D-135). */
 export type VersionedLayer = { file: string; text: string; version: number };
 
+/** A view of the project. */
+export type View = {
+  added?: boolean;
+  key: string;
+  kind: ViewKind;
+  levels?: Id[];
+  line?: [[number, number], [number, number]] | null;
+  looks?: number | null;
+  name: string;
+  own_name?: string | null;
+  settings?: ViewSettings;
+  up?: number | null;
+};
+
+/** `view.add_section`: adds a section through the middle of an element or a room, along or across its longest side, over the whole project. The core works its line out. */
+export type ViewAddSection = { id: Id; through: Id; way: SectionWay };
+
+/** `view.delete`: deletes an added view. One of the project's own views gets back its name and its settings. */
+export type ViewDelete = { key: string };
+
+/** `view.drawing`'s answer. */
+export type ViewDrawing = {
+  areas: SeenArea[];
+  extent: [[number, number], [number, number]];
+  ground: [number, number];
+  kind: ViewKind;
+  levels: LevelLine[];
+  limit?: HeightLimit | null;
+  lines: SeenLine[];
+  name: string;
+  plot?: [number, number] | null;
+  rooms: RoomCut[];
+};
+
+/** `view.drawing`'s arguments: one of the two. */
+export type ViewDrawingArgs = { key?: string | null; section?: SectionLine | null };
+
+/** What a view is. */
+export type ViewKind = "plan" | "elevation" | "section" | "model";
+
+/** The places of an added view: today the line of a section. */
+export type ViewPlace =
+  | { section: [[number, number], [number, number]] }
+  | { elevation: [[number, number], [number, number]] };
+
+/** `view.plan`'s answer: what a plan shows (B0.28 R9). An element in neither list is cut, or has no height, and is drawn as it is. */
+export type ViewPlan = {
+  above: Id[];
+  below: Id[];
+  cut?: number | null;
+  cut_height?: number | null;
+  rooms: Id[];
+  rooms_below: Id[];
+};
+
+/** `view.plan`'s arguments. */
+export type ViewPlanArgs = { key: string };
+
+/** `view.set`: adds a view, or replaces the name, the place and the settings of one. */
+export type ViewSet = {
+  key: string;
+  name?: string | null;
+  place?: ViewPlace | null;
+  settings: ViewSettings;
+};
+
+/** The settings of one view. What is absent stands as the application sets it. */
+export type ViewSettings = {
+  below?: boolean | null;
+  cut_height?: number | null;
+  depth?: number | null;
+  grid?: boolean | null;
+  labels?: boolean | null;
+  layers?: LayerStates | null;
+  scale?: number | null;
+  style?: ViewStyle | null;
+};
+
+/** How the elements of a view are drawn. */
+export type ViewStyle = "shaded" | "wireframe";
+
 /** Why a cell holds something that was not read. */
 export type Why = "formula" | "error" | "date";
 
@@ -2155,6 +2305,8 @@ export interface CommandArgs {
   "adjacency.set": AdjacencySet;
   "block.add": BlockAdd;
   "grid.set": GridSet;
+  "layer.keep_set": LayerKeepSet;
+  "layer.lock": LayerLock;
   "level.add": LevelAdd;
   "lod.set_target": SetTarget;
   "object.delete": Delete;
@@ -2193,6 +2345,9 @@ export interface CommandArgs {
   "space.link": SpaceLink;
   "space.place": SpacePlace;
   "space.reshape": SpaceReshape;
+  "view.add_section": ViewAddSection;
+  "view.delete": ViewDelete;
+  "view.set": ViewSet;
   "zone.add": ZoneAdd;
 }
 
@@ -2257,4 +2412,8 @@ export type QueryName =
   | "massing.met"
   | "massing.look"
   | "proposal.shapes"
-  | "proposal.difference";
+  | "proposal.difference"
+  | "views"
+  | "view.drawing"
+  | "view.plan"
+  | "layers";

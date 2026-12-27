@@ -28,6 +28,7 @@ import { TopBar } from "./TopBar.js";
 import { BOTH_SIDES_FROM, docksShown, parametersShown, shelfShown } from "./store.js";
 import { isOff } from "./switches.js";
 import { shellStore, useShell } from "./useShell.js";
+import { ViewsData } from "../views/ViewsData.js";
 import { WindowHost, type WindowSlots } from "./WindowHost.js";
 
 interface WorkspaceProps {
@@ -103,6 +104,9 @@ export function Workspace({ slots, actionLog, onSettings, panels }: WorkspacePro
         <WindowHost slots={slots} />
         {!isOff("web.planning") && <PlanningData />}
         <SheetData />
+        <PanelBoundary code="web.views.failed" quiet>
+          <ViewsData />
+        </PanelBoundary>
         {framed && <Shelf actionLog={actionLog} site={panels} />}
         {framed && <Parameters />}
         {framed && <Docks actionLog={actionLog} />}

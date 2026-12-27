@@ -99,6 +99,10 @@ const QUERY_SET: Record<QueryName, true> = {
   "massing.look": true,
   "proposal.shapes": true,
   "proposal.difference": true,
+  views: true,
+  layers: true,
+  "view.drawing": true,
+  "view.plan": true,
 };
 export const CORE_QUERIES = Object.keys(QUERY_SET) as QueryName[];
 
@@ -646,7 +650,7 @@ export const controls: readonly Control[] = [
     ["two side by side", "twoWindows", "now", screen("windows.two"), { label: "Two side by side" }],
     ["two stacked", "twoStacked", "B2", undefined, { label: "Two stacked" }],
     ["three", "threeWindows", "B2", undefined, { label: "Three windows" }],
-    ["four", "fourWindows", "B0.28", undefined, { label: "Four windows" }],
+    ["four", "fourWindows", "B0.28", screen("windows.four"), { label: "Four windows" }],
   ]),
   ...group("View", "Views", [
     [
@@ -659,11 +663,25 @@ export const controls: readonly Control[] = [
     ["3D view", "view3d", "now", screen("view.3d")],
     ["plan per level", "planView", "B2"],
     ["schedules", "schedules", "B2"],
-    ["elevations", "elevation", "B0.28"],
-    ["sections", "section", "B0.28"],
+    ["elevations", "elevation", "B0.28", screen("view.elevations")],
+    ["sections", "section", "B0.28", screen("view.sections")],
     ["saved 3D views", "view3d", "B3"],
     ["walk through", "camera", "B3"],
     ["cut box", "cutShape", "B3"],
+    [
+      "section line",
+      "section",
+      "B0.28",
+      cmd("view.set"),
+      { prompt: "Section line: click its start on the plan, then its end." },
+    ],
+    [
+      "elevation line",
+      "elevation",
+      "B0.28",
+      cmd("view.set"),
+      { prompt: "Elevation line: click its start on the plan, then its end." },
+    ],
   ]),
   ...group("View", "Visual style", [
     ["shaded", "shaded", "now", screen("style.shaded")],
@@ -918,6 +936,20 @@ const ARRIVED: readonly Phase[] = ["now", "B0.6", "B0.7", "B0.8", "B0.9"];
 /** The phase a control is greyed until, or undefined when it works now. */
 export function laterOf(c: { phase: Phase }): Phase | undefined {
   return ARRIVED.includes(c.phase) ? undefined : c.phase;
+}
+
+/** What the new screen has before the present one, which it replaces (B0.28, D-196). */
+const NEW_SCREEN: readonly string[] = [
+  "view.views.elevations",
+  "view.views.sections",
+  "view.views.section-line",
+  "view.views.elevation-line",
+  "view.windows.four",
+];
+
+/** The same on the new screen. */
+export function laterOnNew(c: { phase: Phase; id: string }): Phase | undefined {
+  return NEW_SCREEN.includes(c.id) ? undefined : laterOf(c);
 }
 
 /** The fourteen ribbon tabs in order, services last (D-041). */

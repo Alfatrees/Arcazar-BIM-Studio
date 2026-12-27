@@ -43,15 +43,21 @@ export function positionsOf(s: ModelSnapshot): BufferAttribute {
 }
 
 /** One batch per kind, in the order kinds first appear, without the objects `leaveOut` names. */
-export function batches(s: ModelSnapshot, leaveOut: ReadonlySet<string> = new Set()): Batch[] {
+/** `part` splits a kind further, as for objects drawn faint. */
+export function batches(
+  s: ModelSnapshot,
+  leaveOut: ReadonlySet<string> = new Set(),
+  part: (id: string, kind: string) => string = () => "",
+): Batch[] {
   const byKind = new Map<string, ModelSnapshot["objects"]>();
   for (const o of s.objects) {
     if (leaveOut.has(o.id)) continue;
-    const list = byKind.get(o.kind);
-    if (list === undefined) byKind.set(o.kind, [o]);
+    const key = `${o.kind} ${part(o.id, o.kind)}`;
+    const list = byKind.get(key);
+    if (list === undefined) byKind.set(key, [o]);
     else list.push(o);
   }
-  return [...byKind].map(([kind, objects]) => batchOf(s, kind, objects));
+  return [...byKind.values()].map((objects) => batchOf(s, objects[0]?.kind ?? "", objects));
 }
 
 /** One kind's objects in one batch. */

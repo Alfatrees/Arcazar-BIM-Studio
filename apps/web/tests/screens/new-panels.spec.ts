@@ -290,6 +290,7 @@ const listed = (page: Page) =>
 const HERE = "screens/new-panels.spec.ts";
 const SIDES = "screens/new-sides.spec.ts";
 const PARAMETERS = "screens/new-parameters.spec.ts";
+const VIEWS = "screens/new-views.spec.ts";
 const TESTED: Record<string, [name: RegExp, file: string, words: string][]> = {
   Site: [
     [
@@ -315,6 +316,11 @@ const TESTED: Record<string, [name: RegExp, file: string, words: string][]> = {
     [/^Parameters of /, PARAMETERS, "and its level"],
     [/^(Whole project|Plan and 3D side by side)$/, HERE, "Whole project"],
     [/^(Area schedule|Room list|Area targets|Adjacency matrix)$/, HERE, "each table opens"],
+    // B0.28.
+    [/^Draw an elevation line$|^Draw a section line$/, VIEWS, "Draw a section line"],
+    [/^(Site plan|Whole site)$/, VIEWS, "every plan, elevation and side of 3D"],
+    [/^Side elevation [A-D]$/, VIEWS, "every plan, elevation and side of 3D"],
+    [/^Settings of /, VIEWS, "each setting of a plan is its own"],
   ],
   Layers: [
     [/^(Solo|Set|All)$|^Collapse |^Show /, "tools/views.spec.ts", "Layers show and hide"],

@@ -7,7 +7,14 @@ import { useState } from "react";
 import { Button } from "../design/controls.js";
 import { Menu } from "../design/Menu.js";
 import { Placed } from "../design/Placed.js";
-import { FACE_VIEWS, nearestFace, SOUTH_EAST, type FaceId, type Orbit } from "./orbit.js";
+import {
+  FACE_NAMES,
+  FACE_VIEWS,
+  nearestFace,
+  SOUTH_EAST,
+  type FaceId,
+  type Orbit,
+} from "./orbit.js";
 
 interface ViewBoxProps {
   orbit: Orbit;
@@ -15,15 +22,7 @@ interface ViewBoxProps {
   onChoose: (azimuth: number, elevation: number) => void;
 }
 
-const NAMES: Record<FaceId, string> = {
-  top: "Top, from above",
-  front: "Front, from the south",
-  right: "Right, from the east",
-  back: "Back, from the north",
-  left: "Left, from the west",
-  bottom: "Bottom, from below",
-};
-const FACES = Object.keys(NAMES) as FaceId[];
+const FACES = Object.keys(FACE_NAMES) as FaceId[];
 
 const WIDTH = 42;
 const HEIGHT = 44;
@@ -91,7 +90,7 @@ export function ViewBox({ orbit, centre, onChoose }: ViewBoxProps) {
               key={id}
               role="button"
               tabIndex={-1}
-              aria-label={NAMES[id]}
+              aria-label={FACE_NAMES[id]}
               aria-current={id === current ? "true" : undefined}
               data-face={id}
               className="view-box-face"
@@ -99,7 +98,7 @@ export function ViewBox({ orbit, centre, onChoose }: ViewBoxProps) {
                 choose(id);
               }}
             >
-              <title>{NAMES[id]}</title>
+              <title>{FACE_NAMES[id]}</title>
               <polygon points={corners.map((p) => p.join(",")).join(" ")} />
               {towards(FACE_VIEWS[id].out) > 0.45 && (
                 <text x={x} y={y}>
@@ -130,7 +129,7 @@ export function ViewBox({ orbit, centre, onChoose }: ViewBoxProps) {
               items={[
                 ...FACES.map((id) => ({
                   id,
-                  label: NAMES[id],
+                  label: FACE_NAMES[id],
                   checked: id === current,
                   onSelect: () => {
                     choose(id);

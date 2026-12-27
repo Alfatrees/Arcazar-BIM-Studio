@@ -27,6 +27,10 @@ export function useWork(
   const [note, setNote] = useState<string | null>(null);
   const [turn, setTurn] = useState(0);
   const starting = useRef(false);
+  const shown = useRef<string | null>(null);
+  useEffect(() => {
+    shown.current = run?.id ?? null;
+  }, [run?.id]);
 
   // On opening: the runs so far; one still at work or waiting for a choice is shown at once.
   useEffect(() => {
@@ -61,11 +65,16 @@ export function useWork(
     if (chosen === null) setShown(null);
     else
       read(chosen).catch((e: unknown) => {
+        // Just started, so shown already: it stays, and is read again while it is busy.
+        if (shown.current === chosen) {
+          onMissed(e);
+          return;
+        }
         // Not shown, so not chosen either: it can be opened again.
         if (useAi.getState().run === chosen) setRun(null);
         onFault(e);
       });
-  }, [chosen, read, onFault, setRun]);
+  }, [chosen, read, onFault, onMissed, setRun]);
 
   const busy = run !== null && isBusy(run);
   useEffect(() => {

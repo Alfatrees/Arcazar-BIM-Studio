@@ -20,6 +20,7 @@ mod error;
 mod geom;
 pub mod grid;
 mod id;
+pub mod kept;
 mod layout;
 mod levels;
 pub mod links;
@@ -31,7 +32,7 @@ pub mod programme;
 mod property;
 mod registry;
 pub mod rules;
-mod scale;
+pub mod scale;
 #[cfg(feature = "schema")]
 pub mod schema;
 mod session;
@@ -40,6 +41,7 @@ mod stacks;
 pub mod templates;
 mod texts;
 mod undo;
+pub mod views;
 
 pub use answer::{ShownProperty, show};
 pub use bundle::Bundle;
@@ -53,7 +55,7 @@ pub use error::{ErrorCode, ModelError};
 pub use geom::{COORDINATE_LIMIT, box_outline, bubble_radius, object_shape, outline_shape};
 pub use id::{
     AgentRunId, Author, BlockId, BranchId, ClientId, GridId, GroupId, Id, LevelId, ObjectId,
-    PersonId, ProjectId, SketchId, SpaceId, ZoneId, kind,
+    PersonId, ProjectId, SketchId, SpaceId, ViewId, ZoneId, kind,
 };
 pub use layout::{GridSet, SpaceInfo, SpacePlace, SpaceReshape};
 pub use object::{

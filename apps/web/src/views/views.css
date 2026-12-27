@@ -1,0 +1,169 @@
+/* The windows of elevations and sections, and the section lines on the plan (B0.28). Tokens only. */
+.drawn {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  background: var(--win);
+}
+.drawn:focus-visible {
+  outline: var(--focus-width) solid var(--sel);
+  outline-offset: calc(var(--focus-width) * -1);
+}
+.drawn-sheet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.drawn-sheet :is(rect, line),
+.section-lines line {
+  vector-effect: non-scaling-stroke;
+}
+.drawn-area {
+  fill: var(--surface);
+}
+.drawn-area.is-cut {
+  fill: var(--block);
+}
+.drawn[data-style="wireframe"] .drawn-area {
+  fill: transparent;
+}
+.drawn-area[data-chosen="true"] {
+  fill: var(--sel-soft);
+}
+.drawn-line {
+  stroke: var(--text);
+  stroke-width: var(--hairline);
+}
+.drawn-line.is-cut,
+.drawn-ground {
+  stroke: var(--text);
+  stroke-width: var(--focus-width);
+}
+.drawn-line[data-chosen="true"] {
+  stroke: var(--sel);
+  stroke-width: var(--focus-width);
+}
+.drawn-room {
+  fill: var(--win);
+  stroke: var(--text);
+  stroke-width: var(--hairline);
+}
+.drawn-room[data-chosen="true"] {
+  fill: var(--sel-soft);
+  stroke: var(--sel);
+}
+.drawn-level,
+.drawn-plot {
+  stroke: var(--plan-ink);
+  stroke-width: var(--hairline);
+  stroke-dasharray: 8 3 2 3;
+  pointer-events: none;
+}
+.drawn-limit {
+  stroke: var(--text);
+  stroke-width: var(--hairline);
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
+.drawn-text {
+  fill: var(--text);
+  stroke: var(--win);
+  stroke-width: var(--space-2);
+  stroke-linejoin: round;
+  paint-order: stroke;
+  pointer-events: none;
+}
+.drawn-text.is-name {
+  font-weight: var(--weight-strong);
+}
+.drawn-figure {
+  fill: var(--muted);
+}
+
+/* The section lines on the plan */
+.section-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.section-line {
+  stroke: var(--text);
+  stroke-width: var(--hairline);
+  stroke-dasharray: 14 4 3 4;
+}
+.section-arrow {
+  fill: var(--text);
+}
+.section-line[data-chosen="true"] {
+  stroke: var(--sel);
+  stroke-width: var(--focus-width);
+}
+.section-arrow[data-chosen="true"] {
+  fill: var(--sel);
+}
+.section-flag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: var(--space-1) var(--space-3);
+  background: var(--win);
+  color: var(--text);
+  box-shadow: inset 0 0 0 var(--hairline) var(--plan-ink);
+  white-space: nowrap;
+}
+.section-flag[aria-pressed="true"] {
+  background: var(--sel);
+  color: var(--sel-ink);
+}
+.section-tools {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+}
+.section-tools .field {
+  gap: var(--space-2);
+}
+
+/* The settings of the open view, in the panel Views. */
+.view-settings,
+.view-setting {
+  display: grid;
+  gap: var(--space-4);
+}
+.view-setting > p {
+  color: var(--muted);
+  font-size: var(--font-sm);
+}
+.drawn > .empty {
+  position: absolute;
+  inset: 0;
+  place-content: center;
+  justify-items: center;
+}
+
+/* What stands on a layer shown faint, in every drawing. */
+.plan .is-faint,
+.drawn-sheet .is-faint {
+  opacity: var(--faint-strength);
+}
+
+/* What can be done with the chosen layer, below its row. */
+.tree-more {
+  padding: var(--space-3) 0 var(--space-5) var(--space-8);
+}
+.layer-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
