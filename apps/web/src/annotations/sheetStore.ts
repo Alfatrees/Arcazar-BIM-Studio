@@ -6,6 +6,8 @@ import type { Typeface } from "./typeface.js";
 interface Sheet {
   /** The last answer. It stays until the next one, so that the text does not flicker. */
   answer: SheetText | null;
+  /** That of the 3D view, where its settings are not the plan's; else null. */
+  three: SheetText | null;
   /** The state of the model it was given for. */
   revision: number;
   face: Typeface | null;
@@ -15,6 +17,7 @@ interface Sheet {
 
 export const useSheet = create<Sheet>(() => ({
   answer: null,
+  three: null,
   revision: -1,
   face: null,
   moving: null,

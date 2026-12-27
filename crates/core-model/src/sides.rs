@@ -161,6 +161,13 @@ fn runs(p: &Plot, o: &Outline) -> Vec<Side> {
     geom2d::sides_by_hand(o, geom2d::SIDE_LIMIT, &hand)
 }
 
+/// The edges and the length of each side.
+pub(crate) fn lengths(p: &Plot) -> Vec<(Vec<usize>, f64)> {
+    let o = outline(p);
+    let of = |s: &Side| (s.edges(o.len()).collect(), s.length);
+    runs(p, &o).iter().map(of).collect()
+}
+
 fn has(s: &Side, edge: usize, n: usize) -> bool {
     s.edges(n).any(|e| e == edge)
 }
@@ -480,14 +487,9 @@ pub(crate) fn follow(
     Ok(())
 }
 
-/// Takes a person's marks over to a plot drawn again, for each side that still exists (R3).
-/// A plot that had some of its corners moved keeps its sides in their order, and so does one
-/// that was moved or turned as a whole; otherwise a side is the one that runs along the same
-/// line, or beside it. Roles given with the new plot stand where they say otherwise.
-pub(crate) fn carry(before: Option<&Plot>, now: &mut Plot) {
-    let Some((old, marks)) = before.and_then(|p| Some((p, p.marks.as_ref()?))) else {
-        return;
-    };
+/// For each edge of a plot, the edge of the plot drawn after it that is the same side, if it still
+/// exists; and whether the corners kept their order.
+pub(crate) fn successors(old: &Plot, now: &Plot) -> (Vec<Option<usize>>, bool) {
     let (a, b) = (outline(old), outline(now));
     let (was, is): (Vec<Edge>, Vec<Edge>) = (a.edges().collect(), b.edges().collect());
     let n = was.len();
@@ -521,6 +523,22 @@ pub(crate) fn carry(before: Option<&Plot>, now: &mut Plot) {
                 .map(|(j, _)| j)
         })
     };
+    ((0..n).map(edge).collect(), in_order)
+}
+
+/// Takes a person's marks over to a plot drawn again, for each side that still exists (R3).
+/// A plot that had some of its corners moved keeps its sides in their order, and so does one
+/// that was moved or turned as a whole; otherwise a side is the one that runs along the same
+/// line, or beside it. Roles given with the new plot stand where they say otherwise.
+pub(crate) fn carry(before: Option<&Plot>, now: &mut Plot) {
+    let Some((old, marks)) = before.and_then(|p| Some((p, p.marks.as_ref()?))) else {
+        return;
+    };
+    let (next, in_order) = successors(old, now);
+    let edge = |i: usize| next.get(i).copied().flatten();
+    let (was, is) = (outline(old), outline(now));
+    let (was, is): (Vec<Edge>, Vec<Edge>) = (was.edges().collect(), is.edges().collect());
+    let near = |p: Point2, q: Point2| dist(p, q) <= SAME_CORNER;
     let vertex = |i: usize| -> Option<usize> {
         if in_order {
             return Some(i);

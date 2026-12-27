@@ -100,8 +100,9 @@ fn the_engine_names_its_version_and_every_command_version_it_writes() {
     // 28 to B0.14, and the six rule commands of B0.6 (`rules.attach` to `rules.detach`),
     // `rules.govern` of B0.20, and `rules.restore` and `rules.mark_unverified` of B0.9;
     // `project.set_drawing_scale` of B0.24; `site.set_front`, `site.set_side` and
-    // `site.set_bend` of B0.27, and its `rules.answer`.
-    assert_eq!(given.len(), 42, "{e}");
+    // `site.set_bend` of B0.27, and its `rules.answer`; `view.set`, `view.delete`,
+    // `view.add_section`, `layer.lock` and `layer.keep_set` of B0.28.
+    assert_eq!(given.len(), 47, "{e}");
     assert_eq!(given["block.add"], 2);
     assert_eq!(given["sketch.promote"], 2);
     assert_eq!(given, recorded);

@@ -4230,6 +4230,30 @@
       ],
       "type": "object"
     },
+    "HeightLimit": {
+      "description": "The height the bye-law allows.",
+      "properties": {
+        "text": {
+          "description": "In the project's units.",
+          "type": "string"
+        },
+        "unverified": {
+          "description": "Nobody has checked the figure yet.",
+          "type": "boolean"
+        },
+        "up": {
+          "description": "Metres above the ground.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "up",
+        "text",
+        "unverified"
+      ],
+      "type": "object"
+    },
     "HistoryArgs": {
       "additionalProperties": false,
       "description": "Arguments of the `history` question.",
@@ -4290,6 +4314,42 @@
           "type": "string"
         }
       ]
+    },
+    "KeptView": {
+      "description": "What the project keeps of one view.",
+      "properties": {
+        "levels": {
+          "description": "Of a plan: every level it was the plan of when it was set, so that it is found again\nwhen one of their elements goes.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "The name a person gave it; none for one of the project's own views without one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "place": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ViewPlace"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where an added view is; none for one of the project's own views."
+        },
+        "settings": {
+          "$ref": "#/$defs/ViewSettings",
+          "default": {},
+          "description": "Its settings."
+        }
+      },
+      "type": "object"
     },
     "KeyEntry": {
       "description": "A line of the key beneath a drawing: a label that had no room on the drawing.",
@@ -4416,6 +4476,50 @@
       ],
       "type": "object"
     },
+    "LayerKeepSet": {
+      "additionalProperties": false,
+      "description": "`layer.keep_set`: keeps a set of layer states by its name, or drops the set.",
+      "properties": {
+        "name": {
+          "description": "Its name.",
+          "type": "string"
+        },
+        "states": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LayerStates"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The states; none drops the set."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "LayerLock": {
+      "additionalProperties": false,
+      "description": "`layer.lock`: locks a layer, or unlocks it. What stands on a locked layer, or on one below it,\ncannot be changed.",
+      "properties": {
+        "layer": {
+          "description": "The layer.",
+          "type": "string"
+        },
+        "locked": {
+          "description": "Locked or not.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "layer",
+        "locked"
+      ],
+      "type": "object"
+    },
     "LayerRefusal": {
       "description": "One layer refused, with its module code and `<file>, line <n>: <fault>`.",
       "properties": {
@@ -4432,6 +4536,52 @@
         "code",
         "message"
       ],
+      "type": "object"
+    },
+    "LayerSet": {
+      "description": "A set of layer states with its name.",
+      "properties": {
+        "name": {
+          "description": "Its name.",
+          "type": "string"
+        },
+        "states": {
+          "$ref": "#/$defs/LayerStates",
+          "description": "The states."
+        }
+      },
+      "required": [
+        "name",
+        "states"
+      ],
+      "type": "object"
+    },
+    "LayerStates": {
+      "additionalProperties": false,
+      "description": "What a view does with the layers.",
+      "properties": {
+        "faded": {
+          "description": "The layers shown faint.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "hidden": {
+          "description": "The layers not shown.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "solo": {
+          "description": "The one layer shown alone.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
       "type": "object"
     },
     "LayerText": {
@@ -4482,6 +4632,30 @@
           "description": "The project's layer."
         }
       },
+      "type": "object"
+    },
+    "Layers": {
+      "description": "What the project keeps of its layers: which are locked, and the sets (`layers`).",
+      "properties": {
+        "locked": {
+          "description": "The locked layers.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "sets": {
+          "description": "The sets, by name.",
+          "items": {
+            "$ref": "#/$defs/LayerSet"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "locked",
+        "sets"
+      ],
       "type": "object"
     },
     "LayersAnswer": {
@@ -4703,6 +4877,30 @@
         "parent",
         "name",
         "elevation"
+      ],
+      "type": "object"
+    },
+    "LevelLine": {
+      "description": "A level beside an elevation or a section.",
+      "properties": {
+        "name": {
+          "description": "Its name.",
+          "type": "string"
+        },
+        "text": {
+          "description": "Its height in the project's units.",
+          "type": "string"
+        },
+        "up": {
+          "description": "Its height, metres.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "up",
+        "name",
+        "text"
       ],
       "type": "object"
     },
@@ -7135,6 +7333,20 @@
             "null"
           ]
         },
+        "layer_sets": {
+          "description": "The sets of layer states, by name (B0.28). Not written when empty.",
+          "items": {
+            "$ref": "#/$defs/LayerSet"
+          },
+          "type": "array"
+        },
+        "locked_layers": {
+          "description": "The layers a person has locked (B0.28). Not written when empty.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "name": {
           "description": "Name.",
           "type": "string"
@@ -7197,6 +7409,13 @@
             }
           ],
           "description": "The project's last approved catalogue upgrade, as `project.upgrade_catalogue` carried\nit: the catalogue version its layers record, the layer versions and the preview\n(D-135); none before any. Not written when none, so older state hashes stay."
+        },
+        "views": {
+          "additionalProperties": {
+            "$ref": "#/$defs/KeptView"
+          },
+          "description": "What is kept of the views, by key (B0.28). Not written when empty.",
+          "type": "object"
         }
       },
       "required": [
@@ -8581,6 +8800,51 @@
         }
       ]
     },
+    "RoomCut": {
+      "description": "A room where a section cuts it.",
+      "properties": {
+        "from": {
+          "description": "Its lower left corner.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "name": {
+          "description": "Its name.",
+          "type": "string"
+        },
+        "of": {
+          "$ref": "#/$defs/Id",
+          "description": "The room."
+        },
+        "text": {
+          "description": "Its height in the project's units: the clear height given, else that of its floor.",
+          "type": "string"
+        },
+        "to": {
+          "description": "Its upper right corner.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "of",
+        "name",
+        "text",
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
     "RoomEdge": {
       "additionalProperties": false,
       "description": "The edge of a room being drawn corner to corner (B0.18 T22, fault F14): which way the room\nlies from it, and its extent along the other axis (its lowest and highest y for an edge\nacross, x for an edge along), site metres.",
@@ -9619,6 +9883,155 @@
       ],
       "type": "object"
     },
+    "SectionLine": {
+      "additionalProperties": false,
+      "description": "Where a section is cut. It looks to the left of its line, from its start to its end.",
+      "properties": {
+        "depth": {
+          "default": null,
+          "description": "How far behind the line it sees, metres; without it, everything.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "line": {
+          "description": "Its start and its end, metres.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "line"
+      ],
+      "type": "object"
+    },
+    "SectionWay": {
+      "description": "The direction of a section through an element.",
+      "oneOf": [
+        {
+          "const": "along",
+          "description": "Along the longer side of the element.",
+          "type": "string"
+        },
+        {
+          "const": "across",
+          "description": "Across it.",
+          "type": "string"
+        }
+      ]
+    },
+    "SeenArea": {
+      "description": "An upright rectangle of the view: a part of an element that is cut or seen. No two areas\nthat are seen lie over each other.",
+      "properties": {
+        "from": {
+          "description": "Its lower left corner, `[across, up]`, metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "of": {
+          "description": "The element it belongs to.",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/SeenState",
+          "description": "Cut or seen."
+        },
+        "to": {
+          "description": "Its upper right corner.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "of",
+        "from",
+        "to",
+        "state"
+      ],
+      "type": "object"
+    },
+    "SeenLine": {
+      "description": "A line of the view.",
+      "properties": {
+        "from": {
+          "description": "Start, `[across, up]`, metres.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "of": {
+          "description": "The element it belongs to.",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/SeenState",
+          "description": "Cut, seen or hidden."
+        },
+        "to": {
+          "description": "End.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "of",
+        "from",
+        "to",
+        "state"
+      ],
+      "type": "object"
+    },
+    "SeenState": {
+      "description": "How a line or an area stands in the view.",
+      "oneOf": [
+        {
+          "const": "cut",
+          "description": "The section's line goes through it.",
+          "type": "string"
+        },
+        {
+          "const": "seen",
+          "description": "Seen.",
+          "type": "string"
+        },
+        {
+          "const": "hidden",
+          "description": "Something nearer stands before it.",
+          "type": "string"
+        }
+      ]
+    },
     "SetBend": {
       "additionalProperties": false,
       "description": "`site.set_bend` (B0.27 R6): a person joins the two sides that meet at a corner into one, or\nsplits a side there; without a reading, the corner goes back to the rule of 5 degrees.",
@@ -10200,6 +10613,16 @@
           "minimum": 0,
           "type": "integer"
         },
+        "project_proposed": {
+          "description": "Whether that one is only proposed.",
+          "type": "boolean"
+        },
+        "project_scale": {
+          "description": "The scale of the project, which every view without its own has.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
         "proposed": {
           "description": "Whether the scale is only proposed, from the size of the plot.",
           "type": "boolean"
@@ -10228,6 +10651,8 @@
       "required": [
         "scale",
         "proposed",
+        "project_scale",
+        "project_proposed",
         "height",
         "unmeasured_names",
         "unmeasured_figures",
@@ -10271,6 +10696,16 @@
           },
           "description": "The width of each word of a name as drawn, for capitals 1 high.",
           "type": "object"
+        },
+        "scale": {
+          "default": null,
+          "description": "The scale of the view, when it has one of its own (B0.28 R9); else the project's.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "show": {
           "$ref": "#/$defs/SheetTextShown",
@@ -12699,6 +13134,529 @@
       ],
       "type": "object"
     },
+    "View": {
+      "description": "A view of the project.",
+      "properties": {
+        "added": {
+          "default": false,
+          "description": "Whether a person or an agent added it: it can then be moved and deleted.",
+          "type": "boolean"
+        },
+        "key": {
+          "description": "What it is known by: `plan.site`, `plan.<level>`, `elevation.<number of the edge>`,\n`elevation.north` and so on, `3d`.",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ViewKind",
+          "description": "Its kind."
+        },
+        "levels": {
+          "description": "The levels a plan shows: those of every element at one height.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "line": {
+          "description": "The line of a section or of an added elevation, metres.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "looks": {
+          "description": "The way an elevation looks, radians, counter-clockwise from the model's x axis.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Its name.",
+          "type": "string"
+        },
+        "own_name": {
+          "description": "The name a person gave it, which `name` shows.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "settings": {
+          "$ref": "#/$defs/ViewSettings",
+          "default": {},
+          "description": "Its settings."
+        },
+        "up": {
+          "description": "The height of a level's plan above the site datum, metres: two levels of different\nelements may have one name.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "kind",
+        "name"
+      ],
+      "type": "object"
+    },
+    "ViewAddSection": {
+      "additionalProperties": false,
+      "description": "`view.add_section`: adds a section through the middle of an element or a room, along or across\nits longest side, over the whole project. The core works its line out.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "New identity."
+        },
+        "through": {
+          "$ref": "#/$defs/Id",
+          "description": "The element or the room."
+        },
+        "way": {
+          "$ref": "#/$defs/SectionWay",
+          "description": "Along or across."
+        }
+      },
+      "required": [
+        "id",
+        "through",
+        "way"
+      ],
+      "type": "object"
+    },
+    "ViewDelete": {
+      "additionalProperties": false,
+      "description": "`view.delete`: deletes an added view. One of the project's own views gets back its name and\nits settings.",
+      "properties": {
+        "key": {
+          "description": "Its key.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "type": "object"
+    },
+    "ViewDrawing": {
+      "description": "`view.drawing`'s answer.",
+      "properties": {
+        "areas": {
+          "description": "Their areas.",
+          "items": {
+            "$ref": "#/$defs/SeenArea"
+          },
+          "type": "array"
+        },
+        "extent": {
+          "description": "The lower left and the upper right corner of all of it.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "ground": {
+          "description": "Where the ground begins and ends across; it lies at 0.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "kind": {
+          "$ref": "#/$defs/ViewKind",
+          "description": "Elevation or section."
+        },
+        "levels": {
+          "description": "The levels, the lowest first.",
+          "items": {
+            "$ref": "#/$defs/LevelLine"
+          },
+          "type": "array"
+        },
+        "limit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HeightLimit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The height limit, where one is known."
+        },
+        "lines": {
+          "description": "The lines of the elements.",
+          "items": {
+            "$ref": "#/$defs/SeenLine"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "The name of the view; empty for a section given by its line.",
+          "type": "string"
+        },
+        "plot": {
+          "description": "Where the plot begins and ends across, when there is one in the view.",
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "rooms": {
+          "description": "The rooms that are cut.",
+          "items": {
+            "$ref": "#/$defs/RoomCut"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "lines",
+        "areas",
+        "rooms",
+        "levels",
+        "ground",
+        "extent"
+      ],
+      "type": "object"
+    },
+    "ViewDrawingArgs": {
+      "additionalProperties": false,
+      "description": "`view.drawing`'s arguments: one of the two.",
+      "properties": {
+        "key": {
+          "default": null,
+          "description": "An elevation or a section of the list `views`, by its key.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "section": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SectionLine"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A section by its line."
+        }
+      },
+      "type": "object"
+    },
+    "ViewKind": {
+      "description": "What a view is.",
+      "oneOf": [
+        {
+          "const": "plan",
+          "description": "Seen from above.",
+          "type": "string"
+        },
+        {
+          "const": "elevation",
+          "description": "Seen level from one side.",
+          "type": "string"
+        },
+        {
+          "const": "section",
+          "description": "Cut by an upright plane, and what is behind it.",
+          "type": "string"
+        },
+        {
+          "const": "model",
+          "description": "The whole model in space.",
+          "type": "string"
+        }
+      ]
+    },
+    "ViewPlace": {
+      "description": "The places of an added view: today the line of a section.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A section's line, from its start to its end, metres. It looks to the left of it.",
+          "properties": {
+            "section": {
+              "items": {
+                "items": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            }
+          },
+          "required": [
+            "section"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The line an elevation is seen from, in the same way.",
+          "properties": {
+            "elevation": {
+              "items": {
+                "items": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            }
+          },
+          "required": [
+            "elevation"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ViewPlan": {
+      "description": "`view.plan`'s answer: what a plan shows (B0.28 R9). An element in neither list is cut, or\nhas no height, and is drawn as it is.",
+      "properties": {
+        "above": {
+          "description": "The elements that begin above it: not seen.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "below": {
+          "description": "The elements that lie wholly below the cut: seen from above.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "cut": {
+          "description": "The height it is cut at, metres above the site datum; none for the whole site, where\nevery element is shown with the rooms of its lowest level.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "cut_height": {
+          "description": "How far above its level that is, metres.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "rooms": {
+          "description": "The rooms at the cut: those of the level of each element that the cut passes through.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        },
+        "rooms_below": {
+          "description": "The rooms of the level beneath, where the view shows it.",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "below",
+        "above",
+        "rooms",
+        "rooms_below"
+      ],
+      "type": "object"
+    },
+    "ViewPlanArgs": {
+      "additionalProperties": false,
+      "description": "`view.plan`'s arguments.",
+      "properties": {
+        "key": {
+          "description": "A plan of the list `views`, by its key.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "type": "object"
+    },
+    "ViewSet": {
+      "additionalProperties": false,
+      "description": "`view.set`: adds a view, or replaces the name, the place and the settings of one.",
+      "properties": {
+        "key": {
+          "description": "A key of the list `views`, or a new identity for a view that is added.",
+          "type": "string"
+        },
+        "name": {
+          "default": null,
+          "description": "Its name; an added view needs one, and no two views have the same.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "place": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ViewPlace"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where an added view is."
+        },
+        "settings": {
+          "$ref": "#/$defs/ViewSettings",
+          "description": "Its settings."
+        }
+      },
+      "required": [
+        "key",
+        "settings"
+      ],
+      "type": "object"
+    },
+    "ViewSettings": {
+      "additionalProperties": false,
+      "description": "The settings of one view. What is absent stands as the application sets it.",
+      "properties": {
+        "below": {
+          "description": "Whether a plan shows the levels below it, faint.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "cut_height": {
+          "description": "The height above its level at which a plan is cut, metres.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "depth": {
+          "description": "How far behind its line a section sees, metres; absent, everything.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "grid": {
+          "description": "Whether the reference grid is shown.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "labels": {
+          "description": "Whether labels are shown.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "layers": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LayerStates"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its layers."
+        },
+        "scale": {
+          "description": "The drawing scale, 100 for 1:100; absent, the project's.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "style": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ViewStyle"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Shaded or wireframe."
+        }
+      },
+      "type": "object"
+    },
+    "ViewStyle": {
+      "description": "How the elements of a view are drawn.",
+      "oneOf": [
+        {
+          "const": "shaded",
+          "description": "Lines and areas.",
+          "type": "string"
+        },
+        {
+          "const": "wireframe",
+          "description": "Lines alone.",
+          "type": "string"
+        }
+      ]
+    },
     "Why": {
       "description": "Why a cell holds something that was not read.",
       "oneOf": [
@@ -12793,6 +13751,12 @@
     },
     "grid.set": {
       "$ref": "#/$defs/GridSet"
+    },
+    "layer.keep_set": {
+      "$ref": "#/$defs/LayerKeepSet"
+    },
+    "layer.lock": {
+      "$ref": "#/$defs/LayerLock"
     },
     "level.add": {
       "$ref": "#/$defs/LevelAdd"
@@ -12908,6 +13872,15 @@
     "space.reshape": {
       "$ref": "#/$defs/SpaceReshape"
     },
+    "view.add_section": {
+      "$ref": "#/$defs/ViewAddSection"
+    },
+    "view.delete": {
+      "$ref": "#/$defs/ViewDelete"
+    },
+    "view.set": {
+      "$ref": "#/$defs/ViewSet"
+    },
     "zone.add": {
       "$ref": "#/$defs/ZoneAdd"
     }
@@ -13019,7 +13992,11 @@
     "massing.met",
     "massing.look",
     "proposal.shapes",
-    "proposal.difference"
+    "proposal.difference",
+    "views",
+    "view.drawing",
+    "view.plan",
+    "layers"
   ],
   "shapes": {
     "AngleAnswer": {
@@ -13135,6 +14112,12 @@
     },
     "IdArgs": {
       "$ref": "#/$defs/IdArgs"
+    },
+    "KeptView": {
+      "$ref": "#/$defs/KeptView"
+    },
+    "Layers": {
+      "$ref": "#/$defs/Layers"
     },
     "LayersAnswer": {
       "$ref": "#/$defs/LayersAnswer"
@@ -13396,6 +14379,21 @@
     },
     "ValueAnswer": {
       "$ref": "#/$defs/ValueAnswer"
+    },
+    "View": {
+      "$ref": "#/$defs/View"
+    },
+    "ViewDrawing": {
+      "$ref": "#/$defs/ViewDrawing"
+    },
+    "ViewDrawingArgs": {
+      "$ref": "#/$defs/ViewDrawingArgs"
+    },
+    "ViewPlan": {
+      "$ref": "#/$defs/ViewPlan"
+    },
+    "ViewPlanArgs": {
+      "$ref": "#/$defs/ViewPlanArgs"
     },
     "WriteTableRequest": {
       "$ref": "#/$defs/WriteTableRequest"

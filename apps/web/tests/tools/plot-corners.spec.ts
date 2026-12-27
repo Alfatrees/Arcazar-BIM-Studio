@@ -269,7 +269,6 @@ test("V12: a plot out of view comes into view to be corrected, with the map laye
   await page.keyboard.up("Space");
   // The map is switched off among the layers; the tool that works on it shows it.
   await page.locator(".rail").getByRole("button", { name: "Layers" }).click();
-  await panel(page).getByText("Set", { exact: true }).click();
   await panel(page).getByRole("button", { name: "Show Map" }).click();
   await expect(page.locator(".plan-map")).toHaveClass(/is-hidden/);
   await page.locator(".rail").getByRole("button", { name: "Site" }).click();

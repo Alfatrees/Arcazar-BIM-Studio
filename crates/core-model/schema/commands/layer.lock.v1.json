@@ -1,0 +1,23 @@
+{
+  "$defs": {
+    "LayerLock": {
+      "additionalProperties": false,
+      "properties": {
+        "layer": {
+          "type": "string"
+        },
+        "locked": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "layer",
+        "locked"
+      ],
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/LayerLock"
+  }
+}

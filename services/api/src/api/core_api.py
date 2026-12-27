@@ -1007,6 +1007,14 @@ class Header(TypedDict):
     version: str
 
 
+class HeightLimit(TypedDict):
+    """The height the bye-law allows."""
+
+    text: str
+    unverified: bool
+    up: float
+
+
 # Arguments of the `history` question.
 HistoryArgs = TypedDict(
     "HistoryArgs",
@@ -1029,6 +1037,15 @@ class IdArgs(TypedDict):
 
 # Which way from an edge the room it bounds lies (B0.18 T22, fault F14): towards the higher x (or y), as the west or south edge of a room drawn corner to corner, or the lower, as its east or north edge.
 type Inside = Literal["higher"] | Literal["lower"]
+
+
+class KeptView(TypedDict):
+    """What the project keeps of one view."""
+
+    levels: NotRequired[list[Id]]
+    name: NotRequired[str | None]
+    place: NotRequired[ViewPlace | None]
+    settings: NotRequired[ViewSettings]
 
 
 class KeyEntry(TypedDict):
@@ -1064,11 +1081,40 @@ class LabelMeasures(TypedDict):
     widths: dict[str, float]
 
 
+class LayerKeepSet(TypedDict):
+    """`layer.keep_set`: keeps a set of layer states by its name, or drops the set."""
+
+    name: str
+    states: NotRequired[LayerStates | None]
+
+
+class LayerLock(TypedDict):
+    """`layer.lock`: locks a layer, or unlocks it. What stands on a locked layer, or on one below it, cannot be changed."""
+
+    layer: str
+    locked: bool
+
+
 class LayerRefusal(TypedDict):
     """One layer refused, with its module code and `<file>, line <n>: <fault>`."""
 
     code: str
     message: str
+
+
+class LayerSet(TypedDict):
+    """A set of layer states with its name."""
+
+    name: str
+    states: LayerStates
+
+
+class LayerStates(TypedDict):
+    """What a view does with the layers."""
+
+    faded: NotRequired[list[str]]
+    hidden: NotRequired[list[str]]
+    solo: NotRequired[str | None]
 
 
 class LayerText(TypedDict):
@@ -1083,6 +1129,13 @@ class LayerVersions(TypedDict):
 
     office: NotRequired[VersionedLayer | None]
     project: NotRequired[VersionedLayer | None]
+
+
+class Layers(TypedDict):
+    """What the project keeps of its layers: which are locked, and the sets (`layers`)."""
+
+    locked: list[str]
+    sets: list[LayerSet]
 
 
 class LayersAnswer(TypedDict):
@@ -1136,6 +1189,14 @@ class LevelAdd(TypedDict):
     id: Id
     name: str
     parent: Parent
+
+
+class LevelLine(TypedDict):
+    """A level beside an elevation or a section."""
+
+    name: str
+    text: str
+    up: float
 
 
 class LimitCheck(TypedDict):
@@ -1779,6 +1840,8 @@ class ProjectInfo(TypedDict):
 
     adjacency: NotRequired[list[PairRule]]
     drawing_scale: NotRequired[int | None]
+    layer_sets: NotRequired[list[LayerSet]]
+    locked_layers: NotRequired[list[str]]
     name: str
     number_format: NumberFormat
     programme: NotRequired[Programme | None]
@@ -1788,6 +1851,7 @@ class ProjectInfo(TypedDict):
     stage: NotRequired[str]
     units: Units
     upgrade: NotRequired[UpgradeCatalogue | None]
+    views: NotRequired[dict[str, KeptView]]
 
 
 class Promote(TypedDict):
@@ -2144,6 +2208,19 @@ class Retire(TypedDict):
 type Role = Literal["front"] | Literal["rear"] | Literal["side"]
 
 
+# A room where a section cuts it.
+RoomCut = TypedDict(
+    "RoomCut",
+    {
+        "from": "list[float]",
+        "name": "str",
+        "of": "Id",
+        "text": "str",
+        "to": "list[float]",
+    },
+)
+
+
 class RoomEdge(TypedDict):
     """The edge of a room being drawn corner to corner (B0.18 T22, fault F14): which way the room lies from it, and its extent along the other axis (its lowest and highest y for an edge across, x for an edge along), site metres."""
 
@@ -2393,6 +2470,45 @@ class SectionError(TypedDict):
     message: str
 
 
+class SectionLine(TypedDict):
+    """Where a section is cut. It looks to the left of its line, from its start to its end."""
+
+    depth: NotRequired[float | None]
+    line: list[list[float]]
+
+
+# The direction of a section through an element.
+type SectionWay = Literal["along"] | Literal["across"]
+
+
+# An upright rectangle of the view: a part of an element that is cut or seen. No two areas that are seen lie over each other.
+SeenArea = TypedDict(
+    "SeenArea",
+    {
+        "from": "list[float]",
+        "of": "str",
+        "state": "SeenState",
+        "to": "list[float]",
+    },
+)
+
+
+# A line of the view.
+SeenLine = TypedDict(
+    "SeenLine",
+    {
+        "from": "list[float]",
+        "of": "str",
+        "state": "SeenState",
+        "to": "list[float]",
+    },
+)
+
+
+# How a line or an area stands in the view.
+type SeenState = Literal["cut"] | Literal["seen"] | Literal["hidden"]
+
+
 class SetBend(TypedDict):
     """`site.set_bend` (B0.27 R6): a person joins the two sides that meet at a corner into one, or splits a side there; without a reading, the corner goes back to the rule of 5 degrees."""
 
@@ -2550,6 +2666,8 @@ class SheetText(TypedDict):
     height: float
     labels: list[SheetTextLabel]
     left_out: int
+    project_proposed: bool
+    project_scale: int
     proposed: bool
     scale: int
     unmeasured_figures: list[str]
@@ -2563,6 +2681,7 @@ class SheetTextArgs(TypedDict):
     grids: list[Id]
     items: list[Id]
     name_widths: dict[str, float]
+    scale: NotRequired[int | None]
     show: SheetTextShown
     text_mm: float
 
@@ -3167,6 +3286,120 @@ class VersionedLayer(TypedDict):
     version: int
 
 
+class View(TypedDict):
+    """A view of the project."""
+
+    added: NotRequired[bool]
+    key: str
+    kind: ViewKind
+    levels: NotRequired[list[Id]]
+    line: NotRequired[list[list[float]] | None]
+    looks: NotRequired[float | None]
+    name: str
+    own_name: NotRequired[str | None]
+    settings: NotRequired[ViewSettings]
+    up: NotRequired[float | None]
+
+
+class ViewAddSection(TypedDict):
+    """`view.add_section`: adds a section through the middle of an element or a room, along or across its longest side, over the whole project. The core works its line out."""
+
+    id: Id
+    through: Id
+    way: SectionWay
+
+
+class ViewDelete(TypedDict):
+    """`view.delete`: deletes an added view. One of the project's own views gets back its name and its settings."""
+
+    key: str
+
+
+class ViewDrawing(TypedDict):
+    """`view.drawing`'s answer."""
+
+    areas: list[SeenArea]
+    extent: list[list[float]]
+    ground: list[float]
+    kind: ViewKind
+    levels: list[LevelLine]
+    limit: NotRequired[HeightLimit | None]
+    lines: list[SeenLine]
+    name: str
+    plot: NotRequired[list[float] | None]
+    rooms: list[RoomCut]
+
+
+class ViewDrawingArgs(TypedDict):
+    """`view.drawing`'s arguments: one of the two."""
+
+    key: NotRequired[str | None]
+    section: NotRequired[SectionLine | None]
+
+
+# What a view is.
+type ViewKind = Literal["plan"] | Literal["elevation"] | Literal["section"] | Literal["model"]
+
+
+class ViewPlaceSection(TypedDict):
+    """A section's line, from its start to its end, metres. It looks to the left of it."""
+
+    section: list[list[float]]
+
+
+class ViewPlaceElevation(TypedDict):
+    """The line an elevation is seen from, in the same way."""
+
+    elevation: list[list[float]]
+
+
+# The places of an added view: today the line of a section.
+type ViewPlace = ViewPlaceSection | ViewPlaceElevation
+
+
+class ViewPlan(TypedDict):
+    """`view.plan`'s answer: what a plan shows (B0.28 R9). An element in neither list is cut, or has no height, and is drawn as it is."""
+
+    above: list[Id]
+    below: list[Id]
+    cut: NotRequired[float | None]
+    cut_height: NotRequired[float | None]
+    rooms: list[Id]
+    rooms_below: list[Id]
+
+
+class ViewPlanArgs(TypedDict):
+    """`view.plan`'s arguments."""
+
+    key: str
+
+
+class ViewSet(TypedDict):
+    """`view.set`: adds a view, or replaces the name, the place and the settings of one."""
+
+    key: str
+    name: NotRequired[str | None]
+    place: NotRequired[ViewPlace | None]
+    settings: ViewSettings
+
+
+class ViewSettings(TypedDict):
+    """The settings of one view. What is absent stands as the application sets it."""
+
+    below: NotRequired[bool | None]
+    cut_height: NotRequired[float | None]
+    depth: NotRequired[float | None]
+    grid: NotRequired[bool | None]
+    labels: NotRequired[bool | None]
+    layers: NotRequired[LayerStates | None]
+    scale: NotRequired[int | None]
+    style: NotRequired[ViewStyle | None]
+
+
+# How the elements of a view are drawn.
+type ViewStyle = Literal["shaded"] | Literal["wireframe"]
+
+
 # Why a cell holds something that was not read.
 type Why = Literal["formula"] | Literal["error"] | Literal["date"]
 
@@ -3216,6 +3449,8 @@ CommandArgs = TypedDict(
         "adjacency.set": "AdjacencySet",
         "block.add": "BlockAdd",
         "grid.set": "GridSet",
+        "layer.keep_set": "LayerKeepSet",
+        "layer.lock": "LayerLock",
         "level.add": "LevelAdd",
         "lod.set_target": "SetTarget",
         "object.delete": "Delete",
@@ -3254,6 +3489,9 @@ CommandArgs = TypedDict(
         "space.link": "SpaceLink",
         "space.place": "SpacePlace",
         "space.reshape": "SpaceReshape",
+        "view.add_section": "ViewAddSection",
+        "view.delete": "ViewDelete",
+        "view.set": "ViewSet",
         "zone.add": "ZoneAdd",
     },
 )
@@ -3264,6 +3502,8 @@ type CommandName = Literal[
     "adjacency.set",
     "block.add",
     "grid.set",
+    "layer.keep_set",
+    "layer.lock",
     "level.add",
     "lod.set_target",
     "object.delete",
@@ -3302,5 +3542,8 @@ type CommandName = Literal[
     "space.link",
     "space.place",
     "space.reshape",
+    "view.add_section",
+    "view.delete",
+    "view.set",
     "zone.add",
 ]

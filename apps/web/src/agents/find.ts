@@ -3,7 +3,7 @@
  * or open a panel found by its name. The first of the list is what Enter does.
  */
 import type { IconName } from "../design/icons.js";
-import { controls, laterOf, RIBBON_TABS } from "../shell/commands.js";
+import { controls, laterOnNew, RIBBON_TABS } from "../shell/commands.js";
 import { panelBoxes } from "../shell/frame/panels.js";
 import { groupOff, toolOff } from "../shell/switches.js";
 import { shellStore } from "../shell/useShell.js";
@@ -45,7 +45,7 @@ export function findTools(text: string): Found[] {
   };
   for (const c of controls) {
     if (!TABS.has(c.tab) || toolOff(c.id) || groupOff(c.tab, c.group)) continue;
-    const later = laterOf(c);
+    const later = laterOnNew(c);
     if (later === undefined && c.binding === undefined) continue;
     const rank = closeness(c.label, typed);
     add(rank > 0 && later !== undefined ? rank - 0.5 : rank, {

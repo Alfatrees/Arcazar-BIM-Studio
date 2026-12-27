@@ -9,12 +9,15 @@
 import { createStore, type StoreApi } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { ScreenAction } from "./actions.js";
-import { control, laterOf, type Control } from "./commands.js";
+import type { FaceId } from "../viewport3d/orbit.js";
+import { control, laterOf, laterOnNew, type Control } from "./commands.js";
 import type { LayerChoice, LayerScope } from "./layers.js";
 import { useAnnotations, useSheetChoice } from "../annotations/store.js";
 import { openByeLaws } from "../rules/byeLawsPage.js";
 import { SITE_TOOLS } from "../plot-entry/tools.js";
 import { isOff } from "./switches.js";
+import type { View } from "../state/generated/core-api.js";
+import { openOf, useViews } from "../views/store.js";
 
 export type Theme = "dark" | "light" | "wireframe";
 
@@ -28,7 +31,11 @@ export const THEME_NAMES: Record<Theme, string> = {
 export const themesOf = (newScreen: boolean): readonly Theme[] =>
   newScreen ? ["light", "dark"] : ["dark", "light", "wireframe"];
 export type VisualStyle = "shaded" | "wireframe";
-export type WindowKind = "plan" | "3d";
+/** The drawings of the core seen from the side (B0.28). */
+export type DrawnKind = "elevation" | "section";
+export type WindowKind = "plan" | "3d" | DrawnKind;
+/** Something for each window; an elevation or a section has none until it is first asked for. */
+type PerWindow<T> = Record<"plan" | "3d", T> & Partial<Record<DrawnKind, T>>;
 export type Density = "compact" | "comfortable";
 export type Screen = "open" | "collapsed" | "viewOnly";
 export type PanelId =
@@ -56,7 +63,7 @@ export type ShelfId =
   | "reports"
   | "library"
   | "activity";
-export type ViewId = "plan-ground" | "3d-south-east" | "programme";
+export type ViewId = "plan-ground" | "3d-south-east" | "programme" | DrawnKind;
 export type MenuId = "projects" | "theme" | "help" | "account" | "views" | null;
 
 export interface PanelState {
@@ -145,14 +152,31 @@ export const VIEWS: Record<ViewId, { label: string; kind: ViewKind }> = {
   "plan-ground": { label: "Plan: Ground", kind: "plan" },
   "3d-south-east": { label: "3D: South-east", kind: "3d" },
   programme: { label: "Programme", kind: "programme" },
+  elevation: { label: "Elevation", kind: "elevation" },
+  section: { label: "Section", kind: "section" },
 };
+
+/** One of the four windows: what it shows, and which elevation or section. */
+export interface Quarter {
+  kind: WindowKind;
+  key?: string;
+}
+const viewOf = (kind: WindowKind): ViewId =>
+  kind === "plan" ? "plan-ground" : kind === "3d" ? "3d-south-east" : kind;
 
 /**
  * The views on screen, in their windows from the left. With two windows, the Programme takes the
  * 3D view's window, whatever the order of the tabs (B0.18 F7, D-130), and shows beside the plan
  * when no 3D view is open.
  */
-export function shownViews(s: Pick<ShellState, "windows" | "views" | "activeView">): ViewId[] {
+export function shownViews(
+  s: Pick<ShellState, "windows" | "views" | "activeView"> &
+    Partial<Pick<ShellState, "four" | "at" | "full">>,
+): ViewId[] {
+  if (s.windows === "four") {
+    const { four = [], at = 0, full = false } = s;
+    return four.filter((_, i) => !full || i === at).map((w) => viewOf(w.kind));
+  }
   if (s.windows === "one") return s.activeView === null ? [] : [s.activeView];
   const programme = s.views.includes("programme") && s.views.includes("3d-south-east");
   const order = programme
@@ -191,13 +215,19 @@ export interface Editor {
   allProjects: () => void;
 }
 
+/** What is remembered of the windows of a project. */
+export type Layout = Pick<
+  ShellState,
+  "windows" | "four" | "at" | "full" | "views" | "activeView" | "drawn"
+>;
+
 export interface ShellState {
   theme: Theme;
   /** The new screen of B0.24, beside the present one until the owner has tried it (R23). */
   newScreen: boolean;
   /** The theme of the screen that is not in use: each keeps its own. */
   otherTheme: Theme;
-  styles: Record<WindowKind, VisualStyle>;
+  styles: PerWindow<VisualStyle>;
   density: Density;
   reducedMotion: boolean;
   showStatusBar: boolean;
@@ -222,7 +252,12 @@ export interface ShellState {
   /** The Programme panel's tab (B0.12 module E). */
   programmeTab: ProgrammeTab;
   screen: Screen;
-  windows: "one" | "two";
+  windows: "one" | "two" | "four";
+  /** What the four windows show (B0.28 R7), which of them was used last, and whether that one
+   * fills the place of all four. */
+  four: Quarter[];
+  at: number;
+  full: boolean;
   views: ViewId[];
   activeView: ViewId | null;
   /** The view chosen when the Programme opened, chosen again when it closes. */
@@ -266,10 +301,18 @@ export interface ShellState {
   parametersWidth: number;
   /** What the Layers panel lets the windows draw (display only, D-043). */
   layers: LayerChoice;
+  /** Whether the view in hand shows the envelope, on the new screen. */
+  envelopeOn: boolean;
+  /** How often the new screen was asked to show or hide the envelope in the view in hand. */
+  envelopeAsked: number;
+  /** The elevation and the section on the screen, by their keys; none, the first of its kind. */
+  drawn: Record<DrawnKind, string | null>;
+  /** Asks the 3D view to look from a side, or from where it opens (B0.28 R1). */
+  look: { from: FaceId | "opening"; count: number };
   /** Counts the Fit requests of each window: a window fits its drawing when its count changes. */
-  fits: Record<WindowKind, number>;
+  fits: PerWindow<number>;
   /** The last zoom asked of each window by a button: its factor, and how many were asked. */
-  zooms: Record<WindowKind, { factor: number; count: number }>;
+  zooms: PerWindow<{ factor: number; count: number }>;
 
   setTheme: (theme: Theme) => void;
   /** Goes to the new screen or back. The project is not touched: only what is drawn changes. */
@@ -303,7 +346,13 @@ export interface ShellState {
   setPropertiesTab: (tab: "values" | "elements") => void;
   toggleCollapsed: () => void;
   setScreen: (screen: Screen) => void;
-  setWindows: (windows: "one" | "two") => void;
+  setWindows: (windows: ShellState["windows"]) => void;
+  /** Works on in one of the four windows. */
+  chooseQuarter: (at: number) => void;
+  /** Shows a view in one of the four windows. The plan and the 3D view stand in one window only,
+   * so a window that asks for one of them changes places with it. */
+  showInQuarter: (at: number, view: Quarter) => void;
+  setFull: (full: boolean) => void;
   openView: (view: ViewId) => void;
   closeView: (view: ViewId) => void;
   chooseView: (view: ViewId) => void;
@@ -338,6 +387,8 @@ export interface ShellState {
   toggleLayer: (layer: string) => void;
   setLayerScope: (scope: LayerScope) => void;
   chooseLayer: (layer: string) => void;
+  setDrawn: (kind: DrawnKind, key: string) => void;
+  lookFrom: (from: FaceId | "opening") => void;
   /** Asks a window to fit its drawing to the space clear of the panels. */
   fitView: (window: WindowKind) => void;
   /** Asks a window to come closer (above 1) or go further, about its middle. */
@@ -409,7 +460,7 @@ export function afterHold<T>(shell: StoreApi<ShellState>, job: () => Promise<T>)
 
 /** Makes the store. `storage` is where the appearance is remembered: local storage in the browser. */
 export function createShellStore(storage: Storage): StoreApi<ShellState> {
-  return createStore<ShellState>()(
+  const store = createStore<ShellState>()(
     persist(
       (set, get) => {
         const setPanel = (id: PanelId, change: Partial<PanelState>) => {
@@ -501,6 +552,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           // The new screen opens light (D-196).
           otherTheme: "light",
           styles: { plan: "shaded", "3d": "shaded" },
+          look: { from: "opening", count: 0 },
           density: "compact",
           reducedMotion: false,
           showStatusBar: true,
@@ -518,9 +570,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           programmeTab: "schedule",
           screen: "open",
           // The plan fills the screen; the 3D view waits in its tab (D-171).
-          windows: "one",
-          views: ["plan-ground", "3d-south-east"],
-          activeView: "plan-ground",
+          ...LAYOUT,
           beforeProgramme: null,
           ribbonTab: "Concept",
           fileMenu: false,
@@ -544,13 +594,18 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           front: "left",
           parametersWidth: 300,
           layers: { scope: "all", hidden: [], active: null },
+          envelopeOn: true,
+          envelopeAsked: 0,
           fits: { plan: 0, "3d": 0 },
           zooms: { plan: { factor: 1, count: 0 }, "3d": { factor: 1, count: 0 } },
 
           setTheme: (theme) => {
             set(
               theme === "wireframe"
-                ? { theme, styles: { plan: "wireframe", "3d": "wireframe" } }
+                ? {
+                    theme,
+                    styles: { plan: "wireframe", "3d": "wireframe" },
+                  }
                 : { theme },
             );
           },
@@ -562,6 +617,10 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
                 theme: otherTheme,
                 otherTheme: theme,
                 panels: newScreen ? FOLDED : PANELS,
+                // Four windows are the new screen's.
+                ...(get().windows === "four" ? { windows: "two" as const, full: false } : {}),
+                // So are elevations and sections.
+                ...(newScreen ? {} : withoutDrawings(get().views, get().activeView)),
               });
           },
           setStyle: (window, style) => {
@@ -679,9 +738,46 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set({ screen });
           },
           setWindows: (windows) => {
-            set({ windows, comparing: false });
+            set({ windows, full: false, comparing: false });
+            if (windows === "four") get().chooseQuarter(get().at);
+          },
+          chooseQuarter: (at) => {
+            const w = get().four[at];
+            if (w === undefined) return;
+            // The foot, the lists and the settings work on the window used last.
+            if (w.key !== undefined && w.kind !== "plan" && w.kind !== "3d")
+              get().setDrawn(w.kind, w.key);
+            set({ at, activeView: viewOf(w.kind), comparing: false });
+          },
+          showInQuarter: (at, view) => {
+            const four = [...get().four];
+            const was = four[at];
+            if (was === undefined) return;
+            const other = four.findIndex(
+              (w) =>
+                w.kind === view.kind &&
+                (view.kind === "plan" || view.kind === "3d" || w.key === view.key),
+            );
+            if (other >= 0) four[other] = was;
+            four[at] = view;
+            set({ four });
+            get().chooseQuarter(at);
+          },
+          setFull: (full) => {
+            set({ full });
           },
           openView: (view) => {
+            if (get().windows === "four") {
+              const { kind } = VIEWS[view];
+              if (kind !== "programme") {
+                const { four, at } = get();
+                const there = four.findIndex((w) => w.kind === kind);
+                if (there >= 0) get().chooseQuarter(there);
+                else get().showInQuarter(at, { kind });
+                return;
+              }
+              get().setWindows("two");
+            }
             // A 3D view opened while the Programme is open closes it (D-130).
             if (VIEWS[view].kind === "3d") threeDChosen();
             const { views: open, activeView } = get();
@@ -780,7 +876,8 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             set({ queue: [], status: get().discardAsked ? get().status : (nextWords() ?? READY) });
           },
           use: (c) => {
-            if (laterOf(c) !== undefined || c.binding === undefined) return;
+            const later = get().newScreen ? laterOnNew(c) : laterOf(c);
+            if (later !== undefined || c.binding === undefined) return;
             if ("screen" in c.binding) {
               get().runScreenAction(c.binding.screen, c);
             } else if (
@@ -799,6 +896,11 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
                 else editor.redo();
               }
             } else if (c.prompt !== undefined) {
+              // The line of a section or an elevation is drawn on the plan.
+              if (["view.views.section-line", "view.views.elevation-line"].includes(c.id)) {
+                get().setWindows("one");
+                get().openView("plan-ground");
+              }
               arm(c, c.prompt);
             }
           },
@@ -871,11 +973,23 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
                 if (activeView === "plan-ground") set({ activeView });
                 return;
               }
+              case "windows.four": {
+                const { list } = useViews.getState();
+                set((x) => ({ four: eachItsOwn(list, x.four, x.drawn) }));
+                s.closeView("programme");
+                s.setWindows("four");
+                return;
+              }
               case "view.plan":
                 s.openView("plan-ground");
                 return;
               case "view.3d":
                 s.openView("3d-south-east");
+                return;
+              case "view.elevations":
+              case "view.sections":
+                s.setWindows("one");
+                s.openView(action === "view.sections" ? "section" : "elevation");
                 return;
               case "style.shaded":
                 styleOfActive("shaded");
@@ -941,7 +1055,8 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
                 return;
               case "rules.envelope":
                 if (isOff("web.rules")) return;
-                s.toggleLayer("envelope");
+                if (s.newScreen) set((x) => ({ envelopeAsked: x.envelopeAsked + 1 }));
+                else s.toggleLayer("envelope");
                 return;
               case "rules.byeLaws":
                 if (!isOff("web.rules")) openByeLaws();
@@ -981,7 +1096,20 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
             const changed = (get().project?.id ?? null) !== (project?.id ?? null);
             // The Programme belongs to the project left behind.
             if (changed) get().closeView("programme");
-            set({ project, editor, selection: null, plotSide: null, held: null });
+            set({
+              project,
+              editor,
+              selection: null,
+              plotSide: null,
+              held: null,
+              // Each project has its own windows and views on the new screen; the first time, those
+              // that a project opens with (D-171).
+              ...(changed && get().newScreen
+                ? project === null
+                  ? LAYOUT
+                  : keptLayout(storage, project.id)
+                : {}),
+            });
             // So do the unfinished work and the queue (B0.19 R10).
             if (changed) {
               discards.clear();
@@ -1033,13 +1161,19 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           chooseLayer: (active) => {
             set((s) => ({ layers: { ...s.layers, active } }));
           },
+          setDrawn: (kind, key) => {
+            set((s) => ({ drawn: { ...s.drawn, [kind]: key } }));
+          },
+          lookFrom: (from) => {
+            set((s) => ({ look: { from, count: s.look.count + 1 } }));
+          },
           fitView: (window) => {
             if (window === "3d") threeDChosen();
-            set((s) => ({ fits: { ...s.fits, [window]: s.fits[window] + 1 } }));
+            set((s) => ({ fits: { ...s.fits, [window]: (s.fits[window] ?? 0) + 1 } }));
           },
           zoomView: (window, factor) => {
             set((s) => ({
-              zooms: { ...s.zooms, [window]: { factor, count: s.zooms[window].count + 1 } },
+              zooms: { ...s.zooms, [window]: { factor, count: (s.zooms[window]?.count ?? 0) + 1 } },
             }));
           },
         };
@@ -1063,6 +1197,85 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
       },
     ),
   );
+  store.subscribe((s, was) => {
+    if (!s.newScreen || s.project === null || s.project.id !== was.project?.id) return;
+    if (LAYOUT_PARTS.some((part) => s[part] !== was[part]))
+      storage.setItem(windowsOf(s.project.id), JSON.stringify(layoutOf(s)));
+  });
+  return store;
+}
+
+/** The four windows, each with a view that is there: the one it had, or where that has gone the
+ * first of its kind that no other window shows. */
+function eachItsOwn(list: View[], four: Quarter[], drawn: ShellState["drawn"]): Quarter[] {
+  const there = (key: string | null | undefined) => list.some((v) => v.key === key);
+  const taken = new Set(four.map((w) => w.key).filter(there));
+  return four.map((w): Quarter => {
+    if (w.kind === "plan" || w.kind === "3d" || there(w.key)) return w;
+    const free = list.filter((v) => v.kind === w.kind && !taken.has(v.key));
+    const open = openOf(free, w.kind, drawn[w.kind]) ?? openOf(list, w.kind, null);
+    if (open === undefined) return { kind: w.kind };
+    taken.add(open.key);
+    return { kind: w.kind, key: open.key };
+  });
+}
+
+/** What a project opens with: the plan alone (D-171). */
+const LAYOUT: Layout = {
+  windows: "one",
+  four: [{ kind: "plan" }, { kind: "elevation" }, { kind: "section" }, { kind: "3d" }],
+  at: 0,
+  full: false,
+  views: ["plan-ground", "3d-south-east"],
+  activeView: "plan-ground",
+  drawn: { elevation: null, section: null },
+};
+const LAYOUT_PARTS = Object.keys(LAYOUT) as (keyof Layout)[];
+/** Where the windows of a project are remembered (B0.28): each project by itself, so that two
+ * open pages do not undo each other's. */
+const windowsOf = (project: string) => `arcazar.windows.${project}`;
+
+/** The windows and views a project was left with on the new screen; what it opens with, when
+ * there are none or they cannot be read, as after another version of the application. */
+function keptLayout(storage: Storage, project: string): Layout {
+  try {
+    const kept = JSON.parse(storage.getItem(windowsOf(project)) ?? "null") as Layout | null;
+    if (kept === null) return LAYOUT;
+    const known = (v: string | null) => v === null || (v in VIEWS && v !== "programme");
+    const good =
+      ["one", "two", "four"].includes(kept.windows) &&
+      kept.four.length === 4 &&
+      kept.four.every((w) => ["plan", "3d", "elevation", "section"].includes(w.kind)) &&
+      kept.four[kept.at] !== undefined &&
+      kept.views.every(known) &&
+      known(kept.activeView) &&
+      "elevation" in kept.drawn &&
+      "section" in kept.drawn;
+    return good ? { ...LAYOUT, ...kept } : LAYOUT;
+  } catch {
+    return LAYOUT;
+  }
+}
+/** The Programme is opened anew: its tab is no view of the model. */
+const layoutOf = (s: ShellState): Layout => ({
+  windows: s.windows,
+  four: s.four,
+  at: s.at,
+  full: s.full,
+  views: s.views.filter((v) => v !== "programme"),
+  activeView: s.activeView === "programme" ? "plan-ground" : s.activeView,
+  drawn: s.drawn,
+});
+
+/** The views of the present screen: the plan stands where an elevation or a section was. */
+function withoutDrawings(views: ViewId[], active: ViewId | null) {
+  const drawing = (v: ViewId | null) => v === "elevation" || v === "section";
+  const left = views.filter((v) => !drawing(v));
+  return {
+    views:
+      left.length === 0 || drawing(active) ? [...new Set<ViewId>(["plan-ground", ...left])] : left,
+    activeView: drawing(active) ? ("plan-ground" as const) : active,
+  };
 }
 
 const REQUEST_WORDS: Record<ShellRequest, string> = {

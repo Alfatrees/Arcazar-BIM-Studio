@@ -10,7 +10,11 @@ import { control } from "../shell/commands.js";
 import type { LayerScope } from "../shell/layers.js";
 import { shellStore, useShell } from "../shell/useShell.js";
 
-const TREE: (Omit<TreeRow, "open" | "visible"> & { parent?: string; branch?: boolean })[] = [
+/** The tree, for the new screen too (`views/LayersPanel.tsx`). */
+export const LAYER_TREE: (Omit<TreeRow, "open" | "visible"> & {
+  parent?: string;
+  branch?: boolean;
+})[] = [
   { id: "site", label: "Site and landscape", depth: 0, branch: true },
   { id: "map", label: "Map", depth: 1, parent: "site" },
   { id: "boundary", label: "Boundary and survey", depth: 1, parent: "site" },
@@ -39,10 +43,10 @@ export function Layers() {
   const add = control("panels.layers.adding-renaming-and-moving-layers");
   const collapsed = (id: string | undefined): boolean => {
     if (id === undefined) return false;
-    const row = TREE.find((r) => r.id === id);
+    const row = LAYER_TREE.find((r) => r.id === id);
     return shut.has(id) || collapsed(row?.parent);
   };
-  const rows: TreeRow[] = TREE.filter(
+  const rows: TreeRow[] = LAYER_TREE.filter(
     (r) => !collapsed(r.parent) && (newScreen || !NEW.includes(r.id)),
   ).map(({ id, label, depth, later, branch }) => ({
     id,

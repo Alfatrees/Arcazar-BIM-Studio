@@ -3,6 +3,7 @@
  * edge faces the road, and are buttons while Select is the tool, so they never take a drawing
  * tool's press. Otherwise they are plain numbers, shown only while the panel lists the edges.
  */
+import { useLook } from "../views/look.js";
 import { PlainButton } from "../design/parts.js";
 import { useRef, type CSSProperties } from "react";
 import { LEAST_PX, useSheet } from "../annotations/sheetStore.js";
@@ -24,8 +25,9 @@ function SideLetters({ sp, selecting }: { sp: (p: Point) => Point; selecting: bo
   const tools = useModelTools();
   const sides = useRules((s) => s.sides);
   const listed = useRules((s) => s.edgesListed);
+  const { labels } = useLook("plan");
   // The drawing's own text already names the sides, where it is on and large enough to be drawn.
-  const on = useSheetChoice((s) => s.on && s.shown.sides);
+  const on = useSheetChoice((s) => s.shown.sides) && labels;
   const height = useSheet((s) => s.answer?.height ?? 0);
   const [zero, one] = [sp([0, 0]), sp([1, 0])];
   const named = on && height * Math.hypot(one[0] - zero[0], one[1] - zero[1]) >= LEAST_PX;
@@ -94,7 +96,7 @@ function SideLetters({ sp, selecting }: { sp: (p: Point) => Point; selecting: bo
 
 export function EdgeNumbers(p: { sp: (p: Point) => Point; selecting: boolean }) {
   const newScreen = useShell((s) => s.newScreen);
-  const shown = useShell((s) => layerShown(s.layers, "boundary"));
+  const shown = layerShown(useLook("plan").layers, "boundary");
   if (!newScreen) return <Numbers {...p} />;
   return shown ? <SideLetters {...p} /> : null;
 }

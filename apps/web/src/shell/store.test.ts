@@ -4,6 +4,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { controls, laterOf } from "./commands.js";
+import { useViews } from "../views/store.js";
 import { afterHold, createShellStore, PANEL_LIMITS, panelShown, shownViews } from "./store.js";
 
 /** A stand-in for the browser's local storage, kept between two stores to act as a reload. */
@@ -894,5 +895,96 @@ describe("the new screen (B0.24, R23)", () => {
     s().setNewScreen(false);
     s().runScreenAction("panel.rules");
     expect(s().panels.rules.open).toBe(true);
+  });
+});
+
+describe("the windows of each project (B0.28)", () => {
+  test("a damaged or unknown memory of them opens the plan", () => {
+    const bad = ["{", "7", '{"windows":"nine"}', '{"windows":"one","four":null}'];
+    const good = { windows: "one", at: 0, full: false, views: ["elevation"], activeView: "roof" };
+    for (const kept of [...bad, JSON.stringify({ ...good, four: [], drawn: {} })]) {
+      const storage = memoryStorage();
+      storage.setItem("arcazar.windows.a", kept);
+      const store = createShellStore(storage);
+      store.getState().setNewScreen(true);
+      store.getState().setProject({ id: "a", name: "A" }, null);
+      expect([store.getState().windows, store.getState().activeView]).toEqual([
+        "one",
+        "plan-ground",
+      ]);
+    }
+  });
+  test("two open pages keep the windows of two projects apart", () => {
+    const storage = memoryStorage();
+    const [one, two] = [createShellStore(storage), createShellStore(storage)];
+    for (const s of [one, two]) s.getState().setNewScreen(true);
+    one.getState().setProject({ id: "a", name: "A" }, null);
+    two.getState().setProject({ id: "b", name: "B" }, null);
+    one.getState().openView("section");
+    two.getState().openView("elevation");
+    const again = createShellStore(storage);
+    again.getState().setNewScreen(true);
+    again.getState().setProject({ id: "a", name: "A" }, null);
+    expect(again.getState().activeView).toBe("section");
+  });
+  test("each of the four windows has a view that is there, and no two the same", () => {
+    const store = createShellStore(memoryStorage());
+    const s = store.getState();
+    s.setNewScreen(true);
+    const views = ["0", "1"].map((n) => ({
+      key: `elevation.${n}`,
+      kind: "elevation" as const,
+      name: `Elevation ${n}`,
+    }));
+    useViews.setState({ list: views });
+    store.setState({
+      four: [
+        { kind: "plan" },
+        { kind: "elevation", key: "elevation.north" },
+        { kind: "elevation", key: "elevation.south" },
+        { kind: "section" },
+      ],
+    });
+    s.runScreenAction("windows.four");
+    expect(store.getState().four.map((w) => w.key)).toEqual([
+      undefined,
+      "elevation.0",
+      "elevation.1",
+      undefined,
+    ]);
+    // An empty section asked for in another window changes places too.
+    s.showInQuarter(1, { kind: "section" });
+    expect(store.getState().four.map((w) => w.kind)).toEqual([
+      "plan",
+      "section",
+      "elevation",
+      "elevation",
+    ]);
+    useViews.setState({ list: [] });
+  });
+  test("come back with the project on the new screen, and another opens on the plan", () => {
+    const store = createShellStore(memoryStorage());
+    const s = store.getState();
+    s.setNewScreen(true);
+    s.setProject({ id: "a", name: "A" }, null);
+    s.setDrawn("elevation", "elevation.2");
+    s.openView("elevation");
+    s.setWindows("four");
+    s.setProject({ id: "b", name: "B" }, null);
+    const b = store.getState();
+    expect([b.windows, b.activeView, b.drawn.elevation]).toEqual(["one", "plan-ground", null]);
+    s.setProject({ id: "a", name: "A" }, null);
+    const a = store.getState();
+    expect([a.windows, a.drawn.elevation]).toEqual(["four", "elevation.2"]);
+  });
+  test("an elevation gives its place to the plan on the present screen", () => {
+    const store = createShellStore(memoryStorage());
+    const s = store.getState();
+    s.setNewScreen(true);
+    s.setWindows("one");
+    s.openView("elevation");
+    s.setNewScreen(false);
+    expect(store.getState().views).not.toContain("elevation");
+    expect(store.getState().activeView).toBe("plan-ground");
   });
 });

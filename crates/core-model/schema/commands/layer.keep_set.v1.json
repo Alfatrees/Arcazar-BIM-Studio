@@ -1,0 +1,53 @@
+{
+  "$defs": {
+    "LayerKeepSet": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "states": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LayerStates"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "LayerStates": {
+      "additionalProperties": false,
+      "properties": {
+        "faded": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "hidden": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "solo": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  },
+  "root": {
+    "$ref": "#/$defs/LayerKeepSet"
+  }
+}

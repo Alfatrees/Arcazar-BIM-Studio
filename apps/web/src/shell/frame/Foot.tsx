@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
 import { ANNOTATION_SETTINGS } from "../../annotations/AnnotationSwitch.js";
 import { useSheet } from "../../annotations/sheetStore.js";
 import { useSheetChoice } from "../../annotations/store.js";
-import { gridBus, scaleBus } from "../../concept-canvas/scaleBus.js";
+import { drawnScale, gridBus, scaleBus } from "../../concept-canvas/scaleBus.js";
 import { SwitchButton } from "../../design/boxes.js";
 import { Icon, IconButton } from "../../design/controls.js";
 import type { MenuItem } from "../../design/Menu.js";
@@ -20,8 +20,10 @@ import { useShownResults } from "../../rules/store.js";
 import { BY_ANSWER, limitRows } from "../../rules/view.js";
 import { useModelTools, useSnapshot } from "../../state/modelContext.js";
 import { formatQuantity, useUnits, type ProjectUnits } from "../../state/units.js";
+import { setLook, useLook, type Look } from "../../views/look.js";
+import { ofKind, useViews } from "../../views/store.js";
 import { control } from "../commands.js";
-import { shownViews, VIEWS, type WindowKind } from "../store.js";
+import type { VisualStyle, WindowKind } from "../store.js";
 import { isOff } from "../switches.js";
 import { shellStore, useShell } from "../useShell.js";
 import { usePlanLevel } from "../WindowHost.js";
@@ -29,7 +31,8 @@ import { Drop } from "./Drop.js";
 import { SHORT, type FrameSizes } from "./measure.js";
 import { isOpen, panelBoxes } from "./panels.js";
 import { SaveState } from "./TopRow.js";
-import { chosenView } from "./views.js";
+import { useKindInHand } from "./inHand.js";
+import { openPlan } from "./views.js";
 
 /** The scales offered for the drawing; the core takes any from 1:10 to 1:50,000. */
 const SCALES = [50, 100, 200, 500, 1000, 2000, 5000];
@@ -47,17 +50,6 @@ const ROOMY = 1200;
 const CLOSER = 1.25;
 /** From this width the foot has room for the limits beside the figures; a press shows them all. */
 const LIMITS_FROM = 1240;
-
-/** The window the foot's controls work on: the chosen one, or the only drawing on the screen. */
-function useDrawing(): WindowKind | null {
-  const windows = useShell((s) => s.windows);
-  const views = useShell((s) => s.views);
-  const activeView = useShell((s) => s.activeView);
-  const kinds = shownViews({ windows, views, activeView }).map((v) => VIEWS[v].kind);
-  const chosen = activeView === null ? null : VIEWS[activeView].kind;
-  const pick = chosen !== null && kinds.includes(chosen) && chosen !== "programme" ? chosen : null;
-  return pick ?? kinds.find((k): k is WindowKind => k !== "programme") ?? null;
-}
 
 /** The limits, and the marks their values carry. */
 function useLimits() {
@@ -143,6 +135,7 @@ function Figures({ sizes }: { sizes: FrameSizes }) {
 function Level({ sizes, all }: { sizes: FrameSizes; all: boolean }) {
   const levels = usePlanning((p) => p.levels);
   const chosen = usePlanning((p) => p.choice.level);
+  const list = useViews((s) => s.list);
   const inPlan = usePlanLevel();
   // The 3D view alone shows every level.
   const name = all ? "All levels" : inPlan;
@@ -162,14 +155,16 @@ function Level({ sizes, all }: { sizes: FrameSizes; all: boolean }) {
   return (
     <Drop
       label="Level"
-      items={levels.map((l) => ({
-        id: l.id,
-        label: l.label,
-        checked: chosen === "" ? l.label === name : l.id === chosen,
-        onSelect: () => {
-          usePlanning.getState().choose({ level: l.id });
-        },
-      }))}
+      items={ofKind(list, "plan")
+        .filter((v) => (v.levels ?? []).length > 0)
+        .map((v) => ({
+          id: v.key,
+          label: v.name,
+          checked: v.levels?.includes(chosen) === true,
+          onSelect: () => {
+            openPlan(shellStore.getState(), v);
+          },
+        }))}
       button={(open, onClick) => (
         <PlainButton
           className="foot-button"
@@ -186,15 +181,14 @@ function Level({ sizes, all }: { sizes: FrameSizes; all: boolean }) {
   );
 }
 
-function styleItems(drawing: WindowKind): MenuItem[] {
-  const s = shellStore.getState();
+function styleItems(drawing: WindowKind, now: Look, set: (style: VisualStyle) => void): MenuItem[] {
   return [
     ...(["shaded", "wireframe"] as const).map((style) => ({
       id: style,
       label: style === "shaded" ? "Shaded" : "Wireframe",
-      checked: s.styles[drawing] === style,
+      checked: now.style === style,
       onSelect: () => {
-        s.setStyle(drawing, style);
+        set(style);
       },
     })),
     { id: "detail", label: "Detail", later: "B2" },
@@ -213,44 +207,63 @@ export function Foot({ sizes }: { sizes: FrameSizes }) {
   const free = sizes.width - Math.max(0, sizes.small(useLimits().marks) - sizes.small(UNVERIFIED));
   const short = sizes.short || free < SHORT;
   const state = useShell((s) => s);
-  const labels = useSheetChoice((a) => a.on);
   const tools = useModelTools();
   const sheet = useSheet((x) => x.answer);
-  const scale = useSyncExternalStore(scaleBus.subscribe, scaleBus.get);
+  const drawing = useKindInHand();
+  const look = useLook(drawing ?? "plan");
+  const labels = look.labels;
+  const seen = drawing === "elevation" || drawing === "section" ? drawnScale[drawing] : scaleBus;
+  const scale = useSyncExternalStore(seen.subscribe, seen.get);
   const units = useUnits();
-  const drawing = useDrawing();
   const grids = gridBus[drawing === "3d" ? "3d" : "plan"];
   const spacing = useSyncExternalStore(grids.subscribe, grids.get);
-  const reading = spacing === null || units === null ? null : `Grid ${gridWords(spacing, units)}`;
+  const reading =
+    spacing === null || units === null || (drawing !== "plan" && drawing !== "3d")
+      ? null
+      : `Grid ${gridWords(spacing, units)}`;
   // The project's drawing scale: a change like any other, which the history keeps.
-  const setScale = (n: number | null) => () => {
+  const setProjectScale = (n: number | null) => () => {
     tools
       ?.apply({ name: "project.set_drawing_scale", version: 1, args: { scale: n } })
       .catch((e: unknown) => {
         shellStore.getState().setStatus(e instanceof Error ? e.message : String(e));
       });
   };
+  // A view with a scale of its own keeps one: the project's is then not on the screen.
+  const setScale = (n: number | null) => () => {
+    setLook(tools, look, { scale: n }, setProjectScale(n));
+  };
+  const setStyle = (style: VisualStyle) => {
+    setLook(tools, look, { style }, () => {
+      if (drawing !== null) shellStore.getState().setStyle(drawing, style);
+    });
+  };
+  const scaled = look.own.scale ?? sheet?.project_scale ?? null;
+  const proposed = look.own.scale == null && sheet?.project_proposed === true;
   const scales: MenuItem[] =
     sheet === null
       ? []
       : [
           {
             id: "proposed",
-            label: "From the size of the plot",
+            // A view with its own goes back to that of the project.
+            label: look.own.scale == null ? "From the size of the plot" : "As the project",
             heading: "Drawing scale",
-            checked: sheet.proposed,
+            checked: proposed,
             onSelect: setScale(null),
           },
           ...SCALES.map((n) => ({
             id: `1:${String(n)}`,
             label: formatScale(n),
-            checked: !sheet.proposed && sheet.scale === n,
+            checked: !proposed && scaled === n,
             onSelect: setScale(n),
           })),
         ];
   const s = shellStore.getState();
   const setLabels = () => {
-    useSheetChoice.getState().choose({ on: !labels });
+    setLook(tools, look, { labels: !labels }, () => {
+      useSheetChoice.getState().choose({ on: !labels });
+    });
   };
   const unitWords =
     units === null ? null : `${lengthName(units.length)}, ${areaName(units.system).toLowerCase()}`;
@@ -292,7 +305,9 @@ export function Foot({ sizes }: { sizes: FrameSizes }) {
     ...scales,
     ...(drawing === null
       ? []
-      : styleItems(drawing).map((x, i) => (i === 0 ? { ...x, heading: "Drawn as" } : x))),
+      : styleItems(drawing, look, setStyle).map((x, i) =>
+          i === 0 ? { ...x, heading: "Drawn as" } : x,
+        )),
     ...(sizes.phone && drawing !== null
       ? [
           { id: "in", label: "Zoom in", heading: "Zoom", onSelect: zoom(CLOSER) },
@@ -346,7 +361,7 @@ export function Foot({ sizes }: { sizes: FrameSizes }) {
       )}
       {sizes.phone && <SaveState />}
       <Figures sizes={sizes} />
-      <Level sizes={sizes} all={chosenView(state) === "3d"} />
+      <Level sizes={sizes} all={drawing !== null && drawing !== "plan"} />
       <span className="foot-gap" />
       {short ? (
         <>
@@ -366,15 +381,15 @@ export function Foot({ sizes }: { sizes: FrameSizes }) {
           {drawing !== null && (
             <Drop
               label="Drawn as"
-              items={styleItems(drawing)}
+              items={styleItems(drawing, look, setStyle)}
               button={(open, onClick) => (
                 <PlainButton
                   className="foot-button"
-                  aria-label={`Drawn as: ${state.styles[drawing]}`}
+                  aria-label={`Drawn as: ${look.style}`}
                   aria-expanded={open}
                   onClick={onClick}
                 >
-                  {state.styles[drawing] === "shaded" ? "Shaded" : "Wireframe"}
+                  {look.style === "wireframe" ? "Wireframe" : "Shaded"}
                   <Icon name="expand" size="sm" />
                 </PlainButton>
               )}
@@ -403,19 +418,19 @@ export function Foot({ sizes }: { sizes: FrameSizes }) {
               control="view.annotations.annotation-settings"
               onClick={labelSettings}
             />
-            {sheet !== null && (
+            {scaled !== null && (
               <Drop
                 label="Drawing scale"
                 items={scales}
                 button={(open, onClick) => (
                   <PlainButton
                     className="foot-button"
-                    aria-label={`Drawing scale: ${formatScale(sheet.scale)}${sheet.proposed ? ", from the size of the plot" : ""}`}
+                    aria-label={`Drawing scale: ${formatScale(scaled)}${proposed ? ", from the size of the plot" : ""}`}
                     aria-expanded={open}
                     data-drawing-scale
                     onClick={onClick}
                   >
-                    Sheet {formatScale(sheet.scale)}
+                    Sheet {formatScale(scaled)}
                     <Icon name="expand" size="sm" />
                   </PlainButton>
                 )}

@@ -66,9 +66,14 @@ export interface Planning {
 /**
  * The rooms the plan shows (B0.18 R10, R48): on the block of the level chosen in the Level list,
  * the rooms of that level; on every other block, those of its lowest level, as the plan of the
- * ground shows them.
+ * ground shows them. On the new screen the core says which (`view.plan`, B0.28): `on`.
  */
-export function shownRooms(p: Pick<Planning, "levels" | "spaces">, chosen: string): SpaceRow[] {
+export function shownRooms(
+  p: Pick<Planning, "levels" | "spaces">,
+  chosen: string,
+  on: string[] | null = null,
+): SpaceRow[] {
+  if (on !== null) return p.spaces.filter((s) => on.includes(s.id));
   const pick = p.levels.find((l) => l.id === chosen);
   const shown = new Set(
     p.levels

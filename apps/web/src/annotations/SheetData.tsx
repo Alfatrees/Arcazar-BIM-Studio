@@ -7,9 +7,10 @@ import { useEffect, useMemo } from "react";
 import { shownRooms, usePlanning } from "../planning/store.js";
 import { layerOf, layerShown } from "../shell/layers.js";
 import { isOff } from "../shell/switches.js";
-import { shellStore, useShell } from "../shell/useShell.js";
+import { shellStore } from "../shell/useShell.js";
 import type { SheetText, SheetTextArgs, SheetTextShown } from "../state/generated/core-api.js";
 import { useModelTools, useSnapshot } from "../state/modelContext.js";
+import { useLook, usePlanShows } from "../views/look.js";
 import { useSheet } from "./sheetStore.js";
 import { SHEET_MM, useSheetChoice } from "./store.js";
 import { typeface } from "./typeface.js";
@@ -21,20 +22,33 @@ interface Measured {
 }
 
 export function SheetData() {
-  const tools = useModelTools();
+  const plan = useQuestion("plan");
+  const three = useQuestion("3d");
+  return (
+    <>
+      <Ask question={plan} part="answer" />
+      {/* The 3D view shows the text of the plan, unless its settings are others (B0.28 R9). */}
+      <Ask question={three === plan ? null : three} part="three" />
+    </>
+  );
+}
+
+function useQuestion(kind: "plan" | "3d"): string {
   const snapshot = useSnapshot();
-  const { on, size, shown } = useSheetChoice();
-  const layers = useShell((s) => s.layers);
+  const { size, shown } = useSheetChoice();
+  const { labels: on, layers, own } = useLook(kind);
+  const above = usePlanShows()?.above;
   const { levels, spaces, grids } = usePlanning();
   const level = usePlanning((p) => p.choice.level);
-  const revision = snapshot?.revision;
 
+  const onPlan = usePlanShows()?.rooms ?? null;
   const plot = layerShown(layers, "boundary");
   const envelope = !isOff("web.rules") && layerShown(layers, "envelope");
   const elements = (snapshot?.objects ?? [])
     .filter((o) => o.kind !== "plot" && layerShown(layers, layerOf(o.kind)))
+    .filter((o) => kind === "3d" || above?.includes(o.id) !== true)
     .map((o) => o.id);
-  const rooms = layerShown(layers, "rooms") ? shownRooms({ levels, spaces }, level) : [];
+  const rooms = layerShown(layers, "rooms") ? shownRooms({ levels, spaces }, level, onPlan) : [];
   const show: SheetTextShown = {
     names: on && shown.names,
     sizes: on && shown.sizes,
@@ -52,25 +66,32 @@ export function SheetData() {
     items: on ? [...rooms.map((r) => r.id), ...elements] : [],
     grids: layerShown(layers, "grid") ? grids.map((g) => g.id) : [],
     show,
+    ...(own.scale == null ? {} : { scale: own.scale }),
   };
-  const question = JSON.stringify(args);
+  return JSON.stringify(args);
+}
+
+function Ask({ question, part }: { question: string | null; part: "answer" | "three" }) {
+  const tools = useModelTools();
+  const revision = useSnapshot()?.revision;
   // The widths already measured, for this project only.
   const { names, figures } = useMemo((): Measured => ({ tools, names: {}, figures: {} }), [tools]);
 
   useEffect(() => {
-    if (tools === null || revision === undefined) return;
+    if (question === null) useSheet.setState({ [part]: null });
+    if (tools === null || revision === undefined || question === null) return;
     let live = true;
     const ask = async () => {
       const face = await typeface();
       for (;;) {
         const answer = await tools.query<SheetText>("annotations.sheet", {
-          ...(JSON.parse(question) as typeof args),
+          ...(JSON.parse(question) as SheetTextArgs),
           name_widths: names,
           figure_widths: figures,
         });
         if (!live) return;
         if (answer.unmeasured_names.length + answer.unmeasured_figures.length === 0) {
-          useSheet.setState({ answer, revision, face });
+          useSheet.setState({ [part]: answer, revision, face });
           return;
         }
         for (const t of answer.unmeasured_names) names[t] = face.width(t, "name");
@@ -79,7 +100,7 @@ export function SheetData() {
     };
     ask().catch((e: unknown) => {
       if (!live) return;
-      useSheet.setState({ answer: null });
+      useSheet.setState({ [part]: null });
       shellStore
         .getState()
         .setStatus(`The labels could not be placed: ${e instanceof Error ? e.message : String(e)}`);
@@ -87,13 +108,13 @@ export function SheetData() {
     return () => {
       live = false;
     };
-  }, [tools, revision, question, names, figures]);
+  }, [tools, revision, question, part, names, figures]);
   // Another project starts without the text of the last.
   useEffect(
     () => () => {
-      useSheet.setState({ answer: null, revision: -1, moving: null });
+      useSheet.setState({ [part]: null, revision: -1, moving: null });
     },
-    [tools],
+    [tools, part],
   );
   return null;
 }

@@ -53,6 +53,11 @@ pub const COMMANDS: &[&str] = &[
     "rules.restore",
     "rules.mark_unverified",
     "rules.answer",
+    "view.set",
+    "view.delete",
+    "view.add_section",
+    "layer.lock",
+    "layer.keep_set",
 ];
 
 /// The commands declared rebasable, at every version (B0.14, `core.authority`; plan 15
@@ -83,6 +88,8 @@ pub const REBASABLE: &[&str] = &[
     "adjacency.set",
     "space.place",
     "space.link",
+    "view.add_section",
+    "layer.lock",
 ];
 
 /// The commands whose version 2 makes a block's levels (B0.18, D-127 item 6). Version 2
@@ -219,6 +226,11 @@ impl Registry {
             "project.set_stage" => Command::SetStage(args(n, &a)?),
             "project.set_drawing_scale" => Command::SetDrawingScale(args(n, &a)?),
             "project.upgrade_catalogue" => Command::UpgradeCatalogue(args(n, &a)?),
+            "view.set" => Command::ViewSet(args(n, &a)?),
+            "view.delete" => Command::ViewDelete(args(n, &a)?),
+            "view.add_section" => Command::ViewAddSection(args(n, &a)?),
+            "layer.lock" => Command::LayerLock(args(n, &a)?),
+            "layer.keep_set" => Command::LayerKeepSet(args(n, &a)?),
             "space.link" => Command::SpaceLink(args(n, &a)?),
             "site.set_location" => Command::SetLocation(args(n, &a)?),
             "site.set_plot" => Command::SetPlot(args(n, &a)?),
@@ -314,6 +326,17 @@ pub fn argument_schemas(
         (
             "project.upgrade_catalogue",
             g.subschema_for::<c::UpgradeCatalogue>(),
+        ),
+        ("view.set", g.subschema_for::<crate::kept::ViewSet>()),
+        ("view.delete", g.subschema_for::<crate::kept::ViewDelete>()),
+        (
+            "view.add_section",
+            g.subschema_for::<crate::kept::ViewAddSection>(),
+        ),
+        ("layer.lock", g.subschema_for::<crate::kept::LayerLock>()),
+        (
+            "layer.keep_set",
+            g.subschema_for::<crate::kept::LayerKeepSet>(),
         ),
         ("space.link", g.subschema_for::<crate::links::SpaceLink>()),
         ("site.set_location", g.subschema_for::<c::SetLocation>()),

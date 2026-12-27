@@ -75,6 +75,8 @@
   --view-cube: 64px;
   --camera-marker: 14px;
   --plan-fill: 0.55;
+  /* What a view shows faint: of its usual strength (B0.28). */
+  --faint-strength: 0.35;
   --plan-plot-fill: 0.06;
   --wire-fill: 0.08;
   --ghost-fill: 0.16;

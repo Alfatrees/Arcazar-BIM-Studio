@@ -65,6 +65,14 @@ pub fn schema() -> Result<String, String> {
     add::<crate::report::ReportData>(&mut g, &mut shapes);
     add::<crate::report::DrawingArgs>(&mut g, &mut shapes);
     add::<drawing::Drawing>(&mut g, &mut shapes);
+    // B0.28: the views, and the drawing of one.
+    add::<model::views::View>(&mut g, &mut shapes);
+    add::<model::kept::Layers>(&mut g, &mut shapes);
+    add::<model::kept::KeptView>(&mut g, &mut shapes);
+    add::<crate::view_drawing::ViewDrawingArgs>(&mut g, &mut shapes);
+    add::<crate::view_drawing::ViewDrawing>(&mut g, &mut shapes);
+    add::<crate::view_drawing::ViewPlanArgs>(&mut g, &mut shapes);
+    add::<crate::view_drawing::ViewPlan>(&mut g, &mut shapes);
     // B0.21: the plan's labels.
     add::<crate::annotations::PlanLabelsArgs>(&mut g, &mut shapes);
     add::<crate::annotations::PlanLabels>(&mut g, &mut shapes);

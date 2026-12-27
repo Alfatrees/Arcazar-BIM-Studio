@@ -5,6 +5,8 @@ use crate::Model;
 
 /// The scales proposed, the largest drawing first.
 const SCALES: [u32; 6] = [100, 200, 500, 1000, 2000, 5000];
+/// The scales a person may choose, 10 for 1:10.
+pub const RANGE: std::ops::RangeInclusive<u32> = 10..=50_000;
 /// The longest side a plot may take on paper, mm: the depth of an A2 sheet within its margins.
 /// On a screen that shows the whole plot, text of 2.5 mm is then high enough to be read.
 const PAPER_MM: f64 = 400.0;

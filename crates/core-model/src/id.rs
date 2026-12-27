@@ -81,6 +81,8 @@ pub mod kind {
         Grid = "grid", ObjectKind;
         /// A sketch.
         Sketch = "sketch", ObjectKind;
+        /// A view that is added to the project (B0.28).
+        View = "view";
     }
 }
 
@@ -116,6 +118,8 @@ pub type BlockId = Id<kind::Block>;
 pub type LevelId = Id<kind::Level>;
 /// A space's identity.
 pub type SpaceId = Id<kind::Space>;
+/// The identity of an added view.
+pub type ViewId = Id<kind::View>;
 /// A grid's identity.
 pub type GridId = Id<kind::Grid>;
 /// A sketch's identity.

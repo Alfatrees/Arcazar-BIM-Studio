@@ -6,6 +6,12 @@ export function agentsPageOf(path: string): { project: string; agent: string | n
   return project === undefined ? null : { project, agent: agent ?? null };
 }
 
+/** Opens the workspaces of a project's agents, at the first of them. */
+export function openAgents(project: string): void {
+  history.pushState(null, "", `/projects/${project}/agents`);
+  dispatchEvent(new PopStateEvent("popstate"));
+}
+
 /** Opens an agent's workspace from the project on screen, or from another agent's. */
 export function openAgent(agent: string): void {
   const project = location.pathname.split("/")[2] ?? "";
