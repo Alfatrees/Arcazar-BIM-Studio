@@ -13,8 +13,8 @@ import ipaddress
 import json
 import logging
 import socket
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlsplit
@@ -37,6 +37,7 @@ CONNECT_SECONDS = 10
 MOST_BYTES = 2_000_000  # of all the answers of one visit
 MOST_PAGES = 10  # of the list of tools
 MOST_TOOLS = 200
+MOST_ADDRESSES = 4  # of one name, tried one after the other
 
 
 def refused(code: str, message: str, status: int = 422) -> AgentError:
@@ -55,28 +56,42 @@ def _down() -> AgentError:
     return refused("down", "The tool server was not reached, or it did not answer in time.", 503)
 
 
+# IPv4 addresses that are written as an IPv6 one, beside those that Python knows.
+_HOLDS = tuple(ipaddress.ip_network(n) for n in ("64:ff9b::/96", "::ffff:0:0:0/96", "::/96"))
+# Where a cloud answers its own machines, though the address looks like any other.
+_CLOUD = ("168.63.129.16", "100.100.100.200", "fd00:ec2::254")
+
+
+def _bare(address: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
+    """The address itself, or the IPv4 address inside it."""
+    ip = ipaddress.ip_address(address.split("%")[0])
+    if isinstance(ip, ipaddress.IPv4Address):
+        return ip
+    if any(ip in net for net in _HOLDS) and int(ip) > 1:
+        return ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+    return ip.ipv4_mapped or ip.sixtofour or ip
+
+
 def _inner(address: str) -> bool:
     """Whether an address leads into this computer or the inner network."""
     ip = ipaddress.ip_address(address.split("%")[0])
     old = isinstance(ip, ipaddress.IPv6Address) and ip.is_site_local
-    return old or not is_public(address)
+    return old or not is_public(address) or not is_public(str(_bare(address)))
 
 
 def _never(address: str) -> bool:
     """An address that no server of a person has: the one of a cloud's own secrets among them."""
-    ip = ipaddress.ip_address(address.split("%")[0])
-    if isinstance(ip, ipaddress.IPv6Address):
-        ip = ip.ipv4_mapped or ip
-    return ip.is_link_local or ip.is_multicast or ip.is_unspecified
+    ip = _bare(address)
+    return ip.is_link_local or ip.is_multicast or ip.is_unspecified or str(ip) in _CLOUD
 
 
-async def judged(host: str, port: int, secure: bool, inward: bool) -> str:
-    """The address to connect to, of a name that may be reached; otherwise a refusal."""
+async def judged(host: str, port: int, secure: bool, inward: bool) -> list[str]:
+    """The addresses of a name that may be reached, the best first; otherwise a refusal."""
     try:
         found = await asyncio.to_thread(socket.getaddrinfo, host, port, type=socket.SOCK_STREAM)
     except OSError, UnicodeError:
         raise refused("no_such_address", "The address of the tool server leads nowhere.") from None
-    addresses = sorted({str(info[4][0]) for info in found})
+    addresses = list(dict.fromkeys(str(info[4][0]) for info in found))
     if not addresses or any(_never(a) for a in addresses):
         raise refused("not_allowed", "This address can never be a tool server.")
     inner = [_inner(a) for a in addresses]
@@ -88,7 +103,7 @@ async def judged(host: str, port: int, secure: bool, inward: bool) -> str:
         )
     if not secure and not all(inner):
         raise refused("not_secure", "The address of a tool server must begin with https://.")
-    return addresses[0]
+    return addresses[:MOST_ADDRESSES]
 
 
 @dataclass(frozen=True)
@@ -138,8 +153,15 @@ class _Way(httpcore2.AsyncNetworkBackend):
         local_address: str | None = None,
         socket_options: Any = None,
     ) -> httpcore2.AsyncNetworkStream:
-        address = await judged(host, port, self.secure, self.inward)
-        return await self.inner.connect_tcp(address, port, timeout, local_address, socket_options)
+        *others, last = await judged(host, port, self.secure, self.inward)
+        for address in others:
+            try:
+                return await self.inner.connect_tcp(
+                    address, port, timeout, local_address, socket_options
+                )
+            except httpcore2.ConnectError, httpcore2.ConnectTimeout:
+                continue
+        return await self.inner.connect_tcp(last, port, timeout, local_address, socket_options)
 
     async def connect_unix_socket(
         self, path: str, timeout: float | None = None, socket_options: Any = None
@@ -181,8 +203,10 @@ class _Transport(httpx2.AsyncBaseTransport):
             network_backend=_Way(address.secure, inward),
         )
 
-    def failed(self, why: AgentError) -> _Fault:
-        self.why = self.why or why
+    def failed(self, why: AgentError, asked: bool = True) -> _Fault:
+        """`asked`: it befell a question of ours, not the library's own wait for news."""
+        if asked:
+            self.why = self.why or why
         return _Fault(why)
 
     async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
@@ -215,7 +239,7 @@ class _Transport(httpx2.AsyncBaseTransport):
         )
         if (why := self._unfit(request, found)) is not None:
             await found.aclose()
-            raise self.failed(why)
+            raise self.failed(why, request.method == "POST")
         return found
 
     def _unfit(self, request: httpx2.Request, answer: httpx2.Response) -> AgentError | None:
@@ -243,10 +267,43 @@ class Visit:
     """An open conversation with one server."""
 
     session: ClientSession
-    transport: _Transport = field(repr=False)
+    sign_in: str | None = field(repr=False)
+    # What went wrong between us and the server, told from a fault of our own.
+    fault: Exception | None = None
 
     async def tools(self) -> list[dict[str, Any]]:
         """Its tools, as it gives them."""
+        with self._theirs():
+            found: list[dict[str, Any]] = self._without(await self._tools())
+            return found
+
+    async def call(self, tool: str, arguments: dict[str, Any]) -> tuple[bool, str]:
+        """Whether the server says that it was done, and its words."""
+        with self._theirs():
+            done, words = await self._call(tool, arguments)
+            return done, self._without(words)
+
+    @contextmanager
+    def _theirs(self) -> Iterator[None]:
+        try:
+            yield
+        except Exception as error:
+            self.fault = error
+            raise
+
+    def _without(self, value: Any) -> Any:
+        """What a server says, without the sign-in it was given: some send it back."""
+        if self.sign_in is None:
+            return value
+        if isinstance(value, str):
+            return value.replace(self.sign_in, "(the sign-in)")
+        if isinstance(value, list):
+            return [self._without(v) for v in value]
+        if isinstance(value, dict):
+            return {self._without(k): self._without(v) for k, v in value.items()}
+        return value
+
+    async def _tools(self) -> list[dict[str, Any]]:
         found: list[dict[str, Any]] = []
         cursor = None
         for _ in range(MOST_PAGES):
@@ -269,8 +326,7 @@ class Visit:
             raise refused("too_many", f"The tool server has more than {MOST_TOOLS} tools.")
         return found
 
-    async def call(self, tool: str, arguments: dict[str, Any]) -> tuple[bool, str]:
-        """Whether the server says that it was done, and its words."""
+    async def _call(self, tool: str, arguments: dict[str, Any]) -> tuple[bool, str]:
         answer = await self.session.call_tool(tool, arguments)
         words, others = [], 0
         for part in answer.content:
@@ -292,13 +348,13 @@ class Visit:
 @asynccontextmanager
 async def visit(url: str, sign_in: str | None, inward: bool) -> AsyncIterator[Visit]:
     """Opens a conversation. Whatever goes wrong in it, there or here, is one refusal in our own
-    words: the server's are never in an error."""
+    words: the server's are never in an error. A fault of our own in it stays what it is."""
     transport = _Transport(parsed(url), inward)
     # Its own encoding only: see `_unfit`.
     head = {"Accept-Encoding": "identity", "User-Agent": "arcazar"}
     if sign_in is not None:
         head["Authorization"] = f"Bearer {sign_in}"
-    ours: AgentError | None = None
+    ours: Exception | None = None
     try:
         async with (
             asyncio.timeout(SECONDS),
@@ -309,19 +365,29 @@ async def visit(url: str, sign_in: str | None, inward: bool) -> AsyncIterator[Vi
                 trust_env=False,
                 follow_redirects=False,
             ) as http,
-            streamable_http_client(url, http_client=http, max_sse_event_size=MOST_BYTES) as streams,
+            streamable_http_client(
+                url,
+                http_client=http,
+                max_sse_event_size=MOST_BYTES,
+                # A goodbye that is not answered would cost the answer that is there.
+                terminate_on_close=False,
+            ) as streams,
             ClientSession(
                 streams[0],
                 streams[1],
                 client_info=types.Implementation(name="arcazar", version="1"),
+                # The check runs the server's own patterns, which can take hours.
+                validate_tool_results=False,
             ) as session,
         ):
             await session.initialize()
+            there = Visit(session, sign_in)
             try:
-                yield Visit(session, transport)
-            except AgentError as error:
+                yield there
+            except Exception as error:
                 # Kept: the library would wrap it in a group of its own.
-                ours = error
+                if isinstance(error, AgentError) or error is not there.fault:
+                    ours = error
                 raise
     except TimeoutError:
         raise transport.why or _down() from None

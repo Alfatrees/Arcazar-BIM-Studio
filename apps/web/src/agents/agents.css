@@ -79,6 +79,12 @@
   gap: var(--space-1) var(--space-5);
   min-height: var(--row);
 }
+.ai-sent {
+  width: 100%;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .ai-about {
   padding: var(--space-2) var(--space-3) var(--space-5);
 }

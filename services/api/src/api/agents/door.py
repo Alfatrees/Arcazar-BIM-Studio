@@ -305,14 +305,6 @@ class Call:
     async def abroad(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         """A call of a tool server's tool (B0.29 R11 to R13)."""
         who, place = self.who, (self.who.task, self.step, self.number)
-        async with self.svc.db.tx(who.account, who.project) as c:
-            self.sent = bool(
-                await c.fetchval(
-                    "SELECT result IS NOT NULL FROM app.agent_calls"
-                    " WHERE task_id = $1::uuid AND step = $2 AND call = $3",
-                    *place,
-                )
-            )
         if self.sent:
             # Sent again after a restart: what the first one did there, nobody here knows.
             raise AgentError(
@@ -481,6 +473,9 @@ async def use(
                 # Nor of a connection past its limit.
                 over = limit_reached(f"{call.agent.steps} calls of one connection")
                 return refused(over.code, over.message)
+            if stored is not None and stored["tool"].startswith(servers.PREFIX):
+                # Written down just before it went out, by a server process that is gone.
+                call.sent = stored["result"] is not None
             if stored is None:
                 await c.execute(
                     "INSERT INTO app.agent_calls (account_id, project_id, task_id, step, call,"

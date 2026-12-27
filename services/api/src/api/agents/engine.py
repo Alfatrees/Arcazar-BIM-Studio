@@ -346,8 +346,10 @@ async def _go_on(ctx: JobContext, task_id: str, agent: Agent, step: int) -> None
     limit, why = None, ""
     if len(in_a_row) >= REFUSALS:
         # What began it is what a person can put right, such as a plot that is missing.
-        first = json.loads(in_a_row[-1][-1]["result"])["error"]["message"]
-        why = f" It began with: {first}"
+        # The names in a refusal of a tool server's tool are that server's words.
+        began = in_a_row[-1][-1]
+        if not began["tool"].startswith(servers.PREFIX):
+            why = f" It began with: {json.loads(began['result'])['error']['message']}"
         limit = f"{REFUSALS} refused calls in a row"
     elif step >= agent.steps:
         limit = f"{agent.steps} steps"

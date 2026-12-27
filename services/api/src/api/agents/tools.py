@@ -571,7 +571,7 @@ def fault(
         if not right:
             return f"{at} must be {' or '.join(names)}"
     if "enum" in schema and value not in schema["enum"]:
-        return f"{at} must be one of {', '.join(schema['enum'])}"
+        return f"{at} must be one of {', '.join(map(str, schema['enum']))}"
     if isinstance(value, dict):
         properties = schema.get("properties", {})
         for name in schema.get("required", []):

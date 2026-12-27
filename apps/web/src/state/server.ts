@@ -728,6 +728,9 @@ export interface AgentCall {
   call: number;
   tool: string;
   state: "running" | "waiting" | "done" | "refused";
+  arguments: Record<string, unknown> | null;
+  /** Of a tool server's tool: whether the call went out. */
+  sent: boolean | null;
   error: Fault | null;
   at: string;
 }

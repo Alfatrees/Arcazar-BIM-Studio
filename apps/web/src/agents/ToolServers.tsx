@@ -213,7 +213,9 @@ function Adding(p: {
           <Button type="submit" tone="accent" ready={!p.busy}>
             {p.busy ? "Asking the server" : "Add"}
           </Button>
-          <Button onClick={p.onCancel}>Cancel</Button>
+          <Button ready={!p.busy} onClick={p.onCancel}>
+            Cancel
+          </Button>
         </div>
       </form>
     </section>

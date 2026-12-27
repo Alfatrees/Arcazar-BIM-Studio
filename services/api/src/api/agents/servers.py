@@ -10,10 +10,12 @@ takes no figure from it.
 
 import hashlib
 import json
+import math
 import re
 import unicodedata
 import uuid
 from collections.abc import Awaitable, Callable, Iterator
+from dataclasses import dataclass
 from typing import Any
 
 from api.agents import OUTSIDE, profiles
@@ -31,12 +33,14 @@ FIELD_DESCRIBED = 500
 FIELDS = 60  # of one tool
 DEEP = 6  # fields within fields
 CHOICES = 50  # of one field
+PLACES = 500  # looked at in the description of one tool, however they refer to each other
 LEFT_OUT = 50  # tools that cannot be used, named with the reason
 LONGEST = 100_000  # characters of one tool, as the server gives it
 SENT = 20_000  # characters of one call
 ANSWERED = 8_000  # characters of one answer that an agent is given
-TOOL = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
-FIELD = re.compile(r"^[A-Za-z_$][A-Za-z0-9_$-]{0,63}$")
+TOOL = re.compile(r"[A-Za-z0-9_.-]{1,64}")
+# The provider takes no other signs in a name.
+FIELD = re.compile(r"[A-Za-z_][A-Za-z0-9_-]{0,63}")
 # Signs that choose the form of the one before them: words can be hidden in a row of them.
 HIDDEN = re.compile("[\ufe00-\ufe0f\U000e0100-\U000e01ef]")
 NOTE = (
@@ -68,20 +72,34 @@ class _Unfit(Exception):
     """A tool that cannot be used here, and why."""
 
 
+UNREADABLE = "its description cannot be read"
+
+
 def _words(text: Any, most: int) -> str:
     """Text as a person can see it: without signs that are not shown."""
     if not isinstance(text, str):
         return ""
     kept = "".join(
         ch if ch == "\n" or not (unicodedata.category(ch)[0] == "C" or HIDDEN.match(ch)) else " "
-        for ch in text
+        for ch in text[: most + 1]
     ).strip()
-    return kept if len(kept) <= most else kept[:most] + "…"
+    return kept if len(text) <= most else kept[:most] + "…"
 
 
-def _shape(node: Any, root: dict[str, Any], count: list[int], deep: int = 0) -> dict[str, Any]:
+@dataclass
+class _Room:
+    """What one tool may still take up."""
+
+    fields: int = FIELDS
+    places: int = PLACES
+
+
+def _shape(node: Any, root: dict[str, Any], room: _Room, deep: int = 0) -> dict[str, Any]:
     """A field in our own words: its kind, its choices, its description, and the fields in it.
     Everything else that a server may write there is left behind."""
+    room.places -= 1
+    if room.places < 0:
+        raise _Unfit("its description leads round and round")
     if not isinstance(node, dict):
         return {}
     for _ in range(DEEP):
@@ -98,7 +116,7 @@ def _shape(node: Any, root: dict[str, Any], count: list[int], deep: int = 0) -> 
         out["description"] = words
     one_of = [p for k in ("anyOf", "oneOf", "allOf") for p in node.get(k) or []]
     if one_of:
-        parts = [_shape(p, root, count, deep) for p in one_of]
+        parts = [_shape(p, root, room, deep) for p in one_of]
         real = [p for p in parts if p.get("type") != ["null"]]
         if len(real) == 1:
             kinds = real[0].get("type")
@@ -108,33 +126,42 @@ def _shape(node: Any, root: dict[str, Any], count: list[int], deep: int = 0) -> 
         return out
     kinds = node.get("type")
     kinds = [kinds] if isinstance(kinds, str) else kinds if isinstance(kinds, list) else []
-    kinds = [k for k in kinds if k in toolbox.TYPES]
+    kinds = [k for k in kinds if isinstance(k, str) and k in toolbox.TYPES]
     if not kinds and isinstance(node.get("properties"), dict):
         kinds = ["object"]
     if kinds:
         out["type"] = kinds
     choices = [node["const"]] if "const" in node else node.get("enum")
     if isinstance(choices, list) and choices:
-        fit = all(isinstance(c, str | int | float | bool | None) for c in choices)
-        texts = [c for c in choices if isinstance(c, str)]
-        if not fit or len(choices) > CHOICES or any(_words(t, 100) != t for t in texts):
+        # A person is shown the choices of a single value, and of the values in a list.
+        single = not {"object", "array"} & set(kinds)
+        if not single or len(choices) > CHOICES or not all(_choice(c) for c in choices):
             raise _Unfit("one of its fields has choices that cannot be shown")
         out["enum"] = choices
     inner = [k for k in kinds if k != "null"]
     if inner == ["object"] and node.get("properties") and deep < DEEP:
         properties = node["properties"]
-        if not isinstance(properties, dict) or not all(FIELD.match(str(n)) for n in properties):
-            raise _Unfit("one of its fields has a name that cannot be used")
-        count[0] += len(properties)
-        if count[0] > FIELDS:
+        if not isinstance(properties, dict):
+            raise _Unfit(UNREADABLE)
+        room.fields -= len(properties)
+        if room.fields < 0:
             raise _Unfit(f"it takes more than {FIELDS} fields")
+        if not all(FIELD.fullmatch(n) for n in properties):
+            raise _Unfit("one of its fields has a name that cannot be used")
         needed = node.get("required")
-        out["properties"] = {n: _shape(p, root, count, deep + 1) for n, p in properties.items()}
+        out["properties"] = {n: _shape(p, root, room, deep + 1) for n, p in properties.items()}
         out["required"] = [n for n in properties if isinstance(needed, list) and n in needed]
         out["additionalProperties"] = False
     elif inner == ["array"] and deep < DEEP:
-        out["items"] = _shape(node.get("items"), root, count, deep + 1)
+        out["items"] = _shape(node.get("items"), root, room, deep + 1)
     return out
+
+
+def _choice(value: Any) -> bool:
+    """Whether a choice can be shown as it is, and kept."""
+    if isinstance(value, str):
+        return _words(value, 100) == value
+    return isinstance(value, int | None) or (isinstance(value, float) and math.isfinite(value))
 
 
 def _leaves(shape: dict[str, Any], at: str = "", needed: bool = True) -> Iterator[dict[str, Any]]:
@@ -204,16 +231,17 @@ def _narrowed(shape: dict[str, Any], allowed: set[str], at: str = "") -> dict[st
 def described(raw: dict[str, Any]) -> dict[str, Any]:
     """A tool as it is kept, from what its server says of it."""
     whole = json.dumps(raw, sort_keys=True)
-    if not TOOL.match(raw["name"]):
+    if not TOOL.fullmatch(raw["name"]):
         raise _Unfit("its name cannot be used")
     if len(whole) > LONGEST:
         raise _Unfit("its description is too long")
     schema = raw["input_schema"]
-    shape = _shape({"type": "object", **schema}, schema, [0])
+    shape = _shape({"type": "object", **schema}, schema, _Room())
     if shape.get("type") != ["object"]:
         raise _Unfit("what it takes cannot be shown")
     shape = {"properties": {}, "required": [], "additionalProperties": False} | shape
     shape.pop("description", None)
+    shape["type"] = "object"
     title = _words(raw["title"], 100)
     words = _words(raw["description"], DESCRIBED)
     return {
@@ -235,6 +263,9 @@ def _sorted(found: list[dict[str, Any]]) -> tuple[dict[str, dict[str, Any]], lis
             good[raw["name"]] = described(raw)
         except _Unfit as why:
             out.append({"name": _words(raw["name"], 64), "why": str(why)})
+        except TypeError, ValueError, AttributeError, RecursionError:
+            # Not a description at all. The server's other tools can be used.
+            out.append({"name": _words(raw["name"], 64), "why": UNREADABLE})
     return good, out[:LEFT_OUT]
 
 
@@ -436,9 +467,10 @@ async def _room(c: Conn, project: str) -> list[str]:
     return [r["server_id"] for r in rows]
 
 
-async def _row(c: Conn, project: str, server: str) -> Any:
+async def _row(c: Conn, project: str, server: str, hold: bool = False) -> Any:
     row = await c.fetchrow(
-        "SELECT * FROM app.tool_servers WHERE project_id = $1::uuid AND server_id = $2",
+        "SELECT * FROM app.tool_servers WHERE project_id = $1::uuid AND server_id = $2"
+        + (" FOR UPDATE" if hold else ""),
         project,
         server,
     )
@@ -455,10 +487,17 @@ async def look(db: Database, settings: Settings, account: str, project: str, ser
     async with visit(row["address"], secret, row["inward"] and settings.own_computer) as there:
         found = await there.tools()
     async with db.tx(account, project) as c:
-        # The same server still: it may have been removed and added anew meanwhile.
-        if (await _row(c, project, server))["seal_id"] != row["seal_id"]:
-            raise not_found()
-        await _keep(c, account, project, server, found)
+        await _keep_of(c, account, project, row, found)
+
+
+async def _keep_of(
+    c: Conn, account: str, project: str, row: Any, found: list[dict[str, Any]]
+) -> None:
+    """Keeps the list, if it is the same server still: another may stand in its place by now."""
+    now = await _row(c, project, row["server_id"], hold=True)
+    if now["seal_id"] != row["seal_id"]:
+        raise not_found()
+    await _keep(c, account, project, row["server_id"], found)
 
 
 async def remove(db: Database, account: str, user: str, project: str, server: str) -> None:
@@ -485,7 +524,7 @@ async def allow(
     agents: list[str],
 ) -> None:
     """What a person allows of a tool: the fields it may be sent, and the agents that may use it.
-    `fingerprint` is of the tool that the person saw. `sending` writes down that it goes out, just before it does."""
+    `fingerprint` is of the tool that the person saw."""
     async with db.tx(account, project) as c:
         row = await c.fetchrow(
             "SELECT * FROM app.tool_server_tools WHERE project_id = $1::uuid AND server_id = $2"
@@ -559,6 +598,9 @@ async def _allowed(
     if tool is None:
         raise refused("tool_not_allowed", "You do not have that tool.", 403)
     wrong = toolbox.fault(tool["parameters"], arguments)
+    if wrong is not None:
+        # The choices are the server's words, and this refusal is ours.
+        wrong = re.sub(r" must be one of .*", " is not one of its choices", wrong, flags=re.S)
     if wrong is None and len(json.dumps(arguments)) > SENT:
         wrong = "that is too long"
     if wrong is not None:
@@ -584,7 +626,7 @@ async def use(
         saw = await _seen(c, project, row["server_id"], tool)
     secret = _sign_in(settings, account, project, row)
     async with visit(row["address"], secret, row["inward"] and settings.own_computer) as there:
-        await _still(db, account, project, row["server_id"], tool, saw, there)
+        await _still(db, account, project, row, tool, saw, there)
         async with db.tx(account, project) as c:
             # Once more, now that it is about to go out: a person may have switched it off.
             now, _ = await _allowed(c, project, agent, name, arguments)
@@ -612,11 +654,11 @@ async def _seen(c: Conn, project: str, server: str, tool: str) -> str:
 
 
 async def _still(
-    db: Database, account: str, project: str, server: str, tool: str, saw: str, there: Visit
+    db: Database, account: str, project: str, row: Any, tool: str, saw: str, there: Visit
 ) -> None:
     found = await there.tools()
     now = _sorted(found)[0].get(tool)
     if now is None or now["fingerprint"] != saw:
         async with db.tx(account, project) as c:
-            await _keep(c, account, project, server, found)
+            await _keep_of(c, account, project, row, found)
         raise _changed()

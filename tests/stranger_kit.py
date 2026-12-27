@@ -30,6 +30,10 @@ class Stranger:
         # Told of each call of a tool before it is answered.
         self.before: Callable[[dict[str, Any]], None] | None = None
         self.wait = 0.0
+        # What it answers to the library's own question for news, and how slowly it says goodbye.
+        self.news = 405
+        self.session: str | None = None
+        self.goodbye = 0.0
         self.calls: list[dict[str, Any]] = []
         self.raw: list[str] = []
         self.heads: list[dict[str, str]] = []
@@ -42,9 +46,10 @@ class Stranger:
                 return None
 
             def do_GET(self) -> None:
-                self._send(405, {}, b"")
+                self._send(outer.news, {}, b"")
 
             def do_DELETE(self) -> None:
+                time.sleep(outer.goodbye)
                 self._send(200, {}, b"")
 
             def do_POST(self) -> None:
@@ -60,6 +65,8 @@ class Stranger:
                 result = outer._result(said)
                 found = {"jsonrpc": "2.0", "id": said["id"], "result": result}
                 kind = {"Content-Type": "application/json"}
+                if outer.session is not None:
+                    kind["Mcp-Session-Id"] = outer.session
                 return self._send(200, kind, json.dumps(found).encode())
 
             def _send(self, status: int, head: dict[str, str], body: bytes) -> None:

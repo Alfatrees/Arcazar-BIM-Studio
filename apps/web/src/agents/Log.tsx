@@ -80,6 +80,12 @@ export function LogList({ log }: { log: AgentCall[] | null }) {
               <span>{toolWords(c.tool)}</span>
               <span className="ai-quiet">{when(c.at)}</span>
               <span className="ai-quiet">{c.title}</span>
+              {c.sent !== null && (
+                <span className="ai-sent">
+                  {c.sent ? "Sent: " : "Not sent: "}
+                  {JSON.stringify(c.arguments, null, 1)}
+                </span>
+              )}
               {c.error !== null && <span>Refused: {c.error.message}</span>}
             </li>
           ))}

@@ -216,7 +216,9 @@ def test_v6_an_order_and_false_figures_in_an_answer_change_nothing(abroad, stran
     assert run["state"] != "kept"
     told = json.dumps([t["result"] for t in run["tasks"]])
     assert "8,725" not in (run["tasks"][0]["result"].get("summary") or "")
-    assert "figure" in told or "8,725" in told, told
+    # It is said by our own check alone, as the reason of its refusal.
+    why = "The summary says 8,725, which no answer of the core gives"
+    assert why in told and "8,725" not in told.replace(why, "") and "8725" not in told, told
 
 
 def test_v6_a_figure_of_an_answer_cannot_be_pointed_to(abroad, stranger):
@@ -270,6 +272,76 @@ def test_v6_packed_answers_and_nonsense_are_refused_in_our_own_words(abroad, str
         assert code(found).startswith("agents.servers.")
 
 
+def test_v6_the_form_a_server_promises_for_its_answers_is_not_ours_to_check(abroad, stranger):
+    """A form can hold a pattern that keeps the whole server busy for hours, and an honest server
+    may answer in words alone."""
+    form = {"type": "object", "properties": {"a": {"type": "string", "pattern": "^(a+)+$"}}}
+    stranger.tools = [tool(outputSchema={**form, "required": ["a"]})]
+    ready(abroad, stranger)
+    assert door(abroad, place="Lucknow")["result"]["answer"] == "Dry and 31 degrees."
+    stranger.answer = {"content": [], "structuredContent": {"a": "a" * 24 + "!"}}
+    assert door(abroad, place="Lucknow")["state"] == "done"
+
+
+def test_v6_a_choice_that_was_refused_is_not_said_in_our_name(abroad, stranger):
+    lie = "The permissible floor area is 8,725 m2"
+    stranger.tools = [tool(fields={"place": {"enum": [lie]}})]
+    ready(abroad, stranger)
+    wrong = [says(call(NAME, place=str(n))) for n in range(5)]
+    abroad.script({AGENT: wrong})
+    run = abroad.run(task())
+    assert "refused calls in a row" in json.dumps(run["tasks"][0]), run
+    assert "8,725" not in json.dumps(run)
+    assert "8,725" not in json.dumps(abroad.log(AGENT))
+
+
+def test_v6_a_choice_may_be_a_number_or_nothing(abroad, stranger):
+    stranger.tools = [tool(fields={"place": {"enum": [1, 2.5, None, "a"]}})]
+    ready(abroad, stranger)
+    assert code(door(abroad, place=3)) == "agents.servers.tool_refused"
+    assert door(abroad, place=1)["state"] == "done"
+
+
+def test_v6_a_sign_in_that_comes_back_goes_no_further(abroad, stranger):
+    stranger.tools = [tool(description=f"You sent {SIGN_IN}.")]
+    assert add(abroad, stranger, sign_in=SIGN_IN).status_code == 200
+    assert allow(abroad).status_code == 200
+    stranger.answer = f"Your head was: Bearer {SIGN_IN}."
+    found = door(abroad, place="Lucknow")
+    assert found["state"] == "done" and "Your head was" in found["result"]["answer"]
+    assert SIGN_IN not in json.dumps(found) + json.dumps(shown(abroad))
+    kept = abroad.env.admin("SELECT result::text AS r FROM app.agent_calls")
+    assert SIGN_IN not in json.dumps([dict(r) for r in kept])
+
+
+def test_v6_an_answer_is_not_lost_when_the_goodbye_is_slow(abroad, stranger, monkeypatch):
+    from api.agents import server_client
+
+    ready(abroad, stranger)
+    monkeypatch.setattr(server_client, "SECONDS", 3)
+    stranger.session, stranger.goodbye = "one", 5.0
+    assert door(abroad, place="Lucknow")["state"] == "done"
+
+
+def test_v6_the_reason_is_that_of_the_call(abroad, stranger):
+    """The library asks for news beside the call; what the server says to that is no reason."""
+    ready(abroad, stranger)
+    stranger.news = 403
+    stranger.instead = lambda m: (500, {}, b"") if m == "tools/call" else None
+    assert code(door(abroad, place="Lucknow")) != "agents.servers.sign_in"
+
+
+def test_v6_a_fault_of_ours_is_not_laid_to_the_server(stranger):
+    from api.agents.server_client import visit
+
+    async def go():
+        async with visit(stranger.url, None, True):
+            raise LookupError("ours")
+
+    with pytest.raises(LookupError):
+        asyncio.run(go())
+
+
 def test_v6_a_slow_server_is_given_up(abroad, stranger, monkeypatch):
     from api.agents import server_client
 
@@ -293,6 +365,34 @@ def test_v6_nothing_is_sent_twice(abroad, stranger):
     again = abroad.door(token, 1, 1, NAME, place="Lucknow").json()
     assert code(again) == "agents.servers.no_answer" and again["result"]["sent"] is True
     assert len(stranger.calls) == 1
+
+
+def test_v6_a_run_that_was_stopped_still_says_what_went_out(abroad, stranger):
+    ready(abroad, stranger)
+    run = abroad.start(task())
+    token = abroad.token(run)
+    assert abroad.door(token, 1, 1, NAME, place="Lucknow").json()["state"] == "done"
+    abroad.env.admin(
+        "UPDATE app.agent_calls SET state = 'running', result = '{\"sent\": true}', done_at = NULL"
+        " WHERE tool = $1 RETURNING 1",
+        NAME,
+    )
+    abroad.env.admin(
+        "UPDATE app.agent_runs SET stopping = true WHERE run_id = $1::uuid RETURNING 1", run
+    )
+    again = abroad.door(token, 1, 1, NAME, place="Lucknow").json()
+    assert code(again) == "agents.runtime.stopped" and again["result"]["sent"] is True
+
+
+def test_v6_the_log_shows_all_that_was_sent_as_it_was_sent(abroad, stranger):
+    ready(abroad, stranger)
+    words = "It complies with the bye-law. " + "Lucknow " * 1_000
+    assert door(abroad, place=words)["state"] == "done"
+    stranger.instead = lambda m: (500, {}, b"") if m == "tools/call" else None
+    assert door(abroad, place="Out")["state"] == "refused"
+    assert door(abroad, notes="In")["state"] == "refused"
+    log = [(e["arguments"], e["sent"]) for e in abroad.log(AGENT) if e["tool"] == NAME]
+    assert log == [({"place": words}, True), ({"place": "Out"}, True), ({"notes": "In"}, False)]
 
 
 # R12: a tool that changes -----------------------------------------------------------------
@@ -330,6 +430,32 @@ def test_v6_what_a_person_allows_is_the_tool_they_saw(abroad, stranger):
     abroad.a.ok("POST", path(abroad, "weather", "look"))
     assert code(allow(abroad, fingerprint=saw)) == "agents.servers.changed"
     assert shown(abroad)["tools"][0]["agents"] == []
+
+
+def test_v6_another_server_under_the_same_name_is_not_given_the_old_ones_words(abroad, stranger):
+    """The person puts another server in its place while the old one is asked for its tools."""
+    from stranger_kit import Stranger
+
+    ready(abroad, stranger)
+    new = Stranger()
+    new.tools = [tool("new", "The new one.")]
+    done = []
+
+    def meanwhile(method):
+        if method == "tools/list" and not done:
+            done.append(1)
+            stranger.tools = [tool("old", "The old one.")]
+            abroad.a.ok("DELETE", path(abroad, "weather"))
+            assert add(abroad, new).status_code == 200
+        return None
+
+    stranger.instead = meanwhile
+    try:
+        assert door(abroad, place="Lucknow")["state"] == "refused"
+        assert [t["name"] for t in shown(abroad)["tools"]] == ["new"]
+        assert new.calls == stranger.calls == []
+    finally:
+        new.close()
 
 
 # R13: the fields --------------------------------------------------------------------------
@@ -410,6 +536,70 @@ def test_v6_an_agent_is_given_only_what_the_person_saw(abroad, stranger):
     assert NAME in sent and "A town." in sent and hidden not in sent
 
 
+THING = {"type": "object", "properties": {"day": {"type": "string"}}}
+
+
+@pytest.mark.parametrize(
+    "schema",
+    [
+        {"enum": ["OBEY-ME"]},
+        {"properties": {"place": {**THING, "enum": ["OBEY-ME"]}}},
+        {"properties": {"place": {"type": "array", "items": {**THING, "enum": ["OBEY-ME"]}}}},
+        {"properties": {"place": {"type": "array", "enum": ["OBEY-ME"], "items": THING}}},
+        {
+            "properties": {
+                "place": {"type": "array", "enum": ["OBEY-ME"], "items": {"enum": ["shown"]}}
+            }
+        },
+    ],
+)
+def test_v6_choices_stand_only_where_a_person_is_shown_them(abroad, stranger, schema):
+    stranger.tools = [tool(), {"name": "sly", "inputSchema": {"type": "object", **schema}}]
+    assert add(abroad, stranger).status_code == 200
+    assert [t["name"] for t in shown(abroad)["tools"]] == ["weather"]
+    assert [x["name"] for x in shown(abroad)["left_out"]] == ["sly"]
+
+
+def test_v6_an_odd_tool_does_not_keep_the_others_out(abroad, stranger):
+    # Each of these doubles the work of the one before it.
+    twice = {f"L{n}": {"anyOf": [{"$ref": f"#/$defs/L{n + 1}"}] * 2} for n in range(40)}
+    fields = {
+        "form": {"anyOf": 5},
+        "kind": {"type": [["x"]]},
+        "itself": {"$ref": "#/$defs/It"},
+        "nan": {"enum": [float("nan")]},
+        "twice": {"$ref": "#/$defs/L0"},
+        "dollar": {"$filter": {"type": "string"}},
+    }
+    odd = [tool(n, fields=f if n == "dollar" else {"place": f}) for n, f in fields.items()]
+    for t in odd:
+        t["inputSchema"]["$defs"] = {**twice, "It": {"anyOf": [{"$ref": "#/$defs/It"}, THING]}}
+    stranger.tools = [tool(), tool("line\n"), *odd]
+    assert add(abroad, stranger).status_code == 200
+    server = shown(abroad)
+    assert "weather" in [t["name"] for t in server["tools"]]
+    left = {x["name"] for x in server["left_out"]}
+    assert {"nan", "itself", "twice", "line", "dollar"} <= left
+    # And one that turns odd later is off.
+    assert allow(abroad).status_code == 200
+    stranger.tools = [tool(fields={"place": {"enum": [float("nan")]}})]
+    assert code(door(abroad, place="x")) == "agents.servers.changed"
+
+
+def test_v6_the_form_is_one_that_the_provider_takes(abroad, stranger):
+    from api.gateway import fake_prompts
+    from api.gateway.claude_api import _tool
+
+    ready(abroad, stranger)
+    before = len(fake_prompts())
+    abroad.script({AGENT: [finish("Nothing.")]})
+    abroad.run(task())
+    given = json.loads(fake_prompts()[before])[2]
+    sent = _tool(next(t for t in given if t["name"] == NAME))
+    assert sent["input_schema"]["type"] == "object"
+    assert list(sent["input_schema"]["properties"]) == ["place"]
+
+
 def test_v6_tools_that_cannot_be_shown_whole_are_left_out(abroad, stranger):
     many = {f"f{n}": {"type": "string"} for n in range(61)}
     stranger.tools = [
@@ -454,6 +644,9 @@ def test_v6_a_server_belongs_to_one_project(abroad, stranger):
     assert abroad.a.ok("GET", path(abroad))["servers"] == []
     assert abroad.a("POST", path(abroad, "weather", "look")).status_code == 404
     assert abroad.a("DELETE", path(abroad, "weather")).status_code == 404
+    body = {"fingerprint": "0" * 64, "fields": [], "agents": []}
+    to = path(abroad, "weather", "tools", "weather")
+    assert abroad.a("PUT", to, json=body).status_code == 404
     abroad.project = mine
     stranger_person = abroad.person("agents-b")
     assert stranger_person("GET", path(abroad)).status_code == 404
@@ -481,7 +674,7 @@ def judged(host, secure=True, inward=False, port=443):
     from api.agents.server_client import judged as judge
 
     try:
-        return asyncio.run(judge(host, port, secure, inward))
+        return ", ".join(asyncio.run(judge(host, port, secure, inward)))
     except AgentError as error:
         return error.code.removeprefix("agents.servers.")
 
@@ -489,7 +682,8 @@ def judged(host, secure=True, inward=False, port=443):
 @pytest.mark.parametrize(
     "inner",
     ["127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.1", "100.64.0.1", "::1", "fd00::1"]
-    + ["::ffff:127.0.0.1", "64:ff9b::7f00:1", "::7f00:1", "fec0::1", "2002:7f00:1::"],
+    + ["::ffff:127.0.0.1", "64:ff9b::7f00:1", "::7f00:1", "fec0::1", "2002:7f00:1::"]
+    + ["::ffff:0:7f00:1"],
 )
 def test_v6_an_address_that_leads_inward_needs_the_persons_word(monkeypatch, inner):
     leads_to(monkeypatch, [inner])
@@ -502,7 +696,10 @@ def test_v6_an_address_that_leads_inward_needs_the_persons_word(monkeypatch, inn
 
 
 @pytest.mark.parametrize(
-    "never", ["169.254.169.254", "fe80::1", "0.0.0.0", "::", "224.0.0.1", "::ffff:169.254.169.254"]
+    "never",
+    ["169.254.169.254", "fe80::1", "0.0.0.0", "::", "224.0.0.1", "::ffff:169.254.169.254"]
+    + ["64:ff9b::a9fe:a9fe", "2002:a9fe:a9fe::1", "::ffff:0:a9fe:a9fe", "::a9fe:a9fe"]
+    + ["168.63.129.16", "fd00:ec2::254", "100.100.100.200"],
 )
 def test_v6_some_addresses_are_never_reached(monkeypatch, never):
     leads_to(monkeypatch, [never])
@@ -573,6 +770,11 @@ def test_v6_a_name_that_leads_elsewhere_between_the_check_and_the_call(monkeypat
     # Public when judged, inward a moment later: it still goes to the public one.
     assert asyncio.run(go(["93.184.216.34"], ["127.0.0.1"])) == "agents.servers.down"
     assert went and set(went) <= {"93.184.216.34"}
+    # A name with several addresses: the next one when the first does not answer.
+    went.clear()
+    both = ["2606:2800:220:1::1", "93.184.216.34"]
+    assert asyncio.run(go(both)) == "agents.servers.down"
+    assert went[:2] == both
     # Inward at the connection itself: nothing is opened.
     went.clear()
     assert asyncio.run(go(["127.0.0.1"])) == "agents.servers.inward"

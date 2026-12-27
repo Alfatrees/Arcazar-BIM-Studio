@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from api import agents, gateway
 from api.accounts import Account
-from api.agents import checks, connections, door, profiles, team
+from api.agents import checks, connections, door, profiles, servers, team
 from api.agents.tokens import AgentCaller
 from api.core import Model
 from api.db import Conn
@@ -409,7 +409,11 @@ async def log(
         rows = await c.fetch(
             "SELECT k.step, k.call, k.tool, k.state, k.sequences,"
             # Long ones stay in the database: a page of them could be many megabytes.
-            " CASE WHEN length(k.arguments::text) <= 4000 THEN k.arguments END AS arguments,"
+            # What went to a tool server is shown whole.
+            " CASE WHEN length(k.arguments::text) <= 4000 OR starts_with(k.tool, $4)"
+            "  THEN k.arguments END AS arguments,"
+            " starts_with(k.tool, $4) AS abroad,"
+            " k.state = 'done' OR coalesce(k.result ? 'sent', false) AS sent,"
             " CASE WHEN k.state = 'refused' THEN k.result END AS result,"
             " k.option_id, k.created_at, k.done_at, t.number, t.title, t.run_id, t.agent_version,"
             " s.model FROM app.agent_calls k"
@@ -420,6 +424,7 @@ async def log(
             project,
             agent,
             limit,
+            servers.PREFIX,
         )
     return {
         "agent": agent[:40],
@@ -432,7 +437,11 @@ async def log(
                 "call": r["call"],
                 "tool": r["tool"],
                 "state": r["state"],
-                "arguments": checks.without_verdict(_json(r["arguments"])),
+                "arguments": _json(r["arguments"])
+                if r["abroad"]
+                else checks.without_verdict(_json(r["arguments"])),
+                # Of a tool server's tool: whether the call went out, whatever came of it.
+                "sent": r["sent"] if r["abroad"] else None,
                 "error": (_json(r["result"]) or {}).get("error")
                 if r["state"] == "refused"
                 else None,
