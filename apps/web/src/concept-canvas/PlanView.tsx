@@ -28,6 +28,7 @@ import type {
 import { Field } from "../design/controls.js";
 import { usePin, useSite } from "../plot-entry/site.js";
 import { SiteMap } from "../plot-entry/SiteMap.js";
+import { SITE_TOOLS } from "../plot-entry/tools.js";
 import { NoGraphics } from "../viewport3d/NoGraphics.js";
 import type {
   ApplyAnswer,
@@ -327,7 +328,9 @@ export function PlanView() {
   const ready = snapshot !== null;
   const objects = useMemo(() => snapshot?.objects ?? [], [snapshot]);
   const shown = useCallback((kind: string) => layerShown(layers, layerOf(kind)), [layers]);
-  const mapShown = layerShown(layers, "map");
+  // A tool that works on the map shows it, whatever the layer says (B0.27 R21).
+  const siteTool = SITE_TOOLS[activeTool ?? ""];
+  const mapShown = layerShown(layers, "map") || siteTool === "trace" || siteTool === "pin";
   const passive = tool === null && planning === null;
   const following = follow && pin !== null && map !== null;
   const ppm = cam.current.ppm;

@@ -1662,6 +1662,7 @@ export type SetParameter = { id: Id; name: string; value: unknown };
 export type SetPlot = {
   edges: EdgeData[];
   entry?: PlotEntry | null;
+  from_edges?: number[][] | null;
   outline: [number, number, number][];
 };
 

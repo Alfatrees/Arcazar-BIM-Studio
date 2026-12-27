@@ -9,7 +9,7 @@ use crate::error::{ErrorCode, ModelError, invalid};
 use crate::id::ObjectId;
 
 /// Every command of B0, each at format version 1 (B0.12's five included), except those
-/// of [`WITH_LEVELS`] and `rules.govern`, at version 2, and [`WITH_SHEET_ORDERS`], at version 3.
+/// of [`WITH_LEVELS`], `rules.govern`, `programme.set` and `site.set_plot`, at version 2, and [`WITH_SHEET_ORDERS`], at version 3.
 pub const COMMANDS: &[&str] = &[
     "project.set_info",
     "project.set_stage",
@@ -107,11 +107,15 @@ const GOVERN: &str = "rules.govern";
 /// them, so it is read as it is, with no upgrade step and no `upgrade` entry.
 const PROGRAMME: &str = "programme.set";
 
+/// `site.set_plot`, whose version 2 may say which edges of the plot before each edge came from
+/// (B0.27, D-203). A version 1 command says nothing of it, so it is read as it is.
+const PLOT: &str = "site.set_plot";
+
 /// Whether an older version of a command is read as it is under the current one.
 fn reads_older(name: &str) -> bool {
     WITH_LEVELS.contains(&name)
         || WITH_SHEET_ORDERS.contains(&name)
-        || [GOVERN, PROGRAMME].contains(&name)
+        || [GOVERN, PROGRAMME, PLOT].contains(&name)
 }
 
 /// The test command of check V5 at version 1: `label` was renamed `text` in version 2.
@@ -149,7 +153,7 @@ impl Registry {
     pub fn current_version(&self, name: &str) -> Option<u32> {
         if WITH_SHEET_ORDERS.contains(&name) {
             Some(3)
-        } else if WITH_LEVELS.contains(&name) || [GOVERN, PROGRAMME].contains(&name) {
+        } else if WITH_LEVELS.contains(&name) || [GOVERN, PROGRAMME, PLOT].contains(&name) {
             Some(2)
         } else if COMMANDS.contains(&name) {
             Some(1)

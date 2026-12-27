@@ -34,8 +34,11 @@ function stepped(t: TraceState, s: CornerStep): TraceState {
   switch (s.does) {
     case "choose":
       return chooseCorner(t, s.corner);
-    case "remove":
-      return dropCorner(t, s.corner);
+    case "remove": {
+      // The corner before it is in hand then, so that the keys go on from there.
+      const next = dropCorner(t, s.corner);
+      return next === t ? t : chooseCorner(next, Math.max(s.corner - 1, 0));
+    }
     case "move":
       return moveCorner(t, s.corner, s.place);
     case "add":

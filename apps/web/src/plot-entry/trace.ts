@@ -14,7 +14,8 @@ export interface HeldCorner {
   /** Metres east and north as stored; null once the corner is moved, or for a new one. */
   at: [number, number] | null;
   bulge: number;
-  edge: EdgeData;
+  /** The sides of the held plot this one came from. The core carries their roles by it. */
+  from: number[];
 }
 
 export interface TraceState {
@@ -22,6 +23,8 @@ export interface TraceState {
   closed: boolean;
   /** One for each place, when the outline is the plot the project holds. */
   held?: HeldCorner[];
+  /** That plot and the pin it was placed by. When either changes, the correction is at an end. */
+  base?: { plot: Plot; pin: Place };
   /** The held plot as it stands, with nothing corrected yet. */
   untouched?: boolean;
   /** The corner in hand. */
@@ -29,6 +32,8 @@ export interface TraceState {
 }
 
 export const EMPTY_TRACE: TraceState = { places: [], closed: false };
+
+const SIDE: EdgeData = { role: "side" };
 
 /** A click on the map adds a corner. */
 export function traceClick(t: TraceState, place: Place): TraceState {
@@ -51,27 +56,25 @@ export function traceKey(t: TraceState, key: string): TraceState {
 }
 
 /** The held plot as an outline to correct; `places` are its corners on the map, by the core. */
-export function traceOfPlot(plot: Plot, places: Place[]): TraceState {
-  // Where a person marked the sides, the core carries the marks over to the new outline, and
-  // roles sent with it would speak against them.
-  const marked = plot.marks != null;
+export function traceOfPlot(plot: Plot, pin: Place, places: Place[]): TraceState {
   return {
     places,
     closed: true,
     untouched: true,
-    held: plot.outline.map(([x, y, bulge], i) => ({
-      at: [x, y],
-      bulge,
-      edge: marked ? SIDE : (plot.edges[i] ?? SIDE),
-    })),
+    base: { plot, pin },
+    held: plot.outline.map(([x, y, bulge], i) => ({ at: [x, y], bulge, from: [i] })),
   };
 }
 
-const SIDE: EdgeData = { role: "side" };
+/** Whether the project still holds the plot and the pin the correction began from. */
+export function stillHeld(t: TraceState, plot: Plot | null, pin: Place | null): boolean {
+  return t.base === undefined || JSON.stringify(t.base) === JSON.stringify({ plot, pin });
+}
 
 const changed = (t: TraceState, places: Place[], held?: HeldCorner[], chosen?: number) => ({
   places,
   closed: t.closed,
+  ...(t.base === undefined ? {} : { base: t.base }),
   ...(held === undefined ? {} : { held }),
   ...(chosen === undefined ? {} : { chosen }),
 });
@@ -103,7 +106,7 @@ export function addCorner(t: TraceState, corner: number, place: Place): TraceSta
   return changed(
     t,
     inserted(t.places, corner + 1, place),
-    own && t.held && inserted(t.held, corner + 1, { at: null, bulge: 0, edge: own.edge }),
+    own && t.held && inserted(t.held, corner + 1, { ...own, at: null }),
     corner + 1,
   );
 }
@@ -115,7 +118,11 @@ export function dropCorner(t: TraceState, corner: number): TraceState {
   return changed(
     t,
     t.places.filter((_, i) => i !== corner),
-    t.held?.map((h, i) => (i === before ? { ...h, bulge: 0 } : h)).filter((_, i) => i !== corner),
+    t.held
+      ?.map((h, i) =>
+        i === before ? { ...h, bulge: 0, from: [...h.from, ...(t.held?.[corner]?.from ?? [])] } : h,
+      )
+      .filter((_, i) => i !== corner),
   );
 }
 
@@ -140,11 +147,15 @@ export async function closeTrace(
   });
 }
 
-/** `site.set_plot` for a traced outline. */
-export function tracePlotCommand(closed: CloseAnswer, held?: HeldCorner[]): SetPlot {
+/** `site.set_plot` for a traced outline, or for the held plot corrected. */
+export function tracePlotCommand(closed: CloseAnswer, t: TraceState = EMPTY_TRACE): SetPlot {
+  const { held, base } = t;
+  // A surveyed plot stays one while any of its corners is still the surveyed one.
+  const entry = held?.some((h) => h.at !== null) === true ? base?.plot.entry : null;
   return {
     outline: closed.outline,
-    edges: closed.outline.map((_, i) => held?.[i]?.edge ?? SIDE),
-    entry: { method: "trace", misclosure: closed.misclosure.length, closing: "none" },
+    edges: closed.outline.map(() => SIDE),
+    entry: entry ?? { method: "trace", misclosure: closed.misclosure.length, closing: "none" },
+    ...(held === undefined ? {} : { from_edges: held.map((h) => h.from) }),
   };
 }

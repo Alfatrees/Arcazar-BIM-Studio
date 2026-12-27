@@ -10,16 +10,18 @@
  */
 import { useEffect, useState } from "react";
 import { useMeasure } from "../state/units.js";
-import type { CloseAnswer } from "../state/generated/core-api.js";
+import type { CloseAnswer, Place } from "../state/generated/core-api.js";
 import { useUnfinished } from "../shell/unfinished.js";
 import { Button } from "../design/controls.js";
 import { ApplyButton, Note, PlotPreview, Problem } from "./parts.js";
+import { useCorrectPlot } from "./correct.js";
 import { CoreError } from "./plot-core.js";
 import { TRACE_ZOOM, usePin, useSite } from "./site.js";
 import {
   closeTrace,
   dropCorner,
   EMPTY_TRACE,
+  stillHeld,
   traceFirstCorner,
   traceKey,
   tracePlotCommand,
@@ -32,7 +34,10 @@ export function TraceForm() {
   const pin = usePin();
   const from = pin ?? trace.places[0] ?? null;
   const [pixel, setPixel] = useState<number | null>(null);
-  const [closed, setClosed] = useState<CloseAnswer | null>(null);
+  const [made, setMade] = useState<{ of: Place[]; answer: CloseAnswer } | null>(null);
+  const closed = made?.answer ?? null;
+  // Until the core has read the last correction, the outline it made is one step behind.
+  const ready = made !== null && made.of === trace.places && trace.untouched !== true;
   const [problem, setProblem] = useState<string | null>(null);
   // Corners clicked and not applied are unfinished work (B0.19): another tool waits for Apply,
   // and Escape asks before they are dropped. The held plot, not touched yet, is none.
@@ -46,6 +51,20 @@ export function TraceForm() {
       setTrace(EMPTY_TRACE);
     },
   );
+
+  // An undo, a new pin or another computer changed what is being corrected: what was corrected
+  // belongs to the plot of before, and is not put over the new one.
+  const plot = site.info?.plot ?? null;
+  const correctPlot = useCorrectPlot();
+  useEffect(() => {
+    if (stillHeld(trace, plot, pin)) return;
+    setTrace(EMPTY_TRACE);
+    if (trace.untouched === true) void correctPlot();
+    else
+      setProblem(
+        "The plot has changed meanwhile, so its correction was dropped. Correct it again.",
+      );
+  }, [trace, plot, pin, setTrace, correctPlot]);
 
   // The ground distance of one pixel at the map's centre, measured by the core.
   useEffect(() => {
@@ -87,7 +106,7 @@ export function TraceForm() {
   // Once closed, the core makes the outline.
   useEffect(() => {
     if (!trace.closed || from === null) {
-      setClosed(null);
+      setMade(null);
       setPreview(null);
       return;
     }
@@ -95,14 +114,14 @@ export function TraceForm() {
     closeTrace(core, from, trace.places, trace.held).then(
       (c) => {
         if (!current) return;
-        setClosed(c);
+        setMade({ of: trace.places, answer: c });
         setPreview(c.outline);
         setProblem(null);
       },
       (e: unknown) => {
         if (!current) return;
         // Sides that cross make no plot: there is nothing to apply until a corner is moved back.
-        setClosed(null);
+        setMade(null);
         setPreview(null);
         setProblem(
           !(e instanceof CoreError)
@@ -122,10 +141,10 @@ export function TraceForm() {
   // Read again with each move of the map, which also measures the pixel anew.
   const far = places.length === 0 && map !== null && map.zoom() < TRACE_ZOOM;
   const apply = async () => {
-    if (closed === null || from === null) return;
+    if (!ready || from === null) return;
     setProblem((pin === null ? await site.setLocation(from, false) : null) ?? (await store()));
   };
-  const store = () => (closed === null ? null : site.setPlot(tracePlotCommand(closed, trace.held)));
+  const store = () => (closed === null ? null : site.setPlot(tracePlotCommand(closed, trace)));
   return (
     <div className="site-form">
       {trace.closed ? (
@@ -149,7 +168,7 @@ export function TraceForm() {
       {places.length === 0 && pin !== null && site.info?.plot != null && (
         <Button
           onClick={() => {
-            void site.correctPlot();
+            void correctPlot();
           }}
         >
           Correct the corners of the plot
@@ -187,6 +206,7 @@ export function TraceForm() {
           >
             Remove corner {chosen + 1}
           </Button>
+          {places.length <= 3 && <Note>A plot keeps three corners at least.</Note>}
         </div>
       )}
       {pixel !== null && (
@@ -206,7 +226,7 @@ export function TraceForm() {
       )}
       <Problem text={problem} />
       <ApplyButton
-        ready={closed !== null && trace.untouched !== true}
+        ready={ready}
         onApply={() => {
           void apply();
         }}

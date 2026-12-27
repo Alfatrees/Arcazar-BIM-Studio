@@ -2463,6 +2463,7 @@ class SetPlot(TypedDict):
 
     edges: list[EdgeData]
     entry: NotRequired[PlotEntry | None]
+    from_edges: NotRequired[list[list[int]] | None]
     outline: list[list[float]]
 
 

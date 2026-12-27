@@ -11,6 +11,7 @@ import { Empty, PlainButton } from "../../design/parts.js";
 import { formatAngle, formatPlace } from "../../format.js";
 import { PanelBoundary } from "../../panels/PanelBoundary.js";
 import { ProjectInfoForm } from "../../plot-entry/ProjectInfoForm.js";
+import { useCorrectPlot } from "../../plot-entry/correct.js";
 import { useSite } from "../../plot-entry/site.js";
 import { SITE_TOOLS } from "../../plot-entry/tools.js";
 import { PlotSidesList } from "../../rules/PlotSides.js";
@@ -65,7 +66,8 @@ function Line({
 }
 
 export function SiteShelf({ form, shown }: { form: ReactNode; shown: boolean }) {
-  const { info, totals, address, correctPlot } = useSite();
+  const { info, totals, address } = useSite();
+  const correctPlot = useCorrectPlot();
   const measure = useMeasure();
   const [open, setOpen] = useState(false);
   const tool = useShell((s) => SITE_TOOLS[s.activeTool ?? ""]);

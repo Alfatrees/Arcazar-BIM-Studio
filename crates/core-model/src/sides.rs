@@ -392,6 +392,84 @@ pub(crate) fn plan_bend(m: &Model, a: &SetBend, author: &Author) -> Result<Chang
     change(m, plot, marks)
 }
 
+/// Whether an edge says more than that it is a side.
+fn said(e: &EdgeData) -> bool {
+    e.role != Role::Side || e.road_width.is_some()
+}
+
+/// Takes the marks and roles of a plot over to the same plot corrected by hand, where `from` says
+/// for each edge which edges it came from. Each part of a side that was divided keeps what the
+/// side was, and a side joined to the front is the front.
+pub(crate) fn follow(
+    before: Option<&Plot>,
+    now: &mut Plot,
+    from: &[Vec<usize>],
+) -> Result<(), ModelError> {
+    let old = before.ok_or_else(|| invalid("there is no plot yet that the edges came from"))?;
+    let n = now.outline.len();
+    if from.len() != n || from.iter().flatten().any(|&e| e >= old.edges.len()) {
+        return Err(invalid(format!(
+            "from_edges names, for each of the {n} edges, edges of the plot before, from 0 to {}",
+            old.edges.len() - 1
+        )));
+    }
+    if now.edges.iter().any(said) {
+        return Err(invalid(
+            "the roles come from the plot before: give either from_edges or roles, not both",
+        ));
+    }
+    let Some(marks) = &old.marks else {
+        for (e, own) in now.edges.iter_mut().zip(from) {
+            let known = || own.iter().map(|&i| old.edges[i]).filter(said);
+            let front = known().find(|k| k.role == Role::Front);
+            if let Some(k) = front.or_else(|| known().next()) {
+                *e = k;
+            }
+        }
+        return Ok(());
+    };
+    // A corner is still there where the edge before it did not come from the same old edge.
+    let vertex = |i: usize| {
+        (0..n).find(|&j| from[j].first() == Some(&i) && from[(j + n - 1) % n].last() != Some(&i))
+    };
+    let bends = marks.bends.iter().filter_map(|k| {
+        Some(BendMark {
+            vertex: vertex(k.vertex)?,
+            ..k.clone()
+        })
+    });
+    now.marks = Some(Marks {
+        bends: bends.collect(),
+        ..Marks::default()
+    });
+    let (was, is) = (runs(old, &outline(old)), runs(now, &outline(now)));
+    // The sides that came from the old side of an edge: an edge of each, and its length.
+    let on = |edge: usize| -> Vec<(usize, f64)> {
+        let Some(own) = was.iter().find(|s| has(s, edge, old.edges.len())) else {
+            return Vec::new();
+        };
+        let came = |j: &usize| from[*j].iter().any(|&e| has(own, e, old.edges.len()));
+        is.iter()
+            .filter_map(|s| Some((s.edges(n).find(came)?, s.length)))
+            .collect()
+    };
+    let sides = marks.sides.iter().flat_map(|k| {
+        on(k.edge)
+            .into_iter()
+            .map(|(edge, _)| SideMark { edge, ..k.clone() })
+    });
+    let sides = sides.collect();
+    let front = marks.front.and_then(|f| {
+        let all = on(f).into_iter();
+        all.reduce(|a, b| if b.1 > a.1 { b } else { a })
+    });
+    if let Some(kept) = &mut now.marks {
+        (kept.sides, kept.front) = (sides, front.map(|(e, _)| e));
+    }
+    settle(now);
+    Ok(())
+}
+
 /// Takes a person's marks over to a plot drawn again, for each side that still exists (R3).
 /// A plot that had some of its corners moved keeps its sides in their order, and so does one
 /// that was moved or turned as a whole; otherwise a side is the one that runs along the same
@@ -470,7 +548,6 @@ pub(crate) fn carry(before: Option<&Plot>, now: &mut Plot) {
         let mut marked = now.clone();
         marked.marks = Some(kept);
         settle(&mut marked);
-        let said = |e: &EdgeData| e.role != Role::Side || e.road_width.is_some();
         let agrees = now.edges.iter().zip(&marked.edges);
         if agrees.into_iter().all(|(a, b)| !said(a) || a == b) {
             *now = marked;

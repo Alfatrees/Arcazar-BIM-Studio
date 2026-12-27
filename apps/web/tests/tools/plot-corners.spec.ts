@@ -171,3 +171,148 @@ test("V12: sides that cross are refused in words, and Escape twice leaves the pl
   await expect(corner(page, 2)).toHaveCount(0);
   expect((await plotOf(page))?.outline).toEqual(old);
 });
+
+const correct = (page: Page) => button(page, "Correct its corners on the map");
+const add = (page: Page, n: number) =>
+  page.getByRole("button", { name: `Add a corner after corner ${String(n)}`, exact: true });
+
+test("V12: the front pulled out in its middle stays the front, with its road, on both halves", async ({
+  page,
+}) => {
+  await heldPlot(page);
+  await correct(page).click();
+  await expect(corner(page, 4)).toBeVisible();
+  const [one, two] = [await middle(page, 1), await middle(page, 2)];
+  // Let go over the message at the foot of the screen, 40 px below: dropped there all the same.
+  const from = { x: (one.x + two.x) / 2, y: one.y };
+  await drag(page, from, { x: from.x, y: from.y + 40 });
+  await expect(corner(page, 5)).toBeVisible();
+  await applyButton(page).click();
+  await expect.poll(async () => (await plotOf(page))?.outline.length).toBe(5);
+  const edges = (await plotOf(page))?.edges ?? [];
+  for (const e of edges.slice(0, 2)) expect(e).toMatchObject({ role: "front", road_width: 9 });
+  await expect(panel(page).locator('[data-side="A"]')).toContainText("Front");
+});
+
+test("V12: an undo while correcting ends the correction, and says so", async ({ page }) => {
+  await heldPlot(page);
+  await correct(page).click();
+  await expect(corner(page, 4)).toBeVisible();
+  const two = await middle(page, 2);
+  await drag(page, two, { x: two.x + 40, y: two.y });
+  await applyButton(page).click();
+  await expect.poll(async () => (await plotOf(page))?.outline[1]?.[0]).toBeGreaterThan(30.5);
+  await expect(corner(page, 2)).toHaveCount(0);
+
+  await button(page, "Correct the corners of the plot").click();
+  await expect(corner(page, 4)).toBeVisible();
+  const four = await middle(page, 4);
+  await drag(page, four, { x: four.x - 30, y: four.y });
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(panel(page).getByRole("alert")).toContainText("The plot has changed meanwhile");
+  await expect(corner(page, 4)).toHaveCount(0);
+  await expect(applyButton(page)).toHaveAttribute("aria-disabled", "true");
+  expect((await plotOf(page))?.outline[1]?.[0]).toBe(30);
+});
+
+test("V12: the keys stay with the corner in hand", async ({ page }) => {
+  await heldPlot(page);
+  await correct(page).click();
+  await expect(corner(page, 4)).toBeVisible();
+  // An arrow on the small mark adds the corner and goes on moving it.
+  const start = await middle(page, 1);
+  await add(page, 1).focus();
+  await page.keyboard.press("Shift+ArrowDown");
+  await expect(corner(page, 2)).toBeFocused();
+  await page.keyboard.press("Shift+ArrowDown");
+  await expect.poll(async () => Math.round((await middle(page, 2)).y - start.y)).toBe(20);
+  // Removed, the corner before it is in hand; at three corners the last removal is refused.
+  await page.keyboard.press("Delete");
+  await expect(corner(page, 1)).toBeFocused();
+  await page.keyboard.press("Delete");
+  await expect(corner(page, 4)).toHaveCount(0);
+  await expect(corner(page, 1)).toBeFocused();
+  await corner(page, 3).click();
+  await page.keyboard.press("Delete");
+  await expect(panel(page)).toContainText("A plot keeps three corners at least");
+  const from = await middle(page, 3);
+  await page.keyboard.press("Shift+ArrowLeft");
+  await page.keyboard.press("Shift+ArrowLeft");
+  await expect.poll(async () => Math.round(from.x - (await middle(page, 3)).x)).toBe(20);
+  await expect(corner(page, 3)).toBeFocused();
+});
+
+test("V12: a plot out of view comes into view to be corrected, with the map layer off too", async ({
+  page,
+}) => {
+  await heldPlot(page);
+  await page.mouse.move(900, 400);
+  await page.keyboard.down("Space");
+  await page.mouse.down();
+  await page.mouse.move(200, 100, { steps: 5 });
+  await page.mouse.up();
+  await page.mouse.move(900, 400);
+  await page.mouse.down();
+  await page.mouse.move(200, 100, { steps: 5 });
+  await page.mouse.up();
+  await page.keyboard.up("Space");
+  // The map is switched off among the layers; the tool that works on it shows it.
+  await page.locator(".rail").getByRole("button", { name: "Layers" }).click();
+  await panel(page).getByText("Set", { exact: true }).click();
+  await panel(page).getByRole("button", { name: "Show Map" }).click();
+  await expect(page.locator(".plan-map")).toHaveClass(/is-hidden/);
+  await page.locator(".rail").getByRole("button", { name: "Site" }).click();
+  await correct(page).click();
+  await expect(page.locator(".plan-map")).not.toHaveClass(/is-hidden/);
+  for (const n of [1, 2, 3, 4]) await expect(corner(page, n)).toBeInViewport({ ratio: 1 });
+  // Another tool leaves nothing of it on the map.
+  await button(page, "Leave Trace on the map").click();
+  await expect(corner(page, 1)).toHaveCount(0);
+});
+
+test("V12: a corner carried away and back while tracing adds no corner", async ({ page }) => {
+  await openSite(page);
+  await toNewScreen(page);
+  await page.getByRole("tab", { name: "Site", exact: true }).click();
+  await page.locator(".tools-row").getByRole("button", { name: "Trace on the map" }).click();
+  for (const zoom of ["8", "12", "16"]) {
+    await page.mouse.click(800, 400);
+    await expect(page.locator("[data-map]")).toHaveAttribute("data-zoom", zoom);
+  }
+  await page.mouse.click(700, 300);
+  await page.mouse.click(900, 300);
+  await page.mouse.move(900, 300);
+  await page.mouse.down();
+  await page.mouse.move(950, 340, { steps: 4 });
+  await page.mouse.move(901, 300, { steps: 4 });
+  await page.mouse.up();
+  await page.mouse.click(900, 500);
+  await expect(panel(page).locator("[data-trace-count]")).toHaveAttribute("data-trace-count", "3");
+});
+
+test.describe("by touch", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test("V12: on a short side a finger takes the corner, not the mark beside it", async ({
+    page,
+  }) => {
+    await heldPlot(page);
+    await correct(page).click();
+    await expect(corner(page, 4)).toBeVisible();
+    // The new corner is brought near corner 1, so that the side between them is 30 px long.
+    const one = await middle(page, 1);
+    await add(page, 1).focus();
+    await page.keyboard.press("ArrowDown");
+    const at = await middle(page, 2);
+    for (let left = Math.round(at.x - one.x) - 30; left > 0; left -= left >= 10 ? 10 : 1)
+      await page.keyboard.press(left >= 10 ? "Shift+ArrowLeft" : "ArrowLeft");
+    await expect.poll(async () => Math.round((await middle(page, 2)).x - one.x)).toBe(30);
+    for (const n of [1, 2]) {
+      const { x, y } = await middle(page, n);
+      const label = await page.evaluate(
+        ([px, py]) => document.elementFromPoint(px, py)?.getAttribute("aria-label"),
+        [x, y] as const,
+      );
+      expect(label).toBe(`Corner ${String(n)}`);
+    }
+  });
+});

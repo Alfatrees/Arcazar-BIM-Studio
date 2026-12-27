@@ -65,6 +65,8 @@ export interface MapHandle {
   pixelAcross(): [Place, Place];
   /** Moves and zooms the map so that all these places show. */
   fitTo(places: Place[]): void;
+  /** Whether all these places stand on the part of the map that is on the screen. */
+  inView(places: Place[]): boolean;
   /** Draws an outline (closed) or a line through places; null removes it. */
   setShape(id: ShapeId, places: Place[] | null, closed: boolean): void;
   /** Marks the corners of an outline, each to be dragged, or moved by the arrow keys. While it is
@@ -236,10 +238,22 @@ export function MapView(props: MapViewProps) {
     m.on("click", (e: MapMouseEvent) => {
       const target = e.originalEvent.target;
       if (target instanceof Element && target.closest(".maplibregl-marker") !== null) return;
+      if (dragged) return;
       click.current?.({ latitude: e.lngLat.lat, longitude: e.lngLat.lng });
     });
 
     const pin = new Marker({ element: pinElement(), anchor: "bottom" });
+    /** The last press dragged a corner: the click that ends it places none. */
+    let dragged = false;
+    element.addEventListener(
+      "pointerdown",
+      () => {
+        dragged = false;
+      },
+      { capture: true },
+    );
+    /** A corner was used by the pointer or a key: the one then in hand takes the focus. */
+    let used = false;
     /** One mark that can be dragged, chosen, and moved by the arrow keys; made once and moved
      * after that, so that it keeps the focus. */
     const mark = (
@@ -256,21 +270,29 @@ export function MapView(props: MapViewProps) {
       const marker = new Marker({ element: e, draggable: true }).setLngLat(at(place)).addTo(m);
       const tell = (done: boolean) => {
         const { lat, lng } = marker.getLngLat();
+        used = done;
         step.current?.({ does, corner: i, place: { latitude: lat, longitude: lng }, done });
       };
       marker.on("drag", () => {
         tell(false);
       });
       marker.on("dragend", () => {
+        dragged = true;
         tell(true);
+      });
+      // Let go over a panel, the corner is dropped all the same.
+      e.addEventListener("pointerdown", (ev) => {
+        e.setPointerCapture(ev.pointerId);
       });
       e.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        if (does === "add") {
-          focus = i + 1;
-          tell(true);
-        } else if ("traceFirst" in e.dataset) first.current?.();
-        else step.current?.({ does: "choose", corner: i });
+        if (dragged) return;
+        if (does === "add") tell(true);
+        else if ("traceFirst" in e.dataset) first.current?.();
+        else {
+          used = true;
+          step.current?.({ does: "choose", corner: i });
+        }
       });
       e.addEventListener("keydown", (ev) => {
         const by = ARROWS[ev.key];
@@ -279,7 +301,7 @@ export function MapView(props: MapViewProps) {
         ev.preventDefault();
         ev.stopPropagation();
         if (by === undefined) {
-          focus = Math.max(i - 1, 0);
+          used = true;
           step.current?.({ does: "remove", corner: i });
           return;
         }
@@ -292,8 +314,6 @@ export function MapView(props: MapViewProps) {
     };
     const corners: Marker[] = [];
     let plus: Marker[] = [];
-    /** The corner that takes the focus once the outline is drawn again. */
-    let focus: number | null = null;
     const handle: MapHandle = {
       setCentre: (place, zoom) => {
         m.jumpTo({ center: at(place), ...(zoom === undefined ? {} : { zoom }) });
@@ -323,6 +343,13 @@ export function MapView(props: MapViewProps) {
         const bounds = new LngLatBounds();
         for (const p of places) bounds.extend(at(p));
         m.fitBounds(bounds, { padding: Number(token("--map-fit-padding")), animate: false });
+      },
+      inView: (places) => {
+        const { width, height } = element.getBoundingClientRect();
+        return places.every((place) => {
+          const { x, y } = m.project(at(place));
+          return x >= 0 && y >= 0 && x <= width && y <= height;
+        });
       },
       setShape: (id, places, closed) => {
         shapes.set(id, places === null ? null : { places, closed });
@@ -358,8 +385,9 @@ export function MapView(props: MapViewProps) {
           e.setAttribute("aria-label", `Add a corner after corner ${String(i + 1)}`);
           return [marker];
         });
-        if (focus !== null) corners[focus]?.getElement().focus();
-        focus = null;
+        if (used && look.chosen !== undefined)
+          corners[look.chosen]?.getElement().focus({ preventScroll: true });
+        used = false;
       },
       onMove: (listener) => {
         m.on("move", listener);

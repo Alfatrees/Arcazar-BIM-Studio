@@ -46,6 +46,10 @@
   cursor: pointer;
 }
 
+/* On a short side the corners lie above the mark between them. */
+.map-corner:not(.is-new) {
+  z-index: 1;
+}
 /* The corner in hand, and the smaller marks that add one. Each can be pressed beyond its edge. */
 .map-corner[aria-pressed="true"] {
   background: var(--sel);

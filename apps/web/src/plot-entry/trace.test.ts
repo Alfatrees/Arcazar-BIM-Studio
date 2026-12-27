@@ -16,6 +16,7 @@ import {
   dropCorner,
   EMPTY_TRACE,
   moveCorner,
+  stillHeld,
   traceClick,
   traceFirstCorner,
   traceKey,
@@ -106,7 +107,7 @@ describe("the corners corrected by hand", () => {
   const placed = async (points: [number, number][]) =>
     (await core.toGeo({ pin: PIN, points })).places;
   const held = async (of: Plot = plot) =>
-    traceOfPlot(of, await placed(of.outline.map(([x, y]) => [x, y])));
+    traceOfPlot(of, PIN, await placed(of.outline.map(([x, y]) => [x, y])));
 
   test("a corner is moved, added and removed, while tracing and after closing", () => {
     expect(moveCorner(four(), 1, p(1, 3)).places).toEqual([p(1, 1), p(1, 3), p(2, 2), p(2, 1)]);
@@ -150,20 +151,15 @@ describe("the corners corrected by hand", () => {
     expect(Math.abs((closed.outline[0]?.[0] ?? NaN) + 5)).toBeLessThan(1e-6);
     // By hand: the triangle (-5,0) (0,0) (0,20) is 50 m2 more.
     expect(Math.abs(closed.area - (450 + Math.PI * 50))).toBeLessThan(1e-3);
-    expect(tracePlotCommand(closed, t.held).edges).toEqual(plot.edges);
+    expect(tracePlotCommand(closed, t).from_edges).toEqual(plot.outline.map((_, i) => [i]));
   });
 
-  test("a corner added or removed takes the role of its side along; a cut curve is straight", async () => {
+  test("each side says which sides it came from; a cut curve is straight", async () => {
     const [mid] = await placed([[10, -4]]);
     const t = addCorner(await held(), 0, mid ?? PIN);
     const closed = await closeTrace(core, PIN, t.places, t.held);
     expect(closed.outline).toHaveLength(5);
-    const front = { role: "front", road_width: 9 };
-    expect(tracePlotCommand(closed, t.held).edges.slice(0, 3)).toEqual([
-      front,
-      front,
-      { role: "side" },
-    ]);
+    expect(tracePlotCommand(closed, t).from_edges).toEqual([[0], [0], [1], [2], [3]]);
     const less = dropCorner(await held(), 3);
     const triangle = await closeTrace(core, PIN, less.places, less.held);
     expect(triangle.outline).toEqual([
@@ -171,15 +167,29 @@ describe("the corners corrected by hand", () => {
       [20, 0, 0],
       [20, 20, 0],
     ]);
-    expect(tracePlotCommand(triangle, less.held).edges).toHaveLength(3);
+    expect(tracePlotCommand(triangle, less).from_edges).toEqual([[0], [1], [2, 3]]);
+    // The first corner taken out joins the last side to the first one.
+    expect(dropCorner(await held(), 0).held?.map((h) => h.from)).toEqual([[1], [2], [3, 0]]);
   });
 
-  test("a plot whose sides a person marked gives no roles: the core carries the marks over", async () => {
-    const marks = { front: 0, sides: [], bends: [] };
-    const t = moveCorner(await held({ ...plot, marks }), 0, PIN);
+  test("a surveyed plot stays a surveyed one until its last corner is moved", async () => {
+    const entry = { method: "bearings", misclosure: 0.04, closing: "compass" } as const;
+    let t = await held({ ...plot, entry });
+    for (const [i, place] of t.places.entries()) {
+      const closed = await closeTrace(core, PIN, t.places, t.held);
+      expect(tracePlotCommand(closed, t).entry).toEqual(entry);
+      t = moveCorner(t, i, place);
+    }
     const closed = await closeTrace(core, PIN, t.places, t.held);
-    expect(tracePlotCommand(closed, t.held).edges).toEqual(
-      closed.outline.map(() => ({ role: "side" })),
-    );
+    expect(tracePlotCommand(closed, t).entry?.method).toBe("trace");
+  });
+
+  test("a correction holds only while the plot and the pin it began from stand", async () => {
+    const t = moveCorner(await held(), 0, p(1, 1));
+    expect(stillHeld(t, plot, PIN)).toBe(true);
+    expect(stillHeld(t, plot, p(1, 1))).toBe(false);
+    expect(stillHeld(t, { ...plot, outline: plot.outline.slice(1) }, PIN)).toBe(false);
+    expect(stillHeld(t, null, PIN)).toBe(false);
+    expect(stillHeld(four(), null, null)).toBe(true);
   });
 });
