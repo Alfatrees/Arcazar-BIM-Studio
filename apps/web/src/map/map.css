@@ -8,6 +8,9 @@
   inset: 0;
   background: var(--win);
 }
+.map-view[data-changing] canvas {
+  visibility: hidden;
+}
 .map-view:focus-visible {
   outline-offset: calc(var(--focus-width) * -1);
 }

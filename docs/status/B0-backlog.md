@@ -5,7 +5,7 @@ type: status
 phase: B0
 status: living
 owner: Prakash
-updated: 2026-12-28
+updated: 2026-12-29
 summary: "Ideas and later work for phase B0, numbered; moved out of the status file (B0.6a). Read when planning a package."
 ---
 # Backlog: phase B0
@@ -246,3 +246,5 @@ Every number of the lists below stands here once: done, closed with its reason, 
 - **167.** **2026-12-28, from the second review of B0.26 part 1.** A change kept on this computer that stops the core each time it is replayed keeps the project from opening here. It is named and nothing is lost, but the person cannot put that one change aside (`apps/web/src/state/link.ts`, `reopen`). No such change is known. It needs a question, "Put this change aside?", with the words of the change.
 - **168.** **2026-12-28, from the exit test of B0 (F28).** Every floor of a massing option is alike: the agents cannot set an upper floor back or give floors of different use. For the planning of B1.
 - **169.** **2026-12-28, from the review of B0.26 part 2 (F18).** The report of a plot of seven sides or more takes four pages: the lines of its sides leave the plot plan no room on the first page. The rule asks for two to three.
+- **170.** **2026-12-29, from the exit test of B0 (F42).** A change of the project's units is two steps in the history: the name with the units, and the property of the unit system. One Undo takes back the second alone. The core can join steps of one group; the screen has no way to send a group yet (`apps/web/src/plot-entry/ProjectInfoForm.tsx`).
+- **171.** **2026-12-29, from the exit test of B0 (F11, F17, F22, F40, F44).** Text and small parts over each other: the name of a chosen box behind its lower handle; bubbles of a grid on the handles of rooms; two setback names of the villa without their figure; in four windows and on a phone the card of the pin and the line "Unverified" over a part of the plan.

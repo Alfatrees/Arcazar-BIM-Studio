@@ -1576,9 +1576,14 @@ impl Command {
                     ),
                 };
                 let (Some(floors), Some(floor_height)) = (floors, floor_height) else {
-                    return Err(invalid(
-                        "set the sketch's floors and floor height before promoting it to an element",
-                    ));
+                    let missing = match (floors, floor_height) {
+                        (None, None) => "floors and floor height",
+                        (None, _) => "floors",
+                        _ => "floor height",
+                    };
+                    return Err(invalid(format!(
+                        "Type the {missing} of \"{label}\" in its Parameters before promoting it to an element"
+                    )));
                 };
                 parent_ok(m, "block", &o.parent)?;
                 let n = Object {

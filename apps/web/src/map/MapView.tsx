@@ -418,6 +418,10 @@ export function MapView(props: MapViewProps) {
     if (map.current === null || styleUrl.current === url) return;
     styleUrl.current = url;
     // A full reload, so that "style.load" adds the outline layers again in the new colours.
+    // Until it is there the plain ground stands, not the map of the other theme (B0.26 F41).
+    const el = box.current;
+    el?.setAttribute("data-changing", "");
+    map.current.once("style.load", () => el?.removeAttribute("data-changing"));
     map.current.setStyle(url, { diff: false });
   }, [theme]);
 

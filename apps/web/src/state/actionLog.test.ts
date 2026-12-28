@@ -194,6 +194,9 @@ describe("the command line's entries", () => {
     expect(of("object.delete", { id: BOX })).toBe("Delete");
     expect(of("sketch.promote", { id: BOX, kind: "block" })).toBe("Promote to element");
     expect(of("project.set_info", { name: "Riverside" })).toBe('Rename the project "Riverside"');
+    expect(of("project.set_info", { name: "Riverside", units: "mm" })).toBe(
+      "Set the project's name and units",
+    );
     expect(of("sketch.add", { label: "B", shape: { bubble: {} } })).toBe('Add bubble "B"');
     expect(of("level.add", { name: "Ground" })).toBe('Add level "Ground"');
     expect(of("future.thing", {})).toBe("future.thing");
@@ -208,5 +211,17 @@ describe("the command line's entries", () => {
     expect(of("object.set_properties", { lines: [] })).toBe("Set values");
     expect(of("property.confirm", { lines: [] })).toBe("Confirm a proposed value");
     expect(of("lod.set_target", { scope: "project" })).toBe("Set the target level");
+  });
+
+  test("B0.26 F43: every command of the core has words", async () => {
+    const registry = new URL("../../../../crates/core-model/src/registry.rs", import.meta.url);
+    const source = await readFile(registry, "utf8");
+    const list = /pub const COMMANDS[^=]*= &\[([^\]]*)\]/.exec(source)?.[1] ?? "";
+    const names = [...list.matchAll(/"([a-z_.]+)"/g)].map((m) => m[1] ?? "");
+    expect(names.length).toBeGreaterThan(30);
+    const bare = names.filter(
+      (name) => wordsOf({ name, version: 1, args: { name: "x" } }) === name,
+    );
+    expect(bare).toEqual([]);
   });
 });
