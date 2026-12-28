@@ -49,7 +49,7 @@ QUOTE: dict[str, str] = WORDING["quotes"]
 # from a scan are transcribed from its page images in a `.read.txt` file beside it.
 AMENDED = "2026-12-22"
 AMENDED_RECHECK = "2027-06-22"
-AMENDMENT, NOTIFICATION, CLARIFICATION = "S2", "S3", "S4"
+AMENDMENT, NOTIFICATION, CLARIFICATION, FIRST_CLARIFICATION = "S2", "S3", "S4", "S5"
 
 # The second reading (B0.26). The words name Claude, so that nobody takes it for a person's check.
 REVIEWED, REVIEWER = "2026-12-25", "Claude, second reading"
@@ -76,8 +76,30 @@ ORDERS = [
         "url": "https://fsdafirozabad.com/pdf/2026-06-18%20(4).pdf",
         "file": "up-da-clarification-2026-06-18",
     },
+    {
+        "id": FIRST_CLARIFICATION,
+        "title": "Clarification of 21 November 2025 on the Byelaws 2025, in 22 points",
+        "order": "I/1150142/2025",
+        "url": "https://gdaghaziabad.in/wp-content/uploads/2025/11/22-11-2025.pdf",
+        "file": "up-da-clarification-2025-11-21",
+        "retrieved": "2026-12-28",
+    },
 ]
 SETBACKS = ("setback.front", "setback.rear", "setback.side_1", "setback.side_2")
+# Whether the use must have a stilt floor (S1 § 3.3.4.8), before what is said of its floor area.
+STILTS = {
+    "residential-plotted-single-unit": 'A stilt floor is optional for a single unit: the condition "with stilts" names what the height and the number of floors allow, not what must be built. ',
+    "residential-plotted-multi-unit": "Stilt parking must be built for multi-units. ",
+    "residential-group-housing": "",
+    "residential-affordable-group-housing": "",
+}
+# The page of the Hindi text whose largest ratio differs from the English one.
+HINDI_COMMERCIAL = {
+    "commercial-retail-shop": 125,
+    "commercial-convenience-shopping": 125,
+    "commercial-complex": 125,
+    "commercial-other": 76,
+}
 # Commercial use types with no setback table of their own: note 3 to § 3.2.4.7 as amended.
 OTHER_COMMERCIAL = {
     "commercial-service-apartment",
@@ -550,9 +572,37 @@ def amend(b: Builder, cid: str, by_key: dict[str, list[J]], extract: J, h: J) ->
     note(
         {
             "clause": "Sources",
-            "text": "The amendment I/1150135/2025 and the clarification I/1368225/2026 are scans. What this sheet takes from them was compared with a transcription made from the page images, not with the documents' own text.",
+            "text": "The amendment I/1150135/2025 and the clarification I/1368225/2026 are scans. What this sheet takes from them was compared with a transcription made from the page images, not with the documents' own text. The clarification I/1150142/2025 and the order I/1236228/2026 are scans too, read from the page images by a fresh reader; no transcription of them is kept.",
         }
     )
+    # Read from the page images by a fresh reader on 2026-12-28 (B0.26, F1, F2, F6).
+    note(
+        {
+            "clause": "1.3, 1.6",
+            "text": "Order I/1236228/2026 of 16 February 2026, to the authorities of Ghaziabad, Bulandshahr-Khurja, Prayagraj, Mathura-Vrindavan and Lucknow: these byelaws hold in projects approved under the Hi-Tech Township, Integrated Township and UP Township policies too, but where such a policy allows more floor area ratio, height or mixed use, the policy prevails. Not checked: ask the authority whether the plot lies in such a project.",
+        }
+    )
+    if cid in STILTS:
+        note(
+            {
+                "clause": "3.3.4.8, 4.3.8",
+                "text": f"{STILTS[cid]}A stilt floor stays out of the floor area only when it is for parking and, by clarification I/1150142/2025, point 13, at least two of its sides are open and its setbacks are kept. Not checked.",
+            }
+        )
+    if cid in HINDI_COMMERCIAL:
+        note(
+            {
+                "clause": "3.2.2.3, 5.2.5",
+                "text": f"Outside built-up areas, on a road from 12 to below 24 m, the English text prints a largest floor area ratio of 3.50, the Hindi text 3.60 (its PDF page {HINDI_COMMERCIAL[cid]}). By clause 1.4 the English text prevails, so the sheet holds 3.50.",
+            }
+        )
+    if cid == "residential-affordable-group-housing":
+        note(
+            {
+                "clause": "3.2.2.2",
+                "text": "For a built-up area on a road from 18 m the English text prints a base floor area ratio of 2.00 (PDF page 52), the Hindi text 2.25 (its PDF page 73). By clause 1.4 the English text prevails, so the sheet holds 2.00.",
+            }
+        )
     if cid in {"agriculture-farmhouse", "agriculture-dairy-farm"}:
         note(
             {
@@ -698,7 +748,7 @@ def amend(b: Builder, cid: str, by_key: dict[str, list[J]], extract: J, h: J) ->
 
 
 def corrects(cid: str) -> list[str]:
-    """What versions 3 and 2 had wrong for this use, told to the projects that keep them
+    """What versions 4, 3 and 2 had wrong for this use, told to the projects that keep them
     (B0.22 R11, B0.26)."""
     out = [
         "Version 3 did not say which values a second reading of the bye-law agrees with. Claude made both readings; no person has checked them."
@@ -745,6 +795,17 @@ def corrects(cid: str) -> list[str]:
     if cid not in PLOTTED and (cid in P_LAND_USE or cid.startswith(("commercial-", "industrial-"))):
         out.append(
             "It charged all extra floor area at the lower rate, premium floor area included."
+        )
+    out += [
+        "Version 4 did not take in the clarification I/1150142/2025 of 21 November 2025, nor say that the policy of a township project may prevail."
+    ]
+    if cid in PLOTTED:
+        out.append(
+            "Version 4 did not say that row houses, too, may build on 40% of the rear setback. Version 5 says so; the ground coverage still leaves it out."
+        )
+    if cid == "residential-affordable-group-housing":
+        out.append(
+            "Version 4 did not say that the English and the Hindi text differ on the base floor area ratio of a built-up area on a road from 18 m."
         )
     return out
 
@@ -1034,7 +1095,7 @@ def build_sheet(b: Builder, cat: J, extract: J, report: list[str]) -> J:
         "format": 1,
         "header": {
             "id": f"IN-UP-DA-2025-{cid}",
-            "version": "4",
+            "version": "5",
             "country": "IN",
             "state": "Uttar Pradesh",
             "regulatory_family": "IN-UP:DA-2025",
@@ -1290,10 +1351,14 @@ def plain(text: str) -> str:
 
 # What a note still leaves open now that its rule is applied (B0.22 R4).
 PARTLY_APPLIED = {
+    "3.2.4.1 Note-1": "a further part of the ground coverage. Semi-detached houses, and row houses by clarification I/1150142/2025, point 10, may also build on 40% of the rear setback; not with a stilt floor, and on a corner plot only after the side setback. The ground coverage allowed here leaves this out, so more may be possible.",
     "3.2.4.3 Note-1": "light and ventilation. With them, a ground floor of up to 500 m² needs no rear or side setback below 300 m² of plot: the sheet applies this on that condition",
     "3.2.4.3 Note-4": "whether the layout is already approved. Corner plot side setback: the front's is applied. In an approved layout that prescribes none, the note allows 1.5 m up to 500 m² of plot and the table's side above that",
     "3.2.4.1 Note-2": "whether the layout is already approved. Corner plot side setback: the front's is applied. In an approved layout that prescribes none, the note allows 1.5 m up to 500 m² of plot",
 }
+
+
+MULTI_UNIT_REAR = "Not checked: a further part of the ground coverage. Semi-detached houses, and row houses by clarification I/1150142/2025, point 10, may build on 40% of the rear setback, but not with a stilt floor, which this use must have (3.3.4.8). The ground coverage allowed here leaves it out."
 
 
 def not_checked(note: J) -> str:
@@ -1317,7 +1382,9 @@ def add_notes(cat: J, extract: J, sheet: J) -> None:
             continue  # applied; the sheet's own note on § 3.2.4.9 says how
         if n["clause"] == "3.2.2.6 rows 2(a)/2(b)":
             continue  # applied: the rows carry the site's size and the seats
-        h["not_expressed"].append({"clause": n["clause"], "text": not_checked(n)})
+        multi = cid == "residential-plotted-multi-unit" and n["clause"] == "3.2.4.1 Note-1"
+        text = MULTI_UNIT_REAR if multi else not_checked(n)
+        h["not_expressed"].append({"clause": n["clause"], "text": text})
     for i, u in enumerate(extract["unclear"]):
         targets = UNCLEAR_TO.get(i, set())
         if i == 1:
@@ -1440,7 +1507,7 @@ def main() -> int:
                 "archived_sha256": hashlib.sha256(
                     (DATA / "sources" / f"{o['file']}.pdf").read_bytes()
                 ).hexdigest(),
-                "retrieved": AMENDED,
+                "retrieved": o.get("retrieved", AMENDED),
             }
         )
     b.pdf_sha = hashlib.sha256(Path(a.pdf).read_bytes()).hexdigest()

@@ -97,7 +97,7 @@ fn v7_a_house_names_its_setbacks_coverage_ratio_and_height() {
     let p = project("residential-plotted-single-unit", 10.0, 20.0, 9.0);
     let a = ask(&p, HOUSE);
     assert_eq!(a["ok"]["authority"], "Lucknow Development Authority");
-    assert_eq!(a["ok"]["version"], "4");
+    assert_eq!(a["ok"]["version"], "5"); // was 4 (D-207)
     let got = lines(&a);
     for want in [
         "setback.front | 3.00 m | plot from 150 to below 300 m² | 3.2.4.1 | GO 1323/2025",

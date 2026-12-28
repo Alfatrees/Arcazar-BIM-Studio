@@ -813,7 +813,14 @@ export interface AgentTask {
     /** Each limit beside what is used, m² or m; none without a bye-law. */
     limits?: Record<
       "coverage" | "far" | "height",
-      { used: number; limit: number | null; outcome: string }
+      {
+        used: number;
+        limit: number | null;
+        outcome: string;
+        /** Of the built-up area alone: the floor area ratio, and the one the bye-law allows. */
+        ratio?: number | null;
+        base_ratio?: number | null;
+      }
     > | null;
     /** Whether everything asked for is there, and what is not: the last of the findings. */
     met?: boolean;

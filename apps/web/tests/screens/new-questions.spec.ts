@@ -93,6 +93,8 @@ test("V7: an answer sets the figure, says so with its source, and is changed and
   await answer(page, "Only from one row below", "Letter 7 of the authority");
   await expect(far(page)).toContainText("1,800.00 m²");
   await expect(far(page)).toContainText("by your answer: Letter 7 of the authority");
+  // B0.26: the ratio itself, a number, comes first; no floor is drawn yet. 1,800 / 1,200 = 1.50.
+  await expect(far(page)).toContainText("Floor area ratio (FAR)0.00 of 1.50");
   await expect(question(page).locator("[data-answer]")).toContainText("Only from one row below");
   await expect(question(page)).toContainText("Answered");
   const value = panel(page).locator('[data-value="far.base"]');

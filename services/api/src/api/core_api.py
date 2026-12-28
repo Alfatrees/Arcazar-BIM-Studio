@@ -799,6 +799,7 @@ class FarCheck(TypedDict):
     reason: NotRequired[RuleError | None]
     trace: Trace
     used: float
+    used_ratio: NotRequired[float | None]
 
 
 class Figure(TypedDict):
