@@ -440,3 +440,72 @@ test("V15: what is drawn on the new screen is there on the present one", async (
   await linkReady(page);
   await expect(page.locator("[data-plan]")).toHaveAttribute("data-hash", hash ?? "");
 });
+
+test("B0.26 F46, F48 to F50: undo when there is a step, one row of fields, no words marked", async ({
+  page,
+}) => {
+  await openPrepared(page, "plot");
+  await toNewScreen(page);
+  await linkReady(page);
+  const undo = page.locator(".top-row").getByRole("button", { name: "Undo", exact: true });
+  const redo = page.locator(".top-row").getByRole("button", { name: "Redo", exact: true });
+  await expect(redo).toHaveAttribute("aria-disabled", "true");
+  const before = await commandCount(page);
+  await page.locator(".tools-row").getByRole("button", { name: "Box", exact: true }).click();
+  await clickAt(page, [15, 20]);
+  await expect.poll(() => commandCount(page)).toBe(before + 1);
+  await expect(undo).not.toHaveAttribute("aria-disabled");
+  await undo.click();
+  await expect(redo).not.toHaveAttribute("aria-disabled");
+  await redo.click();
+  await expect(redo).toHaveAttribute("aria-disabled", "true");
+
+  await page.keyboard.press("Control+a");
+  expect(await page.evaluate(() => getSelection()?.toString() ?? "")).toBe("");
+
+  // The box just drawn is chosen; its Parameters go when the Programme has the whole window.
+  await page.getByRole("button", { name: "Leave the tool" }).click();
+  await clickAt(page, [15, 20]);
+  await expect(page.locator('[data-panel="parameters"]')).toBeVisible();
+  await page.locator(".tools-row").getByRole("button", { name: "Room list", exact: true }).click();
+  await expect(page.locator("[data-programme-empty]")).toContainText("there is no programme yet");
+  await expect(page.locator('[data-panel="parameters"]')).toBeHidden();
+  const fields = page.getByRole("group", { name: "New room" }).locator(".field");
+  const tops = await fields.evaluateAll((all) => all.map((f) => f.getBoundingClientRect()));
+  expect(tops.length).toBe(4);
+  for (const f of tops) {
+    expect(f.top).toBeCloseTo(tops[0]?.top ?? 0, 0);
+    expect(f.width).toBeLessThan(400);
+  }
+  await page.screenshot({ path: `${SCREENS}/frame-room-list.png` });
+});
+
+test("B0.26 F10: a plot just drawn is fitted with its text, clear of the chat", async ({
+  page,
+}) => {
+  await openPrepared(page, "empty");
+  await toNewScreen(page);
+  await linkReady(page);
+  await page.locator(".rail").getByRole("button", { name: "Site" }).click();
+  const panel = page.locator('[data-panel="left"]');
+  await panel.getByRole("button", { name: "Bearings and distances" }).click();
+  const sides = [
+    ["12", "90"],
+    ["22", "0"],
+    ["12", "270"],
+    ["22", "180"],
+  ] as const;
+  for (const [i, [length, bearing]] of sides.entries()) {
+    await panel.getByLabel(`Side ${String(i + 1)} length`).fill(length);
+    await panel.getByLabel(`Side ${String(i + 1)} bearing`).fill(bearing);
+  }
+  await panel.getByRole("button", { name: "Apply" }).click();
+  await expect(page.locator(".sheet-text")).toContainText("264.00 m²");
+  const under = () =>
+    page.evaluate(() => {
+      const chat = document.querySelector(".chat")?.getBoundingClientRect().top ?? 0;
+      const all = [...document.querySelectorAll(".sheet-text text")];
+      return Math.max(...all.map((e) => e.getBoundingClientRect().bottom)) - chat;
+    });
+  await expect.poll(under).toBeLessThanOrEqual(1);
+});

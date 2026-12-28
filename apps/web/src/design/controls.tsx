@@ -92,21 +92,25 @@ interface IconButtonProps {
   active?: boolean;
   control?: string;
   tip?: string;
+  /** False while there is nothing it could do: it stays in place, grey, and does nothing. */
+  ready?: boolean;
   children?: ReactNode;
 }
 
 /** An icon-only button. Its name shows on hover and focus, and is its accessible name. */
 export function IconButton(p: IconButtonProps) {
   if (!useOnScreen()(p.later)) return null;
+  const works = p.later === undefined && p.ready !== false;
   return (
     <button
       type="button"
+      aria-disabled={p.ready === false ? true : undefined}
       className={`icon-button kind-${p.kind ?? "bar"}${p.active === true ? " is-active" : ""}`}
       aria-label={p.label}
       aria-pressed={p.pressed}
       data-control={p.control}
       {...greyed(p.label, p.later, p.tip)}
-      onClick={p.later === undefined ? p.onClick : undefined}
+      onClick={works ? p.onClick : undefined}
     >
       <Icon name={p.icon} size={p.size ?? "md"} />
       {p.children}

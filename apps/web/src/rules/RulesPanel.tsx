@@ -274,11 +274,14 @@ function Results() {
  * `children`, the figures, under the results. */
 export function RulesPanel({ site = true, children }: { site?: boolean; children?: ReactNode }) {
   if (planted("web.rules.panel")) throw new Error("A fault planted by a test.");
+  // What follows the results waits for them, so that it does not move under a click (B0.26 F7).
+  const results = useShownResults();
+  const waiting = useRules((s) => s.rules.attached != null && s.none === null) && results === null;
   return (
     <div className="rules-panel">
       <Governing />
       <Results />
-      {children}
+      {!waiting && children}
       {!site && <Questions />}
       {site ? <SiteFactsIfAttached /> : <ElementRulesIfAttached />}
       <ValueList />

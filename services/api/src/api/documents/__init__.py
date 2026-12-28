@@ -16,6 +16,7 @@ from api.documents.build import (
     marks,
     read_back,
     unreadable,
+    without_side_names,
 )
 from api.documents.errors import DocumentError
 from api.documents.template import Template, Templates, load_template
@@ -23,6 +24,7 @@ from api.documents.template import Template, Templates, load_template
 __all__ = [
     "differing",
     "label_measures",
+    "without_side_names",
     "DocumentError",
     "Report",
     "Template",

@@ -105,6 +105,15 @@
 .programme-add .field-value {
   width: 100%;
 }
+/* The new screen has the Programme over its whole window: one row, as wide as it needs. */
+.new-frame .programme-add {
+  flex-flow: row wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-4);
+}
+.new-frame .programme-add .field {
+  flex: 0 1 var(--panel-width);
+}
 .programme-own {
   display: flex;
   flex-direction: column;

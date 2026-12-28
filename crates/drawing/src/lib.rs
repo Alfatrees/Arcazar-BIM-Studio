@@ -430,34 +430,47 @@ pub fn plan_with(
     let n = scene.plot.len();
     // Outside is to the right of a counter-clockwise side, to the left of a clockwise one.
     let out = if twice_area(&plot) < 0.0 { -1.0 } else { 1.0 };
-    for (i, v) in scene.plot.iter().enumerate() {
-        let w = scene.plot[(i + 1) % n];
+    // A side's text at the first clear place, at most `far` mm further out, and as many lines
+    // along the side as `along` names; false when none is.
+    let beside = |place: &mut place::Placer, i: usize, figure: &str, far: u32, along: &[f64]| {
+        let (v, w) = (scene.plot[i], scene.plot[(i + 1) % n]);
         let (a, b) = (paper.at([v[0], v[1]]), paper.at([w[0], w[1]]));
         let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
         let len = libm::hypot(dx, dy).max(f64::MIN_POSITIVE);
         let normal = [out * dy / len, -out * dx / len];
-        let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
-        let figure = format!("plot.edge.{}.length", i + 1);
-        let (width, _) = place::size(options, None, &figure, None);
+        let mids = along.iter().map(|k| {
+            let d = k * options.line_mm / len;
+            [(a[0] + b[0]) / 2.0 + d * dx, (a[1] + b[1]) / 2.0 + d * dy]
+        });
+        let mids: Vec<[f64; 2]> = mids.collect();
+        let each = || (0..=far).flat_map(|extra| mids.iter().map(move |m| (f64::from(extra), *m)));
+        let (width, _) = place::size(options, None, figure, None);
         let room = |at, align| place::room(at, align, width, 1.0, options.line_mm);
         let mut candidates = Vec::new();
-        for extra in 0..=8 {
-            let outside = side_place(mid, normal, f64::from(extra), &room);
+        for (extra, mid) in each() {
+            let outside = side_place(mid, normal, extra, &room);
             if fits_frame(room(outside.0, outside.1), frame_mm) {
                 candidates.push(outside);
             }
         }
         // Where its text has no room outside (the plot fills the frame), just inside, reading
         // inward (second review: room kept for labels shrank the scale).
-        for extra in 0..=8 {
-            let (at, align) = side_place(mid, [-normal[0], -normal[1]], f64::from(extra), &room);
+        for (extra, mid) in each() {
+            let (at, align) = side_place(mid, [-normal[0], -normal[1]], extra, &room);
             candidates.push((inside_frame(at, room(at, align), frame_mm), align));
         }
-        if !candidates
+        candidates
             .into_iter()
-            .any(|(at, align)| place.put(at, align, None, &figure))
-        {
-            place.mark(place::bounds(&[a, b]), None, &figure);
+            .any(|(at, align)| place.put(at, align, None, figure))
+    };
+    let ends = |i: usize| {
+        let (v, w) = (scene.plot[i], scene.plot[(i + 1) % n]);
+        place::bounds(&[paper.at([v[0], v[1]]), paper.at([w[0], w[1]])])
+    };
+    for i in 0..n {
+        let figure = format!("plot.edge.{}.length", i + 1);
+        if !beside(&mut place, i, &figure, 8, &[0.0]) {
+            place.mark(ends(i), None, &figure);
         }
     }
     for (id, b) in &blocks_on {
@@ -478,6 +491,16 @@ pub fn plan_with(
     let plot_on = place::bounds(&on(&plot));
     if !place.below(plot_on, Some("drawing.plot"), "plot.area") {
         place.mark(plot_on, Some("drawing.plot"), "plot.area");
+    }
+    // What each side is, where the caller measured such a text: last, so that no other label
+    // gives way to it, and in the key with its length where it has no room (B0.26 F19).
+    for i in 0..n {
+        let name = format!("plot.edge.{}.name", i + 1);
+        let along = [0.0, 1.0, -1.0, 2.0, -2.0];
+        if options.widths.contains_key(&name) && !beside(&mut place, i, &name, 12, &along) {
+            let figure = format!("plot.edge.{}.length", i + 1);
+            place.mark(ends(i), Some(&name), &figure);
+        }
     }
     let place::Placer { labels, key, .. } = place;
     Ok(Drawing {

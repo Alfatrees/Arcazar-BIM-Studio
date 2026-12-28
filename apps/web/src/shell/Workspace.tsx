@@ -65,7 +65,10 @@ export function Workspace({ slots, actionLog, onSettings, panels }: WorkspacePro
       // While a text is typed the keys belong to that text.
       if (step !== null && typing(e.target)) return;
       if (step !== null) s.use(control(HISTORY[step]));
-      else if (e.key === "F2") s.runScreenAction("panel.commandLine");
+      // Ctrl+A outside a text would mark every word of the screen (B0.26 F50).
+      else if (e.key.toLowerCase() === "a" && (e.ctrlKey || e.metaKey) && !typing(e.target)) {
+        if (!s.newScreen) return;
+      } else if (e.key === "F2") s.runScreenAction("panel.commandLine");
       else if (e.key === "F4") s.toggleCollapsed();
       else if (e.key === "Escape" && s.screen === "viewOnly") s.setScreen("open");
       // Escape with unfinished work asks once, then discards it (B0.19, D-152 item 3).

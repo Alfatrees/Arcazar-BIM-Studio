@@ -3,6 +3,7 @@ Checks V30, V32, V33, V34, V35 and V36. The figures and drawings come from the c
 `report_kit`, as the job asks for them; nothing here computes a figure.
 """
 
+import asyncio
 import importlib.util
 import io
 import json
@@ -12,6 +13,7 @@ from typing import Any
 import pytest
 from api import core, documents
 from api.documents.build import Layout, _fonts, _table
+from api.reports import _make as _job
 from openpyxl import load_workbook
 from pypdf import PdfReader
 from reports.report_kit import (
@@ -20,6 +22,7 @@ from reports.report_kit import (
 from reports.report_kit import (
     F2,
     F2_EDGES,
+    OPTION,
     ROOT,
     TEMPLATE,
     ask,
@@ -531,8 +534,10 @@ def test_review_208_a_table_that_runs_on_repeats_its_headings():
 # B0.15 V9 -------------------------------------------------------------------------------
 
 
-def _with_programme(rows: list[dict[str, Any]], circulation: float = 0.2) -> Any:
-    project = p1()
+def _with_programme(
+    rows: list[dict[str, Any]], circulation: float = 0.2, project: Any = None
+) -> Any:
+    project = project or p1()
     args = {"programme": {"circulation": circulation, "rows": rows}}
     command = {"name": "programme.set", "version": 2, "args": args}
     answer = project.apply(json.dumps({"command": command, "author": KIT_AUTHOR, "time": 300}))
@@ -601,6 +606,97 @@ def test_b015_v9_a_project_without_a_programme_has_the_section_and_says_so():
     assert section["figures"] == [] and section["items"] == [] and section["error"] is None
     assert re.search(r"8\s*Programme\s*Room\s*Space type[^\d]*No items yet", _pages(report.pdf)[-1])
     assert 2 <= len(_pages(report.pdf)) <= 3
+
+
+class _Model:
+    """A project as the report's job asks it (`api.core.Model`)."""
+
+    def __init__(self, project: Any) -> None:
+        self.project = project
+
+    async def report_data(self, option: str) -> dict[str, Any]:
+        return ask(self.project, "report_data", {"option": option})
+
+    async def drawing(self, view: str, frame: list[float], labels: Any) -> dict[str, Any]:
+        args = {"view": view, "frame_mm": frame, "labels": labels}
+        answer = json.loads(self.project.query(json.dumps({"name": "drawing", "args": args})))
+        if "error" in answer:
+            e = answer["error"]
+            raise core.CoreError(e["code"], e["message"], e.get("module"))
+        found: dict[str, Any] = answer["ok"]
+        return found
+
+
+def _as_the_job(project: Any) -> documents.Report:
+    _, report = asyncio.run(_job(_Model(project), OPTION, _template(), AUTHOR, DATE))
+    return report
+
+
+def test_b026_f18_an_ordinary_house_with_its_programme_keeps_to_three_pages():
+    # The house of the exit test (E7): 17 rows, the longest name on two lines.
+    names = ["Foyer", "Living room", "Dining", "Kitchen", "Utility and wash area", "Bedroom"]
+    names += ["Common toilet", "Puja room", "Staircase hall", "Staircase hall above"]
+    names += ["Master bedroom", "Attached toilet", "Second bedroom", "Dressing", "Lounge"]
+    # Two more stand for the three rooms drawn in it, where this project says "No items yet".
+    names += ["Passage", "Balcony", "Store", "Terrace"]
+    rows = [{"name": n, "type": "store", "count": 1, "size": {"area": 9}} for n in names]
+    report = _as_the_job(_with_programme(rows))
+    pages = _pages(report.pdf)
+    assert len(pages) == 3
+    assert "Massing from the south-west" in pages[2] and "Gross" in pages[2]
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+
+
+def test_b026_f18_a_report_that_needs_more_pages_keeps_its_large_drawing():
+    rows = [
+        {"name": f"Room {i}", "type": "store", "count": 1, "size": {"area": 9}} for i in range(60)
+    ]
+    project = _with_programme(rows)
+    _, drawings, _ = _make(project)
+    report = _as_the_job(project)
+    pages = _pages(report.pdf)
+    assert len(pages) > 3
+    assert f"Scale 1:{drawings['axonometric']['scale']}" in pages[2]
+
+
+def test_b026_f18_a_plot_too_large_for_the_low_drawing_still_has_its_report():
+    # 100 m by 90 m: about 95 m high in the massing, and the low frame holds 92 m at 1:2000.
+    outline = [[0.0, 0.0, 0.0], [100.0, 0.0, 0.0], [100.0, 90.0, 0.0], [0.0, 90.0, 0.0]]
+    house = block(1, (50.0, 45.0), (20.0, 20.0), 4)
+    project = build(outline, F2_EDGES, sheet_named("TEST-A"), [house])
+    rows = [
+        {"name": f"Room {i}", "type": "store", "count": 1, "size": {"area": 9}} for i in range(60)
+    ]
+    report = _as_the_job(_with_programme(rows, project=project))
+    assert report.pages > 3
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+
+
+def test_b026_f19_the_names_of_the_sides_never_cost_a_page():
+    # Six sides that fill the frame: two names go to the key, whose lines push the plan over.
+    points = [(0, 0), (20, 0), (20, 30), (8, 30), (8, 24), (0, 24)]
+    edges = [{"role": "front", "road_width": 9.0}]
+    edges += [{"role": "rear" if i == 4 else "side", "road_width": None} for i in range(1, 6)]
+    outline = [[float(x), float(y), 0.0] for x, y in points]
+    house = block(1, (4.0, 10.0), (3.0, 3.0), 2)
+    project = build(outline, edges, sheet_named("TEST-A"), [house])
+    _, _, large = _make(project)
+    assert large.pages == 4
+    assert _as_the_job(project).pages == 3
+
+
+def test_b026_f19_the_plot_plan_names_each_side_its_road_and_its_setback():
+    report = _as_the_job(p1())
+    plan = _pages(report.pdf)[0]
+    # The sides of F2: the front on its road of 12 m, and the setbacks of sheet TEST-A.
+    texts = {f["id"]: f["text"] for f in report.manifest["figures"]}
+    for i, (letter, role) in enumerate(
+        (("A", "FRONT"), ("B", "SIDE"), ("C", "REAR"), ("D", "SIDE"))
+    ):
+        road = ", ROAD 12.00 M" if role == "FRONT" else ""
+        setback = str(texts[f"rules.setback.{i + 1}"]).upper()
+        assert f"{letter}, {role}{road}, SETBACK {setback}" in plan, plan
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
 
 
 def test_b015_v9_a_long_programme_runs_on_and_reads_back_whole():

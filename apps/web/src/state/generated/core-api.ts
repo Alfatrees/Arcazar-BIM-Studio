@@ -1436,6 +1436,7 @@ export type ReportArgs = { option: string };
 export type ReportData = {
   format: number;
   option: string;
+  plot_names: string[];
   plot_sides: string[];
   sections: ReportSection[];
   sequence: number;
