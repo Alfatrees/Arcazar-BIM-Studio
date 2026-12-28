@@ -405,6 +405,8 @@ export interface ReportRecord {
 export interface ResearchReport {
   sheet: unknown;
   not_found: { key: string; reason: string; code?: string }[];
+  /** The topics without any value; missing in a report made before B0.26. */
+  nothing?: { topic: string; reason: string }[];
   links_checked: { url: string; opened: boolean }[];
   usage: { calls: number; tokens: number; cost_usd: string };
   stopped: string | null;
@@ -1064,6 +1066,12 @@ export class ServerClient implements ProjectServer {
     return this.file(`/bye-law-orders/${encodeURIComponent(order)}/pages/${String(page)}`);
   }
 
+  /** Hands a file in to the project, and gives its id (B0.26 F36). */
+  async upload(project: string, file: File): Promise<string> {
+    const path = `/projects/${project}/uploads?name=${encodeURIComponent(file.name)}`;
+    return (await this.call<{ upload: { id: string } }>("POST", path, file)).upload.id;
+  }
+
   /** Starts a research job (B0.6 module I). */
   async research(project: string, ask: ResearchAsk): Promise<string> {
     return (
@@ -1455,9 +1463,11 @@ export class ServerClient implements ProjectServer {
         method,
         headers: {
           Authorization: `Bearer ${this.token}`,
-          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+          ...(body === undefined || body instanceof File
+            ? {}
+            : { "Content-Type": "application/json" }),
         },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : body instanceof File ? body : JSON.stringify(body),
       });
     } catch {
       throw new ServerError(0, "no_connection", "The server cannot be reached.");

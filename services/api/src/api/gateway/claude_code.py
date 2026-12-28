@@ -3,7 +3,8 @@ Claude Code installed and signed in on this computer. The sign-in is never read 
 program is started as the person would start it.
 
 The program gets no tool, no tool server and no personal setting; all it can do is answer in the
-shape `{text, calls}`. What it asks for is carried out, or refused, by the agent door as ever. A
+shape `{text, calls}`. One call alone may search the web: the one that looks for a place's bye-law
+(B0.26 F34). It opens no page; the links it names are opened and checked by `research.sources`. What it asks for is carried out, or refused, by the agent door as ever. A
 call that would be paid for beyond the plan stops all further calls until the server starts again.
 """
 
@@ -14,7 +15,7 @@ import subprocess
 import tempfile
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from datetime import datetime
 from typing import Any
 
@@ -29,6 +30,7 @@ KEPT = (
     *("USERPROFILE", "HOMEDRIVE", "HOMEPATH", "HOME", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA"),
     *("USERNAME", "USER", "LANG", "LC_ALL", "CLAUDE_CONFIG_DIR"),
 )
+SEARCH = "WebSearch"  # the program's own tool, for the call that looks for a bye-law
 OVERHEAD = 3_000  # tokens the program adds to a turn, on the high side
 MOST_OUT = 16_000  # tokens of one answer with the thinking before it
 # Our own limits for the program.
@@ -161,6 +163,7 @@ def _written(messages: list[dict[str, Any]]) -> str:
 
 class ClaudeCode:
     name = NAME
+    searches = True
 
     def __init__(self, settings: Settings) -> None:
         self._program = settings.claude_program
@@ -169,7 +172,7 @@ class ClaudeCode:
         self._most_out = settings.claude_reply or MOST_OUT
         self._seconds = settings.ai_seconds
 
-    def request(self, asked: gateway.Turn | list[str]) -> dict[str, Any]:
+    def request(self, asked: gateway.Turn | list[str], web: bool = False) -> dict[str, Any]:
         if isinstance(asked, list):
             shape = {
                 "type": "object",
@@ -177,7 +180,8 @@ class ClaudeCode:
                 "required": ["text"],
             }
             method = "Do what the message asks. Put your whole answer in `text`."
-            return self._whole(method, "\n\n".join(asked), shape)
+            whole = self._whole(method, "\n\n".join(asked), shape)
+            return {**whole, "tools": [SEARCH]} if web else whole
         tools = json.dumps(asked.tools, ensure_ascii=False)
         return self._whole(
             f"{asked.system}\n\n{SHAPE}\n{tools}",
@@ -194,8 +198,8 @@ class ClaudeCode:
         known = _paid.is_set() or time.time() < _limited
         return not known and _found(self._program[0]) is not None
 
-    async def complete(self, messages: list[str], call: int) -> gateway.Reply:
-        found = await self._ask(self.request(messages))
+    async def complete(self, messages: list[str], call: int, web: bool = False) -> gateway.Reply:
+        found = await self._ask(self.request(messages, web))
         return gateway.Reply(
             str(found["text"]), found["model"], found["input_tokens"], found["output_tokens"]
         )
@@ -215,7 +219,7 @@ class ClaudeCode:
         started: list[subprocess.Popen[str]] = []
         given_up = threading.Event()
         try:
-            parts = (asked["system"], asked["said"], asked["shape"])
+            parts = (asked["system"], asked["said"], asked["shape"], asked.get("tools", []))
             return await asyncio.to_thread(self._run, *parts, started, given_up)
         except asyncio.CancelledError:
             # The time ran out, or the run was stopped: no process is left behind.
@@ -229,6 +233,7 @@ class ClaudeCode:
         system: str,
         said: str,
         shape: dict[str, Any],
+        tools: list[str],
         started: list[subprocess.Popen[str]],
         given_up: threading.Event,
     ) -> dict[str, Any]:
@@ -245,7 +250,8 @@ class ClaudeCode:
                     program,
                     *self._program[1:],
                     "--print",
-                    *("--tools", ""),
+                    *("--tools", ",".join(tools)),
+                    *(("--allowedTools", ",".join(tools)) if tools else ()),
                     "--strict-mcp-config",
                     *("--setting-sources", ""),
                     "--safe-mode",
@@ -288,7 +294,7 @@ class ClaudeCode:
                     if _paid.is_set():
                         raise paid_usage() from None
                     raise gateway.ProviderDown("Claude Code ended before it was asked") from None
-                return _read(_events(process.stdout))
+                return _read(_events(process.stdout), tools)
             except Unfinished as ended:
                 if _paid.is_set():  # ended because of the call beside it
                     raise paid_usage() from None
@@ -319,7 +325,7 @@ def _events(lines: Any) -> Iterator[dict[str, Any]]:
             yield found
 
 
-def _read(events: Iterator[dict[str, Any]]) -> dict[str, Any]:
+def _read(events: Iterator[dict[str, Any]], tools: Sequence[str] = ()) -> dict[str, Any]:
     """The answer in what the program reports, line by line. Its first line says what it was
     given; no answer is taken from a call that did not say plainly that the plan pays (R4)."""
     begun, by_plan, limit, model = False, False, None, ""
@@ -328,7 +334,7 @@ def _read(events: Iterator[dict[str, Any]]) -> dict[str, Any]:
         if kind == "system" and e.get("subtype") == "init":
             if e.get("apiKeySource") != "none":
                 raise _stop_paying()
-            if set(e.get("tools") or ()) - {"StructuredOutput"} or e.get("mcp_servers"):
+            if set(e.get("tools") or ()) - {"StructuredOutput", *tools} or e.get("mcp_servers"):
                 raise gateway.ProviderDown("Claude Code was given tools of its own")
             begun, model = True, str(e.get("model", ""))
         elif kind == "rate_limit_event":

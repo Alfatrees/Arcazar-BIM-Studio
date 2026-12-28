@@ -240,6 +240,38 @@ test("Rules: a bye-law added, its verdict, and the figures with their limits", a
   await page.screenshot({ path: `${SCREENS}/panel-rules-verdict.png` });
 });
 
+test("B0.26 F36: a bye-law handed in is researched, and what was found is stored and used", async ({
+  page,
+}) => {
+  await openNew(page, "programme");
+  await box(page, "Rules").click();
+  const start = panel(page).getByRole("button", { name: "Start research" });
+  await start.click();
+  await expect(panel(page)).toContainText("Type the state, the city and the building category.");
+  await panel(page).getByLabel("State", { exact: true }).fill("Test State");
+  await panel(page).getByLabel("City", { exact: true }).fill("Test City");
+  await panel(page).getByLabel("Building category").fill("Residential");
+  const law = "4.1 The front setback shall be 6 m for every plot.";
+  const hand = panel(page).getByLabel(/^Hand in/);
+  await hand.setInputFiles({ name: "law.txt", mimeType: "text/plain", buffer: Buffer.from(law) });
+  const named = panel(page).locator("[data-research-document]");
+  await expect(named).toContainText("law.txt");
+  // Taken back, and handed in again.
+  await panel(page).getByRole("button", { name: "Without a document" }).click();
+  await expect(named).toHaveCount(0);
+  await hand.setInputFiles({ name: "law.txt", mimeType: "text/plain", buffer: Buffer.from(law) });
+  await start.click();
+  const report = panel(page).locator("[data-research-report]");
+  await expect(report).toContainText("Values found with a checked source", { timeout: 60_000 });
+  // The test model answers the first topic alone.
+  await expect(report.locator("[data-nothing-for]")).toHaveCount(3);
+  await report.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${SCREENS}/panel-rules-research.png` });
+  await report.getByRole("button", { name: "Store in your library" }).click();
+  await expect(report).toContainText("Stored in your library.");
+  await expect(panel(page).getByRole("button", { name: /^Use RESEARCH-/ })).toBeVisible();
+});
+
 test("Views, Layers and Activity do their real work", async ({ page }) => {
   await openNew(page, "programme");
   await box(page, "Layers").click();
