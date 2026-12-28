@@ -62,6 +62,7 @@ type Check = "rules" | "reports" | "issues";
 function Checks({ shown }: { shown: Check }) {
   const [opened, setOpened] = useState({ rules: false, reports: false, issues: false });
   const revision = useSnapshot()?.revision;
+  const ended = useAi((s) => s.ended);
   if (!opened[shown]) setOpened({ ...opened, [shown]: true });
   return (
     <>
@@ -80,7 +81,7 @@ function Checks({ shown }: { shown: Check }) {
             message="This panel stopped working."
             showError
           >
-            <ReportsPanel />
+            <ReportsPanel again={ended} />
           </PanelBoundary>
         </div>
       )}

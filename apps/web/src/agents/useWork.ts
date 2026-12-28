@@ -84,6 +84,7 @@ export function useWork(
     }, WAIT_MS);
     return () => {
       clearInterval(timer);
+      useAi.setState((s) => ({ ended: s.ended + 1 }));
     };
   }, [busy, run?.id, read, onMissed]);
 

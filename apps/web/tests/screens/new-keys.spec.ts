@@ -302,9 +302,14 @@ test("caps that were changed are marked, and put back only when confirmed", asyn
   // Money: nothing is kept without a person's word.
   await page.reload();
   await expect(run).toHaveValue("200");
+  // F53: the button asks for a confirmation only while there is one to give.
+  const confirm = page.getByRole("button", { name: AGAIN, exact: true });
+  await expect(confirm).toHaveClass(/tone-chip/);
   await press(page, "Put this whole part back");
   await expect(run).toHaveValue("150");
+  await expect(confirm).toHaveClass(/tone-accent/);
   await press(page, AGAIN);
+  await expect(confirm).toHaveClass(/tone-chip/);
   await expect(setting).toContainText("The caps are confirmed and hold at once.");
   await expect(setting).not.toContainText("Changed");
   await page.reload();

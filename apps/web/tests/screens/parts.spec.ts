@@ -6,7 +6,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openPrepared, showProperties, useTool } from "../canvas.js";
 import { attachSheet } from "../rule-sheet.js";
-import { inStep, newPerson, signIn, signInPage } from "../session.js";
+import { inStep, newPerson, signIn, signInPage, toEarlierScreen } from "../session.js";
 import { useSiteTool } from "../site.js";
 import { SCREENS } from "../workspace.js";
 
@@ -242,6 +242,9 @@ test("V12: keyboard: sign-in, a project, a plot by sides and angles, the program
   await page.keyboard.type(newPerson("keys"));
   await tabTo(page, page.getByRole("button", { name: "Sign in" }));
   await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Your projects" })).toBeVisible();
+  await toEarlierScreen(page);
+  await page.goto("/");
   await expect(page.getByRole("heading", { name: "Your projects" })).toBeVisible();
   await tabTo(page, page.getByLabel("New project name"));
   await page.keyboard.type("By keyboard");

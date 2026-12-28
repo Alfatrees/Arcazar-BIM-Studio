@@ -382,6 +382,8 @@ export interface ShellState {
   /** Set by the open project; `null` when it closes. */
   setProject: (project: ProjectName | null, editor: Editor | null) => void;
   setProjects: (projects: ProjectName[]) => void;
+  /** A project under its new name, in the top row and in the list. */
+  renameProject: (project: ProjectName) => void;
   setLink: (link: LinkView) => void;
   /** Selects an object by its identity. */
   select: (id: string | null) => void;
@@ -552,10 +554,10 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           if (s.newScreen && SITE_TOOLS[c.id] !== undefined) s.openShelf("site");
         };
         return {
-          theme: "dark",
-          newScreen: false,
-          // The new screen opens light (D-196).
-          otherTheme: "light",
+          // The new screen is the standard and opens light (D-196, D-207); the earlier one, dark.
+          theme: "light",
+          newScreen: true,
+          otherTheme: "dark",
           styles: { plan: "shaded", "3d": "shaded" },
           look: { from: "opening", count: 0 },
           density: "compact",
@@ -935,6 +937,11 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               case "project.open":
               case "project.recent":
               case "project.settings":
+                // F57: the new screen opens the project's own form.
+                if (action === "project.settings" && s.newScreen) {
+                  s.use(control("manage.manage.project-information-and-units"));
+                  return;
+                }
                 set({
                   request: action,
                   status: REQUEST_WORDS[action],
@@ -1125,6 +1132,11 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
           setProjects: (projects) => {
             set({ projects });
           },
+          renameProject: (named) => {
+            const now = (p: ProjectName) => (p.id === named.id ? { ...p, name: named.name } : p);
+            const { project, projects } = get();
+            set({ project: project === null ? null : now(project), projects: projects.map(now) });
+          },
           setLink: (link) => {
             set({ link });
           },
@@ -1185,6 +1197,15 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
       },
       {
         name: "arcazar.appearance",
+        // Version 1: the new screen became the standard (D-207). Who still had the earlier one is
+        // moved once, each screen with its own theme; who then goes back to it stays there.
+        version: 1,
+        migrate: (kept) => {
+          const was = kept as Pick<ShellState, "newScreen" | "theme" | "otherTheme">;
+          return was.newScreen
+            ? was
+            : { ...was, newScreen: true, theme: was.otherTheme, otherTheme: was.theme };
+        },
         storage: createJSONStorage(() => storage),
         partialize: (s) => ({
           theme: s.theme,

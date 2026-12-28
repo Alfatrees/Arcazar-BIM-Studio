@@ -111,6 +111,7 @@ export function Spending({ server, project, limits, words }: Props) {
             <CapsForm
               key={`${String(found.caps.run)} ${String(found.caps.day)} ${String(found.caps.month)} ${String(back)}`}
               caps={found.caps}
+              hold={found.caps.confirmed_at !== null}
               back={back > 0}
               busy={busy}
               confirm={found.caps.confirmed_at === null ? "Confirm the caps" : "Confirm these caps"}

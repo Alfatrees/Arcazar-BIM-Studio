@@ -22,6 +22,9 @@ interface Props {
   busy: boolean;
   /** Whether the proposed caps are filled in, in place of those that hold. */
   back?: boolean;
+  /** Whether `caps` hold already: with nothing else typed there is nothing left to confirm, and
+   * the button no longer asks for it. */
+  hold?: boolean;
   /** The words of the button that confirms. */
   confirm: string;
   onConfirm: (caps: AiCaps) => void;
@@ -43,11 +46,12 @@ function wrong(typed: Record<keyof AiCaps, string>, mostRun: number): string | n
   return null;
 }
 
-export function CapsForm({ caps, back = false, busy, confirm, onConfirm }: Props) {
+export function CapsForm({ caps, back = false, hold = false, busy, confirm, onConfirm }: Props) {
   const words = (c: AiCaps) => ({ run: String(c.run), day: String(c.day), month: String(c.month) });
   const [typed, setTyped] = useState(() => words(back ? PROPOSED : caps));
   const [fault, setFault] = useState<string | null>(null);
   const proposed = LINES.every(([what]) => typed[what].trim() === String(PROPOSED[what]));
+  const settled = hold && LINES.every(([what]) => typed[what].trim() === String(caps[what]));
   return (
     <form
       className="caps"
@@ -79,7 +83,7 @@ export function CapsForm({ caps, back = false, busy, confirm, onConfirm }: Props
       ))}
       {fault !== null && <Notice role="alert">{fault}</Notice>}
       <div className="actions">
-        <Button tone="accent" type="submit" ready={!busy}>
+        <Button tone={settled ? "chip" : "accent"} type="submit" ready={!busy}>
           {confirm}
         </Button>
         {!proposed && (

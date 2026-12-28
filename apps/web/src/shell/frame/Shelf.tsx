@@ -10,6 +10,7 @@ import type { IconName } from "../../design/icons.js";
 import { Notice } from "../../design/parts.js";
 import { SidePanel } from "../../design/SidePanel.js";
 import { Tabs } from "../../design/Tabs.js";
+import { useAi } from "../../agents/store.js";
 import { ElementsPanel } from "../../elements/ElementsPanel.js";
 import { IssuesPanel } from "../../issues/IssuesPanel.js";
 import { CommandLine, type ActionLog } from "../../panels/CommandLine.js";
@@ -227,6 +228,8 @@ export function Shelf({ actionLog, site }: ShelfProps) {
   const shelf = useShell((s) => s.shelf);
   const open = useShell((s) => docksShown(s) && isOpen(s, s.shelf));
   const width = useShell((s) => s.panels.left.width);
+  // F56: a report made by an agent is in the list as soon as the agent is done.
+  const ended = useAi((s) => s.ended);
   const [opened, setOpened] = useState<ShelfId[]>([]);
   if (open && !opened.includes(shelf)) setOpened([...opened, shelf]);
   const title = panelBoxes().find((b) => b.id === shelf)?.word ?? "";
@@ -248,7 +251,7 @@ export function Shelf({ actionLog, site }: ShelfProps) {
       case "issues":
         return <Issues shown={open && shelf === "issues"} />;
       case "reports":
-        return <ReportsPanel />;
+        return <ReportsPanel again={ended} />;
       case "library":
         return <Library />;
       case "activity":

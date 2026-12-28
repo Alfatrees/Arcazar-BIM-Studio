@@ -4,7 +4,7 @@
  * is shown in plain words.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { createProject, newPerson, signIn } from "../session.js";
+import { createProject, newPerson, signIn, toEarlierScreen } from "../session.js";
 
 async function signInByScreen(page: Page, person: string) {
   await page.goto("/");
@@ -12,6 +12,8 @@ async function signInByScreen(page: Page, person: string) {
   await page.getByLabel("Test person").fill(person);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Your projects" })).toBeVisible();
+  await toEarlierScreen(page);
+  await page.goto("/");
 }
 
 test("V1: each person sees only their own projects, even by typed address", async ({
@@ -133,6 +135,9 @@ test("V15: a project's address keeps its sign-in in a new tab, and opens after s
   await third.getByLabel("Test person").fill(person);
   await third.getByRole("button", { name: "Sign in" }).click();
   await expect(third).toHaveURL(address);
+  await expect(third.locator("[data-shell-ready]")).toBeVisible();
+  await toEarlierScreen(third);
+  await third.goto(address);
   await expect(third.locator("[data-shell-ready]")).toBeVisible();
   await expect(third.getByRole("button", { name: "Switch project" })).toContainText("Tabbed house");
 });

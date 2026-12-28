@@ -36,16 +36,24 @@ function memoryStorage(): Storage {
   };
 }
 
+/** The earlier screen, which the tests up to those of the new screen were written for: the new one is the
+ * standard since D-207, and a person comes back to the earlier one in the settings. */
+function earlierScreen(storage: Storage) {
+  const store = createShellStore(storage);
+  store.getState().setNewScreen(false);
+  return store;
+}
+
 describe("themes and visual styles (R23)", () => {
   test("dark is the default theme, and both windows start shaded", () => {
-    const s = createShellStore(memoryStorage()).getState();
+    const s = earlierScreen(memoryStorage()).getState();
     expect(s.theme).toBe("dark");
     expect(s.styles).toEqual({ plan: "shaded", "3d": "shaded" });
   });
 
   test("the theme and each window's visual style are remembered across a reload", () => {
     const storage = memoryStorage();
-    const first = createShellStore(storage);
+    const first = earlierScreen(storage);
     first.getState().setTheme("light");
     first.getState().setStyle("3d", "wireframe");
     const reloaded = createShellStore(storage).getState();
@@ -54,14 +62,14 @@ describe("themes and visual styles (R23)", () => {
   });
 
   test("choosing the wireframe theme draws both windows as wireframe", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     store.getState().setTheme("wireframe");
     expect(store.getState().styles).toEqual({ plan: "wireframe", "3d": "wireframe" });
   });
 
   test("density and reduced motion are remembered; units are the project's, not the shell's", () => {
     const storage = memoryStorage();
-    const first = createShellStore(storage).getState();
+    const first = earlierScreen(storage).getState();
     first.setDensity("comfortable");
     first.setReducedMotion(true);
     const reloaded = createShellStore(storage).getState();
@@ -76,7 +84,7 @@ describe("panels (R22)", () => {
   // D-121 item 4, D-125 item 3: Properties is the left dock's third tab, and Figures is closed
   // until asked for.
   test("the left dock and Arcazar AI start open; Figures and the command line closed", () => {
-    const { panels, leftTab } = createShellStore(memoryStorage()).getState();
+    const { panels, leftTab } = earlierScreen(memoryStorage()).getState();
     expect(panels.left.open && leftTab === "browser").toBe(true);
     expect(panels.figures.open).toBe(false);
     expect(panels.ai.open).toBe(true);
@@ -84,7 +92,7 @@ describe("panels (R22)", () => {
   });
 
   test("a panel button closes its open panel and reopens it, not minimised", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     store.getState().minimise("ai");
     expect(store.getState().panels.ai.minimised).toBe(true);
     store.getState().pressPanelButton("ai");
@@ -94,7 +102,7 @@ describe("panels (R22)", () => {
   });
 
   test("the Properties button opens the left dock on its tab, lit; a second press closes it", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     expect(store.getState().isLit("properties")).toBe(false);
     store.getState().pressPanelButton("properties");
     expect(store.getState()).toMatchObject({
@@ -109,7 +117,7 @@ describe("panels (R22)", () => {
   });
 
   test("the Project browser and Layers buttons share the left panel", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     expect(store.getState().leftTab).toBe("browser");
     store.getState().pressPanelButton("layers");
     expect(store.getState().leftTab).toBe("layers");
@@ -124,7 +132,7 @@ describe("panels (R22)", () => {
   });
 
   test("a panel is lit exactly while it shows", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     expect(store.getState().isLit("browser")).toBe(true);
     expect(store.getState().isLit("layers")).toBe(false);
     store.getState().pressPanelButton("figures");
@@ -134,7 +142,7 @@ describe("panels (R22)", () => {
   });
 
   test("resizing keeps a panel inside its limits", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     store.getState().resize("left", 10, 10);
     expect(store.getState().panels.left.width).toBe(PANEL_LIMITS.minWidth);
     expect(store.getState().panels.left.height).toBe(PANEL_LIMITS.minHeight);
@@ -147,7 +155,7 @@ describe("panels (R22)", () => {
 
 describe("screen states, windows and views", () => {
   test("collapse and view only, and back to open", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     store.getState().toggleCollapsed();
     expect(store.getState().screen).toBe("collapsed");
     store.getState().toggleCollapsed();
@@ -159,7 +167,7 @@ describe("screen states, windows and views", () => {
   });
 
   test("the plan alone fills the screen at the start; 3D and side by side are chosen (D-171)", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     expect(store.getState().views).toEqual(["plan-ground", "3d-south-east"]);
     expect(shownViews(store.getState())).toEqual(["plan-ground"]);
     store.getState().chooseView("3d-south-east");
@@ -174,7 +182,7 @@ describe("screen states, windows and views", () => {
   });
 
   test("closing a view's tab closes it; opening brings it back", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     store.getState().closeView("3d-south-east");
     expect(store.getState().views).toEqual(["plan-ground"]);
     store.getState().openView("3d-south-east");
@@ -185,14 +193,14 @@ describe("screen states, windows and views", () => {
 
 /** A store with the plan and the 3D view side by side, as a person chooses it (D-171). */
 function sideBySide() {
-  const store = createShellStore(memoryStorage());
+  const store = earlierScreen(memoryStorage());
   store.getState().setWindows("two");
   return store;
 }
 
 describe("the Programme as a view (B0.18 T22, F7, D-130)", () => {
   test("a Program tool opens it in the 3D window's place; closing it brings the 3D view back", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     store.getState().runScreenAction("programme.rooms");
     expect(store.getState().views).toEqual(["plan-ground", "programme", "3d-south-east"]);
     expect(store.getState().activeView).toBe("programme");
@@ -300,7 +308,7 @@ describe("the Programme as a view (B0.18 T22, F7, D-130)", () => {
       ],
     ];
     for (const [name, act] of routes) {
-      const store = createShellStore(memoryStorage());
+      const store = earlierScreen(memoryStorage());
       store.getState().runScreenAction("windows.one");
       store.getState().chooseView("plan-ground");
       store.getState().runScreenAction("programme.rooms");
@@ -312,7 +320,7 @@ describe("the Programme as a view (B0.18 T22, F7, D-130)", () => {
   });
 
   test("Two windows with the Programme open keeps it beside the plan, the plan chosen", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     store.getState().runScreenAction("windows.one");
     store.getState().runScreenAction("programme.rooms");
     expect(shown(store)).toEqual(["programme"]);
@@ -323,7 +331,7 @@ describe("the Programme as a view (B0.18 T22, F7, D-130)", () => {
 
   test("in One window, closing the Programme returns to the view shown before it", () => {
     for (const before of ["plan-ground", "3d-south-east"] as const) {
-      const store = createShellStore(memoryStorage());
+      const store = earlierScreen(memoryStorage());
       store.getState().runScreenAction("windows.one");
       store.getState().chooseView(before);
       store.getState().runScreenAction("programme.matrix");
@@ -347,7 +355,7 @@ describe("the Programme as a view (B0.18 T22, F7, D-130)", () => {
 
 describe("greyed controls do nothing (V16)", () => {
   test("using any later control leaves the whole screen state unchanged", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     const later = controls.filter((c) => laterOf(c) !== undefined);
     expect(later.length).toBeGreaterThan(100);
     const before = JSON.stringify(store.getState());
@@ -356,7 +364,7 @@ describe("greyed controls do nothing (V16)", () => {
   });
 
   test("using a working tool makes it the active tool and shows its prompt", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     const box = controls.find((c) => c.id === "concept.sketch.box");
     expect(box).toBeDefined();
     if (box) store.getState().use(box);
@@ -380,7 +388,7 @@ describe("the open project (T9 to T12)", () => {
   test("each undo and redo sent to the project is counted, so a tool can drop what it waits on (F15)", () => {
     // Recheck of pull request 160: the Room tool drops its pending first corner on Undo and Redo
     // themselves, not only when the model is drawn again.
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     expect(store.getState().historyMoves).toBe(0);
     store.getState().use(undo());
     expect(store.getState().historyMoves).toBe(0);
@@ -399,7 +407,7 @@ describe("the open project (T9 to T12)", () => {
   });
 
   test("undo and redo go to the open project; with none open, nothing happens", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     store.getState().use(undo());
     expect(store.getState().status).toBe("Nothing to undo.");
     const calls: string[] = [];
@@ -417,7 +425,7 @@ describe("the open project (T9 to T12)", () => {
   });
 
   test("while a change is on its way (B0.18 T22, D-130 N5), undo and redo wait and say so", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     const calls: string[] = [];
     store.getState().setProject(
       { id: "p", name: "A1" },
@@ -442,7 +450,7 @@ describe("the open project (T9 to T12)", () => {
   });
 
   test("only the holder lets undo go again, and a hold must say why (B0.18 T22)", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     expect(() => store.getState().hold("plan", "")).toThrow();
     expect(() => store.getState().hold("plan", "   ")).toThrow();
     expect(store.getState().held).toBeNull();
@@ -459,7 +467,7 @@ describe("the open project (T9 to T12)", () => {
   });
 
   test("a command waits while a drag's change is on its way, and goes after it (B0.26)", async () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     const sent: string[] = [];
     const send = (name: string) =>
       afterHold(store, () => {
@@ -478,7 +486,7 @@ describe("the open project (T9 to T12)", () => {
   });
 
   test("opening another project lets undo and redo go again (B0.18 T22)", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     store.getState().hold("plan", "the room is still being placed");
     store.getState().setProject({ id: "q", name: "A2" }, null);
     expect(store.getState().held).toBeNull();
@@ -487,7 +495,7 @@ describe("the open project (T9 to T12)", () => {
   });
 
   test("selecting an object names it, and a new project starts with nothing selected", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     store.getState().select("0193b500000070008000000000000001");
     expect(store.getState().selection).toBe("0193b500000070008000000000000001");
     expect(store.getState().status).toBe("Selected 0193b500000070008000000000000001.");
@@ -496,7 +504,7 @@ describe("the open project (T9 to T12)", () => {
   });
 
   test("the save state says how many changes wait to be sent", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     store.getState().setLink({ connection: "offline", unsent: 3 });
     store.getState().runScreenAction("project.saveState");
     expect(store.getState().status).toBe("3 changes wait to be sent to the server.");
@@ -506,7 +514,7 @@ describe("the open project (T9 to T12)", () => {
   });
 
   test("open, new and recent project open the Projects menu", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     for (const action of ["project.open", "project.new", "project.recent"] as const) {
       store.getState().setMenu(null);
       store.getState().runScreenAction(action);
@@ -517,7 +525,7 @@ describe("the open project (T9 to T12)", () => {
 
 describe("layers and fitting (B0.5 T17, T20)", () => {
   test("ticking a layer switches the panel to the ticked set; solo and all keep the ticks", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     expect(store.getState().layers).toEqual({ scope: "all", hidden: [], active: null });
     store.getState().toggleLayer("boxes");
     expect(store.getState().layers).toEqual({ scope: "set", hidden: ["boxes"], active: null });
@@ -529,7 +537,7 @@ describe("layers and fitting (B0.5 T17, T20)", () => {
   });
 
   test("Fit is asked of one window at a time", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     store.getState().fitView("plan");
     store.getState().fitView("plan");
     store.getState().fitView("3d");
@@ -555,7 +563,7 @@ describe("unfinished work and the tool queue (B0.19, D-152)", () => {
   };
 
   test("R1: another tool asked for while work is unfinished waits in the queue, once", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     const s = () => store.getState();
     s().use(free());
     s().setWork("plan", corners(3), () => undefined);
@@ -575,7 +583,7 @@ describe("unfinished work and the tool queue (B0.19, D-152)", () => {
   });
 
   test("R2: when the work becomes its command, the first queued tool is armed", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     const s = () => store.getState();
     s().use(free());
     s().setWork("plan", corners(3), () => undefined);
@@ -588,7 +596,7 @@ describe("unfinished work and the tool queue (B0.19, D-152)", () => {
   });
 
   test("R3: clearing the queue keeps the current tool and its work", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     const s = () => store.getState();
     s().use(free());
     s().setWork("plan", corners(3), () => undefined);
@@ -602,7 +610,7 @@ describe("unfinished work and the tool queue (B0.19, D-152)", () => {
   });
 
   test("R4, R5: the first discard asks and keeps the work; the second drops it and moves on", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     const s = () => store.getState();
     let dropped = 0;
     s().use(free());
@@ -621,12 +629,12 @@ describe("unfinished work and the tool queue (B0.19, D-152)", () => {
   });
 
   test("R4: a discard with nothing unfinished does nothing and says so to its caller", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     expect(store.getState().discard()).toBe(false);
   });
 
   test("R4: new work after the question asks again", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     const s = () => store.getState();
     let dropped = 0;
     s().use(free());
@@ -643,7 +651,7 @@ describe("unfinished work and the tool queue (B0.19, D-152)", () => {
   });
 
   test("R4: discarding with nothing queued keeps the tool armed, to continue", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     const s = () => store.getState();
     s().use(free());
     s().setWork("plan", corners(1), () => undefined);
@@ -654,7 +662,7 @@ describe("unfinished work and the tool queue (B0.19, D-152)", () => {
   });
 
   test("R4: closing a tool's panel with unfinished work asks first, then discards and closes", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     const s = () => store.getState();
     let dropped = 0;
     s().use(free());
@@ -673,7 +681,7 @@ describe("unfinished work and the tool queue (B0.19, D-152)", () => {
   });
 
   test("V8: one tool is armed at a time, and a project switch clears the work and the queue", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     const s = () => store.getState();
     s().setProject({ id: "p", name: "A1" }, editor);
     s().use(free());
@@ -689,7 +697,7 @@ describe("unfinished work and the tool queue (B0.19, D-152)", () => {
   });
 
   test("V9: a part that closes while holding work leaves no record, and the queue moves on", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     const s = () => store.getState();
     s().use(free());
     s().setWork("plan", corners(3), () => undefined);
@@ -711,7 +719,7 @@ describe("the discard question goes stale with what is on screen (B0.19 review)"
   const corners = { count: 3, what: "corners" };
 
   test("a tool asked for after the question replaces it, so the next discard asks again", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     const s = () => store.getState();
     let dropped = 0;
     s().use(tool("concept.sketch.free-shape"));
@@ -726,7 +734,7 @@ describe("the discard question goes stale with what is on screen (B0.19 review)"
   });
 
   test("another message after the question replaces it, so the next discard asks again", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     const s = () => store.getState();
     let dropped = 0;
     s().setWork("plan", corners, () => {
@@ -739,7 +747,7 @@ describe("the discard question goes stale with what is on screen (B0.19 review)"
   });
 
   test("a panel's Close asked about, then the work finished by its command, keeps the tool", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     const s = () => store.getState();
     s().use(tool("concept.sketch.free-shape"));
     s().setWork("site", { count: 2, what: "typed values", finish: "Apply" }, () => undefined);
@@ -749,7 +757,7 @@ describe("the discard question goes stale with what is on screen (B0.19 review)"
   });
 
   test("a panel's Close asked about, then more typing, then Escape twice keeps the tool", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     const s = () => store.getState();
     s().use(tool("concept.sketch.free-shape"));
     s().setWork("site", { count: 2, what: "typed values", finish: "Apply" }, () => undefined);
@@ -764,7 +772,7 @@ describe("the discard question goes stale with what is on screen (B0.19 review)"
 
 describe("one layout (B0.23 R13, R14, D-180)", () => {
   test("Rules and Reports share one place: opening one closes the other", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     store.getState().runScreenAction("panel.rules");
     store.getState().runScreenAction("panel.reports");
     expect(store.getState().panels.reports.open).toBe(true);
@@ -772,7 +780,7 @@ describe("one layout (B0.23 R13, R14, D-180)", () => {
   });
 
   test("a narrow window shows one side; opening a panel brings its side forward", () => {
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     store.getState().setNarrow(true);
     expect(panelShown(store.getState(), "left")).toBe(true);
     expect(panelShown(store.getState(), "ai")).toBe(false);
@@ -822,12 +830,12 @@ describe("one layout (B0.23 R13, R14, D-180)", () => {
       ],
     ];
     for (const [name, act] of ends) {
-      const store = createShellStore(memoryStorage());
+      const store = earlierScreen(memoryStorage());
       store.getState().compare(true);
       act(store.getState());
       expect(store.getState().comparing, name).toBe(false);
     }
-    const store = createShellStore(memoryStorage());
+    const store = earlierScreen(memoryStorage());
     store.getState().compare(true);
     store.getState().runScreenAction("panel.rules");
     expect(store.getState().comparing).toBe(true);
@@ -835,7 +843,7 @@ describe("one layout (B0.23 R13, R14, D-180)", () => {
 
   test("planned tools are hidden at first, and the choice is remembered", () => {
     const storage = memoryStorage();
-    const first = createShellStore(storage);
+    const first = earlierScreen(storage);
     expect(first.getState().plannedTools).toBe(false);
     first.getState().runScreenAction("tools.planned");
     expect(createShellStore(storage).getState().plannedTools).toBe(true);
@@ -843,22 +851,40 @@ describe("one layout (B0.23 R13, R14, D-180)", () => {
 });
 
 describe("the new screen (B0.24, R23)", () => {
-  test("it is off at first, opens light, and each screen keeps its own theme", () => {
+  test("it is the standard, opens light, and each screen keeps its own theme", () => {
     const storage = memoryStorage();
     const store = createShellStore(storage);
-    expect(store.getState().newScreen).toBe(false);
-    store.getState().setTheme("wireframe");
+    expect(store.getState()).toMatchObject({ newScreen: true, theme: "light" });
+    // Asked for twice, it changes nothing.
     store.getState().setNewScreen(true);
     expect(store.getState().theme).toBe("light");
     store.getState().setTheme("dark");
-    // Asked for twice, it changes nothing.
-    store.getState().setNewScreen(true);
+    store.getState().setNewScreen(false);
+    expect(store.getState().theme).toBe("dark");
+    store.getState().setTheme("wireframe");
+    // Who goes back to the earlier screen stays on it.
     const reloaded = createShellStore(storage);
-    expect(reloaded.getState()).toMatchObject({ newScreen: true, theme: "dark" });
-    reloaded.getState().setNewScreen(false);
-    expect(reloaded.getState().theme).toBe("wireframe");
+    expect(reloaded.getState()).toMatchObject({ newScreen: false, theme: "wireframe" });
     reloaded.getState().setNewScreen(true);
     expect(reloaded.getState().theme).toBe("dark");
+  });
+
+  test("who had the earlier screen before it was the standard is moved once (D-207)", () => {
+    const kept = (newScreen: boolean, theme: string, otherTheme: string) => {
+      const storage = memoryStorage();
+      storage.setItem(
+        "arcazar.appearance",
+        JSON.stringify({ state: { newScreen, theme, otherTheme, density: "roomy" }, version: 0 }),
+      );
+      return createShellStore(storage).getState();
+    };
+    expect(kept(false, "wireframe", "light")).toMatchObject({
+      newScreen: true,
+      theme: "light",
+      otherTheme: "wireframe",
+      density: "roomy",
+    });
+    expect(kept(true, "dark", "wireframe")).toMatchObject({ newScreen: true, theme: "dark" });
   });
 
   test("one panel stands at the left; its box opens and folds it, and actions lead to it (R35)", () => {

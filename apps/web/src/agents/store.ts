@@ -18,6 +18,9 @@ interface AiState {
   brief: string;
   /** The run being looked at; none: the box alone. */
   run: string | null;
+  /** How many runs came to their end while they were looked at: what they made elsewhere, a report
+   * or an issue, is then there to be read. */
+  ended: number;
   /** Where the comparison of options is drawn: the docks give it. */
   place: HTMLElement | null;
   setPlace: (place: HTMLElement | null) => void;
@@ -35,6 +38,7 @@ export const useAi = create<AiState>((set) => ({
   job: null,
   brief: "",
   run: null,
+  ended: 0,
   place: null,
   setPlace: (place) => {
     set({ place });

@@ -486,8 +486,8 @@ function Appearance() {
           Use the new screen
         </Checkbox>
         <p>
-          It is ready to be tried. Your projects stay as they are, and you can come back at any
-          time.
+          This is the standard screen. Without it you see the earlier one, which stays for one more
+          release. Your projects are the same on both.
         </p>
       </Setting>
       <Setting
