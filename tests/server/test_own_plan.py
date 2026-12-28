@@ -367,3 +367,26 @@ def test_b024_v23_why_the_model_cannot_answer_now(plan, monkeypatch):
     assert gateway.not_ready(now) == (None, None)
     claude_code._paid.set()
     assert gateway.not_ready(now) == ("server.gateway.paid_usage", None)
+
+
+def test_b026_only_the_search_for_a_bye_law_gets_the_web_search(plan):
+    """One tool, for one call; any other tool, or the search in another call, is refused."""
+    done = {**RESULT, "structured_output": {"text": "found"}}
+
+    def ask(tools, web):
+        lines = ({**INIT, "tools": ["StructuredOutput", *tools]}, limits(), done)
+        text = "".join(json.dumps(x) + "\n" for x in lines)
+        (plan.at / "lines.jsonl").write_text(text, "utf-8")
+        provider = gateway.provider_for(plan.settings)
+        return asyncio.run(provider.complete(["Find it"], 1, web=web))
+
+    assert ask(["WebSearch"], True).text == "found"
+    args = plan.seen()["args"]
+    for flag in ("--tools", "--allowedTools"):
+        assert args[args.index(flag) + 1] == "WebSearch"
+    assert ask([], False).text == "found"
+    args = plan.seen()["args"]
+    assert args[args.index("--tools") + 1] == "" and "--allowedTools" not in args
+    for tools, web in ((["WebSearch"], False), (["WebSearch", "WebFetch"], True)):
+        with pytest.raises(gateway.ProviderDown):
+            ask(tools, web)

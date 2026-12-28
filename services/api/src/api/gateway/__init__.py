@@ -117,14 +117,18 @@ class ProviderDown(Exception):
 class Provider(Protocol):
     name: str
 
-    async def complete(self, messages: list[str], call: int) -> Reply: ...
+    # Whether it can look something up on the web without a charge of its own (B0.26 F34).
+    searches: bool
+
+    async def complete(self, messages: list[str], call: int, web: bool = False) -> Reply: ...
 
     def most(self, turn: Turn) -> tuple[int, int]:
         """The most tokens the turn can use, in and out."""
         ...
 
-    def request(self, asked: Turn | list[str]) -> dict[str, Any]:
-        """What goes out for a turn, or for the messages of a job, whole and without the key."""
+    def request(self, asked: Turn | list[str], web: bool = False) -> dict[str, Any]:
+        """What goes out for a turn, or for the messages of a job, whole and without the key.
+        `web`: the answer to a job may use a web search."""
         ...
 
     async def converse(self, turn: Turn) -> Any:
@@ -150,25 +154,29 @@ class FakeProvider:
     reply to each step, the last one again past the end: `{text, calls: [{tool, arguments}],
     input_tokens, output_tokens}`. An argument `{"$from": [tool, key, …]}` is taken from the
     newest result of that tool in the conversation, as a model would read it, and
-    `{"$asked": key, "else": value}` from what the task asks for. `fail`, `refuse`,
+    `{"$asked": key, "else": value}` from what the task asks for. A script with `search`, one
+    reply, can also be asked for a web search. `fail`, `refuse`,
     `nonsense` and `hang` in a reply make that call go wrong in that way."""
 
     name = "fake"
 
     def __init__(self, path: str) -> None:
         self._script = json.loads(Path(path).read_text(encoding="utf-8"))
+        self.searches = "search" in self._script
 
-    def request(self, asked: Turn | list[str]) -> dict[str, Any]:
+    def request(self, asked: Turn | list[str], web: bool = False) -> dict[str, Any]:
         if isinstance(asked, list):
             return {"messages": asked}
         return {"system": asked.system, "messages": asked.messages, "tools": asked.tools}
 
-    async def complete(self, messages: list[str], call: int) -> Reply:
+    async def complete(self, messages: list[str], call: int, web: bool = False) -> Reply:
         _fake_prompts.extend(messages)
         if self._script.get("fail"):
             raise ProviderDown("the fake model is set to fail")
         replies = self._script["replies"]
-        r = replies[min(call, len(replies)) - 1]
+        # The search is the first call of a job that has one.
+        call -= self.searches and not web
+        r = self._script["search"] if web else replies[min(call, len(replies)) - 1]
         return Reply(str(r["text"]), "fake", int(r["input_tokens"]), int(r["output_tokens"]))
 
     def _scripted(self, turn: Turn) -> dict[str, Any]:
@@ -393,6 +401,14 @@ async def set_up(c: Conn, settings: Settings, account: str) -> None:
         raise spending.caps_missing()
 
 
+async def can_search(db: Database, settings: Settings, account: str) -> bool:
+    """Whether the model that answers this account can look something up on the web. A key pays
+    for each search beside the tokens, which no cap here counts: it is not used for one."""
+    async with db.tx(account, None) as c:
+        settings, paid = await _paid(c, settings, account)
+    return not paid and provider_for(settings).searches
+
+
 async def call(
     db: Database,
     settings: Settings,
@@ -401,10 +417,11 @@ async def call(
     job: str,
     messages: list[str],
     budget: int,
+    web: bool = False,
 ) -> Reply:
     """`_call_now`, and what its end says of the key is remembered."""
     async with _learning(db, account):
-        return await _call_now(db, settings, account, project, job, messages, budget)
+        return await _call_now(db, settings, account, project, job, messages, budget, web)
 
 
 async def _call_now(
@@ -415,6 +432,7 @@ async def _call_now(
     job: str,
     messages: list[str],
     budget: int,
+    web: bool,
 ) -> Reply:
     """One model call for `job` of `project`. Refused with `budget_reached` when the job's
     recorded tokens have reached `budget`; `unavailable` when the model cannot be reached.
@@ -430,6 +448,8 @@ async def _call_now(
     if paid:
         if used >= budget:
             raise budget_reached(budget)
+        if web:  # the key was chosen between `can_search` and now
+            raise unavailable()
         return await _call_paid(db, settings, account, project, job, messages, paid, began)
     provider = provider_for(settings)
     # Checked before the call: a call that starts under the budget may end over it, by at most
@@ -437,12 +457,12 @@ async def _call_now(
     if used >= budget:
         raise budget_reached(budget)
     async with db.tx(account, project) as c:
-        body = provider.request(messages)
+        body = provider.request(messages, web)
         await privacy.going_out(
             c, account, project, privacy.Asking(job, "research"), provider, body
         )
     try:
-        reply = await provider.complete(messages, made + 1)
+        reply = await provider.complete(messages, made + 1, web)
     except asyncio.CancelledError:
         # The job's time ran out mid-call: the call is still recorded, then the job stops.
         await asyncio.shield(_failed(db, settings, account, project, job, provider.name))

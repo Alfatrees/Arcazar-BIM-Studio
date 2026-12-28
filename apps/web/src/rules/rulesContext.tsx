@@ -32,6 +32,8 @@ export interface RulesServer {
   version(sheet: string, version: number): Promise<unknown>;
   /** Attaches a library sheet's version, or updates to it, then re-reads the model. */
   attach(sheet: string, version: number, update: boolean, authority?: string): Promise<void>;
+  /** Hands in a bye-law document, and gives its id. */
+  upload(file: File): Promise<string>;
   research(ask: ResearchAsk): Promise<string>;
   job(job: string): Promise<JobRecord>;
   report(job: string): Promise<ResearchReport>;
