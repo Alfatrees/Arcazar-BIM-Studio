@@ -14,6 +14,15 @@ const nothingOpen: WorkerAnswer = {
   }),
 };
 
+/** The answer to a request whose work threw. The core throws words when it refuses; anything
+ * else means that it stopped, and its open project answers no more (B0.26 F37). */
+export function thrown(error: unknown): WorkerAnswer | { stopped: string } {
+  const message = `The core could not run: ${String(error)}`;
+  return typeof error === "string"
+    ? { text: JSON.stringify({ error: { code: "InvalidArgument", message } }) }
+    : { stopped: message };
+}
+
 /** A handler of requests for one worker, over a loaded core. */
 export function createHandler(core: Core): (request: WorkerRequest) => WorkerAnswer {
   let open: CoreProject | null = null;

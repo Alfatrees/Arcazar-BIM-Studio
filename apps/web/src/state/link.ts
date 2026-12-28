@@ -23,7 +23,7 @@ import { wordsOf } from "./actionLog.js";
 import type { ApplyAnswer, Entry, QueryName, RawCommand } from "./generated/core-api.js";
 import type { ChangeQueue, NewChange, QueuedChange } from "./queue.js";
 import { ServerError, type ProjectServer, type ServerChange, type StepTarget } from "./server.js";
-import { CoreRefusal, type CoreWorker } from "./worker/client.js";
+import { CoreRefusal, CoreStopped, type CoreWorker } from "./worker/client.js";
 import type { DisplayPayload, Held } from "./worker/protocol.js";
 
 export type Connection = "connecting" | "online" | "offline" | "signedOut";
@@ -364,7 +364,11 @@ export class ProjectLink {
 
   private inOrder<T>(job: () => Promise<T>): Promise<T> {
     const run = this.serial.then(job, job);
-    this.serial = run.catch(() => undefined);
+    this.serial = run.catch((error: unknown) => {
+      // The open project answers no more: said, with Try again, which opens it anew. Said once:
+      // the screens ask again at every news of the link, and each of them is answered so.
+      if (error instanceof CoreStopped && !this.current.failed) this.failed(error);
+    });
     return run;
   }
 
@@ -509,7 +513,11 @@ export class ProjectLink {
           if (queued.op === "apply") this.localClients.set(made.entry.sequence, queued.client);
         } catch (error) {
           // Only the core's own refusal of this change drops it (B0.5 review, finding 1); a
-          // worker closed under it, or the link closed, keeps the queue.
+          // worker closed under it, or the link closed, keeps the queue. So does a core that
+          // stopped on it (B0.26 F37).
+          if (error instanceof CoreStopped) {
+            throw new CoreStopped(`"${describe(queued)}" stopped it. ${error.message}`);
+          }
           const genuine =
             error instanceof CoreRefusal && error.code !== "WorkerClosed" && !this.closed;
           if (!genuine) throw error;

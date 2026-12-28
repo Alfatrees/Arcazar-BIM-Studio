@@ -243,7 +243,7 @@ fn settle(p: &mut Plot) {
     let Some(marks) = &p.marks else { return };
     let o = outline(p);
     let sides = runs(p, &o);
-    let mut edges: Vec<EdgeData> = (0..o.len()).map(|e| stored(p, e)).collect();
+    let mut edges = p.edges.clone();
     for (s, (mark, role)) in sides.iter().zip(worked(marks, &o, &sides)) {
         for e in s.edges(o.len()) {
             edges[e] = EdgeData {
@@ -267,13 +267,21 @@ fn person(author: &Author) -> Result<String, ModelError> {
 }
 
 /// The plot with its marks. A plot marked edge by edge before B0.27 keeps what was marked: its
-/// roads and roles become marks without a name, with the longest front as the front.
+/// roads and roles become marks without a name, with the longest front as the front. A boundary
+/// that is not closed takes no mark: that would even its edges and hide what is to be mended.
 fn marked(m: &Model) -> Result<(Plot, Marks), ModelError> {
     let plot = m
         .site
         .plot
         .clone()
         .ok_or_else(|| invalid("the site has no plot yet; set it with site.set_plot"))?;
+    if plot.edges.len() != plot.outline.len() {
+        return Err(invalid(format!(
+            "the boundary of the plot is not closed: it has {} corners and {} edges. Mend it from its issue, or draw the plot again",
+            plot.outline.len(),
+            plot.edges.len()
+        )));
+    }
     if let Some(marks) = plot.marks.clone() {
         return Ok((plot, marks));
     }
@@ -281,8 +289,8 @@ fn marked(m: &Model) -> Result<(Plot, Marks), ModelError> {
     let mut marks = Marks::default();
     let mut longest = 0.0;
     for s in runs(&plot, &o) {
-        let of = |r: Role| s.edges(o.len()).find(|&e| stored(&plot, e).role == r);
-        let road = s.edges(o.len()).find_map(|e| stored(&plot, e).road_width);
+        let of = |r: Role| s.edges(o.len()).find(|&e| plot.edges[e].role == r);
+        let road = s.edges(o.len()).find_map(|e| plot.edges[e].road_width);
         let found = of(Role::Front)
             .map(|e| (e, Role::Front))
             .or_else(|| of(Role::Rear).map(|e| (e, Role::Rear)))
@@ -422,15 +430,15 @@ pub(crate) fn follow(
     from: &[Vec<usize>],
 ) -> Result<(), ModelError> {
     let old = before.ok_or_else(|| invalid("there is no plot yet that the edges came from"))?;
-    let n = now.outline.len();
+    let (n, sides) = (now.outline.len(), old.outline.len());
     let names = |own: &Vec<usize>| {
         let each: std::collections::BTreeSet<_> = own.iter().collect();
-        each.len() == own.len() && own.iter().all(|&e| e < old.edges.len())
+        each.len() == own.len() && own.iter().all(|&e| e < sides)
     };
     if from.len() != n || !from.iter().all(names) {
         return Err(invalid(format!(
             "from_edges names, for each of the {n} edges, edges of the plot before, each once, from 0 to {}",
-            old.edges.len() - 1
+            sides.saturating_sub(1)
         )));
     }
     if now.edges.iter().any(said) {
@@ -440,7 +448,7 @@ pub(crate) fn follow(
     }
     let Some(marks) = &old.marks else {
         for (e, own) in now.edges.iter_mut().zip(from) {
-            let known = || own.iter().map(|&i| old.edges[i]).filter(said);
+            let known = || own.iter().map(|&i| stored(old, i)).filter(said);
             let front = known().find(|k| k.role == Role::Front);
             if let Some(k) = front.or_else(|| known().next()) {
                 *e = k;
@@ -465,22 +473,22 @@ pub(crate) fn follow(
     let (was, is) = (runs(old, &outline(old)), runs(now, &outline(now)));
     // The sides that came from the old side of an edge: an edge of each, and its length.
     let on = |edge: usize| -> Vec<(usize, f64)> {
-        let Some(own) = was.iter().find(|s| has(s, edge, old.edges.len())) else {
+        let Some(own) = was.iter().find(|s| has(s, edge, sides)) else {
             return Vec::new();
         };
-        let came = |j: &usize| from[*j].iter().any(|&e| has(own, e, old.edges.len()));
+        let came = |j: &usize| from[*j].iter().any(|&e| has(own, e, sides));
         is.iter()
             .filter_map(|s| Some((s.edges(n).find(came)?, s.length)))
             .collect()
     };
-    let sides = marks.sides.iter().flat_map(|k| {
+    let kept = marks.sides.iter().flat_map(|k| {
         on(k.edge)
             .into_iter()
             .map(|(edge, _)| SideMark { edge, ..k.clone() })
     });
     // One mark for each side, the one that counts there, so that they never pile up.
     let all = Marks {
-        sides: sides.collect(),
+        sides: kept.collect(),
         ..Marks::default()
     };
     let counts = worked(&all, &outline(now), &is);

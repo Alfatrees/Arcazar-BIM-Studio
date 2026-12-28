@@ -825,6 +825,81 @@ describe("the state link after the B0.5 review", () => {
     expect(l.status().failed).toBe(false);
   });
 
+  /** The core, which stops at the call `at` of the open project while `stops` says so. */
+  function stopping(at: "apply" | "query", stops: () => boolean): Core {
+    return {
+      ...core,
+      openProject: (request) => {
+        const project = core.openProject(request);
+        const real = project[at].bind(project);
+        project[at] = (asked) => {
+          if (stops()) throw new Error("unreachable");
+          return real(asked);
+        };
+        return project;
+      },
+    };
+  }
+
+  test("B0.26 F37: a question that stops the core is said, and Try again opens the project", async () => {
+    let stops = false;
+    const worker = new CoreWorker(inProcessPort(stopping("query", () => stops)));
+    const l = link(new StandInServer(), memoryQueue(), { worker });
+    await l.start();
+    await l.settled();
+    stops = true;
+    await expect(l.query("site.sides")).rejects.toThrow("The core could not run");
+    expect(l.status()).toMatchObject({ opened: true, failed: true });
+    expect(l.status().message).toContain("Try again");
+    stops = false;
+    l.retry();
+    await until(() => !l.status().failed, "the project open again");
+    await expect(l.query("site.sides")).resolves.toMatchObject({ sides: [] });
+  });
+
+  test("B0.26 F37: screens that ask at every news of the link do not keep a stopped core busy", async () => {
+    let stops = false;
+    let asked = 0;
+    const count = () => {
+      asked++;
+      return stops;
+    };
+    const worker = new CoreWorker(inProcessPort(stopping("query", count)));
+    const l = link(new StandInServer(), memoryQueue(), { worker });
+    await l.start();
+    await l.settled();
+    l.subscribe(() => {
+      void l.query("project").catch(() => undefined);
+    });
+    stops = true;
+    await expect(l.query("site.sides")).rejects.toThrow("The core could not run");
+    await sleep(50);
+    const then = asked;
+    await sleep(50);
+    expect(asked).toBe(then);
+    expect(l.status().failed).toBe(true);
+  });
+
+  test("B0.26 F37: a core that stops while changes are replayed drops none of them", async () => {
+    const server = new StandInServer();
+    const queue = memoryQueue();
+    const first = link(server, queue);
+    await first.start();
+    server.down = true;
+    for (const command of table.slice(0, 2)) await first.apply(command);
+    await first.close();
+    server.down = false;
+    let stops = true;
+    const worker = new CoreWorker(inProcessPort(stopping("apply", () => stops)));
+    const l = link(server, queue, { worker });
+    await expect(l.start()).rejects.toThrow(/^The project could not be opened: "[^"]+" stopped/);
+    expect(await queue.list(ACCOUNT, PROJECT)).toHaveLength(2);
+    stops = false;
+    l.retry();
+    await l.settled();
+    expect(server.entries).toHaveLength(2);
+  });
+
   test("second review, finding 1: an undo queued offline survives a reload and reaches the server", async () => {
     // The undo names the command it means by that command's client id. After a reload the new
     // link knew no client ids, took the undo for one meant for another command, and dropped it.
