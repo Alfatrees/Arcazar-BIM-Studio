@@ -199,6 +199,9 @@ pub struct FarCheck {
     pub base: Option<f64>,
     /// Allowed at the maximum ratio, m².
     pub max: Option<f64>,
+    /// The design's floor area as a ratio of the plot: the FAR it uses (B0.26).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub used_ratio: Option<f64>,
     /// The base as a ratio of the plot: for a table worked in slices, that of this plot (B0.27).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub base_ratio: Option<f64>,

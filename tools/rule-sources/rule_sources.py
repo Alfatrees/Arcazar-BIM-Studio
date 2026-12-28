@@ -42,6 +42,7 @@ ORDERS = {
     "S2": "up-da-amendment-2025-11-21",
     "S3": "up-da-notification-2026-05-15",
     "S4": "up-da-clarification-2026-06-18",
+    "S5": "up-da-clarification-2025-11-21",
 }
 # The words a value may take, and the words of the text that say it.
 WORD_EVIDENCE = {

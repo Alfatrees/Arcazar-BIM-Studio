@@ -165,6 +165,16 @@ function Results() {
       <ul className="rules-limits">
         {brokenFirst(limitRows(results)).map((l) => (
           <li key={l.name} data-limit={l.name} data-outcome={l.outcome}>
+            {l.name === "far" && far.base_ratio != null && far.used_ratio != null && (
+              // What an architect asks first: a number of all floors over the site, never m².
+              <>
+                <span>Floor area ratio (FAR)</span>
+                <span className="rules-figure" data-far={far.used_ratio}>
+                  <strong>{formatNumber(far.used_ratio, 2)}</strong> of{" "}
+                  {formatNumber(far.base_ratio, 2)}
+                </span>
+              </>
+            )}
             <span>{l.label}</span>
             <span className="rules-figure">
               <strong>{showFigure(l.used, l.quantity, units)}</strong>

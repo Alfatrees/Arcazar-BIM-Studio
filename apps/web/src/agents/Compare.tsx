@@ -95,6 +95,13 @@ export function Compare({ tasks, read, stands, onKeep, onClose }: Props) {
         data-used={l.used}
         data-limit={l.limit ?? undefined}
       >
+        {l.ratio != null && (
+          <>
+            FAR {formatNumber(l.ratio, 2)}
+            {l.base_ratio != null && ` of ${formatNumber(l.base_ratio, 2)}`}
+            <br />
+          </>
+        )}
         {say(l.used, quantity)}
         {l.limit != null && ` of ${say(l.limit, quantity)}`}
       </span>

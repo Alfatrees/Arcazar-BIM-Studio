@@ -8,7 +8,7 @@
    "id": "slices",
    "number": 1,
    "title": "How the floor area ratio is worked for a plot above 300 m²",
-   "text": "Is the ratio worked through every slice of the plot from zero, or only from one row below? For a plot of 600 m² the first gives 1,070 m², the second 1,025 m².",
+   "text": "Is the ratio worked through every slice of the plot from zero, or only from one row below? For a plot of 600 m² the first gives a floor area ratio of 1.78, the second 1.71.",
    "clauses": [
     "3.2.2.1"
    ],

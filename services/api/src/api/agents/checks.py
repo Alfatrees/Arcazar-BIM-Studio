@@ -169,6 +169,15 @@ async def verify(model: Model) -> dict[str, Any]:
                 "used": check[name]["used"],
                 "limit": check[name].get("base" if name == "far" else "limit"),
                 "outcome": check[name]["outcome"],
+                # The same as people say it, a number (D-207); both are the core's.
+                **(
+                    {
+                        "ratio": check["far"].get("used_ratio"),
+                        "base_ratio": check["far"].get("base_ratio"),
+                    }
+                    if name == "far"
+                    else {}
+                ),
             }
             for name in RULES
         },

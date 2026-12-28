@@ -597,10 +597,11 @@ fn b020_v3_other_community_uses_have_no_low_setback_and_the_sheet_says_why() {
 }
 
 #[test]
-fn b020_v1_every_sheet_is_version_4_and_names_its_orders() {
+fn b020_v1_every_sheet_is_version_5_and_names_its_orders() {
     for (name, text) in up_files() {
         let h = core_rules::load(&text).unwrap().header;
-        assert_eq!(h.version, "4", "{name}");
+        // 5 since B0.26 took in the clarification of 21 November 2025 (was 4; D-207).
+        assert_eq!(h.version, "5", "{name}");
         assert!(
             !h.corrects.is_empty(),
             "{name}: what older versions had wrong"
@@ -615,6 +616,7 @@ fn b020_v1_every_sheet_is_version_4_and_names_its_orders() {
             "I/1150135/2025",
             "I/1327629/2026",
             "I/1368225/2026",
+            "I/1150142/2025",
         ] {
             assert!(orders.contains(&want), "{name}: {want}");
         }

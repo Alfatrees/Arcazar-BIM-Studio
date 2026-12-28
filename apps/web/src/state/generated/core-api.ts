@@ -555,6 +555,7 @@ export type FarCheck = {
   reason?: RuleError | null;
   trace: Trace;
   used: number;
+  used_ratio?: number | null;
 };
 
 /** A figure: a number in its unit, or a word such as `no_restriction`, with its trace. */
