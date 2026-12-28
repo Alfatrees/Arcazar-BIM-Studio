@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import type { Entry } from "../../src/state/generated/core-api.js";
-import { ask, openPrepared, screenOf } from "../canvas.js";
+import { ask, clickAt, openPrepared, screenOf, useTool } from "../canvas.js";
 import { linkReady } from "../session.js";
 import { storedPlot } from "../site.js";
 import { newTheme, SCREENS, toNewScreen } from "../workspace.js";
@@ -111,6 +111,12 @@ for (const { width, height, touch } of SIZES) {
 
 const TEST_A = fileURLToPath(
   new URL("../../../../tests/rules/sheets/TEST-A.json", import.meta.url),
+);
+const SINGLE_HOUSE = fileURLToPath(
+  new URL(
+    "../../../../packs/rule-sheets/up/da-residential-plotted-single-unit.json",
+    import.meta.url,
+  ),
 );
 const box = (page: Page, name: string) => page.locator(".rail").getByRole("button", { name });
 const names = async (page: Page) =>
@@ -238,6 +244,86 @@ test("Rules: a bye-law added, its verdict, and the figures with their limits", a
   await expect(panel(page).locator("[data-verdict]")).toBeVisible();
   await expect(panel(page).locator('[data-panel="figures"], .figures').first()).toBeVisible();
   await page.screenshot({ path: `${SCREENS}/panel-rules-verdict.png` });
+});
+
+test("B0.26 F12, F14: too many floors are said, and why no floor area can be bought", async ({
+  page,
+}) => {
+  // The prepared plot of 1,200 m², on a road of 6 m, and a house of 20 by 20 m on seven floors.
+  await openNew(page, "plot");
+  await useTool(page, "Box");
+  await clickAt(page, [15, 20]);
+  await useTool(page, "Select");
+  const values = page.locator('[data-panel="parameters"]');
+  for (const [name, value] of [
+    ["Width", "20"],
+    ["Depth", "20"],
+    ["Floors", "7"],
+  ] as const) {
+    const at = values.getByLabel(name, { exact: true });
+    await at.fill(value);
+    await at.press("Enter");
+    await expect(at).toHaveValue(new RegExp(`^${value}`));
+  }
+  await box(page, "Site").click();
+  const road = panel(page).getByLabel("Side A: road width");
+  await road.fill("6");
+  await panel(page).locator('[data-edge="0"]').getByRole("radio", { name: "Front" }).click();
+  await expect(road).toHaveValue(/^6/);
+  await box(page, "Rules").click();
+  // The shipped sheet for a house, as a person's own copy of it.
+  const own = JSON.parse(readFileSync(SINGLE_HOUSE, "utf8")) as { header: { id: string } };
+  own.header.id = "MY-HOUSE";
+  await panel(page)
+    .getByLabel("Add a sheet from a file")
+    .setInputFiles({
+      name: "my-house.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(own)),
+    });
+  await panel(page).getByRole("button", { name: "Use MY-HOUSE" }).click();
+  await panel(page).getByLabel("The project's development authority").fill("Test authority");
+  await panel(page).getByRole("button", { name: "Use for this authority" }).click();
+  await expect(panel(page).locator('[data-storeys="over"]')).toHaveText(
+    "An element has 7 floors, and 3 are allowed beside a stilt floor (clause 4.1.1).",
+  );
+  await expect(panel(page).locator("[data-not-met]")).toContainText("cannot be bought here");
+  await expect(panel(page).locator("[data-not-met]")).toContainText("the road is 6 m");
+  await expect(panel(page).locator("[data-verdict]")).toContainText("More floors than allowed");
+  await panel(page).locator('[data-storeys="over"]').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${SCREENS}/panel-rules-floors.png` });
+});
+
+test("B0.26 F36: a bye-law handed in is researched, and what was found is stored and used", async ({
+  page,
+}) => {
+  await openNew(page, "programme");
+  await box(page, "Rules").click();
+  const start = panel(page).getByRole("button", { name: "Start research" });
+  await start.click();
+  await expect(panel(page)).toContainText("Type the state, the city and the building category.");
+  await panel(page).getByLabel("State", { exact: true }).fill("Test State");
+  await panel(page).getByLabel("City", { exact: true }).fill("Test City");
+  await panel(page).getByLabel("Building category").fill("Residential");
+  const law = "4.1 The front setback shall be 6 m for every plot.";
+  const hand = panel(page).getByLabel(/^Hand in/);
+  await hand.setInputFiles({ name: "law.txt", mimeType: "text/plain", buffer: Buffer.from(law) });
+  const named = panel(page).locator("[data-research-document]");
+  await expect(named).toContainText("law.txt");
+  // Taken back, and handed in again.
+  await panel(page).getByRole("button", { name: "Without a document" }).click();
+  await expect(named).toHaveCount(0);
+  await hand.setInputFiles({ name: "law.txt", mimeType: "text/plain", buffer: Buffer.from(law) });
+  await start.click();
+  const report = panel(page).locator("[data-research-report]");
+  await expect(report).toContainText("Values found with a checked source", { timeout: 60_000 });
+  // The test model answers the first topic alone.
+  await expect(report.locator("[data-nothing-for]")).toHaveCount(3);
+  await report.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${SCREENS}/panel-rules-research.png` });
+  await report.getByRole("button", { name: "Store in your library" }).click();
+  await expect(report).toContainText("Stored in your library.");
+  await expect(panel(page).getByRole("button", { name: /^Use RESEARCH-/ })).toBeVisible();
 });
 
 test("Views, Layers and Activity do their real work", async ({ page }) => {

@@ -90,6 +90,8 @@ class Settings:
     report_template: str = ""
     # A research job's budget, in tokens, and the price of a million tokens in US dollars.
     research_budget_tokens: int = 100_000
+    # The same for research that reads the bye-law it found itself, on the person's own plan.
+    research_search_tokens: int = 250_000
     ai_price_in: float = 0.0
     ai_price_out: float = 0.0
     # The agents (B0.7): the longest a model may take to answer, the caps of one run, and the

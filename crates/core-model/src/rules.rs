@@ -978,11 +978,109 @@ pub struct RuleResults {
     /// `check.permission` in plain words and the project's units: the one wording that the
     /// screen, the report and the agents give (B0.22 R3).
     pub permission: String,
+    /// The elements with more floors than the bye-law allows, or than it allows without a stilt
+    /// floor under them (B0.26 F14).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub storeys: Vec<Storeys>,
     /// The subjects no rule is held for yet, in plain words (B0.22 R9).
     pub not_checked: Vec<String>,
     /// The figures of a person's answers that change nothing here, with why (B0.27 R12).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub answers_not_used: Vec<core_rules::NotUsed>,
+}
+
+/// An element with more floors than the bye-law's condition on the height names.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct Storeys {
+    /// The element.
+    pub object: ObjectId,
+    /// Its floors.
+    pub floors: u32,
+    /// The most that the bye-law allows, a stilt floor not counted.
+    pub most: u32,
+    /// Over the limit however they are counted. Otherwise it is over unless one of its floors is
+    /// the stilt floor, which no element says yet.
+    pub over: bool,
+    /// The clause.
+    pub clause: String,
+    /// The same in words: the one wording that the screen, the report and the agents give.
+    pub said: String,
+}
+
+/// The number of floors a condition of the bye-law names: "three floors at most, with stilts"
+/// gives 3. `None` when it names none.
+#[must_use]
+pub fn floors_at_most(condition: &str) -> Option<u32> {
+    const WORDS: [&str; 8] = [
+        "one", "two", "three", "four", "five", "six", "seven", "eight",
+    ];
+    let words: Vec<&str> = condition.split_whitespace().collect();
+    let at = words.windows(4).find(|w| {
+        matches!(w[1], "floors" | "storeys") && w[2] == "at" && w[3].trim_end_matches(',') == "most"
+    })?;
+    let n = WORDS.iter().position(|w| *w == at[0])?;
+    u32::try_from(n + 1).ok()
+}
+
+/// How many floors the condition of the height allows, whether beside a stilt floor, and the
+/// clause that the condition itself names before the one of the height.
+fn floor_limit(height: &core_rules::Figure) -> Option<(u32, bool, String)> {
+    height.trace.used.iter().find_map(|u| {
+        let said = u.condition.as_deref()?;
+        let own = said
+            .split_once("(clause ")
+            .and_then(|(_, rest)| rest.split([';', ')']).next());
+        Some((
+            floors_at_most(said)?,
+            said.contains("stilt"),
+            own.unwrap_or(&u.clause).to_string(),
+        ))
+    })
+}
+
+/// Whether so many floors are over the bye-law's number however they are counted.
+#[must_use]
+pub fn too_many_floors(height: &core_rules::Figure, floors: u32) -> bool {
+    floor_limit(height).is_some_and(|(most, stilts, _)| floors > most + u32::from(stilts))
+}
+
+/// The elements that the bye-law's number of floors does not allow, or not for certain. Each
+/// element by itself: one that stands on another is not counted with it.
+fn storeys(m: &Model, ids: &[ObjectId], height: &core_rules::Figure) -> Vec<Storeys> {
+    let Some((most, stilts, clause)) = floor_limit(height) else {
+        return Vec::new();
+    };
+    ids.iter()
+        .filter_map(|id| {
+            let floors = match &m.objects.get(id)?.body {
+                Body::Block { floors, .. } => *floors,
+                Body::Sketch {
+                    shape: SketchShape::Box { floors, .. } | SketchShape::Free { floors, .. },
+                    ..
+                } => (*floors)?,
+                _ => return None,
+            };
+            let over = floors > most + u32::from(stilts);
+            let beside = if stilts { " beside a stilt floor" } else { "" };
+            let said = if over {
+                format!("{floors} floors, and {most} are allowed{beside} (clause {clause})")
+            } else {
+                format!(
+                    "{floors} floors, within the limit of {most} only if one of them is the \
+                     stilt floor (clause {clause})"
+                )
+            };
+            (floors > most).then(|| Storeys {
+                object: id.clone(),
+                floors,
+                most,
+                over,
+                clause: clause.clone(),
+                said,
+            })
+        })
+        .collect()
 }
 
 /// Whether the use is permitted, in words: what is not met, or else what is not known.
@@ -1265,12 +1363,14 @@ pub fn results(m: &Model) -> Result<RuleResults, RuleError> {
     let (sheet, answers_not_used) = with_answers(m).ok_or_else(RuleError::no_sheet)?;
     let sheet = sheet.as_ref();
     let check = core_rules::check(sheet, &site, &blocks);
+    let permissible = core_rules::permissible(sheet, &site);
     Ok(RuleResults {
         sheet: sheet.header.id.clone(),
         version: sheet.header.version.clone(),
         authority: at.authority.clone(),
         envelope: core_rules::envelope(sheet, &site).ok(),
-        permissible: core_rules::permissible(sheet, &site),
+        storeys: storeys(m, &ids, &permissible.height),
+        permissible,
         permission: permission_words(&check.permission, &crate::property::unit_choice(m)),
         check,
         blocks: ids,

@@ -1062,10 +1062,10 @@
               "type": "null"
             }
           ],
-          "description": "The element that reaches outside, for `envelope`."
+          "description": "The element that reaches outside, for `envelope`; the one too high, for `storeys`."
         },
         "limit": {
-          "description": "The limit it is held to, m² or m; none for `envelope`.",
+          "description": "The limit it is held to, m², m or floors; none for `envelope`.",
           "format": "double",
           "type": [
             "number",
@@ -1073,7 +1073,7 @@
           ]
         },
         "rule": {
-          "description": "`coverage`, `far`, `height` or `envelope`.",
+          "description": "`coverage`, `far`, `height`, `envelope` or `storeys`.",
           "type": "string"
         },
         "text": {
@@ -9679,6 +9679,13 @@
           "$ref": "#/$defs/Site",
           "description": "The site as the rules read it."
         },
+        "storeys": {
+          "description": "The elements with more floors than the bye-law allows, or than it allows without a stilt\nfloor under them (B0.26 F14).",
+          "items": {
+            "$ref": "#/$defs/Storeys"
+          },
+          "type": "array"
+        },
         "version": {
           "description": "Its version.",
           "type": "string"
@@ -12110,6 +12117,48 @@
           ]
         }
       },
+      "type": "object"
+    },
+    "Storeys": {
+      "description": "An element with more floors than the bye-law's condition on the height names.",
+      "properties": {
+        "clause": {
+          "description": "The clause.",
+          "type": "string"
+        },
+        "floors": {
+          "description": "Its floors.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "most": {
+          "description": "The most that the bye-law allows, a stilt floor not counted.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "object": {
+          "$ref": "#/$defs/Id",
+          "description": "The element."
+        },
+        "over": {
+          "description": "Over the limit however they are counted. Otherwise it is over unless one of its floors is\nthe stilt floor, which no element says yet.",
+          "type": "boolean"
+        },
+        "said": {
+          "description": "The same in words: the one wording that the screen, the report and the agents give.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "object",
+        "floors",
+        "most",
+        "over",
+        "clause",
+        "said"
+      ],
       "type": "object"
     },
     "Table": {

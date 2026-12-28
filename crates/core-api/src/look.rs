@@ -16,13 +16,13 @@ const LOW_FLOOR: f64 = 2.75;
 #[derive(Debug, Clone, Serialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct Broken {
-    /// `coverage`, `far`, `height` or `envelope`.
+    /// `coverage`, `far`, `height`, `envelope` or `storeys`.
     pub rule: String,
-    /// The element that reaches outside, for `envelope`.
+    /// The element that reaches outside, for `envelope`; the one too high, for `storeys`.
     pub element: Option<ObjectId>,
     /// What is used, what is allowed, and the clause.
     pub text: String,
-    /// The limit it is held to, m² or m; none for `envelope`.
+    /// The limit it is held to, m², m or floors; none for `envelope`.
     pub limit: Option<f64>,
     /// The clause of that limit.
     pub clause: Option<String>,
@@ -64,32 +64,36 @@ pub(crate) fn look(session: &Session) -> LookAnswer {
             found.coverage_share = Some(r.check.coverage.used / plot);
             found.floor_area_ratio = Some(r.check.far.used / plot);
         }
-        let mut over = |rule: &str, outcome, used, allowed, q, trace: &Trace, key: &str| {
-            if outcome != Outcome::Fail {
-                return;
-            }
-            let shown = |v| model::show(v, q, Context::Drawing, &u);
-            let mut text = shown(used);
-            if let Some(allowed) = allowed {
-                text += &format!(", and {} is allowed", shown(allowed));
-            }
-            let by = trace.used.iter().find(|x| x.key == key);
-            if let Some(by) = by {
-                let whose = if by.by_answer.is_some() {
-                    ", by your answer"
-                } else {
-                    ""
-                };
-                text += &format!(" (clause {}{whose})", by.clause);
-            }
-            found.broken.push(Broken {
-                rule: rule.to_string(),
-                element: None,
-                text,
-                limit: allowed,
-                clause: by.map(|x| x.clause.clone()),
-            });
-        };
+        let mut over =
+            |rule: &str, outcome, used: f64, allowed: Option<f64>, q, trace: &Trace, key: &str| {
+                if outcome != Outcome::Fail {
+                    return;
+                }
+                let shown = |v| model::show(v, q, Context::Drawing, &u);
+                let mut text = shown(used);
+                // The coverage "after setbacks" is broken by an element outside them, however small.
+                if allowed.is_some_and(|a| used <= a) {
+                    text = "An element stands outside the setbacks".to_string();
+                } else if let Some(allowed) = allowed {
+                    text += &format!(", and {} is allowed", shown(allowed));
+                }
+                let by = trace.used.iter().find(|x| x.key == key);
+                if let Some(by) = by {
+                    let whose = if by.by_answer.is_some() {
+                        ", by your answer"
+                    } else {
+                        ""
+                    };
+                    text += &format!(" (clause {}{whose})", by.clause);
+                }
+                found.broken.push(Broken {
+                    rule: rule.to_string(),
+                    element: None,
+                    text,
+                    limit: allowed,
+                    clause: by.map(|x| x.clause.clone()),
+                });
+            };
         let c = &r.check;
         let (cover, far, high) = (&c.coverage, &c.far, &c.height);
         over(
@@ -144,33 +148,50 @@ pub(crate) fn look(session: &Session) -> LookAnswer {
                 });
             }
         }
+        for s in r.storeys.iter().filter(|s| s.over) {
+            found.broken.push(Broken {
+                rule: "storeys".to_string(),
+                element: Some(s.object.clone()),
+                text: s.said.clone(),
+                limit: Some(f64::from(s.most)),
+                clause: Some(s.clause.clone()),
+            });
+        }
         limit = r.permissible.height.trace.used.iter().find_map(|used| {
             let said = used.condition.as_deref()?;
             Some((
-                floors_at_most(said)?,
+                model::rules::floors_at_most(said)?,
                 format!("{said} (clause {})", used.clause),
             ))
         });
     }
+    // Told as a broken rule already: not said again as a condition.
+    let over = |found: &LookAnswer, id: &ObjectId| {
+        let mut broken = found.broken.iter();
+        broken.any(|b| b.rule == "storeys" && b.element.as_ref() == Some(id))
+    };
     for (id, o) in &m.objects {
+        let limit = limit.as_ref().filter(|_| !over(&found, id));
         // A sketch with floors is held to the rules like an element, so it is looked at too.
         if let Body::Sketch {
             label,
             shape:
                 SketchShape::Box {
                     floors: Some(floors),
-                    floor_height: Some(height),
+                    floor_height: height,
                     ..
                 }
                 | SketchShape::Free {
                     floors: Some(floors),
-                    floor_height: Some(height),
+                    floor_height: height,
                     ..
                 },
             ..
         } = &o.body
         {
-            odd(&mut found.odd, label, *floors, *height, limit.as_ref(), &u);
+            // One without a floor height yet is not low for it.
+            let height = height.unwrap_or(LOW_FLOOR);
+            odd(&mut found.odd, label, *floors, height, limit, &u);
         }
         if let Body::Block {
             name,
@@ -181,14 +202,7 @@ pub(crate) fn look(session: &Session) -> LookAnswer {
         } = &o.body
         {
             let roof = base_level + f64::from(*floors) * floor_height;
-            odd(
-                &mut found.odd,
-                name,
-                *floors,
-                *floor_height,
-                limit.as_ref(),
-                &u,
-            );
+            odd(&mut found.odd, name, *floors, *floor_height, limit, &u);
             match rooms_above(m, id, roof) {
                 0 => {}
                 1 => found
@@ -244,19 +258,4 @@ fn rooms_above(m: &Model, block: &ObjectId, roof: f64) -> usize {
                 .is_ok_and(|s| s.elevation > roof || tolerance::same_length(s.elevation, roof))
         })
         .count()
-}
-
-/// The number of floors a condition of the bye-law names: "three floors at most, with stilts"
-/// gives 3. `None` when it names none.
-#[must_use]
-pub fn floors_at_most(condition: &str) -> Option<u32> {
-    const WORDS: [&str; 8] = [
-        "one", "two", "three", "four", "five", "six", "seven", "eight",
-    ];
-    let words: Vec<&str> = condition.split_whitespace().collect();
-    let at = words.windows(4).find(|w| {
-        matches!(w[1], "floors" | "storeys") && w[2] == "at" && w[3].trim_end_matches(',') == "most"
-    })?;
-    let n = WORDS.iter().position(|w| *w == at[0])?;
-    u32::try_from(n + 1).ok()
 }

@@ -2400,6 +2400,7 @@ class RuleResults(TypedDict):
     proposed_roles: list[ProposedRole]
     sheet: str
     site: Site
+    storeys: NotRequired[list[Storeys]]
     version: str
 
 
@@ -3028,6 +3029,17 @@ class StepsAnswer(TypedDict):
 
     redo: NotRequired[int | None]
     undo: NotRequired[int | None]
+
+
+class Storeys(TypedDict):
+    """An element with more floors than the bye-law's condition on the height names."""
+
+    clause: str
+    floors: int
+    most: int
+    object: Id
+    over: bool
+    said: str
 
 
 class Table(TypedDict):

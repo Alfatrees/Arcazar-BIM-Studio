@@ -47,6 +47,8 @@ CELL_FORMATS = {
 
 # How much of a drawing's header band the north point takes: its box drawn at this size.
 NORTH_SCALE = 0.7
+# What a side of the plot is, on the plan.
+SIDE_NAME = re.compile(r"^plot\.edge\.\d+\.name$")
 
 
 @dataclass
@@ -286,6 +288,7 @@ def _name_texts(data: dict[str, Any], template: Template) -> dict[str, str]:
     for i, name in enumerate(data["plot_names"], start=1):
         setback = figures.get(f"rules.setback.{i}")
         if setback is not None:
+            # Without its mark, as the envelope's area here: section 3 marks it, and the page.
             name = f"{name}, {words['setback']} {setback['text']}"
         out[f"plot.edge.{i}.name"] = str(name).upper()
     return out
@@ -307,6 +310,14 @@ def label_measures(data: dict[str, Any], template: Template) -> dict[str, Any]:
     except core.CoreError as error:
         raise _unprintable(error) from None
     return {"line_mm": float(template["label_line_mm"]), "widths": widths}
+
+
+def without_side_names(measures: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The same widths without the names of the plot's sides, so a drawing leaves them out."""
+    if measures is None:
+        return None
+    widths = {k: w for k, w in measures["widths"].items() if not SIDE_NAME.match(k)}
+    return {**measures, "widths": widths}
 
 
 # Sections --------------------------------------------------------------------------------

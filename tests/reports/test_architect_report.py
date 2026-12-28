@@ -534,8 +534,10 @@ def test_review_208_a_table_that_runs_on_repeats_its_headings():
 # B0.15 V9 -------------------------------------------------------------------------------
 
 
-def _with_programme(rows: list[dict[str, Any]], circulation: float = 0.2) -> Any:
-    project = p1()
+def _with_programme(
+    rows: list[dict[str, Any]], circulation: float = 0.2, project: Any = None
+) -> Any:
+    project = project or p1()
     args = {"programme": {"circulation": circulation, "rows": rows}}
     command = {"name": "programme.set", "version": 2, "args": args}
     answer = project.apply(json.dumps({"command": command, "author": KIT_AUTHOR, "time": 300}))
@@ -616,7 +618,13 @@ class _Model:
         return ask(self.project, "report_data", {"option": option})
 
     async def drawing(self, view: str, frame: list[float], labels: Any) -> dict[str, Any]:
-        return ask(self.project, "drawing", {"view": view, "frame_mm": frame, "labels": labels})
+        args = {"view": view, "frame_mm": frame, "labels": labels}
+        answer = json.loads(self.project.query(json.dumps({"name": "drawing", "args": args})))
+        if "error" in answer:
+            e = answer["error"]
+            raise core.CoreError(e["code"], e["message"], e.get("module"))
+        found: dict[str, Any] = answer["ok"]
+        return found
 
 
 def _as_the_job(project: Any) -> documents.Report:
@@ -649,6 +657,32 @@ def test_b026_f18_a_report_that_needs_more_pages_keeps_its_large_drawing():
     pages = _pages(report.pdf)
     assert len(pages) > 3
     assert f"Scale 1:{drawings['axonometric']['scale']}" in pages[2]
+
+
+def test_b026_f18_a_plot_too_large_for_the_low_drawing_still_has_its_report():
+    # 100 m by 90 m: about 95 m high in the massing, and the low frame holds 92 m at 1:2000.
+    outline = [[0.0, 0.0, 0.0], [100.0, 0.0, 0.0], [100.0, 90.0, 0.0], [0.0, 90.0, 0.0]]
+    house = block(1, (50.0, 45.0), (20.0, 20.0), 4)
+    project = build(outline, F2_EDGES, sheet_named("TEST-A"), [house])
+    rows = [
+        {"name": f"Room {i}", "type": "store", "count": 1, "size": {"area": 9}} for i in range(60)
+    ]
+    report = _as_the_job(_with_programme(rows, project=project))
+    assert report.pages > 3
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+
+
+def test_b026_f19_the_names_of_the_sides_never_cost_a_page():
+    # Six sides that fill the frame: two names go to the key, whose lines push the plan over.
+    points = [(0, 0), (20, 0), (20, 30), (8, 30), (8, 24), (0, 24)]
+    edges = [{"role": "front", "road_width": 9.0}]
+    edges += [{"role": "rear" if i == 4 else "side", "road_width": None} for i in range(1, 6)]
+    outline = [[float(x), float(y), 0.0] for x, y in points]
+    house = block(1, (4.0, 10.0), (3.0, 3.0), 2)
+    project = build(outline, edges, sheet_named("TEST-A"), [house])
+    _, _, large = _make(project)
+    assert large.pages == 4
+    assert _as_the_job(project).pages == 3
 
 
 def test_b026_f19_the_plot_plan_names_each_side_its_road_and_its_setback():

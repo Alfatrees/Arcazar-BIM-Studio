@@ -407,3 +407,43 @@ def test_b027_what_permits_the_use_counts_as_an_answer_too():
 
     found = asyncio.run(checks.verify(Permitted()))
     assert (found["passed"], found["by_answer"], found["unverified"]) == (True, True, True)
+
+
+def test_b026_f33_a_design_with_too_many_floors_breaks_a_rule():
+    """The exit test of B0: four and five floors read "Keeps every rule that was checked", with
+    the bye-law's three floors at most as a note only. Five are too many however they are counted."""
+    import json
+    from pathlib import Path
+
+    from api.agents import checks
+    from reports.report_kit import OPTION, ask, block, build
+
+    path = "packs/rule-sheets/up/da-residential-plotted-single-unit.json"
+    sheet = json.loads(Path(__file__).parents[2].joinpath(path).read_text("utf-8"))
+    outline = [[0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [10.0, 20.0, 0.0], [0.0, 20.0, 0.0]]
+    edges = [{"role": r, "road_width": 9.0 if r == "front" else None} for r in ("front", "side")]
+    edges += [{"role": r, "road_width": None} for r in ("rear", "side")]
+
+    def verdict(floors: int):
+        house = block(1, (5.0, 10.0), (4.0, 4.0), floors)
+        project = build(outline, edges, sheet, [house], "Test authority")
+
+        class Drawn:
+            async def ask(self, name, args=None):
+                return ask(project, name, args or {})
+
+            async def rule_results(self):
+                return ask(project, "rules.results", {})
+
+        # The report says it too, beside the height.
+        parts = ask(project, "report_data", {"option": OPTION})["sections"]
+        items = [i for part in parts for i in part["items"]]
+        height = next(i["text"] for i in items if i["id"] == "check.height")
+        assert f"an element has {floors} floors" in height
+        return asyncio.run(checks.verify(Drawn()))
+
+    [found] = verdict(5)["findings"]
+    assert (found["rule"], found["value"], found["limit"]) == ("storeys", 5, 3)
+    assert found["clause"] == "3.2.4.1" and "beside a stilt floor" in found["reason"]
+    four = verdict(4)
+    assert four["findings"] == [] and "three floors at most" in four["odd"][0]

@@ -18,6 +18,7 @@ import {
   conditions,
   keyLabel,
   limitRows,
+  editionAfter,
   inNames,
   noLimit,
   outsideBlocks,
@@ -380,4 +381,33 @@ test("B0.27: a figure that rests on an answer says so with its source, never ver
   expect(verdict({ ...none, check: { ...plain, permission } }).says).toContain("by your answer");
   const envelope = { trace: { ...trace(false), used } } as unknown as RuleResults["envelope"];
   expect(verdict({ ...none, envelope }).says).toContain("by your answer");
+});
+
+test("more floors than the bye-law allows are said, and in the head of the panel (B0.26 F14)", () => {
+  const over = { object: "a1", floors: 5, most: 3, over: true };
+  const look = { ...over, floors: 4, over: false };
+  const limit = { used: 1, limit: 2, outcome: "pass", trace: trace(false) };
+  const of = (storeys: object[]) =>
+    verdict({
+      check: {
+        ...{ coverage: limit, far: limit, height: limit },
+        permission: { outcome: "permitted", trace: trace(false) },
+        blocks: [],
+      },
+      blocks: [],
+      envelope: null,
+      storeys,
+    } as unknown as RuleResults);
+  expect(of([over])).toEqual({ broken: true, says: "More floors than allowed" });
+  expect(of([look])).toEqual({
+    broken: false,
+    says: "No limit is broken, the number of floors to be looked at",
+  });
+});
+
+test("a bye-law's title says its year once (B0.26 F5)", () => {
+  const title = (instrument: string, edition: string) =>
+    `${instrument}${editionAfter({ instrument, edition })}`;
+  expect(title("Development Byelaws 2025", "2025 (PRF3)")).toBe("Development Byelaws 2025 (PRF3)");
+  expect(title("Test sheet", "1")).toBe("Test sheet, 1");
 });

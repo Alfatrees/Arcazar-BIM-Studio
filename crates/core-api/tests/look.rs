@@ -185,6 +185,39 @@ fn more_floors_than_the_condition_of_the_height_names_are_odd() {
             "House has 4 floors, and the height allowed is on a condition: three floors at most, with stilts (clause 3.2.4.1)"
         ])
     );
+    // Five are over it however they are counted: a broken rule, though 15 m high (B0.26 F14).
+    let mut p = site(10.0, 20.0, sheet);
+    element(&mut p, [5.0, 10.0], [6.0, 6.0], 5, 3.0);
+    let found = look(&p);
+    assert_eq!(found["odd"], json!([]));
+    let storeys: Vec<_> = found["broken"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|b| b["rule"] == "storeys")
+        .collect();
+    assert_eq!(storeys.len(), 1);
+    assert_eq!(
+        storeys[0]["text"],
+        "5 floors, and 3 are allowed beside a stilt floor (clause 3.2.4.1)"
+    );
+    // An element across the plot's side breaks the coverage "after setbacks" with 24 m² of 155 m².
+    let mut p = site(10.0, 20.0, sheet);
+    element(&mut p, [10.0, 10.0], [8.0, 6.0], 1, 3.0);
+    let found = look(&p);
+    let coverage = found["broken"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|b| b["rule"] == "coverage")
+        .unwrap()["text"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert!(
+        coverage.starts_with("An element stands outside the setbacks"),
+        "{coverage}"
+    );
     let mut p = site(10.0, 20.0, sheet);
     element(&mut p, [5.0, 10.0], [6.0, 6.0], 3, 3.0);
     assert_eq!(look(&p)["odd"], json!([]));

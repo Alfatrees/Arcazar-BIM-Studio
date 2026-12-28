@@ -1,5 +1,17 @@
 {
   "note": "The test model of the browser tests' server and of `just run` (B0.7 module D). It follows this script and understands no words. The figures and the rule checks it meets are the core's.",
+  "replies": [
+    {
+      "text": "{\"instrument\": \"Test Building Bye-laws\", \"edition\": \"2025\", \"edition_date\": \"2025-01-01\", \"values\": [{\"key\": \"setback.front\", \"unit\": \"m\", \"value\": 6, \"clause\": \"4.1\", \"page\": \"1\", \"quote\": \"The front setback shall be 6 m for every plot\"}]}",
+      "input_tokens": 500,
+      "output_tokens": 100
+    },
+    {
+      "text": "{\"instrument\": \"Test Building Bye-laws\", \"edition\": \"2025\", \"edition_date\": \"2025-01-01\", \"values\": []}",
+      "input_tokens": 500,
+      "output_tokens": 100
+    }
+  ],
   "agents": {
     "supervisor": [
       {
