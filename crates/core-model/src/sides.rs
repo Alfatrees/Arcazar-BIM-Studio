@@ -129,6 +129,15 @@ pub struct PlotSides {
     pub rear_needed: bool,
 }
 
+/// An edge of the plot as stored. A damaged plot may have more corners than edges (the
+/// self-audit's `geo.plot_closed`): an edge it lacks has no role and no road.
+fn stored(p: &Plot, edge: usize) -> EdgeData {
+    p.edges.get(edge).copied().unwrap_or(EdgeData {
+        role: Role::Side,
+        road_width: None,
+    })
+}
+
 fn outline(p: &Plot) -> Outline {
     Outline::new(
         p.outline
@@ -234,7 +243,7 @@ fn settle(p: &mut Plot) {
     let Some(marks) = &p.marks else { return };
     let o = outline(p);
     let sides = runs(p, &o);
-    let mut edges = p.edges.clone();
+    let mut edges: Vec<EdgeData> = (0..o.len()).map(|e| stored(p, e)).collect();
     for (s, (mark, role)) in sides.iter().zip(worked(marks, &o, &sides)) {
         for e in s.edges(o.len()) {
             edges[e] = EdgeData {
@@ -272,8 +281,8 @@ fn marked(m: &Model) -> Result<(Plot, Marks), ModelError> {
     let mut marks = Marks::default();
     let mut longest = 0.0;
     for s in runs(&plot, &o) {
-        let of = |r: Role| s.edges(o.len()).find(|&e| plot.edges[e].role == r);
-        let road = s.edges(o.len()).find_map(|e| plot.edges[e].road_width);
+        let of = |r: Role| s.edges(o.len()).find(|&e| stored(&plot, e).role == r);
+        let road = s.edges(o.len()).find_map(|e| stored(&plot, e).road_width);
         let found = of(Role::Front)
             .map(|e| (e, Role::Front))
             .or_else(|| of(Role::Rear).map(|e| (e, Role::Rear)))
@@ -616,7 +625,7 @@ pub fn sides(m: &Model) -> PlotSides {
         None => found
             .iter()
             .map(|s| {
-                let any = |r: Role| s.edges(n).any(|e| plot.edges[e].role == r);
+                let any = |r: Role| s.edges(n).any(|e| stored(plot, e).role == r);
                 let role = [Role::Front, Role::Rear].into_iter().find(|&r| any(r));
                 (None, Some(role.unwrap_or(Role::Side)))
             })
@@ -654,7 +663,7 @@ pub fn sides(m: &Model) -> PlotSides {
                 role,
                 worked_out: plot.marks.is_some() && mark.is_none() && front.is_some(),
                 by: mark.and_then(|k| k.by.clone()),
-                road_width: s.edges(n).find_map(|e| plot.edges[e].road_width),
+                road_width: s.edges(n).find_map(|e| stored(plot, e).road_width),
                 at: [at.x, at.y],
                 along: [way.x * turn, way.y * turn],
             };

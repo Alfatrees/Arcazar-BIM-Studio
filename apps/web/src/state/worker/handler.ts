@@ -19,9 +19,14 @@ export function createHandler(core: Core): (request: WorkerRequest) => WorkerAns
   let open: CoreProject | null = null;
   let held: Held | null = null;
   const close = () => {
-    open?.free();
+    const old = open;
     open = null;
     held = null;
+    try {
+      old?.free();
+    } catch {
+      // The core stopped on it and cannot free it either: it is let go, so the next one opens.
+    }
   };
   return (r) => {
     switch (r.op) {

@@ -548,3 +548,54 @@ fn corners_moved_by_hand_keep_the_curves_of_the_plot() {
         "InvalidArgument"
     );
 }
+
+/// B0.26 F37: a damaged design with an open boundary, one corner more than it has edges, is
+/// what the self-audit finds and mends. Until then every question is answered, with a figure
+/// or with a refusal, and the core never stops.
+#[test]
+fn f37_no_question_stops_the_core_on_an_open_boundary() {
+    let edge = json!({"role": "side", "road_width": null});
+    let plot = json!({"name": "site.set_plot", "version": 1, "args": {
+        "outline": [[0.0, 0.0, 0.0], [30.0, 0.0, 0.0], [30.0, 40.0, 0.0], [0.0, 40.0, 0.0]],
+        "edges": [{"role": "front", "road_width": 12.0}, edge, edge, edge]}});
+    let front = json!({"name": "site.set_front", "version": 1, "args": {"edge": 1}});
+    // The roles as they were stored, and as a person marked them.
+    for commands in [vec![&plot], vec![&plot, &front]] {
+        let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+        let mut entries: Vec<Value> = commands
+            .iter()
+            .map(|c| {
+                let request = json!({"command": c, "author": {"person": A}, "time": 1});
+                ok(&p.apply(&request.to_string()))["entry"].clone()
+            })
+            .collect();
+        entries.last_mut().unwrap()["change"]["site"][1]["plot"]["outline"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!([0.0, 0.5, 0.0]));
+        let request = json!({"project": P, "option": O, "entries": entries});
+        let mut p = Project::open(&request.to_string()).unwrap();
+        for name in QUERIES {
+            for args in [json!({}), json!({"annotations": {}})] {
+                let answer = parse(&p.query(&json!({"name": name, "args": args}).to_string()));
+                assert!(
+                    answer.get("ok").is_some() || answer.get("error").is_some(),
+                    "{name}"
+                );
+            }
+        }
+        let sides = ok(&p.query(&json!({"name": "site.sides"}).to_string()));
+        // The new corner lies on the line of the fourth side, so there are still four.
+        assert_eq!(sides["sides"].as_array().unwrap().len(), 4, "{sides}");
+        assert_eq!(sides["sides"][0]["role"], "front", "{sides}");
+        parse(&p.display().index);
+        // Nor does a side marked before the boundary is mended.
+        for (name, args) in [
+            ("site.set_front", json!({"edge": 2})),
+            ("site.set_side", json!({"edge": 4, "role": "side"})),
+        ] {
+            let command = json!({"name": name, "version": 1, "args": args});
+            p.apply(&json!({"command": command, "author": {"person": A}, "time": 1}).to_string());
+        }
+    }
+}
