@@ -831,7 +831,7 @@ pub fn not_checked(sheet: &Sheet) -> Vec<&'static str> {
 pub fn check(sheet: &Sheet, site: &Site, blocks: &[Block]) -> SiteCheck {
     let floor_area: f64 = blocks.iter().map(|b| b.floor_area).sum();
     let tallest = blocks.iter().map(|b| b.height).reduce(f64::max);
-    let (_, area) = match plot(site) {
+    let (plot, area) = match plot(site) {
         Ok(p) => p,
         Err(e) => {
             return SiteCheck {
@@ -899,6 +899,9 @@ pub fn check(sheet: &Sheet, site: &Site, blocks: &[Block]) -> SiteCheck {
         .iter()
         .flatten()
         .try_fold(Shape::empty(), |acc, s| geom2d::union(&acc, s))
+        // Of the plot: what stands outside it covers none of it, and is told by the envelope. The
+        // model's own figure is the same (B0.26 F13).
+        .and_then(|u| geom2d::intersection(&u, &plot))
         .map_or(0.0, |u| geom2d::area(&u));
     // Coverage: a fraction of the plot, or the envelope itself ("after setbacks").
     let cov = value_in_force(sheet, "coverage.max", &f);

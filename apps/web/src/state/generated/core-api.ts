@@ -1643,6 +1643,7 @@ export type RuleResults = {
   proposed_roles: ProposedRole[];
   sheet: string;
   site: Site;
+  storeys?: Storeys[];
   version: string;
 };
 
@@ -2023,6 +2024,16 @@ export type StepRequest = { author: Author; time: number };
 
 /** The answer to the `steps` question: the command entries undo and redo would act on now. */
 export type StepsAnswer = { redo?: number | null; undo?: number | null };
+
+/** An element with more floors than the bye-law's condition on the height names. */
+export type Storeys = {
+  clause: string;
+  floors: number;
+  most: number;
+  object: Id;
+  over: boolean;
+  said: string;
+};
 
 /** A table. */
 export type Table = { hidden?: number[]; merged?: Merged[]; rows: Cell[][]; unread?: Unread[] };

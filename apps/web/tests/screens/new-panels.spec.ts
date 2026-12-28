@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import type { Entry } from "../../src/state/generated/core-api.js";
-import { ask, openPrepared, screenOf } from "../canvas.js";
+import { apply, ask, openPrepared, screenOf } from "../canvas.js";
 import { linkReady } from "../session.js";
 import { storedPlot } from "../site.js";
 import { newTheme, SCREENS, toNewScreen } from "../workspace.js";
@@ -111,6 +111,12 @@ for (const { width, height, touch } of SIZES) {
 
 const TEST_A = fileURLToPath(
   new URL("../../../../tests/rules/sheets/TEST-A.json", import.meta.url),
+);
+const SINGLE_HOUSE = fileURLToPath(
+  new URL(
+    "../../../../packs/rule-sheets/up/da-residential-plotted-single-unit.json",
+    import.meta.url,
+  ),
 );
 const box = (page: Page, name: string) => page.locator(".rail").getByRole("button", { name });
 const names = async (page: Page) =>
@@ -238,6 +244,42 @@ test("Rules: a bye-law added, its verdict, and the figures with their limits", a
   await expect(panel(page).locator("[data-verdict]")).toBeVisible();
   await expect(panel(page).locator('[data-panel="figures"], .figures').first()).toBeVisible();
   await page.screenshot({ path: `${SCREENS}/panel-rules-verdict.png` });
+});
+
+test("B0.26 F12, F14: too many floors are said, and why no floor area can be bought", async ({
+  page,
+}) => {
+  await openNew(page, "empty");
+  const send = (name: string, version: number, args: unknown) =>
+    apply(page, { name, version, args });
+  // A plot of 12 by 22 m on a road of 6 m, and a house of five floors: 540 m², of 505.20 as of right.
+  const corners = [
+    [0, 0, 0],
+    [12, 0, 0],
+    [12, 22, 0],
+    [0, 22, 0],
+  ];
+  const side = (role: string, road_width: number | null = null) => ({ role, road_width });
+  await send("site.set_plot", 1, {
+    outline: corners,
+    edges: [side("front", 6), side("side"), side("rear"), side("side")],
+  });
+  const sheet: unknown = JSON.parse(readFileSync(SINGLE_HOUSE, "utf8"));
+  await send("rules.attach", 1, { sheet, authority: "Test authority" });
+  await send("block.add", 2, {
+    ...{ id: "0193d0000000700080000000000000f4", parent: "site", name: "House" },
+    footprint: { box: { centre: [6, 12], width: 12, depth: 9, rotation: 0 } },
+    ...{ floors: 5, floor_height: 3, base_level: 0 },
+  });
+  await box(page, "Rules").click();
+  await expect(panel(page).locator('[data-storeys="over"]')).toHaveText(
+    "An element has 5 floors, and 3 are allowed beside a stilt floor (clause 3.2.4.1).",
+  );
+  await expect(panel(page).locator("[data-not-met]")).toContainText("cannot be bought here");
+  await expect(panel(page).locator("[data-not-met]")).toContainText("the road is 6 m");
+  await expect(panel(page).locator("[data-verdict]")).toContainText("More floors than allowed");
+  await panel(page).locator('[data-storeys="over"]').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${SCREENS}/panel-rules-floors.png` });
 });
 
 test("Views, Layers and Activity do their real work", async ({ page }) => {

@@ -1094,3 +1094,64 @@ fn b027_without_an_answer_the_careful_height_stands() {
     assert!(h.trace.used[0].by_answer.is_some() && !h.trace.unverified);
     assert_ne!(h.trace.used[0].status, Status::Verified);
 }
+
+/// B0.26 F14: clause 4.1.1 allows a single dwelling three storeys beside its stilts. Four floors
+/// may be the stilt floor and three; five are over it however they are counted, at 15 m as well.
+#[test]
+fn f14_more_floors_than_the_bye_law_allows_are_said() {
+    let mut plot = plot_f2();
+    plot["args"]["outline"] = json!([
+        [0.0, 0.0, 0.0],
+        [10.0, 0.0, 0.0],
+        [10.0, 20.0, 0.0],
+        [0.0, 20.0, 0.0]
+    ]);
+    for (floors, said) in [(3, None), (4, Some(false)), (5, Some(true))] {
+        let mut s = empty();
+        apply(&mut s, &plot, 1);
+        apply(&mut s, &block(B1, [5.0, 10.0], 6.0, 6.0, floors), 2);
+        let mut up = attach(&up_sheet());
+        up["args"]["authority"] = json!("Test authority");
+        apply(&mut s, &up, 3);
+        let r = results(&s);
+        assert_eq!(r.check.height.outcome, Outcome::Pass, "{floors}");
+        let found: Vec<_> = r
+            .storeys
+            .iter()
+            .map(|x| (x.floors, x.most, x.over))
+            .collect();
+        let wanted: Vec<_> = said.map(|over| (floors, 3, over)).into_iter().collect();
+        assert_eq!(found, wanted);
+    }
+    // From 300 m² the condition names its own clause, not that of the 15 m.
+    let mut s = empty();
+    let mut larger = plot_f2();
+    larger["args"]["outline"] = json!([
+        [0.0, 0.0, 0.0],
+        [16.0, 0.0, 0.0],
+        [16.0, 25.0, 0.0],
+        [0.0, 25.0, 0.0]
+    ]);
+    apply(&mut s, &larger, 1);
+    apply(&mut s, &block(B1, [8.0, 12.0], 6.0, 6.0, 5), 2);
+    let mut up = attach(&up_sheet());
+    up["args"]["authority"] = json!("Test authority");
+    apply(&mut s, &up, 3);
+    assert_eq!(
+        results(&s).storeys[0].said,
+        "5 floors, and 3 are allowed beside a stilt floor (clause 4.1.1)"
+    );
+    // A sheet that names no number of floors says nothing of them.
+    let mut s = on_test_a();
+    apply(&mut s, &block(B1, [15.0, 20.0], 10.0, 10.0, 9), 3);
+    assert!(results(&s).storeys.is_empty());
+}
+
+/// B0.26 F13: what stands outside the plot covers none of it, for the check as for the figure.
+#[test]
+fn f13_the_check_and_the_figure_give_one_coverage() {
+    let mut s = on_test_a();
+    // 10 by 10 m, 2 m of it beyond the side at x = 30.
+    apply(&mut s, &block(B1, [27.0, 20.0], 10.0, 10.0, 1), 3);
+    close(results(&s).check.coverage.used, 80.0, "coverage");
+}

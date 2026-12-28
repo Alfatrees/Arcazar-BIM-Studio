@@ -702,7 +702,13 @@ fn achieved(r: &Reader<'_>) -> Result<Filled, String> {
                 &c.height.trace,
             ),
         ] {
-            out.items.push(r.ruled_item(id, outcome(o, reason), t));
+            let mut text = outcome(o, reason);
+            if id == "check.height" {
+                for s in &res.storeys {
+                    text += &format!("; an element has {}", s.said);
+                }
+            }
+            out.items.push(r.ruled_item(id, text, t));
         }
         out.items
             .push(item("check.none", res.not_checked.join(", ")));

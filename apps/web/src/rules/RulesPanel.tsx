@@ -227,6 +227,19 @@ function Results() {
           as drawn.
         </p>
       ))}
+      {(results.storeys ?? []).map((s) => (
+        <p key={s.object} className="rules-warning" data-storeys={s.over ? "over" : "look"}>
+          An element has {s.said}.
+        </p>
+      ))}
+      {far.outcome === "fail" &&
+        far.obligations
+          .filter((o) => o.met === false)
+          .map((o) => (
+            <p key={o.text} className="rules-warning" data-not-met={o.clause}>
+              Floor area above the base cannot be bought here. {shown(o.text)} ({o.clause}).
+            </p>
+          ))}
       {far.outcome === "pass_with_conditions" && (
         <div className="rules-conditions" aria-label="Conditions">
           <p>

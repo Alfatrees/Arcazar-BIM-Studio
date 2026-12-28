@@ -30,7 +30,7 @@ mod view_drawing;
 pub use audit::audit;
 pub use canvas::{angle, measure};
 pub use coordinate::read_coordinate;
-pub use look::floors_at_most;
+pub use model::rules::floors_at_most;
 pub use plot::{
     close_traverse, north_angle, read_dxf, to_geo, to_local, translate_outline, traverse_bearings,
     traverse_sides_angles,
