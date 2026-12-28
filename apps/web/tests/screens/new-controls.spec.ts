@@ -180,8 +180,8 @@ test("the project's list: another project, a new one, its settings, and leaving"
   await press(page, "file.project.new-project");
   await page.getByRole("menuitem", { name: /^All projects/ }).click();
   // The page of the projects: a second project is made there, and the switcher then goes back.
-  await page.getByLabel(/name/i).first().fill("Second house");
-  await page.getByRole("button", { name: /^(Create|New) project$|^Create$/ }).click();
+  await page.getByLabel("New project name").fill("Second house");
+  await page.getByRole("button", { name: "Create project" }).click();
   await expect(page.locator(".new-frame[data-shell-ready]")).toBeVisible();
   await expect(page.locator(".project-name")).toHaveText("Second house");
   expect(page.url()).not.toBe(first);
