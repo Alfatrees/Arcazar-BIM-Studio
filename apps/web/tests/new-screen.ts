@@ -30,6 +30,21 @@ export async function openNew(page: Page, name: Prepared): Promise<void> {
 export const openFiles = (page: Page) =>
   page.getByRole("button", { name: /^Project and file/ }).click();
 
+/** Opens a discipline's tab, in the row or under More when the letters leave it no room. */
+export async function discipline(page: Page, name: string): Promise<void> {
+  const tab = page.locator(".top-row").getByRole("tab", { name, exact: true });
+  if ((await tab.count()) > 0) {
+    await tab.click();
+    return;
+  }
+  await page.getByRole("button", { name: /^(More disciplines|Discipline: )/ }).click();
+  await page
+    .getByRole("menu", { name: "Disciplines" })
+    .locator(".menu-item")
+    .filter({ has: page.getByText(name, { exact: true }) })
+    .click();
+}
+
 /** Where a person finds a control of the register, its list opened. */
 export async function find(page: Page, id: string): Promise<Locator> {
   const c = control(id);
@@ -42,13 +57,13 @@ export async function find(page: Page, id: string): Promise<Locator> {
   const row = page.locator(".tools-row");
   if (c.tab === "Home" || (c.tab === "Concept" && c.group === "Edit")) {
     // Concept's own Edit group is the box at the left of every tab, with the tools of Home.
-    if (c.tab === "Concept") await page.getByRole("tab", { name: "Concept", exact: true }).click();
+    if (c.tab === "Concept") await discipline(page, "Concept");
     const home = `[data-control="home.${c.label === "Select" ? "select" : c.label === "Measure" ? "measure" : "modify"}.${c.label.toLowerCase()}"]`;
     if ((await row.locator(home).count()) > 0) return row.locator(home);
     await row.getByRole("button", { name: /^Edit(: |$)/ }).click();
     return page.getByRole("menu").locator(home);
   }
-  await page.locator(".top-row").getByRole("tab", { name: c.tab, exact: true }).click();
+  await discipline(page, c.tab);
   if ((await row.locator(at).count()) > 0) return row.locator(at);
   const group = c.group.charAt(0).toUpperCase() + c.group.slice(1);
   await row.getByRole("button", { name: new RegExp(`^All \\d+ tools of ${group}$`) }).click();

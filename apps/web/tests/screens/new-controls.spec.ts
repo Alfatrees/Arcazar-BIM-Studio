@@ -132,10 +132,16 @@ test("the screen: only the drawing, folded, open; the foot hidden; the planned t
   await press(page, "view.screen-state.collapsed");
   await expect(row).toHaveCount(0);
   await expect(page.locator(".top-row")).toBeVisible();
-  // Back by the settings button; the state "open" needs no tool of its own (F58).
+  // Back by the settings button; where the row stands, "Open" shows the state that holds (F58).
   await button(page, "Settings, theme, help and account").click();
   await page.getByRole("menuitem", { name: "Show the row of tools" }).click();
   await expect(row).toBeVisible();
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await expect(row.locator('[data-control="view.screen-state.open"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
   await press(page, "view.screen-state.view-only");
   await expect(page.locator(".top-row")).toHaveCount(0);
   await button(page, "Show the tools").click();

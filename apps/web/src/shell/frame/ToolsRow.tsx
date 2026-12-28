@@ -41,10 +41,6 @@ const SHORT: Record<string, string> = {
   "manage.manage.building-status-existing-proposed-demolished": "Building status",
 };
 
-/** F58: where this row stands, the screen is open, so the tool would do nothing. The way back from
- * the other two states is F4, the settings button and "Show the tools". */
-const SCREEN_OPEN = "view.screen-state.open";
-
 /** The tools of the open tab by group. Concept's own Edit group is the box at the left. */
 export function groupsOf(tab: string): { name: string; label: string; tools: Control[] }[] {
   return (RIBBON_TABS.find((t) => t.name === tab)?.groups ?? [])
@@ -52,7 +48,7 @@ export function groupsOf(tab: string): { name: string; label: string; tools: Con
     .map((g) => ({
       name: g.name,
       label: g.label,
-      tools: controlsOf(tab, g.name).filter((c) => !toolOff(c.id) && c.id !== SCREEN_OPEN),
+      tools: controlsOf(tab, g.name).filter((c) => !toolOff(c.id)),
     }))
     .filter((g) => g.tools.length > 0);
 }
