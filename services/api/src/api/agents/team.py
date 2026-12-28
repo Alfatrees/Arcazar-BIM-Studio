@@ -660,12 +660,15 @@ async def ready(
             *((checks.NO_FRONT, checks.NO_REAR) if places or not tasks else ()),
         )
         if places or error.module in needed:
-            raise not_ready(error.message) from None
+            raise not_ready(error.message, error.module) from None
     if places and (await model.ask("massing.met", {}))["elements"]:
         raise not_ready(
             "The site already has elements. Delete them first: this work needs an empty site."
         )
 
 
-def not_ready(why: str) -> AgentError:
-    return AgentError(409, "agents.runtime.not_ready", why)
+def not_ready(why: str, module: str | None = None) -> AgentError:
+    """`module`: the core's own code of what is missing, so that a screen can lead to it."""
+    return AgentError(
+        409, "agents.runtime.not_ready", why, None if module is None else {"module": module}
+    )

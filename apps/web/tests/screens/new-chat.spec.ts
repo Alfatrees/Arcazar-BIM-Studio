@@ -1029,3 +1029,74 @@ test("V9: the ghost in 3D, and in light and dark at every size", async ({ page }
   const found = await new AxeBuilder({ page }).include(".chat").analyze();
   expect(found.violations.map((v) => v.id)).toEqual([]);
 });
+
+test("B0.26: without a bye-law the chat leads to the Rules, where one is chosen", async ({
+  page,
+}) => {
+  await openNew(page, "plot");
+  await field(page).fill("Two towers on this site, please");
+  await field(page).press("Enter");
+  await expect(chat(page).getByRole("alert")).toContainText("No bye-law governs this project yet");
+  await button(page, "Choose the bye-law").click();
+  await expect(page.locator('[data-shelf="rules"]')).toBeVisible();
+  // Pressed again, it does not put the Rules away.
+  await button(page, "Choose the bye-law").click();
+  await expect(page.locator('[data-shelf="rules"]')).toBeVisible();
+  // Another message has no such way beside it.
+  await field(page).fill("a".repeat(20_001));
+  await button(page, "Send").click();
+  await expect(chat(page).getByRole("alert")).toContainText("longer than");
+  await expect(button(page, "Choose the bye-law")).toHaveCount(0);
+});
+
+test("B0.26: an option is seen above the chat, compared with its figures, kept and taken back", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await openNew(page, "plot", true);
+  const count = async () => (await ask<unknown[]>(page, "children", { id: "site" })).length;
+  await button(page, "Open the chat").click();
+  await button(page, "Massing options").click();
+  await button(page, "Make the options").click();
+  const run = chat(page).locator("[data-run]");
+  await expect(run).toHaveAttribute("data-state", "waiting", { timeout: 120_000 });
+
+  // F25: every row of the table down to the height is in sight, above the chat.
+  await button(page, "Compare side by side").click();
+  const table = page.locator(".dock-compare");
+  for (const row of ["Rules", "Ground coverage", "Built-up area", "Height"])
+    await expect(table.locator(`[data-row="${row}"]`), row).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: `${SCREENS}/chat-compare-figures.png` });
+  await button(page, "Show on the plan").click();
+
+  // F24: the option asked for is seen above the chat, and its button stays in reach.
+  const show = chat(page)
+    .locator("[data-option-of]")
+    .nth(1)
+    .getByRole("button", { name: /^Show on the drawing/ });
+  await show.click();
+  await expect(show).toHaveAttribute("aria-pressed", "true");
+  await expect(show).toBeInViewport({ ratio: 1 });
+  const top = async (l: ReturnType<typeof chat>) => (await l.boundingBox())?.y ?? 0;
+  await expect.poll(async () => (await top(chat(page))) / 900).toBeGreaterThan(0.55);
+  await page.screenshot({ path: `${SCREENS}/chat-option-shown.png` });
+
+  // F31, F32: after Keep the chat says where one is, and one press takes it back.
+  await chat(page)
+    .locator("[data-option-of]")
+    .nth(1)
+    .getByRole("button", { name: /^Keep / })
+    .click();
+  // The question comes into sight by itself, in the low chat too.
+  const sure = button(page, "Keep it all the same");
+  const back = button(page, "Go back to the earlier option");
+  await expect(sure.or(back)).toBeInViewport({ ratio: 1, timeout: 30_000 });
+  if (await sure.isVisible()) await sure.click();
+  await expect.poll(() => count().catch(() => -1), { timeout: 30_000 }).toBeGreaterThan(0);
+  await expect(back).toBeVisible();
+  await expect(chat(page)).toContainText("You are on the option you kept");
+  await page.screenshot({ path: `${SCREENS}/chat-kept.png` });
+  await back.click();
+  await expect.poll(() => count().catch(() => -1), { timeout: 30_000 }).toBe(0);
+  await expect(run).toHaveAttribute("data-state", "waiting");
+});

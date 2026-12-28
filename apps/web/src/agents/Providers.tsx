@@ -191,7 +191,7 @@ export function Providers({ server }: { server: ServerClient }) {
           <>
             <p>
               {pays === "key" && key !== undefined
-                ? "Your key, by use."
+                ? "Your key. Its provider charges you for what the agents use."
                 : pays === "key"
                   ? "Nobody: your key is removed."
                   : pays === "plan"

@@ -6,6 +6,7 @@ import { formatNumber } from "../format.js";
 import type { BriefResult } from "../state/server.js";
 import { useMeasure } from "../state/units.js";
 import { Said } from "./Said.js";
+import { shared } from "./words.js";
 
 /** Words with the client's own between “ and ”, which stay as they were written. */
 function Quoting({ children }: { children: string }) {
@@ -16,6 +17,12 @@ function Quoting({ children }: { children: string }) {
 
 export function BriefRows({ found }: { found: BriefResult }) {
   const measure = useMeasure();
+  const once = shared(found.added);
+  /** The rows a shared note stands on, by name unless it stands on every one. */
+  const rowsWith = (n: string) => {
+    const on = found.added.filter((r) => r.notes.includes(n));
+    return on.length === found.added.length ? "Every row" : on.map((r) => r.name).join(", ");
+  };
   return (
     <>
       {found.added.length > 0 && (
@@ -30,15 +37,22 @@ export function BriefRows({ found }: { found: BriefResult }) {
                 <span>{measure.area(r.area)}</span>
               </div>
               <p className="ai-quiet">“{r.words}”</p>
-              {r.notes.map((n) => (
-                <p key={n} className="ai-quiet">
-                  <Quoting>{n}</Quoting>
-                </p>
-              ))}
+              {r.notes
+                .filter((n) => !once.includes(n))
+                .map((n) => (
+                  <p key={n} className="ai-quiet">
+                    <Quoting>{n}</Quoting>
+                  </p>
+                ))}
             </li>
           ))}
         </ul>
       )}
+      {once.map((n) => (
+        <p key={n} className="ai-quiet" data-brief-shared>
+          {rowsWith(n)}: <Quoting>{n}</Quoting>
+        </p>
+      ))}
       {found.circulation !== null && (
         <p>Circulation: {formatNumber(found.circulation * 100, 1)}%, as the brief says.</p>
       )}
