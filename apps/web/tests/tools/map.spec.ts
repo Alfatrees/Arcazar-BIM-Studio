@@ -7,7 +7,7 @@
 import { expect, test } from "@playwright/test";
 import { inStep } from "../session.js";
 import { GOMTI, GOMTI_TWICE, openSite, storedPin, typePin, useSiteTool } from "../site.js";
-import { SCREENS } from "../workspace.js";
+import { newTheme, SCREENS, toNewScreen } from "../workspace.js";
 
 test("search, coordinates, a dropped pin, and the pin again after a reload", async ({ page }) => {
   const outside = await openSite(page);
@@ -109,4 +109,30 @@ test("V19: a place answered twice is listed once; the chosen place is the addres
     .click();
   await expect(panel.locator("[data-site-address]")).toHaveText(`Address: ${address}`);
   await page.screenshot({ path: `${SCREENS}/site-address-dark.png` });
+});
+
+test("B0.26 F41: the theme changes at once, though the map of that theme comes later", async ({
+  page,
+}) => {
+  await openSite(page);
+  await typePin(page, "26.8467", "80.9462");
+  await toNewScreen(page);
+  await newTheme(page, "Light");
+  const canvas = page.locator("[data-map] canvas.maplibregl-canvas");
+  await expect(canvas).toBeVisible();
+  let send = () => undefined;
+  const asked = new Promise<undefined>((done) => {
+    send = () => {
+      done(undefined);
+      return undefined;
+    };
+  });
+  await page.route("https://tiles.openfreemap.org/styles/dark", async (route) => {
+    await asked;
+    await route.fallback();
+  });
+  await newTheme(page, "Dark");
+  await expect(canvas).toBeHidden();
+  send();
+  await expect(canvas).toBeVisible();
 });

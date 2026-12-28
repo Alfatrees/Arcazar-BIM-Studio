@@ -486,4 +486,9 @@ fn a_refused_promotion_says_element() {
         &json!({"name": "sketch.promote", "version": 2, "args": {"id": SKETCH, "kind": "block"}}),
     );
     assert!(m.contains("before promoting it to an element"), "{m}");
+    // B0.26 F45: it names what is missing alone, and where it is typed.
+    assert!(
+        m.contains("Type the floors of \"Studio\" in its Parameters"),
+        "{m}"
+    );
 }

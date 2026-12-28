@@ -533,6 +533,8 @@ export function PlanView() {
   }, [snapshot, newScreen]);
 
   const lastFit = useRef<PlanCamera | null>(null);
+  // The state of the model whose text was not there yet when the plan was fitted, else null.
+  const awaited = useRef<number | null>(null);
   const fitView = useCallback(() => {
     const b = bounds();
     const el = root.current;
@@ -544,6 +546,9 @@ export function PlanView() {
       ? fitTo(cam.current, b, { ...insets, top: insets.top + FIT_MARGIN / 2 }, FIT_MARGIN / 2)
       : fitTo(cam.current, b, insets, FIT_MARGIN);
     lastFit.current = target;
+    const text = useSheet.getState();
+    const there = text.answer !== null && text.revision === snapshot?.revision;
+    awaited.current = there ? null : (snapshot?.revision ?? null);
     if (!following) {
       setCamera(target);
       return;
@@ -552,7 +557,7 @@ export function PlanView() {
     map.zoomAround({ x: c.width / 2, y: c.height / 2 }, target.ppm / c.ppm);
     const [px, py] = toScreen(cam.current, [target.cx, target.cy]);
     map.panBy(c.width / 2 - px, c.height / 2 - py);
-  }, [bounds, following, map, setCamera, newScreen]);
+  }, [bounds, following, map, setCamera, newScreen, snapshot]);
 
   // The plot opens fitted, when there is no map to follow. A project that opens with objects
   // and no plot opens fitted to its objects, clear of the panels (B0.18 R50, note N1).
@@ -607,15 +612,19 @@ export function PlanView() {
     else lastFit.current = null;
   }, [windowWidth, fitView]);
   // The text comes a moment after the drawing: a plan still as it was fitted takes it in, once.
-  const hasText = useSheet((x) => x.answer !== null) && newScreen;
+  // So does one fitted to a plot just drawn, whose text was still that of before (B0.26 F10).
+  const textOf = useSheet((x) => (x.answer === null ? null : x.revision));
   const fitNow = useRef(fitView);
   useEffect(() => {
     fitNow.current = fitView;
   });
   useEffect(() => {
     const was = lastFit.current;
-    if (hasText && was !== null && asFitted(was, cam.current)) fitNow.current();
-  }, [hasText]);
+    if (!newScreen || textOf === null || awaited.current === null || textOf < awaited.current)
+      return;
+    awaited.current = null;
+    if (was !== null && asFitted(was, cam.current)) fitNow.current();
+  }, [newScreen, textOf]);
 
   // The test hooks (D-045): where a point of the grid is on the page, and the camera.
   useEffect(

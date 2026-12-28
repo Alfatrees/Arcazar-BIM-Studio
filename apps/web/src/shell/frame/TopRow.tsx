@@ -3,6 +3,8 @@
  * disciplines as tabs, undo and redo, the one drop-down of views, issues, Arcazar AI, and one
  * button for settings, theme, help and account.
  */
+import { useEffect, useState } from "react";
+
 import { Icon, IconButton } from "../../design/controls.js";
 import type { IconName } from "../../design/icons.js";
 import type { MenuItem } from "../../design/Menu.js";
@@ -16,6 +18,7 @@ import { fitTabs } from "../fit.js";
 import { THEME_NAMES, themesOf } from "../store.js";
 import { tabsShown } from "../switches.js";
 import { saveWords } from "../TopBar.js";
+import { useModelTools, useSnapshot } from "../../state/modelContext.js";
 import { shellStore, useShell } from "../useShell.js";
 import { usePlanning } from "../../planning/store.js";
 import { useViews } from "../../views/store.js";
@@ -27,6 +30,28 @@ const c = (name: string) => control(`top-bar.top-bar.${name}`);
 const use = (name: string) => () => {
   shellStore.getState().use(c(name));
 };
+
+/** Whether there is a step to undo or to redo, as the core has them (B0.26 F48). */
+function useSteps() {
+  const tools = useModelTools();
+  const revision = useSnapshot()?.revision;
+  const [steps, setSteps] = useState({ undo: true, redo: true });
+  useEffect(() => {
+    if (tools === null || revision === undefined) return;
+    let live = true;
+    tools.query<{ undo: number | null; redo: number | null }>("steps", {}).then(
+      (s) => {
+        if (live) setSteps({ undo: s.undo !== null, redo: s.redo !== null });
+      },
+      // Not known: both stay usable, and the core says when there is nothing.
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [tools, revision]);
+  return steps;
+}
 
 /** File and Home are no tabs here: their tools stand in the project's list and in Edit. */
 export const disciplines = () => {
@@ -222,6 +247,7 @@ export function TopRow({ sizes, onSettings }: { sizes: FrameSizes; onSettings: (
   // The project, the save sign, the four signs at the right, the views and the edges.
   const ends = target * 6 + shownName + wide("Plan and Programme") + gap * 9;
   const room = sizes.width - ends;
+  const steps = useSteps();
   const width = (id: string) => Math.max(target, wide(id) + gap * 2);
   const row = sizes.phone
     ? []
@@ -299,8 +325,20 @@ export function TopRow({ sizes, onSettings }: { sizes: FrameSizes; onSettings: (
         />
       )}
       <div className="top-ends">
-        <IconButton icon="undo" label="Undo" control={c("undo").id} onClick={use("undo")} />
-        <IconButton icon="redo" label="Redo" control={c("redo").id} onClick={use("redo")} />
+        <IconButton
+          icon="undo"
+          label="Undo"
+          control={c("undo").id}
+          ready={steps.undo}
+          onClick={use("undo")}
+        />
+        <IconButton
+          icon="redo"
+          label="Redo"
+          control={c("redo").id}
+          ready={steps.redo}
+          onClick={use("redo")}
+        />
         <ViewsDrop phone={sizes.phone} />
         {!sizes.phone && (
           <>

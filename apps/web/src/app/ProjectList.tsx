@@ -92,7 +92,8 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
                     {p.name}
                   </span>
                   <span className="project-date">
-                    Created {new Date(p.created_at).toLocaleDateString()}
+                    Created{" "}
+                    {new Date(p.created_at).toLocaleDateString("en-GB", { dateStyle: "medium" })}
                   </span>
                 </a>
               </li>

@@ -600,7 +600,10 @@ export const controls: readonly Control[] = [
       "grid",
       "now",
       cmd("grid.set"),
-      { prompt: "Grid: type the bays across and along, then click inside an element." },
+      {
+        prompt:
+          "Grid: type the bays across and along, then click its first crossing in an element: near a corner it starts at the corner.",
+      },
     ],
   ]),
   ...group("Structure", "Structure", [
