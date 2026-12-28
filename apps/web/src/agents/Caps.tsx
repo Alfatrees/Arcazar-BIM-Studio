@@ -34,7 +34,8 @@ function wrong(typed: Record<keyof AiCaps, string>, mostRun: number): string | n
       return `“${name.replace(", ₹", "")}” needs a whole number of rupees, at least 1.`;
   }
   const [run, day, month] = [Number(typed.run), Number(typed.day), Number(typed.month)];
-  if (run > mostRun) return `One run may cost at most ₹${formatNumber(mostRun, 0)}.`;
+  if (run > mostRun)
+    return `The highest cap for one run is ₹${formatNumber(mostRun, 0)}. The server holds to it, so that no mistake in one run can cost more.`;
   if (day > MOST.day) return `One day may cost at most ₹${formatNumber(MOST.day, 0)}.`;
   if (month > MOST.month) return `One month may cost at most ₹${formatNumber(MOST.month, 0)}.`;
   if (run > day || day > month)

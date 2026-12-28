@@ -45,7 +45,7 @@ import { findTools, type Found } from "./find.js";
 import { LONGEST, ReadyJobs, TOO_LONG } from "./Jobs.js";
 import { Log } from "./Log.js";
 import { RoomBeside } from "./RoomBeside.js";
-import { RunView } from "./RunView.js";
+import { GoBack, RunView } from "./RunView.js";
 import { useChatChoice } from "./chatChoice.js";
 import { useAi, useInvitation, type AiTab } from "./store.js";
 import { Team } from "./Team.js";
@@ -107,6 +107,11 @@ const notHere = (e: unknown) =>
   (e.code === "agents.profiles.unknown" || e.code === "agents.profiles.switched_off") &&
   useChatChoice.getState().first !== "";
 
+/** The core's code of a start refused since the project has no bye-law (B0.26, backlog 165). */
+const NO_SHEET = "core.rules.no_sheet";
+const wantsRules = (e: unknown) =>
+  e instanceof ServerError && (e.details as { module?: string } | undefined)?.module === NO_SHEET;
+
 const open = (tab?: AiTab) => {
   if (tab !== undefined) useAi.getState().setTab(tab);
   shellStore.getState().runScreenAction("ai.ask");
@@ -135,11 +140,12 @@ interface Props {
 export function Chat({ sizes, onSettings }: Props) {
   if (planted("web.chat.panel")) throw new Error("A fault planted by a test.");
   const isOpen = useShell((s) => s.panels.ai.open);
-  const comparing = useShell((s) => s.comparing);
   const tab = useAi((s) => s.tab);
   const ask = useAi((s) => s.ask);
   const answered = useInvitation((s) => s.answered);
   const [note, setNote] = useState<string | null>(null);
+  /** The message that no bye-law governs the project: the way to one stands beside it alone. */
+  const [noRules, setNoRules] = useState<string | null>(null);
   const [marked, setMarked] = useState(0);
   /** The list is put away with Escape until the words change. */
   const [away, setAway] = useState(false);
@@ -157,6 +163,7 @@ export function Chat({ sizes, onSettings }: Props) {
       return;
     }
     const said = e instanceof Error ? e.message : "Something went wrong.";
+    if (wantsRules(e)) setNoRules(said);
     if (e instanceof ServerError && (e.status === 0 || STATES.has(e.code))) unsaid.current = said;
     else setNote(notHere(e) ? NOT_HERE : said);
     looking.current();
@@ -178,6 +185,14 @@ export function Chat({ sizes, onSettings }: Props) {
   useGhost(server, run, missed);
   const ghost = useDrawnProposal();
   const shownTask = run?.tasks?.find((t) => t.number === ghost?.task);
+  // An option asked for with "Show on the drawing": the chat leaves the drawing in sight.
+  const chosen = useProposal((s) => s.chosen);
+  const showing =
+    tab === "work" &&
+    run?.state === "waiting" &&
+    chosen !== null &&
+    chosen.run === run.id &&
+    chosen.task !== null;
   const choice = useChoice(run, work.setShown, fault);
   looking.current = look;
   // A run that ends may have found out why no AI answers, or that it does again.
@@ -413,7 +428,7 @@ export function Chat({ sizes, onSettings }: Props) {
               />
               <IconButton icon="chevronDown" label="Fold the chat" onClick={fold} />
             </header>
-            <div className="chat-body ai-panel" data-ai-tab={tab} data-comparing={comparing}>
+            <div className="chat-body ai-panel" data-ai-tab={tab} data-showing={showing}>
               {tab === "work" && (
                 <Talk work={work} state={state} onFault={fault} onConnect={connect} />
               )}
@@ -462,6 +477,15 @@ export function Chat({ sizes, onSettings }: Props) {
         {(note ?? work.note) !== null && (
           <div className="chat-note">
             <Notice role="alert">{note ?? work.note}</Notice>
+            {note !== null && note === noRules && (
+              <Button
+                onClick={() => {
+                  shellStore.getState().openShelf("rules");
+                }}
+              >
+                Choose the bye-law
+              </Button>
+            )}
             {note === NOT_HERE && (
               <Button
                 onClick={() => {
@@ -651,9 +675,11 @@ function Talk({
         )}
       </>
     );
+  const kept = work.runs.find((r) => r.can_go_back === true);
   if (state.kind === "ready" || (state.kind === "attention" && state.reason === SIGNED_OUT))
     return (
       <>
+        {kept !== undefined && <GoBack run={kept} onFault={onFault} />}
         <p>
           Say what you want in plain words. The agents work on an option of their own: nothing
           changes until you keep it.

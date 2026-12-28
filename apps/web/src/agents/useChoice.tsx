@@ -2,7 +2,7 @@
  * Keep and Discard of a run's options, with the question the server asks first when there is
  * something to look at (B0.7 R6): for the work in the panel, and for the ghost over the drawing.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../design/controls.js";
 import { Question } from "../design/parts.js";
 import { ServerError, type AgentRun } from "../state/server.js";
@@ -23,6 +23,9 @@ export function useSaved(onFault: (e: unknown) => void) {
     return false;
   };
 }
+
+/** The question, in the chat or beside the ghost. */
+const ASKED = '[role="alertdialog"]';
 
 export function useChoice(
   run: AgentRun | null,
@@ -62,6 +65,10 @@ export function useChoice(
         setKeeping(false);
       });
   };
+  // The chat may show only a part of itself: the question comes into sight, wherever it stands.
+  useEffect(() => {
+    if (waits !== null) document.querySelector(ASKED)?.scrollIntoView({ block: "nearest" });
+  }, [waits]);
   const name = run?.tasks?.find((t) => t.number === asked?.task)?.title ?? "this option";
   const question =
     asked === null ? null : (
