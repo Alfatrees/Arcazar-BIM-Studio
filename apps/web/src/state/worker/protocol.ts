@@ -68,8 +68,9 @@ export type WorkerAnswer = { text: string } | { display: DisplayPayload } | { by
 /** A request on its way, numbered so its answer can be matched. */
 export type WorkerMessage = WorkerRequest & { id: number };
 
-/** An answer on its way back, with the number of its request. */
-export type WorkerReply = WorkerAnswer & { id: number };
+/** An answer on its way back, with the number of its request; `stopped` when the core did not
+ * refuse the request but stopped on it. */
+export type WorkerReply = (WorkerAnswer | { stopped: string }) & { id: number };
 
 /** What the worker holds, as `describe` answers it. */
 export interface Held {

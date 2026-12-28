@@ -42,6 +42,15 @@ export class CoreRefusal extends Error {
   }
 }
 
+/** The core stopped on a request. A screen shows its words as those of a refusal; the state link
+ * opens what the core held again. */
+export class CoreStopped extends CoreRefusal {
+  constructor(message: string) {
+    super("InvalidArgument", message);
+    this.name = "CoreStopped";
+  }
+}
+
 /** A worker, or a stand-in for one in unit tests. */
 export interface Port {
   postMessage(message: WorkerMessage, transfer: Transferable[]): void;
@@ -65,7 +74,8 @@ export class CoreWorker {
       const { id, ...answer } = data;
       const waiting = this.waiting.get(id);
       this.waiting.delete(id);
-      waiting?.resolve(answer);
+      if ("stopped" in answer) waiting?.reject(new CoreStopped(answer.stopped));
+      else waiting?.resolve(answer);
     };
   }
 

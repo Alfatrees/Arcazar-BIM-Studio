@@ -4,8 +4,8 @@
  * for it.
  */
 import { loadCore } from "../../core.js";
-import { createHandler } from "./handler.js";
-import type { WorkerAnswer, WorkerMessage, WorkerReply } from "./protocol.js";
+import { createHandler, thrown } from "./handler.js";
+import type { WorkerMessage, WorkerReply } from "./protocol.js";
 
 const scope = self as unknown as {
   onmessage: ((event: MessageEvent<WorkerMessage>) => void) | null;
@@ -18,11 +18,7 @@ scope.onmessage = (event) => {
   const { id, ...request } = event.data;
   void ready
     .then((handle) => handle(request))
-    .catch((error: unknown): WorkerAnswer => ({
-      text: JSON.stringify({
-        error: { code: "InvalidArgument", message: `The core could not run: ${String(error)}` },
-      }),
-    }))
+    .catch(thrown)
     .then((answer) => {
       const transfer =
         "display" in answer

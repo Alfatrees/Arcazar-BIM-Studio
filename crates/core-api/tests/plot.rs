@@ -548,3 +548,156 @@ fn corners_moved_by_hand_keep_the_curves_of_the_plot() {
         "InvalidArgument"
     );
 }
+
+/// The questions that read the plot, each with arguments it takes.
+fn questions_of_the_plot() -> Vec<(&'static str, Value)> {
+    let block = "0193d0000000700080000000000000a1";
+    let show = json!({"names": true, "areas": true, "heights": true, "sides": true, "plot": true,
+        "envelope": true, "setbacks": true, "ratios": true});
+    let mut sheet = show.clone();
+    sheet["sizes"] = json!(true);
+    let mut all = vec![
+        (
+            "annotations.plan",
+            json!({"frame": [1200.0, 1100.0], "centre": [15.0, 20.0], "px_per_m": 20.0,
+                "line": 16.0, "widths": {}, "taken": [], "items": [block], "show": show}),
+        ),
+        (
+            "annotations.sheet",
+            json!({"text_mm": 2.5, "name_widths": {}, "figure_widths": {}, "items": [block],
+                "grids": [], "show": sheet}),
+        ),
+    ];
+    for view in ["plan", "axonometric"] {
+        all.push(("drawing", json!({"view": view, "frame_mm": [170.0, 105.0]})));
+    }
+    all.push(("report_data", json!({"option": O})));
+    for name in [
+        "site.sides",
+        "views",
+        "rules.envelope",
+        "rules.permissible",
+        "rules.results",
+        "massing.look",
+    ] {
+        all.push((name, json!({})));
+    }
+    all
+}
+
+/// B0.26 F37: a damaged design whose boundary has more or fewer corners than edges is what the
+/// self-audit finds and mends. Until then every question is answered, with a figure or with a
+/// refusal, and the core never stops. No side is marked on it: that would hide the damage.
+#[test]
+fn f37_no_question_stops_the_core_on_an_open_boundary() {
+    let sheet: Value = serde_json::from_str(
+        &std::fs::read_to_string(format!(
+            "{}/../../tests/rules/sheets/TEST-A.json",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let edge = json!({"role": "side", "road_width": null});
+    let command = |name: &str, version: u32, args: Value| json!({"name": name, "version": version, "args": args});
+    let request = |c: &Value| json!({"command": c, "author": {"person": A}, "time": 1}).to_string();
+    let plot = command(
+        "site.set_plot",
+        1,
+        json!({"outline": [[0.0, 0.0, 0.0], [30.0, 0.0, 0.0], [30.0, 40.0, 0.0], [0.0, 40.0, 0.0]],
+            "edges": [{"role": "front", "road_width": 12.0}, edge, edge, edge]}),
+    );
+    let before = [
+        command(
+            "rules.attach",
+            1,
+            json!({"sheet": sheet, "authority": null}),
+        ),
+        command(
+            "block.add",
+            2,
+            json!({"id": "0193d0000000700080000000000000a1", "parent": "site", "name": "Tower",
+                "footprint": {"box": {"centre": [15.0, 20.0], "width": 10.0, "depth": 20.0,
+                    "rotation": 0.0}},
+                "floors": 4, "floor_height": 3.0, "base_level": 0.0}),
+        ),
+        plot,
+    ];
+    // The roles as they were stored, and as a person marked them, also on the last edge.
+    for front in [None, Some(1), Some(3)] {
+        for damage in ["a corner more", "a corner less", "no edges"] {
+            let mut p = Project::open(&json!({"project": P, "option": O}).to_string()).unwrap();
+            let front = front.map(|e| command("site.set_front", 1, json!({"edge": e})));
+            let mut entries: Vec<Value> = before
+                .iter()
+                .chain(&front)
+                .map(|c| ok(&p.apply(&request(c)))["entry"].clone())
+                .collect();
+            let held = &mut entries.last_mut().unwrap()["change"]["site"][1]["plot"];
+            match damage {
+                "a corner more" => {
+                    let corners = held["outline"].as_array_mut().unwrap();
+                    corners.push(json!([0.0, 0.5, 0.0]));
+                }
+                "a corner less" => {
+                    held["outline"].as_array_mut().unwrap().pop();
+                }
+                _ => held["edges"] = json!([]),
+            }
+            let opened = json!({"project": P, "option": O, "entries": entries}).to_string();
+            let mut p = Project::open(&opened).unwrap();
+            for name in QUERIES {
+                p.query(&json!({"name": name, "args": {}}).to_string());
+            }
+            for (name, args) in questions_of_the_plot() {
+                let a = parse(&p.query(&json!({"name": name, "args": args}).to_string()));
+                let read = a["error"]["module"] != "core.api.bad_request";
+                assert!(read, "{name} was not asked: {a}");
+            }
+            for view in ok(&p.query(&json!({"name": "views"}).to_string()))
+                .as_array()
+                .unwrap()
+            {
+                for name in ["view.drawing", "view.plan"] {
+                    p.query(&json!({"name": name, "args": {"key": view["key"]}}).to_string());
+                }
+            }
+            parse(&p.display().index);
+            let sides = ok(&p.query(&json!({"name": "site.sides"}).to_string()));
+            // The new corner lies on the line of the fourth side, so there are still four.
+            let expected = if damage == "a corner less" { 3 } else { 4 };
+            assert_eq!(
+                sides["sides"].as_array().unwrap().len(),
+                expected,
+                "{damage}: {sides}"
+            );
+            for (name, args) in [
+                ("site.set_front", json!({"edge": 2})),
+                ("site.set_side", json!({"edge": 0, "role": "side"})),
+                ("site.set_bend", json!({"vertex": 0, "joined": true})),
+            ] {
+                let a = parse(&p.apply(&request(&command(name, 1, args))));
+                let why = a["error"]["message"].as_str().unwrap_or_default();
+                assert!(why.contains("not closed"), "{name}, {damage}: {a}");
+            }
+            // Drawn again, also as the old one corrected by hand, the plot is whole.
+            let last = if damage == "a corner less" { 2 } else { 3 };
+            for from in [
+                None,
+                Some(json!([[], [], [], []])),
+                Some(json!([[0], [1], [2], [last]])),
+            ] {
+                let mut p = Project::open(&opened).unwrap();
+                let mut again = before[2].clone();
+                if let Some(from) = from {
+                    again["version"] = json!(2);
+                    again["args"]["edges"] = json!([edge, edge, edge, edge]);
+                    again["args"]["from_edges"] = from;
+                }
+                ok(&p.apply(&request(&again)));
+                let side = command("site.set_side", 1, json!({"edge": 2, "role": "rear"}));
+                ok(&p.apply(&request(&side)));
+            }
+        }
+    }
+}
