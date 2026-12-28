@@ -15,7 +15,9 @@ import type {
   ToLocalAnswer,
 } from "../generated/core-api.js";
 import { CoreRefusal, CoreWorker } from "./client.js";
+import { createHandler } from "./handler.js";
 import { inProcessPort } from "./inProcess.js";
+import type { WorkerRequest } from "./protocol.js";
 
 const wasm = new URL("../../wasm/core_wasm_bg.wasm", import.meta.url);
 const scriptFile = new URL("../../../../../tests/model/script-500.json", import.meta.url);
@@ -178,6 +180,30 @@ describe("the worker protocol", () => {
       code: "InvalidArgument",
       detail: { quantity: "length", value: 120, above: 0, at_most: 100 },
     });
+  });
+
+  test("a core that stopped does not keep the project: it opens again (B0.26 F37)", () => {
+    // After a stop inside the core, freeing the open project fails as well.
+    const stopped = (): never => {
+      throw new Error("null pointer passed to rust");
+    };
+    let first = true;
+    const handle = createHandler({
+      ...core,
+      openProject: (request) => {
+        const project = core.openProject(request);
+        if (first) Object.assign(project, { query: stopped, free: stopped });
+        first = false;
+        return project;
+      },
+    });
+    const open = { op: "open", request: JSON.stringify({ project: PROJECT, option: OPTION }) };
+    const query = { op: "query", request: JSON.stringify({ name: "site.sides" }) };
+    handle(open as WorkerRequest);
+    expect(() => handle(query as WorkerRequest)).toThrow();
+    handle(open as WorkerRequest);
+    const answer = handle(query as WorkerRequest) as { text: string };
+    expect(JSON.parse(answer.text)).toMatchObject({ ok: { sides: [] } });
   });
 
   test("closing and terminating keep nothing of the project", async () => {

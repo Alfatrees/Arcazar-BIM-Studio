@@ -5,7 +5,7 @@
  */
 import type { Core } from "../../core.js";
 import type { Port } from "./client.js";
-import { createHandler } from "./handler.js";
+import { createHandler, thrown } from "./handler.js";
 import type { WorkerMessage, WorkerReply } from "./protocol.js";
 
 export function inProcessPort(core: Core): Port & { terminated: boolean } {
@@ -16,7 +16,14 @@ export function inProcessPort(core: Core): Port & { terminated: boolean } {
     postMessage(message: WorkerMessage) {
       const { id, ...request } = message;
       queueMicrotask(() => {
-        if (!port.terminated) port.onmessage?.({ data: { id, ...handle(request) } });
+        if (port.terminated) return;
+        let answer;
+        try {
+          answer = handle(request);
+        } catch (error) {
+          answer = thrown(error);
+        }
+        port.onmessage?.({ data: { id, ...answer } });
       });
     },
     terminate() {
