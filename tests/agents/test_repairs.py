@@ -222,6 +222,13 @@ def test_a_start_that_cannot_work_is_refused_before_any_model_call(agents):
     assert agents.run(task(agent="rule-adviser"))["state"] == "finished"
 
 
+def test_b026_a_start_without_a_bye_law_names_what_is_missing(agents):
+    """So that the chat can lead to it (backlog 165)."""
+    agents.script({"massing-designer": massing(1, 4)})
+    for wanted in ([task()], []):
+        assert _refused(agents, *wanted)["details"] == {"module": "core.rules.no_sheet"}
+
+
 def test_a_bye_law_without_a_plot_is_said_to_miss_its_plot(agents):
     agents.command(ATTACH)
     for wanted in ([task()], [task(agent="rule-adviser")], []):

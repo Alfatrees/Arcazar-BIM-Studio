@@ -13,9 +13,18 @@ import { Findings } from "./Findings.js";
 import { OptionCard } from "./OptionCard.js";
 import { openSettings } from "../shell/settingsPath.js";
 import { useShell } from "../shell/useShell.js";
-import { inShort, isBusy, offered, RUN_STATE, taskWords } from "./words.js";
+import {
+  inShort,
+  isBusy,
+  NO_WORK,
+  noWork,
+  offered,
+  RUN_STATE,
+  taskWords,
+  together,
+} from "./words.js";
 import { useChoice, useSaved } from "./useChoice.js";
-import { Said } from "./Said.js";
+import { Said, SaidInShort } from "./Said.js";
 
 /** A cap in rupees that the person confirmed: it can be raised in the settings (B0.29 R19). A run
  * may also stop at a limit in tokens, with the same code, and no cap lifts that. */
@@ -34,7 +43,10 @@ export function GoBack({ run, onFault }: { run: AgentRun; onFault: (e: unknown) 
   if (server === null) return null;
   return (
     <div className="ai-confirm" data-go-back>
-      <p>You are on the option you kept from “{inShort(run.request)}”.</p>
+      <p>
+        You are on the option you kept from “{inShort(run.request)}”. Go back, and every option of
+        that work waits for your choice again. What you drew since stays with the option you kept.
+      </p>
       <Button
         onClick={() => {
           if (going || !saved()) return;
@@ -90,6 +102,8 @@ export function RunView({ run, onRun, onFault, off = false }: Props) {
     ? tasks
     : tasks.filter((t) => !offered(t) && (t.number > 0 || t.state === "failed"));
   const waiting = run.state === "waiting";
+  // On the new screen the chat stands under the table, and leaves it the room (B0.26 F25).
+  const besideTable = newScreen && waiting && comparing;
   const onKeep =
     waiting && !keeping && !off
       ? (n: number) => {
@@ -131,13 +145,14 @@ export function RunView({ run, onRun, onFault, off = false }: Props) {
         </details>
       )}
       {run.headline != null && <p data-headline>{run.headline}</p>}
+      {noWork(run) && <p data-no-work>{NO_WORK}</p>}
       {/* Beside the work, an agent's own words are named as such. */}
-      {run.summary !== null && (
-        <p>
-          <Said>{options.length === 0 ? `The agent says: ${run.summary}` : run.summary}</Said>
-        </p>
+      {run.summary !== null && !besideTable && (
+        <SaidInShort {...(options.length === 0 ? { before: "The agent says: " } : {})}>
+          {run.summary}
+        </SaidInShort>
       )}
-      {(run.not_looked_at ?? []).map((w) => (
+      {together(run.not_looked_at ?? []).map((w) => (
         <p key={w} data-odd>
           Look at this: <Said>{w}</Said>.
         </p>

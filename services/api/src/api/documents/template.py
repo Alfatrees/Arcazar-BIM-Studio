@@ -49,7 +49,7 @@ REQUIRED = (
     "clause_heading",
 )
 TITLE_BLOCK = ("project", "sheet", "date", "scale", "number", "no_scale", "record")
-DRAWING_WORDS = ("drawing.plot", "drawing.envelope", "north", "key")
+DRAWING_WORDS = ("drawing.plot", "drawing.envelope", "north", "key", "setback")
 
 
 @dataclass(frozen=True)

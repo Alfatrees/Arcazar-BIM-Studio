@@ -27,7 +27,7 @@
     "no_scale": "None",
     "record": "Option {option}, sequence {sequence}, state {state}. Template {template} version {version}."
   },
-  "drawing_words": {"drawing.plot": "Plot", "drawing.envelope": "Buildable envelope", "north": "N", "key": "Key"},
+  "drawing_words": {"drawing.plot": "Plot", "drawing.envelope": "Buildable envelope", "north": "N", "key": "Key", "setback": "setback"},
   "label_line_mm": 3.2,
   "no_items": "No items yet",
   "no_letter": "? stands for a letter that the report's font does not have. The spreadsheet has the name as it is.",

@@ -192,4 +192,44 @@ export const inShort = (request: string): string => {
   return line.length > 160 ? `${line.slice(0, 159).trimEnd()}…` : line;
 };
 
+/** The words an answer opens with, and what is folded under them when it is long (B0.26 F26). */
+const OPENS = 320;
+export function opening(text: string): [short: string, rest: string] {
+  if (text.length <= OPENS * 1.5) return [text, ""];
+  const ends = [...text.matchAll(/(?<!\b\d{1,3})[.!?]\s+(?=[A-Z“"]|\d{1,3}\.\s)/g)].map(
+    (m) => m.index + 1,
+  );
+  const at = ends.filter((e) => e <= OPENS).at(-1) ?? ends[0];
+  return at === undefined ? [text, ""] : [text.slice(0, at), text.slice(at).trim()];
+}
+
+/** The figures of a request that no check covers, in one sentence (B0.26 F27): a brief has many,
+ * such as the ages of a family. */
+export function together(odd: string[]): string[] {
+  const figures = odd.map((o) => /^You wrote "(.+)", and no check covers it$/.exec(o)?.[1]);
+  const said = figures.filter((f) => f !== undefined);
+  if (said.length < 2) return odd;
+  const list = said.map((f) => `"${f}"`).join(", ");
+  return [
+    ...odd.filter((_, i) => figures[i] === undefined),
+    `No check covers these figures of yours: ${list}`,
+  ];
+}
+
+/** The notes that stand on most rows of a brief: said once beneath them (B0.26 F29). */
+export function shared(rows: { notes: string[] }[]): string[] {
+  const all = [...new Set(rows.flatMap((r) => r.notes))];
+  const on = (n: string) => rows.filter((r) => r.notes.includes(n)).length;
+  return all.filter((n) => on(n) > 2 && on(n) * 2 > rows.length);
+}
+
+/** Nobody was given work: a question, most often, which no agent answers in words (B0.26 F51). */
+export const NO_WORK =
+  "If this was a question: Arcazar AI explains broken rules, but does not answer other questions yet. The figures of the design stand in Elements, Rooms and Rules. To have something made or changed, say what.";
+export const noWork = (run: AgentRun): boolean =>
+  run.state === "failed" &&
+  run.error === null &&
+  run.source === "panel" &&
+  (run.tasks ?? []).every((t) => t.number === 0);
+
 export const UNSAVED = "Your last changes are still being saved. Try again in a moment.";

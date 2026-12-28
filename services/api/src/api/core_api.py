@@ -2138,6 +2138,7 @@ class ReportData(TypedDict):
 
     format: int
     option: str
+    plot_names: list[str]
     plot_sides: list[str]
     sections: list[ReportSection]
     sequence: int

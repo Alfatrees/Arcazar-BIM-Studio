@@ -234,7 +234,7 @@ function NewSettings({ onBack, account, server, project = null, part, onPart }: 
       className="settings-item"
       data-control={r.control}
       aria-current={r.part === at ? "page" : undefined}
-      {...greyed(r.label, r.later)}
+      {...(r.later === undefined ? {} : greyed(r.label, r.later))}
       onClick={() => {
         if (r.later === undefined && r.part !== undefined) go(r.part);
       }}
@@ -298,7 +298,7 @@ function NewSettings({ onBack, account, server, project = null, part, onPart }: 
                 <ListItem
                   key={`${f.part} ${f.id ?? f.name}`}
                   className="settings-item"
-                  {...greyed(f.name, f.later)}
+                  {...(f.later === undefined ? {} : greyed(f.name, f.later))}
                   onClick={() => {
                     if (f.later === undefined) go(f.part, f.id);
                   }}

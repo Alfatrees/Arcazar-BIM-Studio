@@ -7,7 +7,7 @@
 //! `drawing` gives the plot plan or the axonometric massing as line data (`core.drawings`).
 
 use crate::governing::{applies_to, cited, quantity_of, words};
-use model::{Body, ModelError, Session, SketchShape};
+use model::{Body, ModelError, Role, Session, SketchShape};
 use serde::{Deserialize, Serialize};
 use units::{Context, Quantity, UnitChoice};
 
@@ -164,6 +164,9 @@ pub struct ReportData {
     /// The side each edge of the plot belongs to, as on the plan (B0.27 R1): `A`, or
     /// `A, part 1` where a side has several edges. Empty without a plot.
     pub plot_sides: Vec<String>,
+    /// What each edge is, for the plot plan: `A, front, road 9.00 m` (B0.26 F19). A plot
+    /// without a front has only its letters.
+    pub plot_names: Vec<String>,
     /// Sections 1 to 7.
     pub sections: Vec<ReportSection>,
 }
@@ -1026,6 +1029,7 @@ pub(crate) fn report_data(session: &Session, args: &ReportArgs) -> Result<Report
         sequence: session.sequence(),
         state_hash: session.state_hash(),
         plot_sides: plot_sides(session.model()),
+        plot_names: plot_names(session),
         sections,
     })
 }
@@ -1045,6 +1049,36 @@ fn plot_sides(m: &model::Model) -> Vec<String> {
     }
     named.sort_unstable();
     named.into_iter().map(|(_, name)| name).collect()
+}
+
+/// Each edge's letter with what it is and the road it faces, in the order of the edges.
+fn plot_names(session: &Session) -> Vec<String> {
+    let (m, units) = (session.model(), session.unit_choice());
+    let edges = m.site.plot.as_ref().map_or(&[][..], |p| &p.edges);
+    let known = edges.iter().any(|e| e.role == Role::Front);
+    plot_sides(m)
+        .into_iter()
+        .zip(edges)
+        .map(|(mut name, e)| {
+            if known {
+                name.push_str(match e.role {
+                    Role::Front => ", front",
+                    Role::Rear => ", rear",
+                    Role::Side => ", side",
+                });
+            }
+            if let Some(road) = e.road_width {
+                name.push_str(", road ");
+                name.push_str(&model::show(
+                    road,
+                    Quantity::Length,
+                    Context::Drawing,
+                    &units,
+                ));
+            }
+            name
+        })
+        .collect()
 }
 
 /// A reason as a person reads it: the names of the rules in place of the sheet's keys.

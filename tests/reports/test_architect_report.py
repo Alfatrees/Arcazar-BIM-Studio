@@ -651,6 +651,20 @@ def test_b026_f18_a_report_that_needs_more_pages_keeps_its_large_drawing():
     assert f"Scale 1:{drawings['axonometric']['scale']}" in pages[2]
 
 
+def test_b026_f19_the_plot_plan_names_each_side_its_road_and_its_setback():
+    report = _as_the_job(p1())
+    plan = _pages(report.pdf)[0]
+    # The sides of F2: the front on its road of 12 m, and the setbacks of sheet TEST-A.
+    texts = {f["id"]: f["text"] for f in report.manifest["figures"]}
+    for i, (letter, role) in enumerate(
+        (("A", "FRONT"), ("B", "SIDE"), ("C", "REAR"), ("D", "SIDE"))
+    ):
+        road = ", ROAD 12.00 M" if role == "FRONT" else ""
+        setback = str(texts[f"rules.setback.{i + 1}"]).upper()
+        assert f"{letter}, {role}{road}, SETBACK {setback}" in plan, plan
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+
+
 def test_b015_v9_a_long_programme_runs_on_and_reads_back_whole():
     # 60 rows, two of them equal in every printed cell but their storey.
     rows = [

@@ -281,6 +281,13 @@ def _name_texts(data: dict[str, Any], template: Template) -> dict[str, str]:
     out = {key: words[key].upper() for key in ("drawing.plot", "drawing.envelope")}
     for key, name in _block_names(data).items():
         out[f"block.{key}.name"] = str(name).upper()
+    # Each side of the plot: its letter, what it is, its road, and the setback asked there.
+    figures = {f["id"]: f for s in data["sections"] for f in s["figures"]}
+    for i, name in enumerate(data["plot_names"], start=1):
+        setback = figures.get(f"rules.setback.{i}")
+        if setback is not None:
+            name = f"{name}, {words['setback']} {setback['text']}"
+        out[f"plot.edge.{i}.name"] = str(name).upper()
     return out
 
 
@@ -683,6 +690,8 @@ def _drawing(
                 lay.text(x, figure, "small", align=lab["align"], y=y - label_line)
         elif figure is not None:
             lay.text(x, figure, "small", align=lab["align"], y=y)
+        elif lab["figure"] in names:
+            lay.text(x, names[lab["figure"]], "small", bold=True, align=lab["align"], y=y)
     lay.y = y0 - lay.line
     if key:
         lay.text(lay.margin, t["drawing_words"]["key"], "small", bold=True)

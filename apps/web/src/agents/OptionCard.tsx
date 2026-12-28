@@ -2,7 +2,7 @@
  * B0.7 module D: one result of the agents: a picture of its option, its figures, what it breaks,
  * and Keep. The picture's lines and every figure are the core's (R7).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "../design/controls.js";
 import { formatNumber } from "../format.js";
 import { useMeasure } from "../state/units.js";
@@ -80,6 +80,7 @@ export function OptionCard({ task, read, onKeep, ghostOf }: Props) {
   const shown = useDrawnProposal();
   const ghost = shown !== null && shown.run === ghostOf && shown.task === number;
   const measure = useMeasure();
+  const actions = useRef<HTMLDivElement>(null);
   const result = task.result;
   // Rows read from a brief change nothing that is drawn: no picture, and no figures of a design.
   const drawn = result?.programme?.alone !== true;
@@ -122,7 +123,7 @@ export function OptionCard({ task, read, onKeep, ghostOf }: Props) {
       )}
       {result !== null && <Findings result={result} />}
       {(onKeep !== undefined || (drawn && ghostOf !== undefined)) && (
-        <div className="actions">
+        <div className="actions" ref={actions}>
           {onKeep !== undefined && (
             <Button
               tone={task.recommended ? "accent" : "chip"}
@@ -140,6 +141,10 @@ export function OptionCard({ task, read, onKeep, ghostOf }: Props) {
               label={`Show on the drawing: ${task.title}`}
               onClick={() => {
                 useProposal.getState().choose(ghostOf, ghost ? null : number);
+                // The chat makes room for the drawing: this button stays in sight in it.
+                requestAnimationFrame(() => {
+                  actions.current?.scrollIntoView({ block: "nearest" });
+                });
               }}
             >
               Show on the drawing
