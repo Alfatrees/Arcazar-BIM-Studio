@@ -202,3 +202,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-202 | 2026-12-27 | The three sittings of B0's exit test may follow each other on one day |  |
 | D-203 | 2026-12-27 | The boundary of the plot can be drawn and corrected by hand |  |
 | D-204 | 2026-12-28 | How a person's AI key, its cost, other people's tools and a deleted talk are kept safe |  |
+| D-205 | 2026-12-28 | Claude makes the checks of B0 that were left to the owner, and may use a key for a few of them |  |
