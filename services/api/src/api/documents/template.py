@@ -30,6 +30,8 @@ REQUIRED = (
     "text_pt",
     "line_mm",
     "drawing_frame_mm",
+    "low_frame_mm",
+    "most_pages",
     "pages",
     "drawing_titles",
     "scale_line",
@@ -157,6 +159,10 @@ def _bad_value(s: dict[str, Any]) -> str | None:
         return "line_mm"
     if not _numbers(s["drawing_frame_mm"], 2):
         return "drawing_frame_mm"
+    if not _numbers(s["low_frame_mm"], 2):
+        return "low_frame_mm"
+    if not _numbers([s["most_pages"]]):
+        return "most_pages"
     pages = s["pages"]
     if (
         not isinstance(pages, list)

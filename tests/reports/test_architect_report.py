@@ -3,6 +3,7 @@ Checks V30, V32, V33, V34, V35 and V36. The figures and drawings come from the c
 `report_kit`, as the job asks for them; nothing here computes a figure.
 """
 
+import asyncio
 import importlib.util
 import io
 import json
@@ -12,6 +13,7 @@ from typing import Any
 import pytest
 from api import core, documents
 from api.documents.build import Layout, _fonts, _table
+from api.reports import _make as _job
 from openpyxl import load_workbook
 from pypdf import PdfReader
 from reports.report_kit import (
@@ -20,6 +22,7 @@ from reports.report_kit import (
 from reports.report_kit import (
     F2,
     F2_EDGES,
+    OPTION,
     ROOT,
     TEMPLATE,
     ask,
@@ -601,6 +604,51 @@ def test_b015_v9_a_project_without_a_programme_has_the_section_and_says_so():
     assert section["figures"] == [] and section["items"] == [] and section["error"] is None
     assert re.search(r"8\s*Programme\s*Room\s*Space type[^\d]*No items yet", _pages(report.pdf)[-1])
     assert 2 <= len(_pages(report.pdf)) <= 3
+
+
+class _Model:
+    """A project as the report's job asks it (`api.core.Model`)."""
+
+    def __init__(self, project: Any) -> None:
+        self.project = project
+
+    async def report_data(self, option: str) -> dict[str, Any]:
+        return ask(self.project, "report_data", {"option": option})
+
+    async def drawing(self, view: str, frame: list[float], labels: Any) -> dict[str, Any]:
+        return ask(self.project, "drawing", {"view": view, "frame_mm": frame, "labels": labels})
+
+
+def _as_the_job(project: Any) -> documents.Report:
+    _, report = asyncio.run(_job(_Model(project), OPTION, _template(), AUTHOR, DATE))
+    return report
+
+
+def test_b026_f18_an_ordinary_house_with_its_programme_keeps_to_three_pages():
+    # The house of the exit test (E7): 17 rows, the longest name on two lines.
+    names = ["Foyer", "Living room", "Dining", "Kitchen", "Utility and wash area", "Bedroom"]
+    names += ["Common toilet", "Puja room", "Staircase hall", "Staircase hall above"]
+    names += ["Master bedroom", "Attached toilet", "Second bedroom", "Dressing", "Lounge"]
+    # Two more stand for the three rooms drawn in it, where this project says "No items yet".
+    names += ["Passage", "Balcony", "Store", "Terrace"]
+    rows = [{"name": n, "type": "store", "count": 1, "size": {"area": 9}} for n in names]
+    report = _as_the_job(_with_programme(rows))
+    pages = _pages(report.pdf)
+    assert len(pages) == 3
+    assert "Massing from the south-west" in pages[2] and "Gross" in pages[2]
+    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
+
+
+def test_b026_f18_a_report_that_needs_more_pages_keeps_its_large_drawing():
+    rows = [
+        {"name": f"Room {i}", "type": "store", "count": 1, "size": {"area": 9}} for i in range(60)
+    ]
+    project = _with_programme(rows)
+    _, drawings, _ = _make(project)
+    report = _as_the_job(project)
+    pages = _pages(report.pdf)
+    assert len(pages) > 3
+    assert f"Scale 1:{drawings['axonometric']['scale']}" in pages[2]
 
 
 def test_b015_v9_a_long_programme_runs_on_and_reads_back_whole():

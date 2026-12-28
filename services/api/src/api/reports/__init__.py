@@ -200,9 +200,10 @@ async def _make(
         )
     except documents.DocumentError as error:
         raise JobFault(error.code, error.message) from None
-    for view in () if failed else FRAME_VIEWS:
+
+    async def drawn(view: str, frame: list[float]) -> None:
         try:
-            drawings[view] = await model.drawing(view, frame, measures)
+            drawings[view] = {**await model.drawing(view, frame, measures), "frame_mm": frame}
         except CoreError as error:
             # The drawing module's own code and plain words, as a failed section has them
             # (Claude's try-out of 2026-12-21).
@@ -211,17 +212,25 @@ async def _make(
                 f"The report stopped at {VIEW_NAMES[view]}: {error.message}"
                 " Your model is not affected.",
             ) from None
-    try:
-        report = await asyncio.to_thread(
-            documents.build,
-            data,
-            drawings,
-            template,
-            author=author,
-            date=date,
-        )
-    except documents.DocumentError as error:
-        raise JobFault(error.code, error.message) from None
+
+    async def built() -> documents.Report:
+        try:
+            return await asyncio.to_thread(
+                documents.build, data, drawings, template, author=author, date=date
+            )
+        except documents.DocumentError as error:
+            raise JobFault(error.code, error.message) from None
+
+    for view in () if failed else FRAME_VIEWS:
+        await drawn(view, frame)
+    report = await built()
+    if report.pages > template["most_pages"]:
+        # A few rows too many for the page of the massing: a lower drawing makes room for them.
+        # A report that needs more pages all the same keeps the large one (B0.26 F18).
+        await drawn("axonometric", [float(v) for v in template["low_frame_mm"]])
+        lower = await built()
+        if lower.pages <= template["most_pages"]:
+            report = lower
     faults = await asyncio.to_thread(documents.read_back, report.pdf, report.xlsx, report.manifest)
     if faults:
         raise JobFault(faults[0].code, faults[0].message)
