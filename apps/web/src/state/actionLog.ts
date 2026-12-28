@@ -78,7 +78,10 @@ export function wordsOf(command: RawCommand, write?: Write): string {
           ? "Split a side"
           : "Read a corner by the rule again";
     case "project.set_info":
-      return `Rename the project "${text(a.name)}"`;
+      // The form sends the name with the units, whichever was changed.
+      return a.units === undefined
+        ? `Rename the project "${text(a.name)}"`
+        : "Set the project's name and units";
     case "level.add":
       return `Add level "${text(a.name)}"`;
     case "zone.add":
@@ -108,6 +111,42 @@ export function wordsOf(command: RawCommand, write?: Write): string {
       return "Set the programme";
     case "adjacency.set":
       return "Set the adjacencies";
+    case "project.set_stage":
+      return "Set the stage";
+    case "project.set_drawing_scale":
+      return "Set the drawing scale";
+    case "project.upgrade_catalogue":
+      return "Take a newer list of properties";
+    case "space.link":
+      return "Link rooms";
+    case "rules.attach":
+      return "Choose the bye-law";
+    case "rules.set_facts":
+      return "Give the facts of the plot";
+    case "rules.confirm":
+      return "Confirm a bye-law value";
+    case "rules.correct":
+      return "Correct a bye-law value";
+    case "rules.update":
+      return "Take a newer version of the bye-law";
+    case "rules.detach":
+      return "Take the bye-law away";
+    case "rules.govern":
+      return "Set which bye-law governs";
+    case "rules.restore":
+      return "Put an earlier bye-law value back";
+    case "rules.mark_unverified":
+      return "Mark a bye-law value as unverified";
+    case "view.set":
+      return typeof a.name === "string" ? `Set the view "${a.name}"` : "Set a view";
+    case "view.delete":
+      return "Delete a view";
+    case "view.add_section":
+      return "Draw a section line";
+    case "layer.lock":
+      return "Lock or unlock a layer";
+    case "layer.keep_set":
+      return "Keep a set of layers";
     default:
       return command.name;
   }

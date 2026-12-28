@@ -99,12 +99,17 @@ export const LEAST_SIDE = 280;
 export const valuesPlace = (s: Pick<ShellState, "newScreen">): string =>
   s.newScreen ? "Parameters" : "Properties";
 
-type Edges = Pick<ShellState, "newScreen" | "narrow" | "selection" | "front" | "panels">;
+type Edges = Pick<ShellState, "newScreen" | "narrow" | "selection" | "front" | "panels"> &
+  Partial<Pick<ShellState, "windows" | "activeView">>;
 
 /** Parameters stands at the right edge of the new screen while something is chosen; short of
- * room it gives way to a panel at the left that was asked for later (B0.24 point 12). */
+ * room it gives way to a panel at the left that was asked for later (B0.24 point 12). The
+ * Programme alone on the screen shows nothing of the drawing to choose or change (B0.26 F49). */
 export const parametersShown = (s: Edges): boolean =>
-  s.newScreen && s.selection !== null && !(s.narrow && s.front === "left" && s.panels.left.open);
+  s.newScreen &&
+  s.selection !== null &&
+  !(s.windows === "one" && s.activeView === "programme") &&
+  !(s.narrow && s.front === "left" && s.panels.left.open);
 
 /** Whether the panel at the left edge of the new screen is in sight. */
 export const shelfShown = (s: Edges): boolean =>

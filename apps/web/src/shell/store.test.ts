@@ -5,7 +5,15 @@
 import { describe, expect, test } from "vitest";
 import { controls, laterOf } from "./commands.js";
 import { useViews } from "../views/store.js";
-import { afterHold, createShellStore, PANEL_LIMITS, panelShown, shownViews } from "./store.js";
+import {
+  afterHold,
+  createShellStore,
+  PANEL_LIMITS,
+  panelShown,
+  parametersShown,
+  shownViews,
+  type ShellState,
+} from "./store.js";
 
 /** A stand-in for the browser's local storage, kept between two stores to act as a reload. */
 function memoryStorage(): Storage {
@@ -987,4 +995,12 @@ describe("the windows of each project (B0.28)", () => {
     expect(store.getState().views).not.toContain("elevation");
     expect(store.getState().activeView).toBe("plan-ground");
   });
+});
+
+test("B0.26 F49: over the Programme alone, the parameters of the drawing do not stand", () => {
+  const panels = { left: { open: false } } as ShellState["panels"];
+  const at = { newScreen: true, narrow: false, selection: "a", front: "left", panels } as const;
+  expect(parametersShown({ ...at, windows: "one", activeView: "plan-ground" })).toBe(true);
+  expect(parametersShown({ ...at, windows: "one", activeView: "programme" })).toBe(false);
+  expect(parametersShown({ ...at, windows: "two", activeView: "programme" })).toBe(true);
 });
