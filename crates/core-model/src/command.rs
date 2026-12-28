@@ -1581,7 +1581,7 @@ impl Command {
                         (None, _) => "floors",
                         _ => "floor height",
                     };
-                    return Err(invalid(&format!(
+                    return Err(invalid(format!(
                         "Type the {missing} of \"{label}\" in its Parameters before promoting it to an element"
                     )));
                 };
