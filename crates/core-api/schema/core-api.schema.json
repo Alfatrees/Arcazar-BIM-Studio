@@ -8501,6 +8501,13 @@
           "description": "The option.",
           "type": "string"
         },
+        "plot_names": {
+          "description": "What each edge is, for the plot plan: `A, front, road 9.00 m` (B0.26 F19). A plot\nwithout a front has only its letters.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "plot_sides": {
           "description": "The side each edge of the plot belongs to, as on the plan (B0.27 R1): `A`, or\n`A, part 1` where a side has several edges. Empty without a plot.",
           "items": {
@@ -8532,6 +8539,7 @@
         "sequence",
         "state_hash",
         "plot_sides",
+        "plot_names",
         "sections"
       ],
       "type": "object"

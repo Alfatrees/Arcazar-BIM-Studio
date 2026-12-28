@@ -47,6 +47,8 @@ CELL_FORMATS = {
 
 # How much of a drawing's header band the north point takes: its box drawn at this size.
 NORTH_SCALE = 0.7
+# What a side of the plot is, on the plan.
+SIDE_NAME = re.compile(r"^plot\.edge\.\d+\.name$")
 
 
 @dataclass
@@ -56,6 +58,7 @@ class Report:
     pdf: bytes
     xlsx: bytes
     manifest: dict[str, Any]
+    pages: int
 
 
 def _unprintable(error: core.CoreError) -> DocumentError:
@@ -280,6 +283,14 @@ def _name_texts(data: dict[str, Any], template: Template) -> dict[str, str]:
     out = {key: words[key].upper() for key in ("drawing.plot", "drawing.envelope")}
     for key, name in _block_names(data).items():
         out[f"block.{key}.name"] = str(name).upper()
+    # Each side of the plot: its letter, what it is, its road, and the setback asked there.
+    figures = {f["id"]: f for s in data["sections"] for f in s["figures"]}
+    for i, name in enumerate(data["plot_names"], start=1):
+        setback = figures.get(f"rules.setback.{i}")
+        if setback is not None:
+            # Without its mark, as the envelope's area here: section 3 marks it, and the page.
+            name = f"{name}, {words['setback']} {setback['text']}"
+        out[f"plot.edge.{i}.name"] = str(name).upper()
     return out
 
 
@@ -299,6 +310,14 @@ def label_measures(data: dict[str, Any], template: Template) -> dict[str, Any]:
     except core.CoreError as error:
         raise _unprintable(error) from None
     return {"line_mm": float(template["label_line_mm"]), "widths": widths}
+
+
+def without_side_names(measures: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The same widths without the names of the plot's sides, so a drawing leaves them out."""
+    if measures is None:
+        return None
+    widths = {k: w for k, w in measures["widths"].items() if not SIDE_NAME.match(k)}
+    return {**measures, "widths": widths}
 
 
 # Sections --------------------------------------------------------------------------------
@@ -573,12 +592,18 @@ def _key_lines(
     return lay.fit(name or figure_labels.get(entry["figure"], ""), "small", 62.0)
 
 
+def _frame(lay: Layout, drawing: dict[str, Any]) -> tuple[float, float]:
+    """The frame a drawing was made for: its own, or the template's."""
+    width, height = drawing.get("frame_mm") or lay.template["drawing_frame_mm"]
+    return float(width), float(height)
+
+
 def _drawing_height(
     lay: Layout, drawing: dict[str, Any], names: dict[str, str], figure_labels: dict[str, str]
 ) -> float:
     """The room a drawing takes: its band, its frame and the lines of its key. A key too long
     for any page goes on over the next, so only its first lines are asked for."""
-    frame_h = float(lay.template["drawing_frame_mm"][1])
+    _, frame_h = _frame(lay, drawing)
     key = sum(len(_key_lines(lay, e, names, figure_labels)) for e in drawing.get("key", []))
     whole = DRAWING_BAND + frame_h + lay.line * (key + 1.5)
     return whole if whole <= lay.top - lay.bottom else DRAWING_BAND + frame_h + lay.line * 3.5
@@ -596,7 +621,7 @@ def _drawing(
     the frame with the lines, faces back to front and labels (each name in capitals above its
     figure, or the label's number); the key beneath when a label had no room."""
     t = lay.template
-    frame_w, frame_h = (float(v) for v in t["drawing_frame_mm"])
+    frame_w, frame_h = _frame(lay, drawing)
     band = DRAWING_BAND
     key = drawing.get("key", [])
     lay.room(_drawing_height(lay, drawing, names, figure_labels))
@@ -676,6 +701,8 @@ def _drawing(
                 lay.text(x, figure, "small", align=lab["align"], y=y - label_line)
         elif figure is not None:
             lay.text(x, figure, "small", align=lab["align"], y=y)
+        elif lab["figure"] in names:
+            lay.text(x, names[lab["figure"]], "small", bold=True, align=lab["align"], y=y)
     lay.y = y0 - lay.line
     if key:
         lay.text(lay.margin, t["drawing_words"]["key"], "small", bold=True)
@@ -819,7 +846,7 @@ def _pdf(
     template: Template,
     author: str,
     date: str,
-) -> tuple[bytes, dict[str, int], dict[str, dict[str, Any]]]:
+) -> tuple[bytes, dict[str, int], dict[str, dict[str, Any]], int]:
     fonts = _fonts(template)
     lay = Layout(template, fonts)
     names = _label_names(data)
@@ -896,7 +923,7 @@ def _pdf(
         pdf = core.pdf_write(document, fonts)
     except core.CoreError as error:
         raise _unprintable(error) from None
-    return pdf, lay.printed, lay.lines
+    return pdf, lay.printed, lay.lines, count
 
 
 # Spreadsheet -----------------------------------------------------------------------------
@@ -1084,7 +1111,7 @@ def build(
     core could not prepare.
     """
     _check_sections(data)
-    pdf, printed, lines = _pdf(data, drawings, template, author, date)
+    pdf, printed, lines, pages = _pdf(data, drawings, template, author, date)
     xlsx, cells = _sheet(data, template)
     figures = []
     for section in data["sections"]:
@@ -1114,7 +1141,7 @@ def build(
         "date": date,
         "figures": figures,
     }
-    return Report(pdf, xlsx, manifest)
+    return Report(pdf, xlsx, manifest, pages)
 
 
 def read_back(pdf: bytes, xlsx: bytes, manifest: dict[str, Any]) -> list[DocumentError]:

@@ -200,9 +200,10 @@ async def _make(
         )
     except documents.DocumentError as error:
         raise JobFault(error.code, error.message) from None
-    for view in () if failed else FRAME_VIEWS:
+
+    async def drawn(view: str, frame: list[float], measures: Any = measures) -> None:
         try:
-            drawings[view] = await model.drawing(view, frame, measures)
+            drawings[view] = {**await model.drawing(view, frame, measures), "frame_mm": frame}
         except CoreError as error:
             # The drawing module's own code and plain words, as a failed section has them
             # (Claude's try-out of 2026-12-21).
@@ -211,17 +212,41 @@ async def _make(
                 f"The report stopped at {VIEW_NAMES[view]}: {error.message}"
                 " Your model is not affected.",
             ) from None
-    try:
-        report = await asyncio.to_thread(
-            documents.build,
-            data,
-            drawings,
-            template,
-            author=author,
-            date=date,
-        )
-    except documents.DocumentError as error:
-        raise JobFault(error.code, error.message) from None
+
+    async def built() -> documents.Report:
+        try:
+            return await asyncio.to_thread(
+                documents.build, data, drawings, template, author=author, date=date
+            )
+        except documents.DocumentError as error:
+            raise JobFault(error.code, error.message) from None
+
+    for view in () if failed else FRAME_VIEWS:
+        await drawn(view, frame)
+    report = await built()
+    if report.pages > template["most_pages"]:
+        # A few rows too many for the page of the massing: a lower drawing makes room for them.
+        # Then the names of the plot's sides that had no room on the plan give up their lines of
+        # its key. A report that needs more pages all the same, or whose massing has no scale in
+        # the low frame, stays as it was (B0.26 F18, F19).
+        whole = dict(drawings)
+        low = [float(v) for v in template["low_frame_mm"]]
+        unnamed = documents.without_side_names(measures)
+        for changes in (
+            [("axonometric", low, measures)],
+            [("plan", frame, unnamed)],
+            [("axonometric", low, measures), ("plan", frame, unnamed)],
+        ):
+            drawings.update(whole)
+            try:
+                for change in changes:
+                    await drawn(*change)
+                shorter = await built()
+            except JobFault:
+                continue
+            if shorter.pages <= template["most_pages"]:
+                report = shorter
+                break
     faults = await asyncio.to_thread(documents.read_back, report.pdf, report.xlsx, report.manifest)
     if faults:
         raise JobFault(faults[0].code, faults[0].message)

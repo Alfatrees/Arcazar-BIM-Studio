@@ -4,7 +4,7 @@ title: "Decision index"
 type: index
 status: living
 owner: Prakash
-updated: 2026-12-28
+updated: 2026-12-29
 summary: "One line per decision record, generated from the decision log by `just decision-index`. Read this first; open a record in the log only when it bears on the work."
 ---
 # Decision index
@@ -204,3 +204,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-204 | 2026-12-28 | How a person's AI key, its cost, other people's tools and a deleted talk are kept safe |  |
 | D-205 | 2026-12-28 | Claude makes the checks of B0 that were left to the owner, and may use a key for a few of them |  |
 | D-206 | 2026-12-28 | Research finds a bye-law with a web search, and reads it itself |  |
+| D-207 | 2026-12-29 | The floor area ratio by slabs, and the version numbers held by old tests |  |
