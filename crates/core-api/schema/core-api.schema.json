@@ -3324,6 +3324,14 @@
           "description": "The design's floor area, m².",
           "format": "double",
           "type": "number"
+        },
+        "used_ratio": {
+          "description": "The design's floor area as a ratio of the plot: the FAR it uses (B0.26).",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
         }
       },
       "required": [

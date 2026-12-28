@@ -2,7 +2,7 @@
  "format": 1,
  "header": {
   "id": "IN-UP-DA-2025-commercial-retail-shop",
-  "version": "4",
+  "version": "5",
   "country": "IN",
   "state": "Uttar Pradesh",
   "regulatory_family": "IN-UP:DA-2025",
@@ -46,6 +46,14 @@
     "url": "https://fsdafirozabad.com/pdf/2026-06-18%20(4).pdf",
     "archived_sha256": "305a3d65413333fedb32ed3222179b0803bfe5b4f58ce31edb39ed00e17e630a",
     "retrieved": "2026-12-22"
+   },
+   {
+    "id": "S5",
+    "title": "Clarification of 21 November 2025 on the Byelaws 2025, in 22 points",
+    "order": "I/1150142/2025",
+    "url": "https://gdaghaziabad.in/wp-content/uploads/2025/11/22-11-2025.pdf",
+    "archived_sha256": "722b30151c9c814fdf4e4401481b523080d7ceaa737791858b9c7e73122b534c",
+    "retrieved": "2026-12-28"
    }
   ],
   "corrects": [
@@ -55,7 +63,8 @@
    "From 15 m of height it could take the smaller of two setbacks, so the buildable area could be too large.",
    "It gave no rear or side setback on plots below 300 m².",
    "It did not ask for the front's setback along the second road of a corner plot.",
-   "It charged all extra floor area at the lower rate, premium floor area included."
+   "It charged all extra floor area at the lower rate, premium floor area included.",
+   "Version 4 did not take in the clarification I/1150142/2025 of 21 November 2025, nor say that the policy of a township project may prevail."
   ],
   "instrument_notes": [
    {
@@ -64,7 +73,15 @@
    },
    {
     "clause": "Sources",
-    "text": "The amendment I/1150135/2025 and the clarification I/1368225/2026 are scans. What this sheet takes from them was compared with a transcription made from the page images, not with the documents' own text."
+    "text": "The amendment I/1150135/2025 and the clarification I/1368225/2026 are scans. What this sheet takes from them was compared with a transcription made from the page images, not with the documents' own text. The clarification I/1150142/2025 and the order I/1236228/2026 are scans too, read from the page images by a fresh reader; no transcription of them is kept."
+   },
+   {
+    "clause": "1.3, 1.6",
+    "text": "Order I/1236228/2026 of 16 February 2026, to the authorities of Ghaziabad, Bulandshahr-Khurja, Prayagraj, Mathura-Vrindavan and Lucknow: these byelaws hold in projects approved under the Hi-Tech Township, Integrated Township and UP Township policies too, but where such a policy allows more floor area ratio, height or mixed use, the policy prevails. Not checked: ask the authority whether the plot lies in such a project."
+   },
+   {
+    "clause": "3.2.2.3, 5.2.5",
+    "text": "Outside built-up areas, on a road from 12 to below 24 m, the English text prints a largest floor area ratio of 3.50, the Hindi text 3.60 (its PDF page 125). By clause 1.4 the English text prevails, so the sheet holds 3.50."
    },
    {
     "clause": "3.2.2",

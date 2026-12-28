@@ -207,6 +207,7 @@ export function RunView({ run, onRun, onFault, off = false }: Props) {
           tasks={options}
           read={picture}
           stands={ghost?.difference.before ?? null}
+          ratios={newScreen}
           onKeep={onKeep}
           onClose={() => {
             compare(false);

@@ -373,6 +373,10 @@ def test_the_panel_reads_the_model_the_limits_and_a_picture_of_an_option(agents,
     limits = result["limits"]
     assert [round(limits[n]["limit"], 6) for n in ("coverage", "far", "height")] == [480, 1800, 15]
     assert limits["height"]["used"] == 12
+    # The ratio is a number: all floors over the 1,200 m2 site, of the 1.5 that is allowed.
+    assert limits["far"]["base_ratio"] == 1.5
+    assert abs(limits["far"]["ratio"] - result["figures"]["floor_area"] / 1200) < 1e-6
+    assert "ratio" not in limits["height"]
     assert abs(limits["far"]["used"] - result["figures"]["floor_area"]) < 0.01
     assert abs(limits["coverage"]["used"] * 4 - limits["far"]["used"]) < 0.01
     assert result["unmet"] == []
