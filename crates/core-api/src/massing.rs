@@ -324,7 +324,12 @@ pub(crate) fn propose(session: &Session, a: &MassingArgs) -> Result<MassingAnswe
                     floor_area: size.0 * size.1 * floors,
                 })
                 .collect();
-            outcomes(&core_rules::check(sheet, &site, &blocks))
+            let mut found = outcomes(&core_rules::check(sheet, &site, &blocks));
+            // The condition of the height names the most floors: more than those break it too.
+            if model::rules::too_many_floors(&allowed.height, a.floors) {
+                found.height = Outcome::Fail;
+            }
+            found
         };
         // The rules measure what lies outside by area, finer than the length tolerance the fit
         // was found with, so an element on the very edge is drawn in by a module.

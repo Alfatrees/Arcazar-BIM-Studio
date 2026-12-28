@@ -99,7 +99,12 @@ async def verify(model: Model) -> dict[str, Any]:
                     "clause": said[(name, None)]["clause"],
                     "limit": said[(name, None)]["limit"],
                     "value": rule["used"],
-                    "text": f"{label} is over the limit",
+                    # The coverage "after setbacks" is broken by an element outside them.
+                    "text": f"{label}: an element stands outside the setbacks"
+                    if name == "coverage"
+                    and rule["limit"] is not None
+                    and rule["used"] <= rule["limit"]
+                    else f"{label} is over the limit",
                     "reason": said[(name, None)]["text"],
                 }
             )
@@ -119,6 +124,20 @@ async def verify(model: Model) -> dict[str, Any]:
                     "reason": said[("envelope", element)]["text"],
                 }
             )
+    for over in (b for b in seen["broken"] if b["rule"] == "storeys"):
+        findings.append(
+            {
+                "rule": "storeys",
+                "element": over["element"],
+                "clause": over["clause"],
+                "limit": over["limit"],
+                "value": next(
+                    s["floors"] for s in results["storeys"] if s["object"] == over["element"]
+                ),
+                "text": "An element has more floors than the bye-law allows",
+                "reason": over["text"],
+            }
+        )
     if check.get("envelope_reason"):
         unchecked.append(f"Setbacks: {check['envelope_reason']['message']}")
     if envelope is not None:

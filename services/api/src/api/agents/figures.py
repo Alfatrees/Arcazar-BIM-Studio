@@ -42,7 +42,7 @@ _KINDS = {
     "number": COUNT,
 }
 # The kind of a figure that an answer names by its rule or its key: a finding, a value used.
-_RULES = {"coverage": AREA, "far": AREA, "envelope": AREA, "height": LENGTH}
+_RULES = {"coverage": AREA, "far": AREA, "envelope": AREA, "height": LENGTH, "storeys": FLOORS}
 _KEYS = (
     (("coverage.", "far.purchasable.share"), PERCENT),
     (("far.purchasable.min_road", "road.", "setback.", "height."), LENGTH),

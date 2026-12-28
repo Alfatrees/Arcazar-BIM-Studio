@@ -21,7 +21,7 @@ import { Notes } from "./Notes.js";
 import { latest, OwnSheets, useOwnSheets } from "./OwnSheets.js";
 import { useRulesServer } from "./rulesContext.js";
 import { useRules } from "./store.js";
-import { buildingUse, byCategory, keyLabel } from "./view.js";
+import { buildingUse, byCategory, editionAfter, keyLabel } from "./view.js";
 import { useInUnits } from "../state/units.js";
 
 const say = (e: unknown) => {
@@ -356,8 +356,8 @@ function InForce({
   return (
     <section className="rules-section" aria-label="Bye-law in force">
       <p className="rules-sheet" data-sheet={h.id}>
-        <strong>{h.instrument}</strong>, {h.edition}. {authority}. {buildingUse(h.use_type)}.
-        Version {h.version}.
+        <strong>{h.instrument}</strong>
+        {editionAfter(h)}. {authority}. {buildingUse(h.use_type)}. Version {h.version}.
       </p>
       {newer !== null && newer.corrects.length > 0 && (
         <Notice tone="warn" data-corrects={newer.version}>
