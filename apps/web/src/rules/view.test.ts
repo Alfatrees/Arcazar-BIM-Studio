@@ -18,8 +18,8 @@ import {
   conditions,
   keyLabel,
   limitRows,
+  editionAfter,
   inNames,
-  instrumentTitle,
   noLimit,
   outsideBlocks,
   reference,
@@ -406,7 +406,8 @@ test("more floors than the bye-law allows are said, and in the head of the panel
 });
 
 test("a bye-law's title says its year once (B0.26 F5)", () => {
-  const title = (instrument: string, edition: string) => instrumentTitle({ instrument, edition });
+  const title = (instrument: string, edition: string) =>
+    `${instrument}${editionAfter({ instrument, edition })}`;
   expect(title("Development Byelaws 2025", "2025 (PRF3)")).toBe("Development Byelaws 2025 (PRF3)");
   expect(title("Test sheet", "1")).toBe("Test sheet, 1");
 });

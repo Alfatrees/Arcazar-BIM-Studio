@@ -18,7 +18,7 @@ import {
 import { openOrder } from "./byeLawsPage.js";
 import { Notes } from "./Notes.js";
 import { RuleRows } from "./RuleRows.js";
-import { buildingUse, byCategory, day, instrumentTitle } from "./view.js";
+import { buildingUse, byCategory, day, editionAfter } from "./view.js";
 
 const words = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -36,7 +36,8 @@ function Sheet({ sheet }: { sheet: ByeLawSheet }) {
       <section className="settings-card" aria-labelledby="h-values">
         <h2 id="h-values">{buildingUse(h.use_type)}</h2>
         <p>
-          {instrumentTitle(h)}. Version {h.version}.
+          {h.instrument}
+          {editionAfter(h)}. Version {h.version}.
         </p>
         {open > 0 && (
           <p className="rules-unverified-note">

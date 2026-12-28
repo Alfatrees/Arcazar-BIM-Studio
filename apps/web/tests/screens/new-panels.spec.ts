@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import type { Entry } from "../../src/state/generated/core-api.js";
-import { apply, ask, openPrepared, screenOf } from "../canvas.js";
+import { ask, clickAt, openPrepared, screenOf, useTool } from "../canvas.js";
 import { linkReady } from "../session.js";
 import { storedPlot } from "../site.js";
 import { newTheme, SCREENS, toNewScreen } from "../workspace.js";
@@ -249,31 +249,43 @@ test("Rules: a bye-law added, its verdict, and the figures with their limits", a
 test("B0.26 F12, F14: too many floors are said, and why no floor area can be bought", async ({
   page,
 }) => {
-  await openNew(page, "empty");
-  const send = (name: string, version: number, args: unknown) =>
-    apply(page, { name, version, args });
-  // A plot of 12 by 22 m on a road of 6 m, and a house of five floors: 540 m², of 505.20 as of right.
-  const corners = [
-    [0, 0, 0],
-    [12, 0, 0],
-    [12, 22, 0],
-    [0, 22, 0],
-  ];
-  const side = (role: string, road_width: number | null = null) => ({ role, road_width });
-  await send("site.set_plot", 1, {
-    outline: corners,
-    edges: [side("front", 6), side("side"), side("rear"), side("side")],
-  });
-  const sheet: unknown = JSON.parse(readFileSync(SINGLE_HOUSE, "utf8"));
-  await send("rules.attach", 1, { sheet, authority: "Test authority" });
-  await send("block.add", 2, {
-    ...{ id: "0193d0000000700080000000000000f4", parent: "site", name: "House" },
-    footprint: { box: { centre: [6, 12], width: 12, depth: 9, rotation: 0 } },
-    ...{ floors: 5, floor_height: 3, base_level: 0 },
-  });
+  // The prepared plot of 1,200 m², on a road of 6 m, and a house of 20 by 20 m on seven floors.
+  await openNew(page, "plot");
+  await useTool(page, "Box");
+  await clickAt(page, [15, 20]);
+  await useTool(page, "Select");
+  const values = page.locator('[data-panel="parameters"]');
+  for (const [name, value] of [
+    ["Width", "20"],
+    ["Depth", "20"],
+    ["Floors", "7"],
+  ] as const) {
+    const at = values.getByLabel(name, { exact: true });
+    await at.fill(value);
+    await at.press("Enter");
+    await expect(at).toHaveValue(new RegExp(`^${value}`));
+  }
+  await box(page, "Site").click();
+  const road = panel(page).getByLabel("Side A: road width");
+  await road.fill("6");
+  await panel(page).locator('[data-edge="0"]').getByRole("radio", { name: "Front" }).click();
+  await expect(road).toHaveValue(/^6/);
   await box(page, "Rules").click();
+  // The shipped sheet for a house, as a person's own copy of it.
+  const own = JSON.parse(readFileSync(SINGLE_HOUSE, "utf8")) as { header: { id: string } };
+  own.header.id = "MY-HOUSE";
+  await panel(page)
+    .getByLabel("Add a sheet from a file")
+    .setInputFiles({
+      name: "my-house.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(own)),
+    });
+  await panel(page).getByRole("button", { name: "Use MY-HOUSE" }).click();
+  await panel(page).getByLabel("The project's development authority").fill("Test authority");
+  await panel(page).getByRole("button", { name: "Use for this authority" }).click();
   await expect(panel(page).locator('[data-storeys="over"]')).toHaveText(
-    "An element has 5 floors, and 3 are allowed beside a stilt floor (clause 3.2.4.1).",
+    "An element has 7 floors, and 3 are allowed beside a stilt floor (clause 4.1.1).",
   );
   await expect(panel(page).locator("[data-not-met]")).toContainText("cannot be bought here");
   await expect(panel(page).locator("[data-not-met]")).toContainText("the road is 6 m");

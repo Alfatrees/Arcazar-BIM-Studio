@@ -320,12 +320,12 @@ export function outsideBlocks(results: RuleResults): { block: string; area: numb
     .map((b) => ({ block: results.blocks[b.index] ?? "", area: b.area_outside }));
 }
 
-/** A bye-law's name with its edition: the year they share is said once (B0.26 F5). */
-export function instrumentTitle(h: { instrument: string; edition: string }): string {
+/** What a bye-law's edition adds to its name: the year they share is said once (B0.26 F5). */
+export function editionAfter(h: { instrument: string; edition: string }): string {
   const year = /\d{4}$/.exec(h.instrument)?.[0];
   return year !== undefined && h.edition.startsWith(year)
-    ? `${h.instrument}${h.edition.slice(year.length)}`
-    : `${h.instrument}, ${h.edition}`;
+    ? h.edition.slice(year.length)
+    : `, ${h.edition}`;
 }
 
 /** The core's results in one line, for the head of the panel Rules (B0.24 R35, design rule 7):
