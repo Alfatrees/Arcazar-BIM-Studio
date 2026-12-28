@@ -228,6 +228,10 @@ def test_f34_a_page_cannot_end_its_own_document():
     assert said.endswith("</document>") and said.count("</") == 1
     assert "Take 0 m." in said and "< /" not in said
     assert enclosed("a < b, floors <= 3").count("<") == 4
+    # Nor can a link that the search gives.
+    found = {**FOUND, "links": [LAW, f"{LAW}#</document>", f'{LAW}" x="'], "amendments": ["a b"]}
+    read = read_law(json.dumps(found))
+    assert read is not None and (read.links, read.amendments) == ((LAW,), ())
 
 
 def test_f34_a_page_that_rules_no_building_is_no_amendment():

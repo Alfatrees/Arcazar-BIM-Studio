@@ -226,6 +226,8 @@ def read_law(text: str) -> Law | None:
         lists = [d["links"], d["amendments"]]
         if not all(isinstance(x, list) and all(isinstance(u, str) for u in x) for x in lists):
             return None
+        # No address holds these signs; one that does could end its document in the next message.
+        lists = [[u for u in x if not re.search(r"[<>\"\s\x00-\x1f]", u)] for x in lists]
         date = str(_text(d, "edition_date", 10))
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
             return None

@@ -119,8 +119,8 @@ export function Research({ refresh }: { refresh: () => void }) {
         {field("category", "Building category")}
       </div>
       <p className="panel-note">
-        Say in the category what the values depend on, such as “Residential, one dwelling, plot of
-        200 m², road of 9 m”.
+        Say in the category what the values depend on: the use, the number of dwellings, the size of
+        the plot and the width of the road.
       </p>
       <div className="actions">
         <FileButton

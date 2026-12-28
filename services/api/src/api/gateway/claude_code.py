@@ -219,8 +219,8 @@ class ClaudeCode:
         started: list[subprocess.Popen[str]] = []
         given_up = threading.Event()
         try:
-            parts = (asked["system"], asked["said"], asked["shape"], asked.get("tools", []))
-            return await asyncio.to_thread(self._run, *parts, started, given_up)
+            parts = (asked["system"], asked["said"], asked["shape"], started, given_up)
+            return await asyncio.to_thread(self._run, *parts, asked.get("tools", []))
         except asyncio.CancelledError:
             # The time ran out, or the run was stopped: no process is left behind.
             given_up.set()
@@ -233,9 +233,9 @@ class ClaudeCode:
         system: str,
         said: str,
         shape: dict[str, Any],
-        tools: list[str],
         started: list[subprocess.Popen[str]],
         given_up: threading.Event,
+        tools: Sequence[str] = (),
     ) -> dict[str, Any]:
         program = _found(self._program[0])
         if program is None:
