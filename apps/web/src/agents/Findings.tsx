@@ -6,7 +6,7 @@
 import type { AgentTask } from "../state/server.js";
 import { inNames } from "../rules/view.js";
 import { BriefRows } from "./BriefRows.js";
-import { Said } from "./Said.js";
+import { Said, SaidInShort } from "./Said.js";
 import { ON_AN_ANSWER } from "./words.js";
 
 export function Findings({ result }: { result: NonNullable<AgentTask["result"]> }) {
@@ -47,14 +47,14 @@ export function Findings({ result }: { result: NonNullable<AgentTask["result"]> 
       )}
       {result.by_answer === true && <p className="ai-quiet">{ON_AN_ANSWER}.</p>}
       {result.explanation != null && (
-        <p className="ai-quiet" data-explanation>
-          The agent says: <Said>{result.explanation}</Said>
-        </p>
+        <div className="ai-quiet" data-explanation>
+          <SaidInShort before="The agent says: ">{result.explanation}</SaidInShort>
+        </div>
       )}
       {result.summary != null && (
-        <p className="ai-quiet">
-          <Said>{result.summary}</Said>
-        </p>
+        <div className="ai-quiet">
+          <SaidInShort>{result.summary}</SaidInShort>
+        </div>
       )}
     </>
   );

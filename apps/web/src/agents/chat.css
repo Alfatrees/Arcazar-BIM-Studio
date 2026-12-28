@@ -109,6 +109,10 @@
   overflow-wrap: anywhere;
   overscroll-behavior: contain;
 }
+/* An option is shown on the drawing: most of it is in sight above the chat (B0.26 F24). */
+.chat-body[data-showing="true"] {
+  max-height: calc(var(--chat-talk-most) * 0.4);
+}
 .chat-body p {
   margin: 0;
 }
