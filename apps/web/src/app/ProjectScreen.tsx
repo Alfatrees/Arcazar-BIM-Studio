@@ -141,6 +141,7 @@ export function ProjectScreen(props: ProjectScreenProps) {
         );
         await check?.();
       },
+      upload: (file) => server.upload(project, file),
       research: (ask) => server.research(project, ask),
       job: (job) => server.job(project, job),
       report: (job) => server.researchReport(project, job),

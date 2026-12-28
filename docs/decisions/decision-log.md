@@ -4,7 +4,7 @@ title: "Decision log"
 type: decision-log
 status: living
 owner: Prakash
-updated: 2026-12-25
+updated: 2026-12-28
 summary: "Decisions already taken, with reasons. A session does not reopen one: it follows it, or raises a new decision for the owner."
 read_when: "Before any design choice, and whenever a specification cites a decision."
 ---
@@ -4003,3 +4003,15 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 7. **The key (B0.6 V8, V12; B0.7 V9, V11; B0.29 V10).** The owner types it into the settings page himself; it is never put in a chat, a file, a log or a commit. The model is Claude Sonnet 5.6. What his plan can do is done on his plan, and said so. The caps are confirmed before the first paid call; the total for these checks is at most 500 rupees, and more needs his yes. For V10 he reads the cost on the provider's page, which only he can open.
 **Alternatives considered.** Checking the existing workings only: the same hand that made them would agree with itself. Removing the planted faults from the tests as well: the self-audit would lose its proof.
 **Consequences.** Supersedes, for B0, the owner's part in D-153 and the wait in D-148. `docs/status/B0.md`, `docs/phases/B0.md`. The go-live checks (B0.4 V13, B0.5 V17) still wait for go-live. Each package's `pending` line changes only when its check has passed.
+
+## D-206: Research finds a bye-law with a web search, and reads it itself
+
+**Date.** 2026-12-28. **Package.** B0.6, B0.25, B0.26. **Decided** by Claude under the owner's standing authority; found in the exit test (F34 to F36).
+**Context.** The specification of B0.6 names Claude's web search as the way research finds its sources. It was never connected: the model was asked for clauses and links without any access to the web, and honestly gave none. D-191 gives the program on the owner's plan no tool at all, and the research never sent a page's text to the model.
+**Decision.**
+1. **One call may search the web, and only that one.** It asks for the links of a place's bye-law and its amendments. It has the search and nothing else: it opens no page and runs nothing. Every other call still gets no tool, and an answer from a program that was given more is refused.
+2. **The server opens the links itself,** with the guards it has for every link, and reads the first text of the bye-law that opens and up to two amendments. Each topic gets the parts that speak of it, marked as data.
+3. **What was read cannot lead further.** A value must name one of the texts that were read, and its quotation and its figure must stand in that text. No other link is opened for it. Every value stays unverified until a person confirms it.
+4. **Only where it costs nothing more.** On the owner's Claude plan the search is part of the plan. With a key the provider charges for each search beside the tokens, which the caps do not count: there it is not used until the owner says yes, and the screen says to hand in the document.
+**Alternatives considered.** Letting the model open the pages: it cannot read the authorities' PDF files, and it would choose what is opened. Asking the owner for the document every time: the exit test asks for a place alone.
+**Consequences.** `server.gateway`, `server.research`, `web.rules`. Changes, for this one call, the sentence of D-191 and B0.25 that the program gets no tool.
