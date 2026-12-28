@@ -73,12 +73,14 @@ interface Props {
   read: Read;
   /** The figures of the model as it stands, for a column of their own; none when not known. */
   stands: ProposalFigures | null;
+  /** The floor area ratio as a number: the new screen; the earlier one stays as approved (D-207). */
+  ratios: boolean;
   /** Undefined while nothing can be kept. */
   onKeep: ((task: number) => void) | undefined;
   onClose: () => void;
 }
 
-export function Compare({ tasks, read, stands, onKeep, onClose }: Props) {
+export function Compare({ tasks, read, stands, ratios, onKeep, onClose }: Props) {
   const place = useAi((s) => s.place);
   const units = useUnits();
   if (place === null) return null;
@@ -95,7 +97,7 @@ export function Compare({ tasks, read, stands, onKeep, onClose }: Props) {
         data-used={l.used}
         data-limit={l.limit ?? undefined}
       >
-        {l.ratio != null && (
+        {ratios && l.ratio != null && (
           <>
             FAR {formatNumber(l.ratio, 2)}
             {l.base_ratio != null && ` of ${formatNumber(l.base_ratio, 2)}`}

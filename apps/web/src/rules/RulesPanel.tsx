@@ -13,7 +13,7 @@ import { planted } from "../panels/PanelBoundary.js";
 import type { AreaClass, Facts, RuleResults, Trace } from "../state/generated/core-api.js";
 import { useModelTools } from "../state/modelContext.js";
 import { formatQuantity, parseQuantity, useInUnits, useUnits } from "../state/units.js";
-import { shellStore } from "../shell/useShell.js";
+import { shellStore, useShell } from "../shell/useShell.js";
 import { formatNumber } from "../format.js";
 import { EdgeRoles } from "./EdgeRoles.js";
 import { ElementRules } from "./ElementRules.js";
@@ -142,6 +142,8 @@ function Results() {
   const attached = useRules((s) => s.rules.attached != null);
   const units = useUnits();
   const shown = useInUnits();
+  // The earlier screen stays as it was approved (D-207).
+  const newScreen = useShell((s) => s.newScreen);
   if (!attached) return null;
   if (results === null) {
     if (none === null) return null;
@@ -165,7 +167,7 @@ function Results() {
       <ul className="rules-limits">
         {brokenFirst(limitRows(results)).map((l) => (
           <li key={l.name} data-limit={l.name} data-outcome={l.outcome}>
-            {l.name === "far" && far.base_ratio != null && far.used_ratio != null && (
+            {newScreen && l.name === "far" && far.base_ratio != null && far.used_ratio != null && (
               // What an architect asks first: a number of all floors over the site, never m².
               <>
                 <span>Floor area ratio (FAR)</span>
