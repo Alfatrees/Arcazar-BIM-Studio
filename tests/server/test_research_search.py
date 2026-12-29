@@ -5,10 +5,22 @@ page is synthetic (`example.invalid`), standing for no authority."""
 import asyncio
 import json
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 from api import gateway
-from api.research import LAW_MAX, PIECE, enclosed, is_law, parse, part, read_law, speaks_of_building
+from api.research import (
+    LAW_MAX,
+    PIECE,
+    ResearchAsk,
+    enclosed,
+    is_law,
+    parse,
+    part,
+    read_law,
+    search_prompt,
+    speaks_of_building,
+)
 from server_kit import create_project
 
 GONE = "https://example.invalid/gone"
@@ -152,6 +164,75 @@ def test_f35_an_honest_nothing_is_read_whatever_stands_beside_it():
     assert parse(json.dumps({**honest, "values": [{"key": "far.base"}]})) is None
 
 
+def test_f62_a_bye_law_that_prints_no_exact_date_is_read_all_the_same():
+    """As a real model answered for a document handed in that names its year alone: right values,
+    and all of them were thrown away for the date. No date is made up for it."""
+    front = value("setback.front", 4.5, "5.1", LAW, "The front setback shall be 4.5 m")
+    given = {"instrument": "Bye-Laws of Nandpur, 2024", "edition": "2024", "values": [front]}
+    for date in (None, "", "2024", "2024-06"):
+        read = parse(json.dumps({**given, "edition_date": date}))
+        assert read is not None and (read.edition_date, len(read.values)) == ("", 1), date
+    for none in (None, ""):
+        unnamed = {"instrument": none, "edition": none, "edition_date": none}
+        read = parse(json.dumps({**given, **unnamed}))
+        assert read is not None and (read.instrument, read.edition) == ("not named", "not named")
+    for wrong in ("last year", "2024-6-1", 2024, ["2024"]):
+        assert parse(json.dumps({**given, "edition_date": wrong})) is None, wrong
+
+
+def test_f62_a_search_that_knows_no_exact_day_still_leads_to_the_bye_law():
+    """The year then comes from the edition or the name, and a page must still speak of it."""
+    unknown = {**FOUND, "edition_date": None, "edition": "2025, amended"}
+    law = read_law(json.dumps(unknown))
+    assert law is not None and (law.edition_date, law.years) == ("", ("2025",))
+    assert is_law(law, PAGES[LAW]) and not is_law(law, PAGES[OLD])
+    # An amendment has links of its own, and a plan's horizon is no edition: any year named will do.
+    for edition, name in (("2019, amended up to 2024", "Rules"), ("in force", "Rules 2019 (2041)")):
+        named = read_law(json.dumps({**unknown, "edition": edition, "instrument": name}))
+        assert named is not None and is_law(named, "Rules of 2019. The setback is 3 m."), edition
+        assert not is_law(named, "Rules of 2008. The setback is 3 m."), edition
+    # Without any year no page could be told from an older edition.
+    assert read_law(json.dumps({**unknown, "edition": "as amended"})) is None
+    assert "null" in search_prompt(ResearchAsk("S", "C", "K"))
+
+
+def test_f65_a_long_name_does_not_lose_what_the_search_found():
+    """The search's answer for Chennai, word for word: it names the edition in 175 letters."""
+    edition = (
+        "Original 2019 edition, G.O. (Ms) No. 18, Municipal Administration and Water Supply"
+        " Department, dated 04.02.2019 (Tamil Nadu Government Gazette Extraordinary No. 43), in"
+        " force as amended"
+    )
+    law = read_law(json.dumps({**FOUND, "edition": edition, "instrument": "R" * 400}))
+    assert law is not None and law.links == tuple(FOUND["links"])
+    assert law.edition == edition[:99] + "…" and len(law.instrument) == 300
+    # What is kept of it fits the research format again.
+    front = value("setback.front", 3, "3.2.4.1", LAW, "The front setback shall be 3 m")
+    assert parse(json.dumps({"values": [front]}), law) is not None
+
+
+def test_words_around_the_searchs_answer_do_not_lose_it():
+    for before in ("Based on the search results, ", "I use {this} form: "):
+        assert read_law(before + json.dumps(FOUND) + "\nDone.") is not None, before
+
+
+def test_f61_a_text_beyond_any_bye_law_is_not_read(monkeypatch):
+    from api.research import sources
+
+    monkeypatch.setattr(sources, "_get", lambda url: "x" * (sources.MAX_TEXT + 1))
+    with pytest.raises(sources.Unreadable):
+        asyncio.run(sources.fetch(SimpleNamespace(fake_sources=""), "https://example.org/a"))
+
+
+def test_f61_a_large_bye_law_is_read_and_one_beyond_any_is_not():
+    """The regulations of Pune are 41 MB as their authority publishes them; a person may hand in
+    50 MB, and a link may hold as much."""
+    from api.research.sources import MAX_BYTES
+    from api.routes.files import MAX_BYTES as HANDED_IN
+
+    assert 41_379_025 < MAX_BYTES <= HANDED_IN
+
+
 def test_f34_the_search_names_the_instrument_and_a_topic_need_not():
     """As a real answer was: right values, and an edition too long beside an empty date."""
     front = value("setback.front", 3, "3.2.4.1", LAW, "The front setback shall be 3 m")
@@ -218,6 +299,15 @@ def test_f34_a_portal_or_an_older_edition_is_not_the_bye_law():
     law = read_law(json.dumps(FOUND))
     assert law is not None and is_law(law, PAGES[LAW])
     assert not any(is_law(law, PAGES[p]) for p in (SCAN, OLD, PORTAL))
+
+
+def test_f64_a_cover_whose_bold_letters_are_printed_twice_names_its_year():
+    """The cover of the regulations of Maharashtra as its PDF gives it: each letter twice."""
+    law = read_law(json.dumps({**FOUND, "edition": "as on 30 January 2025"}))
+    assert law is not None
+    cover = "UDCPR-2020 ((uuppddaatteedd aass oonn 3300tthh JJaannuuaarryy,, 22002255)) setback"
+    assert is_law(law, cover)
+    assert not is_law(law, cover.replace("22002255", "22002244"))
 
 
 def test_f34_a_page_cannot_end_its_own_document():

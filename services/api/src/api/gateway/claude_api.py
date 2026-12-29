@@ -25,6 +25,9 @@ for _name in ("anthropic", "httpx2", "httpcore2"):
     logging.getLogger(_name).setLevel(logging.WARNING)
 
 LIST_SECONDS = 15.0
+# What one search may add to the tokens read, over the whole answer: the provider names no most, so
+# this is an allowance. What was really read is counted when the answer is there.
+SEARCH_READS = 30_000
 # How an answer ends that is whole. A stream that broke off has no such word.
 WHOLE = ("end_turn", "tool_use", "stop_sequence")
 
@@ -152,10 +155,13 @@ class Claude:
         # How many times the price holds. Where a call is worked is known from its answer alone:
         # until then, and unless it says that it was anywhere in the world, the dearer way counts.
         self.times = prices.US
+        # The searches of the web in this call: the most there can be, until its answer tells.
+        self.searches = 0
 
     async def most(self, turn: Turn) -> tuple[int, int]:
         """The most tokens the turn can use. The provider counts the question, for nothing; its
         count is an estimate, so a tenth and a little more is added."""
+        self.searches = turn.searches
         body = self._body(turn)
         del body["max_tokens"]
         async with _client(self._settings, self._key, LIST_SECONDS) as client:
@@ -164,7 +170,8 @@ class Claude:
                     found = await client.messages.count_tokens(**body)
             except anthropic.APIConnectionError, anthropic.InternalServerError:
                 raise ProviderDown("the provider was not reached") from None
-        return found.input_tokens * 11 // 10 + 500, turn.reply_tokens
+        reads = found.input_tokens * 11 // 10 + 500 + turn.searches * SEARCH_READS
+        return reads, turn.reply_tokens
 
     def request(self, asked: Turn | list[str]) -> dict[str, Any]:
         assert isinstance(asked, Turn)
@@ -179,6 +186,7 @@ class Claude:
             "output_config": {"effort": self._thought},
             **({"system": turn.system} if turn.system else {}),
             **({"tools": [_tool(t) for t in turn.tools]} if turn.tools else {}),
+            **({"tools": [_search(turn.searches)]} if turn.searches else {}),
         }
 
     async def converse(self, turn: Turn) -> dict[str, Any]:
@@ -198,9 +206,11 @@ class Claude:
         if message.stop_reason is None:
             # The stream ended early: half an answer is none, and it has no sum of what it used.
             raise RuntimeError("the answer broke off")
-        used = (message.usage.input_tokens, message.usage.output_tokens)
+        used = (_read(message.usage), message.usage.output_tokens)
         if message.usage.inference_geo == "global":
             self.times = Decimal(1)
+        told = message.usage.server_tool_use
+        self.searches = 0 if told is None else told.web_search_requests
         if message.stop_reason == "refusal":
             raise Used(Declined(), used)
         if message.stop_reason in ("max_tokens", "model_context_window_exceeded"):
@@ -208,16 +218,21 @@ class Claude:
         if message.stop_reason not in WHOLE:
             raise Used(RuntimeError("the answer has no end that is known"), used)
         names = {_known(t["name"]): t["name"] for t in turn.tools}
-        words, calls = [], []
+        words: list[str] = []
+        calls = []
         for block in message.content:
             if block.type == "text":
                 words.append(block.text)
+            elif block.type == "web_search_tool_result":
+                # What was said before the last search is not the answer.
+                words.clear()
             elif block.type == "tool_use":
                 # A name it was not given stays as it is; the agent door refuses it.
                 name = names.get(block.name, block.name)
                 calls.append({"tool": name, "arguments": block.input})
         return {
-            "text": "\n".join(words),
+            # An answer after a search is cut where it names a source, in the middle of a line.
+            "text": ("" if turn.searches else "\n").join(words),
             "calls": calls,
             "model": message.model,
             "input_tokens": used[0],
@@ -225,9 +240,27 @@ class Claude:
         }
 
 
+def _read(usage: anthropic.types.Usage) -> int:
+    """The tokens read, with those that went by the provider's own store: we ask for none, but
+    any it reports are paid for. One written there costs a quarter more; one read from there less,
+    and is counted whole."""
+    written = usage.cache_creation_input_tokens or 0
+    return usage.input_tokens + (usage.cache_read_input_tokens or 0) + -(-written * 5 // 4)
+
+
 def _known(tool: str) -> str:
     """A tool's name in the signs the provider knows."""
     return re.sub(r"[^A-Za-z0-9_-]", "-", tool)[:128]
+
+
+def _search(most: int) -> dict[str, Any]:
+    """The provider's own search, and nothing else: no code of the model's sifts what it finds."""
+    return {
+        "type": "web_search_20260318",
+        "name": "web_search",
+        "max_uses": most,
+        "allowed_callers": ["direct"],
+    }
 
 
 def _tool(tool: dict[str, Any]) -> dict[str, Any]:

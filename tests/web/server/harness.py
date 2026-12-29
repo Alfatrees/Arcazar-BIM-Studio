@@ -636,7 +636,8 @@ def main() -> int:
         else:
             localdb = _localdb()
             local = localdb.Local()
-            settings = open_local(local)
+            # The owner's yes to searches of the web that a key pays for (D-206, D-208).
+            settings = dataclasses.replace(open_local(local), key_search=True)
             # B0.29 R4: from the computer's own secret store.
             seal = localdb.seal_key()
             worker_url = local.dsn("arcazar_worker")

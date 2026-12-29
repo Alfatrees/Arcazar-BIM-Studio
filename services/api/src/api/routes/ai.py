@@ -109,6 +109,8 @@ async def settings(request: Request, account: Signed) -> dict[str, Any]:
         "thoughts": list(prices.THOUGHTS),
         "prices_of": prices.PRICES_OF,
         "rupees_per_dollar": rate,
+        # What a search of the web costs a key, where one is made.
+        "rupees_search": float(prices.SEARCH) * rate if svc.settings.key_search else None,
     }
 
 

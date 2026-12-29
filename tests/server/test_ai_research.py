@@ -1,12 +1,16 @@
 """B0.29 R6, R7; V3: research that a person's key pays for. A topic that was answered is never paid
 for twice, and what was found is handed over when the work cannot go on."""
 
+import asyncio
 import json
 import re
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from api import gateway
+from api.db import Database
 from provider_kit import caps, choose, lines
 
 pytestmark = pytest.mark.database
@@ -176,3 +180,168 @@ def test_a_job_that_fails_for_good_leaves_no_answer_behind(paid, research, monke
     assert (shown["state"], shown["attempts"]) == ("failed", 3)
     assert len(paid.provider.messages) == 4  # and no topic was asked twice
     assert kept(paid) == []
+
+
+LAW = "https://example.org/bye-laws.txt"
+FOUND = {
+    "instrument": "Test Building Bye-laws",
+    "edition": "2025",
+    "edition_date": "2025-01-01",
+    "links": [LAW],
+    "amendments": [],
+}
+
+
+def searched(text):
+    """An answer as the provider gives one after a search: words before it, what was found, and
+    the answer cut into pieces where it names a source."""
+    use = {"type": "server_tool_use", "id": "srvtoolu_1", "name": "web_search"}
+    hit = {
+        "type": "web_search_result",
+        "url": LAW,
+        "title": "Bye-laws",
+        "encrypted_content": "x",
+        "page_age": None,
+    }
+    return [
+        {"type": "text", "text": "I look for {the bye-law}."},
+        {**use, "input": {"query": "bye-laws of Test City"}},
+        {"type": "web_search_tool_result", "tool_use_id": "srvtoolu_1", "content": [hit]},
+        {"type": "text", "text": text[:40]},
+        {"type": "text", "text": text[40:]},
+    ]
+
+
+@pytest.fixture
+def searching(paid, research, tmp_path):
+    sources = tmp_path / "pages.json"
+    sources.write_text(
+        json.dumps({LAW: "Test Building Bye-laws 2025. The front setback shall be 3 m."}), "utf-8"
+    )
+    paid.provider.answers = [searched(json.dumps(FOUND)), ANSWER]
+
+    def told(body):
+        paid.provider.searches = 3 if "tools" in body else 0
+
+    paid.provider.before = told
+    return lambda **more: research(key_search=True, fake_sources=str(sources), **more)
+
+
+def test_a_key_searches_only_where_the_owner_said_yes(paid, research):
+    """D-206 item 4: without the yes no search is made, and none is paid."""
+    research()
+    assert len(paid.provider.messages) == 4
+    assert not any("tools" in m for m in paid.provider.messages)
+
+
+def test_a_search_with_a_key_is_paid_in_the_same_sum(paid, searching):
+    """300 tokens in at $4 and 100 out at $20 a million are $0.0032: 0.32 rupees at 100 for a
+    dollar. Three searches at $10 a thousand are $0.03: 3 rupees more, for that one call."""
+    shown, result = searching()
+    assert shown["state"] == "succeeded" and result["stopped"] is None
+    assert result["links_checked"] == [{"url": LAW, "opened": True}]
+    first, *topics = paid.provider.messages
+    assert first["tools"] == [
+        {
+            "type": "web_search_20260318",
+            "name": "web_search",
+            "max_uses": 5,
+            "allowed_callers": ["direct"],
+        }
+    ]
+    assert len(topics) == 4 and not any("tools" in m for m in topics)
+    assert [r["rupees"] for r in lines(paid)] == [Decimal("3.32")] + [Decimal("0.32")] * 4
+    # The record of usage, in dollars: 5 x 0.0032 + 0.03.
+    assert Decimal(result["usage"]["cost_usd"]) == Decimal("0.046")
+
+
+def test_a_search_that_has_no_room_under_a_cap_is_not_made(paid, searching):
+    """Beside the question and the longest answer, 5 searches and the 150,000 tokens they may read
+    are set aside: in the United States (4 x 150,830 + 20 x 1,000) x 1.1 / 1,000,000 + 0.05
+    dollars = 73.5652 rupees."""
+    caps(paid, run=73, day=5000, month=50000)
+    shown, _ = searching()
+    assert shown["state"] == "failed" and "budget_reached" in shown["error"]
+    assert "hand in the bye-law" in shown["error"]
+    assert paid.provider.messages == []
+    caps(paid, run=74, day=5000, month=50000)
+    shown, _ = searching()
+    assert shown["state"] == "succeeded"
+
+
+def test_a_search_that_broke_off_stays_counted_whole_and_is_not_bought_again(paid, searching):
+    """Nobody knows what it used: all that was set aside stays."""
+    paid.provider.broken = "ends"
+    shown, _ = searching()
+    assert (shown["state"], shown["attempts"]) == ("failed", 1)
+    assert [(r["rupees"], r["outcome"]) for r in lines(paid)] == [(Decimal("73.5652"), "counted")]
+
+
+def test_a_topic_after_a_slow_search_waits_for_the_next_attempt(paid, searching):
+    """After a search of 2.7 seconds a topic could run past the job's 5: it would be cut off, paid
+    for, and asked again."""
+    choose(paid.a)
+    paid.provider.wait = 2.7
+    shown, _ = searching(job_seconds=5, key_seconds=3.0)
+    assert (shown["state"], shown["attempts"]) == ("succeeded", 3)
+    assert len(paid.provider.messages) == 3
+    assert {r["outcome"] for r in lines(paid)} == {"ok"}
+
+
+def test_a_search_that_the_provider_pauses_is_counted_and_not_bought_again(paid, searching):
+    paid.provider.stop = "pause_turn"
+    shown, _ = searching()
+    assert (shown["state"], shown["attempts"]) == ("failed", 1)
+    assert [(r["rupees"], r["outcome"]) for r in lines(paid)] == [(Decimal("3.32"), "failed")]
+
+
+def test_where_the_first_model_is_down_the_spare_one_searches_once(paid, searching):
+    """The spare is Sonnet: (300 x 2 + 100 x 10) / 1,000,000 + 0.03 dollars = 3.16 rupees."""
+    choose(paid.a, spare="claude-sonnet-5-6")
+    paid.provider.down_models = {"claude-opus-5-6"}
+    shown, _ = searching()
+    assert shown["state"] == "succeeded"
+    first, second = lines(paid)[:2]
+    assert (first["model"], first["rupees"]) == ("claude-opus-5-6", Decimal(0))
+    assert (second["model"], second["rupees"]) == ("claude-sonnet-5-6", Decimal("3.16"))
+
+
+def test_a_search_is_refused_at_the_call_itself_without_the_yes(paid):
+    """The key was chosen after the research had looked who pays."""
+    path = f"/projects/{paid.project}/rules/research"
+    job = paid.a("POST", path, json=ASK).json()["job"]["id"]
+    row = "SELECT account_id::text AS a FROM app.projects WHERE project_id = $1::uuid"
+    account = paid.env.admin(row, paid.project)[0]["a"].replace("-", "")
+
+    async def go():
+        db = Database(paid.settings.database_url)
+        await db.open()
+        try:
+            await gateway.call(db, paid.settings, account, paid.project, job, ["x"], 10**6, True)
+        finally:
+            await db.close()
+
+    with pytest.raises(gateway.GatewayError) as refused:
+        asyncio.run(go())
+    assert refused.value.code == "server.gateway.unavailable" and paid.provider.messages == []
+
+
+def test_tokens_from_the_providers_store_are_counted(paid, research):
+    """None are asked for; if some are reported they are not lost. Written ones cost a quarter
+    more: 300 + 1,000 + 400 x 1.25 = 1,800 tokens in, with 100 out: 0.92 rupees a call."""
+    paid.provider.cached = {"cache_read_input_tokens": 1000, "cache_creation_input_tokens": 400}
+    research()
+    assert [r["rupees"] for r in lines(paid)] == [Decimal("0.92")] * 4
+
+
+def test_a_search_that_was_refused_costs_nothing(paid, searching):
+    paid.provider.fault = (402, "billing_error")
+    searching()
+    assert [r["rupees"] for r in lines(paid)] == [Decimal(0)]
+
+
+def test_the_settings_name_the_price_of_a_search(paid):
+    assert paid.a.ok("GET", "/ai/settings")["rupees_search"] is None
+    services = paid.app.state.services
+    services.settings = replace(services.settings, key_search=True)
+    assert paid.a.ok("GET", "/ai/settings")["rupees_search"] == 1.0

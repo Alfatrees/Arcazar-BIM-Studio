@@ -18,6 +18,7 @@ DOWN = timedelta(minutes=2)
 # What the end of a call says of the key or its provider, until the next answer.
 TROUBLE = {
     "server.gateway.unavailable": "provider_down",
+    "server.gateway.search_lost": "provider_down",
     "server.gateway.provider_down": "provider_down",
     "server.gateway.no_credit": "no_credit",
     "server.gateway.provider_limit": "provider_limit",

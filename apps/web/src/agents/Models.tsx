@@ -88,6 +88,8 @@ export function Models({ server, project }: { server: ServerClient; project: str
           Estimates for a key, from Anthropic’s prices of {found.prices_of} and ₹
           {formatNumber(found.rupees_per_dollar, 0)} for a dollar. A Claude plan has no price for
           each answer.
+          {found.rupees_search != null &&
+            ` The research of a bye-law also searches the web: about ₹${formatNumber(found.rupees_search, 0)} for a search, at most 5 for a place, within your caps.`}
         </p>
       </Setting>
       <Setting

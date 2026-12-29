@@ -23,6 +23,7 @@ person stores the sheet in the library, where every value stays unverified until
 """
 
 import asyncio
+import contextlib
 import datetime
 import hashlib
 import json
@@ -45,6 +46,7 @@ FAILED = "server.research.failed"
 # A cap has no room for one more call: what was found until then is the result.
 LIMITS = tuple(f"server.gateway.{w}_reached" for w in ("budget", "day", "month"))
 TIME_OVER = "server.research.time_over"
+YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
 AWAY = "server.gateway.unavailable"  # the one fault of the model that may pass by itself
 OUT_OF_FORMAT = "the model's answer was not in the research format"
 # The longest part of a document sent to the model in one call, in characters.
@@ -140,6 +142,14 @@ class Law:
     links: tuple[str, ...]
     amendments: tuple[str, ...]
 
+    @property
+    def years(self) -> tuple[str, ...]:
+        """The years a text of this edition may name: that of its date or, where no exact day is
+        known, those in the edition's words, or in the instrument's; none when there is none."""
+        if self.edition_date:
+            return (self.edition_date[:4],)
+        return tuple(YEAR.findall(self.edition) or YEAR.findall(self.instrument))
+
 
 class FormatError(ValueError):
     """An answer that is not in the research format."""
@@ -152,6 +162,15 @@ def _text(d: dict[str, Any], name: str, longest: int, optional: bool = False) ->
     if not isinstance(v, str) or not 1 <= len(v) <= longest:
         raise FormatError(name)
     return v
+
+
+def _date(d: dict[str, Any]) -> str:
+    """The day of an edition. Many a bye-law prints its year and no day: the date is then left
+    empty, never made up."""
+    date = d["edition_date"] or ""
+    if not isinstance(date, str) or not re.fullmatch(r"(\d{4}(-\d{2}){0,2})?", date):
+        raise FormatError("edition_date")
+    return date if len(date) == 10 else ""
 
 
 def _only(d: Any, required: set[str], optional: set[str]) -> dict[str, Any]:
@@ -182,16 +201,14 @@ def read_value(d: Any) -> ResearchValue:
 def read_reply(d: Any) -> ResearchReply:
     """The model's answer for one topic, read strictly."""
     d = _only(d, {"instrument", "edition", "edition_date", "values"}, set())
-    date = str(_text(d, "edition_date", 10))
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
-        raise FormatError("edition_date")
+    named = {name: d[name] or None for name in ("instrument", "edition")}
     values = d["values"]
     if not isinstance(values, list) or len(values) > 100:
         raise FormatError("values")
     return ResearchReply(
-        instrument=str(_text(d, "instrument", 300)),
-        edition=str(_text(d, "edition", 100)),
-        edition_date=date,
+        instrument=_text(named, "instrument", 300, optional=True) or "not named",
+        edition=_text(named, "edition", 100, optional=True) or "not named",
+        edition_date=_date(d),
         values=tuple(read_value(v) for v in values),
     )
 
@@ -212,33 +229,50 @@ def search_prompt(ask: ResearchAsk) -> str:
             " site of the authority or the government before any other, English before any other"
             " language, never news or a summary, each to the edition that you name. `amendments`: at most 2 to the text of later"
             " amendments of it, the newest first. Give only links that the search returned; an"
-            " empty list where there is none.",
+            " empty list where there is none. `edition_date` is null where the exact day is not"
+            " known; `edition` then names its year.",
         )
     )
+
+
+def _object(text: str) -> Any:
+    """The JSON in an answer that may have a few words around it."""
+    for at in re.finditer(r"\{", text):
+        with contextlib.suppress(json.JSONDecodeError):
+            return json.JSONDecoder().raw_decode(text, at.start())[0]
+    return None
+
+
+def _short(d: dict[str, Any], name: str, longest: int) -> str:
+    """A name that the search gives, cut where it is too long: the links beside it still hold."""
+    v = d[name] or "not named"
+    if not isinstance(v, str):
+        raise FormatError(name)
+    return v if len(v) <= longest else v[: longest - 1] + "…"
 
 
 def read_law(text: str) -> Law | None:
     """The search's answer read strictly, or none."""
     try:
-        d = _only(
-            _json(text), {"instrument", "edition", "edition_date", "links", "amendments"}, set()
-        )
+        found = _object(text)
+        d = _only(found, {"instrument", "edition", "edition_date", "links", "amendments"}, set())
         lists = [d["links"], d["amendments"]]
         if not all(isinstance(x, list) and all(isinstance(u, str) for u in x) for x in lists):
             return None
         # No address holds these signs; one that does could end its document in the next message.
         lists = [[u for u in x if not re.search(r"[<>\"\s\x00-\x1f]", u)] for x in lists]
-        date = str(_text(d, "edition_date", 10))
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
-            return None
-        return Law(
-            str(_text(d, "instrument", 300)),
-            str(_text(d, "edition", 100)),
-            date,
+        if d["edition_date"] and not _date(d):
+            return None  # half a date, though it was asked for the day or nothing
+        law = Law(
+            _short(d, "instrument", 300),
+            _short(d, "edition", 100),
+            _date(d),
             tuple(u for u in lists[0] if len(u) <= 2000)[:4],
             tuple(u for u in lists[1] if len(u) <= 2000)[:MOST_AMENDMENTS],
         )
-    except json.JSONDecodeError, FormatError:
+        # Without a year no page could be told from an older edition.
+        return law if law.years else None
+    except FormatError:
         return None
 
 
@@ -275,8 +309,11 @@ def enclosed(text: str, link: str | None = None) -> str:
 
 def is_law(law: Law, text: str) -> bool:
     """Whether a page holds the bye-law that was named, and not a portal, a scan without words or
-    an older edition: it speaks of what a bye-law rules, and of the year of the edition."""
-    return law.edition_date[:4] in (low := plain(text)) and any(w in low for w in LAW_WORDS)
+    an older edition: it speaks of what a bye-law rules, and of the year of the edition. Some PDF
+    files print a bold letter twice."""
+    low = plain(text)
+    named = any(year in low or "".join(c * 2 for c in year) in low for year in law.years)
+    return named and any(w in low for w in LAW_WORDS)
 
 
 def speaks_of_building(text: str) -> bool:
@@ -302,7 +339,8 @@ def prompt(
         ' "YYYY-MM-DD", "values": [{"key", "unit", "value", "clause",'
         ' "source_url" or "page", "quote"}]}.',
         "Each quote is the clause's own words, at most 500 characters, containing the value."
-        " Never compute a figure. Leave out what you cannot quote.",
+        " Never compute a figure. Leave out what you cannot quote. `edition_date` is null where"
+        " no exact date is printed.",
     ]
     if document is not None:
         lines.append(
@@ -347,15 +385,20 @@ def parse(text: str, law: Law | None = None) -> ResearchReply | None:
         return None
 
 
-def _numbers(text: str) -> list[float]:
+_PER_CENT = re.compile(r"\s*(?:%|per[\s-]?cent)", re.IGNORECASE)
+SHARES = ("ratio", "fraction")
+
+
+def _numbers(text: str, share: bool = False) -> list[float]:
     """The figures in a quotation, thousands read whole ("1,500"), leaving out clause
-    numbers ("Rule 15.3:", "clause 4")."""
+    numbers ("Rule 15.3:", "clause 4"). For a `share` a figure in per cent is its hundredth."""
     found = []
     for m in re.finditer(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?", text):
         before = text[: m.start()].rstrip().casefold()
         if text[m.end() : m.end() + 1] == ":" or _CLAUSE_WORD.search(before):
             continue
-        found.append(float(m.group().replace(",", "")))
+        figure = float(m.group().replace(",", ""))
+        found.append(figure / 100 if share and _PER_CENT.match(text, m.end()) else figure)
     return found
 
 
@@ -400,7 +443,7 @@ async def check_value(
         return "its quotation was not found in the source", None
     if v.unit in LENGTH_UNITS and _IMPERIAL.search(v.quote.casefold()):
         return "its quotation gives the value in feet or inches, not in metres", None
-    if not any(abs(n - v.value) < 1e-9 for n in _numbers(v.quote)):
+    if not any(abs(n - v.value) < 1e-9 for n in _numbers(v.quote, v.unit in SHARES)):
         return "its quotation does not hold the value", None
     return None, None
 
@@ -493,7 +536,10 @@ async def _law(ctx: JobContext, ask: ResearchAsk) -> Law | None:
         try:
             text = await _asked(ctx, number, search_prompt(ask), web=True)
         except gateway.GatewayError as error:
-            raise JobFault(error.code, error.message, error.code == AWAY) from None
+            message = error.message
+            if error.code in (*LIMITS, "server.gateway.model_refused"):
+                message += " Or hand in the bye-law as a document: that needs no search."
+            raise JobFault(error.code, message, error.code == AWAY) from None
     return read_law(text)
 
 
@@ -514,7 +560,11 @@ async def _texts(ctx: JobContext, law: Law) -> dict[str, str | None]:
             text = await fetch(ctx.settings, link)
         except Unreadable, ValueError:  # a link that is no address is one that does not open
             text = ""
-        used = bool(text.strip()) and (is_law(law, text) or (amends and speaks_of_building(text)))
+        # A long text takes seconds, in which the server goes on with other work.
+        used = bool(text.strip()) and (
+            await asyncio.to_thread(is_law, law, text)
+            or (amends and await asyncio.to_thread(speaks_of_building, text))
+        )
         opened[link] = text if used else None
         return used
 
@@ -553,6 +603,7 @@ async def _research(ctx: JobContext) -> str | None:
     stopped = None
     law = None
     texts: dict[str, str] = {}
+    made = False  # the search, in this attempt
     try:
         # Once it searched, it goes on from what was found, whoever pays by then.
         searched = document is None and (
@@ -562,10 +613,13 @@ async def _research(ctx: JobContext) -> str | None:
     except gateway.GatewayError as error:
         raise JobFault(error.code, error.message) from None
     if searched:
+        made = await _found(ctx, _kept_at(ctx, len(TOPICS))) is None
         law = await _law(ctx, ask)
         opened = await _texts(ctx, law) if law is not None else {}
         texts = {link: text for link, text in opened.items() if text is not None}
-        pages = {link: text and plain(text) for link, text in opened.items()}
+        pages = {
+            link: text and await asyncio.to_thread(plain, text) for link, text in opened.items()
+        }
     last = await ctx.conn.fetchval(
         "SELECT attempts >= max_attempts FROM app.jobs WHERE job_id = $1::uuid", ctx.job
     )
@@ -578,19 +632,18 @@ async def _research(ctx: JobContext) -> str | None:
             continue
         text = await _found(ctx, _kept_at(ctx, number))
         # A call that the job's time cuts off may be charged for, and its answer is lost: the next
-        # attempt makes it. Each attempt asks one at least, so that the work goes on; the last one
+        # attempt makes it. Each attempt asks one at least, or makes the search, so that the work goes on; the last one
         # hands over what there is.
         short = clock() - began + longest > ctx.settings.job_seconds
-        if text is None and short and (new or (last and number)):
+        if text is None and short and (new or (last and number) or (made and not last)):
             if last:
                 stopped = TIME_OVER
                 break
             raise JobFault(TIME_OVER, "The research takes longer than one attempt.")
         try:
             if text is None:
-                text = await _asked(
-                    ctx, number, prompt(ask, topic, document, texts), searched=searched
-                )
+                message = await asyncio.to_thread(prompt, ask, topic, document, texts)
+                text = await _asked(ctx, number, message, searched=searched)
                 new += 1
         except gateway.GatewayError as error:
             again = error.code == AWAY

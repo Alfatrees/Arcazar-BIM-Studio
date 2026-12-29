@@ -39,6 +39,10 @@ class Provider:
         self.geo = "global"
         # One answer after another, in place of `content`, the last again past the end.
         self.answers: list[list[dict[str, Any]]] = []
+        # The searches of the web that it reports, each charged beside the tokens.
+        self.searches = 0
+        # Tokens written to or read from the provider's own store, reported beside the others.
+        self.cached: dict[str, int] = {}
         self.fault: tuple[int, str] | None = None
         # The code that goes with the fault, as the provider gives one for a limit on spending.
         self.fault_code: str | None = None
@@ -140,6 +144,7 @@ class Provider:
                 "input_tokens": self.tokens_in,
                 "output_tokens": 1,
                 "inference_geo": self.geo,
+                **self.cached,
             },
         }
         events: list[dict[str, Any]] = [{"type": "message_start", "message": start}]
@@ -149,6 +154,12 @@ class Provider:
         for n, block in enumerate(content):
             if block["type"] == "text":
                 empty, delta = {**block, "text": ""}, {"type": "text_delta", "text": block["text"]}
+            elif block["type"] == "web_search_tool_result":
+                events += [
+                    {"type": "content_block_start", "index": n, "content_block": block},
+                    {"type": "content_block_stop", "index": n},
+                ]
+                continue
             else:
                 empty = {**block, "input": {}}
                 delta = {"type": "input_json_delta", "partial_json": json.dumps(block["input"])}
@@ -161,7 +172,18 @@ class Provider:
             {
                 "type": "message_delta",
                 "delta": {"stop_reason": self.stop, "stop_sequence": None},
-                "usage": {"output_tokens": self.tokens_out},
+                "usage": {
+                    "output_tokens": self.tokens_out,
+                    **(
+                        {
+                            # The sum over all steps of the search, as the provider reports it.
+                            "input_tokens": self.tokens_in,
+                            "server_tool_use": {"web_search_requests": self.searches},
+                        }
+                        if self.searches
+                        else {}
+                    ),
+                },
             },
             {"type": "message_stop"},
         ]

@@ -63,6 +63,27 @@ def test_a_part_of_a_number_is_not_the_value():
     assert reason == "its quotation does not hold the value"
 
 
+def test_f66_a_share_printed_in_per_cent_is_the_same_figure():
+    """Haryana prints its ratio as "145 %", and every bye-law its coverage in per cent: 145 / 100
+    is 1.45, and 75 / 100 is 0.75."""
+    wrong = "its quotation does not hold the value"
+    row = "Above 100 to 250 square metres 75% Single level 145 % 16.5"
+    for key, unit, right, others in (
+        ("far.base", "ratio", 1.45, (145, 0.145, 0.165)),
+        ("coverage.max", "fraction", 0.75, (75, 7.5, 2.5)),
+    ):
+        assert check(key, unit, right, row, document=row) == (None, None)
+        for amount in others:
+            assert check(key, unit, amount, row, document=row)[0] == wrong, amount
+    for words in ("66.5 per cent of the plot", "66.5 percent of the plot", "66.5 per-cent of plot"):
+        quote = "The coverage is at most " + words
+        assert check("coverage.max", "fraction", 0.665, quote, document=quote) == (None, None)
+    # A ratio printed as a number is read as before, and no length is read from a share.
+    plain_ratio = "The floor area ratio shall be 1.45 on all plots"
+    assert check("far.base", "ratio", 1.45, plain_ratio, document=plain_ratio) == (None, None)
+    assert check("height.max", "m", 1.45, row, document=row)[0] == wrong
+
+
 def test_a_quotation_too_short_to_prove_anything_is_refused():
     reason, _ = check("room.min.kitchen.area", "m2", 5, "5 m2")
     assert reason == "its quotation is too short to check; at least 20 characters are needed"

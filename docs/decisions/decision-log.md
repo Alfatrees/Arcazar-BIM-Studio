@@ -4027,3 +4027,15 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 4. **The new screen becomes the standard** once its controls have their tests; old tests that begin on the old screen are then set to it by name, with what they check unchanged.
 **Alternatives considered.** For 2, only from one row below: closer to the words, but a larger plot could then be allowed less than a smaller one (299 m² gives 568.20 m², 300 m² gives 540.00). For 3, keeping the old number: a stored report is compared with the version that made it, so a new layout under an old number would be taken for damage. Taking the number out of the test: it would no longer catch a change made by mistake.
 **Consequences.** `packs/report-templates`, `packs/rule-sheets/up`, `tests/reports/test_documents.py`, `crates/core-rules/tests/up_sheets.rs`, the tests of `apps/web` that name the old screen. E4 is settled by item 2.
+
+## D-208: A person's key may pay for the search of a bye-law
+
+**Date.** 2026-12-29. **Package.** B0.26, B0.6, B0.29. **Decided** by Prakash (asked by D-206 item 4; his answer: yes, with at most 25 dollars for all checks with a key, the searches included). The form is Claude's.
+**Context.** With a key the provider charges for each search of the web beside the tokens: 10 dollars for a thousand, read on its page on 2026-12-29. The caps counted tokens only.
+**Decision.**
+1. **The one call of D-206 may also search where a key pays,** at most five times, with the provider's own search and no other tool. It is a switch of the server, `key_search`: off by default, on where the owner's own application is started (`tests/web/server/harness.py`, `--local`).
+2. **A search counts in the same sum as the tokens.** Before the call the most is set aside in rupees: the question, the longest answer, five searches and 30,000 tokens to read for each. After it, what the provider reports is counted; a search that failed there is not charged. Without room under a cap the call is not made, and the message says that the bye-law can be handed in instead.
+3. **A search that gave no answer is not bought again by itself,** since it may have been charged. The person asks again. Only a computer that stops in the middle of a search can cause a second one.
+4. **The 30,000 tokens are an allowance.** The provider names no most for what a search reads. More is counted when the answer is there, so a cap can be passed by that part of one call.
+**Alternatives considered.** On for every key at once: about ten older tests hold that a key does not search. A cap of its own for searches: one more thing to set, for a few rupees a place.
+**Consequences.** Replaces D-206 item 4 where the switch is on. `server.gateway`, `server.research`, the page Models in the settings, which names the price. With Claude Fable 5.2 the amount set aside is about 173 rupees, above the proposed cap of 150 for a run: with that model the cap must be raised first.
