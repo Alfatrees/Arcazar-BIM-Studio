@@ -34,6 +34,8 @@ LINK_SECONDS = 10
 MAX_PAGES = 2000
 # The longest text, in characters: several times the longest bye-law seen (1.2 million).
 MAX_TEXT = 6_000_000
+# A PDF is read no longer than this, looked at after each page. The slowest seen took 26.
+READ_SECONDS = 120
 
 
 class Unreadable(Exception):
@@ -72,10 +74,20 @@ def html_text(html: str) -> str:
 def pdf_text(data: bytes) -> str:
     """The text of every page of a PDF, in order; `Unreadable` when it cannot be read."""
     # pypdf is used only inside the documents interface (B0.8 R21).
-    from api.documents.reader import TooManyPages, pdf_pages
+    from api.documents.reader import TooManyPages, each_page
 
+    until, pages, length = time.monotonic() + READ_SECONDS, [], 0
     try:
-        return "\n".join(pdf_pages(data, MAX_PAGES))
+        for page in each_page(data, MAX_PAGES):
+            pages.append(page)
+            length += len(page)
+            if length > MAX_TEXT:
+                raise Unreadable("too large")
+            if time.monotonic() > until:
+                raise Unreadable("too slow to read")
+        return "\n".join(pages)
+    except Unreadable:
+        raise
     except TooManyPages:
         raise Unreadable("too many pages") from None
     except Exception as error:

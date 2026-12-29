@@ -136,6 +136,35 @@ def test_a_pdf_with_too_many_pages_is_not_read(monkeypatch):
         sources.pdf_text(data.getvalue())
 
 
+def test_a_pdf_is_read_only_until_it_is_too_long_or_too_slow(monkeypatch):
+    """The limits hold page by page: of 100 pages of 10 letters three pass 25 letters, and with a
+    clock that goes 10 seconds a page the reading ends after the seconds allowed."""
+    from api.documents import reader
+    from api.research import sources
+
+    read = []
+
+    def pages(data, most):
+        for n in range(100):
+            read.append(n)
+            yield "x" * 10
+
+    monkeypatch.setattr(reader, "each_page", pages)
+    assert len(sources.pdf_text(b"")) == 100 * 11 - 1
+    read.clear()
+    monkeypatch.setattr(sources, "MAX_TEXT", 25)
+    with pytest.raises(sources.Unreadable):
+        sources.pdf_text(b"")
+    assert len(read) == 3
+    read.clear()
+    monkeypatch.setattr(sources, "MAX_TEXT", 10**6)
+    clock = iter(range(0, 10**6, 10))
+    monkeypatch.setattr(sources.time, "monotonic", lambda: next(clock))
+    with pytest.raises(sources.Unreadable):
+        sources.pdf_text(b"")
+    assert len(read) == sources.READ_SECONDS // 10 + 1
+
+
 def test_a_slow_source_is_given_up_at_its_deadline(monkeypatch):
     """A server trickling one byte at a time is read only until the fetch's deadline: each read
     returns after one receive (`read1`), and the socket waits no longer than the time left."""
