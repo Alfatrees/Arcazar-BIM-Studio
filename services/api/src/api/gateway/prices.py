@@ -9,6 +9,8 @@ PRICES_OF = "2026-12-10"
 MILLION = Decimal(1_000_000)
 # Work in the United States alone, which a workspace can ask for, costs this many times as much.
 US = Decimal("1.1")
+# One search of the web, beside the tokens; read there on 2026-12-29.
+SEARCH = Decimal("0.01")
 THOUGHTS = ("low", "medium", "high", "xhigh", "max")
 
 
@@ -35,9 +37,15 @@ MODELS = {
 }
 
 
-def dollars(model: str, tokens_in: int, tokens_out: int, times: Decimal = Decimal(1)) -> Decimal:
+def dollars(
+    model: str,
+    tokens_in: int,
+    tokens_out: int,
+    times: Decimal = Decimal(1),
+    searches: int = 0,
+) -> Decimal:
     m = MODELS[model]
     into, out = m.into, m.out
     if m.long is not None and tokens_in > m.long[0]:
         into, out = m.long[1], m.long[2]
-    return (tokens_in * into + tokens_out * out) * times / MILLION
+    return (tokens_in * into + tokens_out * out) * times / MILLION + searches * SEARCH

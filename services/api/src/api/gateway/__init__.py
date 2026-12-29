@@ -46,6 +46,15 @@ def unavailable() -> GatewayError:
     )
 
 
+def search_lost() -> GatewayError:
+    """Not `unavailable`, which a job tries again: a search may have been charged for."""
+    return GatewayError(
+        "server.gateway.search_lost",
+        "The search of the web gave no answer, and may have cost money. It is not made again by"
+        " itself. Ask for the research again, or hand in the bye-law as a document.",
+    )
+
+
 def budget_reached(budget: int) -> GatewayError:
     return GatewayError(
         "server.gateway.budget_reached", f"This job reached its budget of {budget:,} tokens."
@@ -90,6 +99,9 @@ class Turn:
     model: str | None = None
     thought: str | None = None
     length: int | None = None
+    # The most searches of the web that the answer may use: for the one call that looks for a
+    # bye-law (D-206).
+    searches: int = 0
 
 
 @dataclass(frozen=True)
@@ -403,10 +415,10 @@ async def set_up(c: Conn, settings: Settings, account: str) -> None:
 
 async def can_search(db: Database, settings: Settings, account: str) -> bool:
     """Whether the model that answers this account can look something up on the web. A key pays
-    for each search beside the tokens, which no cap here counts: it is not used for one."""
+    for each search beside the tokens: only where the owner said yes (D-206)."""
     async with db.tx(account, None) as c:
         settings, paid = await _paid(c, settings, account)
-    return not paid and provider_for(settings).searches
+    return settings.key_search if paid else provider_for(settings).searches
 
 
 async def call(
@@ -448,9 +460,9 @@ async def _call_now(
     if paid:
         if used >= budget:
             raise budget_reached(budget)
-        if web:  # the key was chosen between `can_search` and now
+        if web and not settings.key_search:  # the key was chosen between `can_search` and now
             raise unavailable()
-        return await _call_paid(db, settings, account, project, job, messages, paid, began)
+        return await _call_paid(db, settings, account, project, job, messages, paid, began, web)
     provider = provider_for(settings)
     # Checked before the call: a call that starts under the budget may end over it, by at most
     # its own tokens (and one more call per runner, if two run one job after a lost lease).
@@ -502,6 +514,7 @@ async def _call_paid(
     messages: list[str],
     paid: list[Claude],
     began: datetime | None,
+    web: bool,
 ) -> Reply:
     """One call of a job that a person's key pays for: under the same caps as an agent's."""
     from api.gateway import privacy, spending
@@ -509,7 +522,7 @@ async def _call_paid(
     async with db.tx(account, project) as c:
         length = (await spending.choices(c)).reply_tokens or spending.REPLY_TOKENS
     said: list[dict[str, Any]] = [{"role": "user", "text": m} for m in messages]
-    turn = Turn(job, job, "research", 0, 0, "", said, [], length)
+    turn = Turn(job, job, "research", 0, 0, "", said, [], length, searches=SEARCHES * web)
     for provider in paid:
         async with db.tx(account, project) as c:
             asking = privacy.Asking(job, "research")
@@ -532,7 +545,10 @@ async def _call_paid(
             await asyncio.shield(_settle_job(db, kept, None, used, outcome))
             if isinstance(why, ProviderDown):
                 continue
-            raise _said(why, job, provider.name) from None
+            said_why = _said(why, job, provider.name)
+            if web and isinstance(said_why, GatewayError) and said_why.code == unavailable().code:
+                raise search_lost() from None
+            raise said_why from None
         used = (answer.input_tokens, answer.output_tokens)
         await _settle_job(db, kept, answer, used, "ok")
         return Reply(answer.text, answer.model, *used)
@@ -600,6 +616,7 @@ def run_budget_reached(what: str) -> GatewayError:
     return GatewayError("server.gateway.budget_reached", f"This run reached its cap of {what}.")
 
 
+SEARCHES = 5  # of the web, in the one answer that may search
 MOST_CALLS = 50  # tool calls in one answer
 
 
@@ -871,7 +888,8 @@ def _cost(settings: Settings, tokens_in: int, tokens_out: int, paid: Any = None)
     if paid is not None:
         from api.gateway import prices
 
-        found = prices.dollars(paid.model, tokens_in, tokens_out, paid.times)
+        searches = paid.searches if tokens_in or tokens_out else 0
+        found = prices.dollars(paid.model, tokens_in, tokens_out, paid.times, searches)
         return found.quantize(Decimal("0.000001"))
     million = Decimal(1_000_000)
     cost = (

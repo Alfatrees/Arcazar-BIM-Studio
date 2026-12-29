@@ -20,8 +20,9 @@ from pathlib import Path
 
 from api.config import Settings
 
-# A source larger than this is not read whole: bye-laws run to a few megabytes.
-MAX_BYTES = 20_000_000
+# A source larger than this is not read: about what a person may hand in. The regulations of one
+# state are 41 MB as their authority publishes them (B0.26 F61).
+MAX_BYTES = 50_000_000
 TIMEOUT_SECONDS = 20
 MAX_HOPS = 5
 # One fetch, all its hops and reads together, ends within this many seconds; a server that
@@ -31,6 +32,10 @@ TOTAL_SECONDS = 60
 LINK_SECONDS = 10
 # A PDF with more pages than this is not read (review finding 5).
 MAX_PAGES = 2000
+# The longest text, in characters: several times the longest bye-law seen (1.2 million).
+MAX_TEXT = 6_000_000
+# A PDF is read no longer than this, looked at after each page. The slowest seen took 26.
+READ_SECONDS = 120
 
 
 class Unreadable(Exception):
@@ -69,10 +74,20 @@ def html_text(html: str) -> str:
 def pdf_text(data: bytes) -> str:
     """The text of every page of a PDF, in order; `Unreadable` when it cannot be read."""
     # pypdf is used only inside the documents interface (B0.8 R21).
-    from api.documents.reader import TooManyPages, pdf_pages
+    from api.documents.reader import TooManyPages, each_page
 
+    until, pages, length = time.monotonic() + READ_SECONDS, [], 0
     try:
-        return "\n".join(pdf_pages(data, MAX_PAGES))
+        for page in each_page(data, MAX_PAGES):
+            pages.append(page)
+            length += len(page)
+            if length > MAX_TEXT:
+                raise Unreadable("too large")
+            if time.monotonic() > until:
+                raise Unreadable("too slow to read")
+        return "\n".join(pages)
+    except Unreadable:
+        raise
     except TooManyPages:
         raise Unreadable("too many pages") from None
     except Exception as error:
@@ -274,7 +289,10 @@ async def fetch(settings: Settings, url: str) -> str:
         if page is None or isinstance(page, dict):
             raise Unreadable("the fake source fails", (page or {}).get("status"))
         return html_text(str(page))
-    return await asyncio.to_thread(_get, url)
+    text = await asyncio.to_thread(_get, url)
+    if len(text) > MAX_TEXT:
+        raise Unreadable("too large")
+    return text
 
 
 async def link_state(settings: Settings, url: str) -> str:

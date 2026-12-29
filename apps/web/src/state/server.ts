@@ -509,6 +509,8 @@ export interface AiSettingsAnswer extends AiChoice {
   thoughts: string[];
   prices_of: string;
   rupees_per_dollar: number;
+  /** What a search of the web costs a key, where one is made. */
+  rupees_search?: number | null;
 }
 
 export interface AiUsageSum {

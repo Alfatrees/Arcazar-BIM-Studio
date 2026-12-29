@@ -118,7 +118,9 @@ def limits(settings: Settings, chosen: Choices) -> Settings:
 
 
 def rupees(settings: Settings, provider: Any, tokens_in: int, tokens_out: int) -> Decimal:
-    found = prices.dollars(provider.model, tokens_in, tokens_out, provider.times)
+    # Where nothing was used, nothing was searched either.
+    searches = provider.searches if tokens_in or tokens_out else 0
+    found = prices.dollars(provider.model, tokens_in, tokens_out, provider.times, searches)
     found *= Decimal(str(settings.rupees_per_dollar))
     return found.quantize(Decimal("0.0001"), ROUND_UP)
 

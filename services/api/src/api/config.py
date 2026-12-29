@@ -107,6 +107,8 @@ class Settings:
     provider_url: str = "https://api.anthropic.com"
     # The longest a model may take with a person's key: it thinks before it answers.
     key_seconds: float = 300.0
+    # Whether a key also pays for searches of the web, for a bye-law: the owner's yes (D-206).
+    key_search: bool = False
     # When a day of the caps begins, in minutes before midnight in London: in India (D-061).
     day_begins_minutes: int = 330
     # How many jobs one worker process runs side by side.

@@ -18,6 +18,12 @@ _KINDS = {
     "share": PERCENT,
     "least_share": PERCENT,
     "floor_area_ratio": RATIO,
+    # A floor area ratio is a number and never an area (B0.26 F59).
+    "used_ratio": RATIO,
+    "base_ratio": RATIO,
+    "max_ratio": RATIO,
+    "ratio_used": RATIO,
+    "ratio_allowed": RATIO,
     "ground_coverage": PERCENT,
     "far_achieved": RATIO,
     "coverage": AREA,
@@ -143,6 +149,8 @@ def kind_of(way: tuple[str, ...], holder: Any = None) -> str | None:
             return next((kind for starts, kind in _KEYS if key.startswith(starts)), None)
     if any(way[-1] in names for part, names in _AREAS.items() if part in way[:-1]):
         return AREA
+    if way and way[-1] == "ratio":
+        return PERCENT if "coverage" in way else RATIO
     if "shares" in way:
         return RATIO if way[-1] == "floor_area_ratio" else PERCENT
     for name in reversed(way):

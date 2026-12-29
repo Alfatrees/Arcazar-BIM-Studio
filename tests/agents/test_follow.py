@@ -220,6 +220,37 @@ def test_a_clause_may_be_pointed_to_and_named_bare():
     assert words("Floor area (3.2.9.1) is kept.")[1] != []
 
 
+def test_a_ratio_is_a_number_and_never_an_area():
+    """B0.26 F59: a real agent's summary read "a limit of 1.50 m²" for the floor area ratio."""
+    asked = []
+
+    class Units:
+        async def ask(self, name, args):
+            asked.extend((v["value"], v["quantity"]) for v in args["values"])
+            return {"texts": [f"<{v['value']}>" for v in args["values"]]}
+
+    far = {"used": 1797.76, "used_ratio": 1.498, "base_ratio": 1.5, "max_ratio": 2.25}
+    check = {"check": {"far": far, "coverage": {"used": 400.0, "ratio": 0.4}}}
+    beside = {"ratio_allowed": 1.5, "ratio_used": 1.2}
+    text = " ".join(f"{{rules.results check.far.{n}}}" for n in far)
+    text += " {rules.results check.coverage.used} {rules.results check.coverage.ratio}"
+    text += " " + " ".join(f"{{programme.comparison {n}}}" for n in beside)
+    answers = {"rules.results": check, "programme.comparison": beside}
+    assert asyncio.run(checks.words(Units(), text, [check, beside], answers))[1] == []
+    assert asked == [
+        (1797.76, "area"),
+        (1.498, "ratio"),
+        (1.5, "ratio"),
+        (2.25, "ratio"),
+        (400.0, "area"),
+        (0.4, "percent"),
+        (1.5, "ratio"),
+        (1.2, "ratio"),
+    ]
+    # Typed by the agent itself, a ratio with a unit is refused too.
+    assert asyncio.run(checks.words(Units(), "It is 1.50 m².", [check], answers))[1] != []
+
+
 def test_a_pointer_that_names_nothing_is_named_so_that_it_can_be_put_right():
     _, faults = words("It is {rules.results check.far.trace.used.4.condition}.")
     assert faults == [

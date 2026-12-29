@@ -63,6 +63,27 @@ def test_a_part_of_a_number_is_not_the_value():
     assert reason == "its quotation does not hold the value"
 
 
+def test_f66_a_share_printed_in_per_cent_is_the_same_figure():
+    """Haryana prints its ratio as "145 %", and every bye-law its coverage in per cent: 145 / 100
+    is 1.45, and 75 / 100 is 0.75."""
+    wrong = "its quotation does not hold the value"
+    row = "Above 100 to 250 square metres 75% Single level 145 % 16.5"
+    for key, unit, right, others in (
+        ("far.base", "ratio", 1.45, (145, 0.145, 0.165)),
+        ("coverage.max", "fraction", 0.75, (75, 7.5, 2.5)),
+    ):
+        assert check(key, unit, right, row, document=row) == (None, None)
+        for amount in others:
+            assert check(key, unit, amount, row, document=row)[0] == wrong, amount
+    for words in ("66.5 per cent of the plot", "66.5 percent of the plot", "66.5 per-cent of plot"):
+        quote = "The coverage is at most " + words
+        assert check("coverage.max", "fraction", 0.665, quote, document=quote) == (None, None)
+    # A ratio printed as a number is read as before, and no length is read from a share.
+    plain_ratio = "The floor area ratio shall be 1.45 on all plots"
+    assert check("far.base", "ratio", 1.45, plain_ratio, document=plain_ratio) == (None, None)
+    assert check("height.max", "m", 1.45, row, document=row)[0] == wrong
+
+
 def test_a_quotation_too_short_to_prove_anything_is_refused():
     reason, _ = check("room.min.kitchen.area", "m2", 5, "5 m2")
     assert reason == "its quotation is too short to check; at least 20 characters are needed"
@@ -113,6 +134,35 @@ def test_a_pdf_with_too_many_pages_is_not_read(monkeypatch):
     monkeypatch.setattr(sources, "MAX_PAGES", 2)
     with pytest.raises(sources.Unreadable):
         sources.pdf_text(data.getvalue())
+
+
+def test_a_pdf_is_read_only_until_it_is_too_long_or_too_slow(monkeypatch):
+    """The limits hold page by page: of 100 pages of 10 letters three pass 25 letters, and with a
+    clock that goes 10 seconds a page the reading ends after the seconds allowed."""
+    from api.documents import reader
+    from api.research import sources
+
+    read = []
+
+    def pages(data, most):
+        for n in range(100):
+            read.append(n)
+            yield "x" * 10
+
+    monkeypatch.setattr(reader, "each_page", pages)
+    assert len(sources.pdf_text(b"")) == 100 * 11 - 1
+    read.clear()
+    monkeypatch.setattr(sources, "MAX_TEXT", 25)
+    with pytest.raises(sources.Unreadable):
+        sources.pdf_text(b"")
+    assert len(read) == 3
+    read.clear()
+    monkeypatch.setattr(sources, "MAX_TEXT", 10**6)
+    clock = iter(range(0, 10**6, 10))
+    monkeypatch.setattr(sources.time, "monotonic", lambda: next(clock))
+    with pytest.raises(sources.Unreadable):
+        sources.pdf_text(b"")
+    assert len(read) == sources.READ_SECONDS // 10 + 1
 
 
 def test_a_slow_source_is_given_up_at_its_deadline(monkeypatch):
