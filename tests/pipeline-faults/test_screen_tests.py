@@ -206,6 +206,11 @@ NOT_TRYOUT = tuple(
         "new-privacy",
         "new-keys",
         "new-all-settings",
+        # B0.26 part 7: every control of the checklist, on prepared models and planted faults.
+        "new-controls",
+        "new-controls-drawing",
+        "new-controls-panels",
+        "new-controls-issues",
     )
 )
 
@@ -414,6 +419,41 @@ ALLOW: tuple[Exempt, ...] = (
         "R13: an answer about the project left behind does not reach the next one",
         f"{_PLANTED} The list of issues is answered late, as a slow server answers it.",
         only=("request POST /dev/planted", "route.own-path"),
+    ),
+    Exempt(
+        "new-controls-issues.spec.ts",
+        "an issue shown, repaired, refused and kept; the list to submit; the repairs",
+        _PLANTED,
+        only=("request POST /dev/planted",),
+        count=1,
+    ),
+    Exempt(
+        "new-controls-issues.spec.ts",
+        "an issue of one element leads to it",
+        _PLANTED,
+        only=("request POST /dev/planted",),
+        count=1,
+    ),
+    Exempt(
+        "new-controls-issues.spec.ts",
+        "a design that does not open is opened as it was one change earlier",
+        _PLANTED,
+        only=("request POST /dev/planted",),
+        count=1,
+    ),
+    Exempt(
+        "new-controls-issues.spec.ts",
+        "a project whose answer is damaged says so, and opens on Try again",
+        "A damaged answer (B0.26 part 7): the event under test. The server's own answer is changed "
+        "on its way, only for the project's state, until Try again is pressed.",
+        only=("route.own-path", "request"),
+    ),
+    Exempt(
+        "new-controls-panels.spec.ts",
+        "a value an agent proposes is confirmed in the elements table",
+        "Agent proposal, as in V28 of element-questions: the test model proposes no such value.",
+        only=("request POST /dev/agent-command",),
+        count=1,
     ),
     Exempt(
         "pictures.spec.ts",

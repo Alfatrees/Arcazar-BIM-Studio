@@ -9,7 +9,7 @@
  */
 import { expect, test } from "@playwright/test";
 import { keepInside } from "../site.js";
-import { newPerson } from "../session.js";
+import { newPerson, toEarlierScreen } from "../session.js";
 import { bothWindows, SCREENS } from "../workspace.js";
 
 interface SceneObject {
@@ -29,6 +29,8 @@ test("V20: sign in, open a project, add a box, see it in 3D", async ({ page, bro
   await page.getByLabel("Test person").fill(newPerson(`smoke-${browserName}`));
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Your projects" })).toBeVisible();
+  await toEarlierScreen(page);
+  await page.goto("/");
 
   // Create a project; it opens (B0.18 R18). Then open it again from its link on the projects page.
   await page.getByLabel("New project name").fill(`Smoke in ${browserName}`);

@@ -8,7 +8,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { blockOnScreen, openPrepared, property } from "../canvas.js";
 import { attachSheet } from "../rule-sheet.js";
-import { inStep, newPerson, signIn, signInPage } from "../session.js";
+import { inStep, newPerson, signIn, signInByScreen, signInPage } from "../session.js";
 import { useSiteTool } from "../site.js";
 
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -48,7 +48,9 @@ async function pictures(page: Page, set: string): Promise<void> {
 }
 
 test("V16: sign-in, projects and the standard parts", async ({ page, request }) => {
-  await page.goto("/");
+  // The approved pictures are of the earlier screen: chosen once, it stays after signing out.
+  await signInByScreen(page, newPerson());
+  await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   await pictures(page, "10-sign-in");
   await signInPage(page, await signIn(request, newPerson()));

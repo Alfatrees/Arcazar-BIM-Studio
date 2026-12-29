@@ -951,6 +951,12 @@ export class ServerClient implements ProjectServer {
       .project;
   }
 
+  /** The name under which the project stands in the lists. */
+  async renameProject(id: string, name: string): Promise<ProjectRecord> {
+    return (await this.call<{ project: ProjectRecord }>("PATCH", `/projects/${id}`, { name }))
+      .project;
+  }
+
   /** The project's record, asked for when it is opened: its current option is read afresh. */
   async project(id: string): Promise<ProjectRecord> {
     this.options.delete(id);

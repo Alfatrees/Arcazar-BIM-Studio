@@ -64,6 +64,8 @@ const item = (c: Control): MenuItem => {
     label: c.label,
     control: c.id,
     ...(later === undefined ? {} : { later }),
+    // F55: folded into the list of its group, it opens its own list there.
+    ...(c.id === PLANNED ? { items: plannedList() } : {}),
     onSelect: () => {
       press(c);
     },

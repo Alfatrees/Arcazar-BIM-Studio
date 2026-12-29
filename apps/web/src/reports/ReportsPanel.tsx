@@ -32,7 +32,8 @@ const STATE_TEXT: Record<ReportRecord["state"], string> = {
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-export function ReportsPanel() {
+/** `again` changes when a report may have been made elsewhere: the list is then read again. */
+export function ReportsPanel({ again = 0 }: { again?: number }) {
   if (planted("web.reports.panel")) throw new Error("A fault planted by a test.");
   const server = useReportsServer();
   const [reports, setReports] = useState<ReportRecord[] | null>(null);
@@ -60,7 +61,7 @@ export function ReportsPanel() {
   const saved = useShell((s) => s.link.unsent === 0);
   useEffect(() => {
     if (saved) read().catch(fault);
-  }, [read, fault, model, saved]);
+  }, [read, fault, model, saved, again]);
 
   // While a report is being made, look again every two seconds.
   const running = reports?.some((r) => r.state === "running") ?? false;

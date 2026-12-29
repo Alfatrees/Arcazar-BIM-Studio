@@ -369,6 +369,22 @@ export function ProjectScreen(props: ProjectScreenProps) {
         },
       });
       const view = new ModelView(linkedModelSource(opened));
+      // F54: a project renamed in its information is renamed in the top row and in the lists too.
+      // Only a change made while it is open counts: a name that differed before stays as it is.
+      let first: string | undefined;
+      let shown = record.name;
+      let renaming = Promise.resolve();
+      view.subscribe(() => {
+        const held = view.current()?.project?.name;
+        if (!live || held === undefined) return;
+        first ??= held;
+        const name = held === first ? record.name : held;
+        if (name === shown || name.trim() === "") return;
+        shown = name;
+        s().renameProject({ id: record.id, name });
+        // One after another, so that the last name given is the one that stays.
+        renaming = renaming.then(() => server.renameProject(record.id, name).then(() => {}, tell));
+      });
       const startView = () => {
         opened.start().then(
           () => {

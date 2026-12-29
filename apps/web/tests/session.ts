@@ -27,16 +27,29 @@ export async function signIn(request: APIRequestContext, person = newPerson()): 
   return { person, token, headers: { Authorization: `Bearer ${token}` } };
 }
 
-/** Signs `person` in on the sign-in screen itself, and waits for the projects page. */
+/** Signs `person` in on the sign-in screen itself, goes to the earlier screen, and waits for the
+ * projects page. */
 export async function signInByScreen(page: Page, person: string): Promise<void> {
   await page.goto("/");
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.getByLabel("Test person").fill(person);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Your projects" })).toBeVisible();
+  await toEarlierScreen(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Your projects" })).toBeVisible();
 }
 
-/** Makes the page start signed in as `who`, as if they had used the sign-in screen. */
+/** Goes to the earlier screen in the settings, as a person does. The new screen is the standard
+ * (D-207 item 4); the tests of the earlier one, and those that go on to the new one by
+ * `toNewScreen`, begin here. */
+export async function toEarlierScreen(page: Page): Promise<void> {
+  await page.goto("/settings");
+  await page.getByRole("checkbox", { name: "Use the new screen" }).uncheck();
+}
+
+/** Makes the page start signed in as `who`, as if they had used the sign-in screen, on the
+ * earlier screen. */
 export async function signInPage(page: Page, who: Person): Promise<void> {
   await page.addInitScript(
     ([person, token]) => {
@@ -47,6 +60,7 @@ export async function signInPage(page: Page, who: Person): Promise<void> {
     },
     [who.person, who.token],
   );
+  await toEarlierScreen(page);
 }
 
 /** Makes a project through the server and returns its identity. */
