@@ -141,6 +141,13 @@ test("the screen: only the drawing, folded, open; the foot hidden; the planned t
     "aria-pressed",
     "true",
   );
+  // Pressed, it keeps the screen open: it stands only where that state holds.
+  await row.locator('[data-control="view.screen-state.open"]').click();
+  await expect(row.locator('[data-control="view.screen-state.open"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator(".top-row")).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 900 });
   await press(page, "view.screen-state.view-only");
   await expect(page.locator(".top-row")).toHaveCount(0);

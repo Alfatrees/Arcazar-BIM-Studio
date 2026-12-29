@@ -17,7 +17,8 @@ use crate::boolean;
 use crate::error::{ErrorCode, GeomError};
 use crate::flatten;
 use crate::lib_overlay::{self, Fill, Op, Ring};
-use crate::math::{add, cross, dot, norm, scale, sub};
+use crate::math::{add, cos, cross, dot, norm, scale, sub};
+use crate::sides::SIDE_LIMIT;
 use crate::tolerance::{ANGLE, BOOLEAN_SAGITTA, LEVEL, MITRE_LIMIT};
 use crate::types::{Outline, Point2, Region, Shape, Vertex};
 use crate::validate;
@@ -57,7 +58,7 @@ pub fn offset_per_edge(region: &Region, distances: &[f64]) -> Result<Shape, Geom
     offset_by_side(
         region,
         distances,
-        (&own, &vec![false; own.len()]),
+        (&own, &vec![false; own.len()], &vec![false; own.len()]),
         &vec![false; own.len()],
     )
 }
@@ -65,12 +66,13 @@ pub fn offset_per_edge(region: &Region, distances: &[f64]) -> Result<Shape, Geom
 /// [`offset_per_edge`] for edges gathered into sides (B0.27): `side` gives the side of each
 /// edge, and `short` the edges too short to count. A strip does not run on past a corner within
 /// its own side, where the next moved line takes over from it, unless the second list marks
-/// the edge as the line of its whole side. A short edge has no strip, and a strip that runs on past a corner goes over it as if it were not there, so that a
+/// the edge as the line of its whole side. The third marks the edges of a side that is a curve,
+/// which count as the arc they draw (backlog 144a). A short edge has no strip, and a strip that runs on past a corner goes over it as if it were not there, so that a
 /// centimetre never stands between two setbacks (backlog 145).
 pub(crate) fn offset_by_side(
     region: &Region,
     distances: &[f64],
-    side: (&[usize], &[bool]),
+    side: (&[usize], &[bool], &[bool]),
     short: &[bool],
 ) -> Result<Shape, GeomError> {
     validate::validate(region)?;
@@ -391,7 +393,7 @@ fn strips(
     p: &[Point2],
     d: &[f64],
     edge: &[usize],
-    (side, line): (&[usize], &[bool]),
+    (side, line, curve): (&[usize], &[bool], &[bool]),
     short: &[bool],
 ) -> Vec<Ring> {
     let n = p.len();
@@ -446,10 +448,10 @@ fn strips(
         let next = (0..n).map(|k| edge[(e + k) % n]).find(|&i| !short[i]);
         let before = (1..=n).map(|k| edge[(s + n - k) % n]).find(|&i| !short[i]);
         if over || edge[s] == edge[e] || before.is_some_and(|i| side[i] != own || i == edge[s]) {
-            out.extend(beyond(p, &t, (edge, short), d, s, false));
+            out.extend(beyond(p, &t, (edge, short, curve, side), d, s, false));
         }
         if over || edge[s] == edge[e] || next.is_some_and(|i| side[i] != own || i == edge[s]) {
-            out.extend(beyond(p, &t, (edge, short), d, e, true));
+            out.extend(beyond(p, &t, (edge, short, curve, side), d, e, true));
         }
     }
     out
@@ -478,7 +480,7 @@ fn strips(
 ///
 /// Where the neighbour is nearly in line with the edge the moved line steps square instead
 /// (`moved_loop`), and nothing is cut. The rounding of a corner is followed all the same: an
-/// arc tangent to a straight edge, or a curve drawn as straight sides, which is a run nearly in
+/// arc tangent to a straight edge, a side that is a curve (`curve`), or else a run nearly in
 /// line no longer than the setback that leaves the line by a turn of [`GENTLE`] at most. But
 /// where such a run falls below the edge's line with a setback as deep as the edge's, its own
 /// moved line bounds the land there, and what lies over it is not this edge's to cut (pull
@@ -486,7 +488,7 @@ fn strips(
 fn beyond(
     p: &[Point2],
     t: &[Point2],
-    (edge, short): (&[usize], &[bool]),
+    (edge, short, curve, side): (&[usize], &[bool], &[bool], &[usize]),
     d: &[f64],
     corner: usize,
     forward: bool,
@@ -500,7 +502,10 @@ fn beyond(
     } else {
         (corner, before)
     };
-    let own_arc = edge[last] == edge[(last + 1) % n] || edge[last] == edge[(last + n - 1) % n];
+    let bows = |i: usize| {
+        curve[edge[i]] || edge[i] == edge[(i + 1) % n] || edge[i] == edge[(i + n - 1) % n]
+    };
+    let own_arc = bows(last);
     let (dist, normal) = (d[last], left(t[last]));
     let ahead = scale(t[last], if forward { 1.0 } else { -1.0 });
     let out_by = |q: Point2| dot(sub(q, c), ahead);
@@ -511,6 +516,11 @@ fn beyond(
     let (mut from, mut furthest) = (c, c);
     let (mut reached, mut turned, mut flat) = (false, false, 0.0);
     let mut steep = last;
+    // Whether the walk came into a curve at its steepest edge and has followed it since: a curve
+    // that bends inward from there on is like one arc. Where a curve has turned outward first,
+    // the inward bend after it is another arc's.
+    let mut entered = false;
+    let smooth = |i: usize, j: usize| dot(t[i], t[j]) > cos(SIDE_LIMIT);
     while !reached {
         let (bend, away, end, next) = if forward {
             (cross(t[steep], t[i]), t[i], p[(i + 1) % n], (i + 1) % n)
@@ -523,7 +533,9 @@ fn beyond(
         // An edge too short to count is gone over, whichever way it points.
         let quiet = short[edge[i]];
         if !quiet {
-            let inward = bend <= 0.0 && dot(t[steep], t[i]) <= IN_LINE && edge[i] != edge[steep];
+            entered &= curve[edge[i]] && side[edge[i]] == side[edge[steep]] && smooth(last, i);
+            let inward =
+                bend <= 0.0 && dot(t[steep], t[i]) <= IN_LINE && edge[i] != edge[steep] && !entered;
             let leaves = dot(away, ahead) <= IN_LINE;
             if (turned && inward) || (rise <= LEVEL && (turned || leaves)) {
                 break;
@@ -533,10 +545,11 @@ fn beyond(
             }
             if bend > LEVEL {
                 steep = i;
+                entered = curve[edge[i]] && !(curve[edge[last]] && smooth(last, i));
             }
             let was_turned = turned;
             turned |= leaves;
-            let straight = edge[i] != edge[(i + 1) % n] && edge[i] != edge[(i + n - 1) % n];
+            let straight = !bows(i);
             if flat > 0.0 && !was_turned && dot(t[last], t[i]) < GENTLE {
                 return Vec::new();
             }

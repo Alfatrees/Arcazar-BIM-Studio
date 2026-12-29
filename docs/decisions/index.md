@@ -206,3 +206,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-206 | 2026-12-28 | Research finds a bye-law with a web search, and reads it itself |  |
 | D-207 | 2026-12-29 | The floor area ratio by slabs, and the version numbers held by old tests |  |
 | D-208 | 2026-12-29 | A person's key may pay for the search of a bye-law |  |
+| D-209 | 2026-12-29 | How the last checks of B0 are counted: the reference plots, the model that passed, and what still waits |  |
