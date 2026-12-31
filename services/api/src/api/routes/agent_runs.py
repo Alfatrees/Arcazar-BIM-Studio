@@ -135,6 +135,8 @@ def _shown(r: dict[str, Any], calls: int = 0) -> dict[str, Any]:
         "round": r["round"],
         "summary": result.get("summary"),
         "headline": result.get("headline"),
+        # Why nobody was given work, in the supervisor's own checked words.
+        "explanation": result.get("explanation"),
         "not_looked_at": result.get("not_looked_at", []),
         "proposal": result.get("proposal"),
         "error": _error(r),

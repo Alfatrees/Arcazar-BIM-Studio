@@ -2,7 +2,7 @@
  "format": 1,
  "header": {
   "id": "IN-UP-DA-2025-transport-multi-level-parking",
-  "version": "5",
+  "version": "6",
   "country": "IN",
   "state": "Uttar Pradesh",
   "regulatory_family": "IN-UP:DA-2025",
@@ -74,7 +74,7 @@
    },
    {
     "clause": "1.3, 1.6",
-    "text": "Order I/1236228/2026 of 16 February 2026, to the authorities of Ghaziabad, Bulandshahr-Khurja, Prayagraj, Mathura-Vrindavan and Lucknow: these byelaws hold in projects approved under the Hi-Tech Township, Integrated Township and UP Township policies too, but where such a policy allows more floor area ratio, height or mixed use, the policy prevails. Not checked: ask the authority whether the plot lies in such a project."
+    "text": "Order I/1236228/2026 of 16 February 2026, to the authorities of Ghaziabad, Bulandshahr-Khurja, Prayagraj, Mathura-Vrindavan and Lucknow: these byelaws hold in projects approved under the Hi-Tech Township, Integrated Township and UP Township policies too, but where such a policy allows more floor area ratio, height or mixed use, the policy prevails. Not checked: whether the plot lies in such a project. The allotment or sale paper of the plot names it."
    },
    {
     "clause": "3.2.1 vs 3.3.4.12",
@@ -88,11 +88,11 @@
   "not_expressed": [
    {
     "clause": "3.2.2.7, 3.3.4.12",
-    "text": "far.max has values the sheet cannot tell apart for the same site (sub-types in words, or clauses that disagree), so none is applied: 3 (every site, clause 3.3.4.12); 3 (road from 12 to below 24, clause 3.2.2.7); 5.25 (road from 24 to below 45, clause 3.2.2.7); no_restriction (road from 45, clause 3.2.2.7)."
+    "text": "Maximum floor area ratio has values the sheet cannot tell apart for the same site (sub-types in words, or clauses that disagree), so none is applied: 3 (every site, clause 3.3.4.12); 3 (road from 12 to below 24, clause 3.2.2.7); 5.25 (road from 24 to below 45, clause 3.2.2.7); no_restriction (road from 45, clause 3.2.2.7)."
    },
    {
     "clause": "3.2.2.7, 3.3.4.12",
-    "text": "far.base: § 3.2.2.7 gives 1.50 by road width while § 3.3.4.12 allows a FAR of 3.0; withheld with the maximum, since the two clauses disagree."
+    "text": "Floor area ratio: § 3.2.2.7 gives 1.50 by road width while § 3.3.4.12 allows a FAR of 3.0; withheld with the maximum, since the two clauses disagree."
    },
    {
     "clause": "9.2.5",
@@ -129,7 +129,7 @@
      "clause": "3.3.4.12",
      "page": "78",
      "quote_sha256": "b6fab161ed635ff8f9f5de0c35ea942c9a9f8d4dc80cccce1c9dcedb80b05e74",
-     "condition": "only if the authority follows § 3.3.4.12; § 3.2.1 asks for 800 m²",
+     "condition": "only by clause 3.3.4.12, which prints 750 m²; clause 3.2.1 prints 800 m² for the same use",
      "value": 750
     },
     {
@@ -151,7 +151,7 @@
      "value": 1000
     }
    ],
-   "note": "Not verified. For plot below 800 m², built-up area; plot from 800 m², built-up area: One clause asks 800 m² for a parking building in a built-up area, another 750 m². Both readings agree on the other rows."
+   "note": "Not verified. For plot below 800 m², built-up area: The bye-law prints two figures for the least plot of a parking building in a built-up area: 750 m² in clause 3.3.4.12 (PDF page 81) and 800 m² in clause 3.2.1 (page 51). From 800 m² both are met; between the two the sheet says that it is not known."
   },
   {
    "key": "road.min_width",
@@ -631,11 +631,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": "no_restriction",
-   "note": "Not verified. The bye-laws print no largest plot for this use; \"no restriction\" is a conclusion from that silence."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "high_rise.threshold",
@@ -646,7 +647,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": 15,
@@ -655,7 +656,9 @@
     "value": 24,
     "clause": "Part F, 2.39 (High Rise Building: 24 m or above, irrespective of occupancy); guidance only, Part F says it is for guidance and referral"
    },
-   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1. Not verified. The definition prints two limits, 15 m without stilts and 17.5 m with stilts, and the second reader has not read this value."
+   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1.",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   }
  ]
 }

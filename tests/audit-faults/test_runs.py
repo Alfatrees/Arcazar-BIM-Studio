@@ -98,6 +98,30 @@ def test_v8_a_save_while_an_audit_runs_is_still_due(
     assert json.loads(_runs(site)[-1]["sequences"])[site.option] == site.last
 
 
+def test_v22_a_design_that_changes_while_it_is_compared_is_looked_at_again_at_once(
+    quiet: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Found by the night run of 2026-12-30: an edit in the moment in which the elements table is
+    compared left its fault unsaid until the next audit, a minute after the last edit."""
+    from api.audit import runs
+
+    site = quiet.planted(9)
+    real = runs.option_checks
+    looks = 0
+
+    async def with_a_save(*args: Any, **kw: Any) -> Any:
+        nonlocal looks
+        looks += 1
+        if looks == 1:
+            await asyncio.wait_for(asyncio.to_thread(_rename, site, "Meanwhile"), 10)
+        return await real(*args, **kw)
+
+    monkeypatch.setattr(runs, "option_checks", with_a_save)
+    issues = site.audit()
+    assert [(i["check"], i["place"]) for i in issues] == [("der.totals_current", "elements table")]
+    assert looks == 2
+
+
 def test_v8_a_run_a_report_and_an_export_each_ask_for_an_audit(quiet: Bench) -> None:
     site = quiet.base(report=False)
     quiet.look()

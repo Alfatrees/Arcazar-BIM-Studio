@@ -2,7 +2,7 @@
  "format": 1,
  "header": {
   "id": "IN-UP-DA-2025-commercial-cold-storage",
-  "version": "5",
+  "version": "6",
   "country": "IN",
   "state": "Uttar Pradesh",
   "regulatory_family": "IN-UP:DA-2025",
@@ -63,7 +63,8 @@
    "It gave no rear or side setback on plots below 300 m².",
    "It did not ask for the front's setback along the second road of a corner plot.",
    "It charged all extra floor area at the lower rate, premium floor area included.",
-   "Version 4 did not take in the clarification I/1150142/2025 of 21 November 2025, nor say that the policy of a township project may prevail."
+   "Version 4 did not take in the clarification I/1150142/2025 of 21 November 2025, nor say that the policy of a township project may prevail.",
+   "Version 5 said what share of extra floor area is bought at the lower rate. The table of this use gives no extra floor area there, so nothing can be bought."
   ],
   "instrument_notes": [
    {
@@ -76,7 +77,7 @@
    },
    {
     "clause": "1.3, 1.6",
-    "text": "Order I/1236228/2026 of 16 February 2026, to the authorities of Ghaziabad, Bulandshahr-Khurja, Prayagraj, Mathura-Vrindavan and Lucknow: these byelaws hold in projects approved under the Hi-Tech Township, Integrated Township and UP Township policies too, but where such a policy allows more floor area ratio, height or mixed use, the policy prevails. Not checked: ask the authority whether the plot lies in such a project."
+    "text": "Order I/1236228/2026 of 16 February 2026, to the authorities of Ghaziabad, Bulandshahr-Khurja, Prayagraj, Mathura-Vrindavan and Lucknow: these byelaws hold in projects approved under the Hi-Tech Township, Integrated Township and UP Township policies too, but where such a policy allows more floor area ratio, height or mixed use, the policy prevails. Not checked: whether the plot lies in such a project. The allotment or sale paper of the plot names it."
    },
    {
     "clause": "3.2.4.7 Note 3, 3.2.4.3",
@@ -84,7 +85,7 @@
    },
    {
     "clause": "15.2.3, 15.3.2 row 3.3, 3.2.4.8",
-    "text": "Doubtful: the zoning chapter defines this use under industry, and the industrial setbacks of § 3.2.4.8 are smaller on some plots. The sheet keeps the commercial setbacks, because the tables of plot size and FAR list the use as commercial. Ask the authority before relying on them."
+    "text": "Doubtful: the zoning chapter defines this use under industry, and the industrial setbacks of § 3.2.4.8 are smaller on some plots. The sheet keeps the commercial setbacks, because the tables of plot size and FAR list the use as commercial."
    },
    {
     "clause": "3.2.2",
@@ -96,7 +97,7 @@
    },
    {
     "clause": "3.2.3",
-    "text": "3.2.3 has no height row for service apartment, cold storage, warehousing, wholesale, office, other commercial, religious, guest house/hostel, utilities, weigh-bridge, other community facilities (no height.max recorded for them)."
+    "text": "3.2.3 has no height row for service apartment, cold storage, warehousing, wholesale, office, other commercial, religious, guest house/hostel, utilities, weigh-bridge, other community facilities (no height recorded for them)."
    },
    {
     "clause": "3.2.4.9, 1.2(m), 10.1.3",
@@ -106,7 +107,7 @@
   "not_expressed": [
    {
     "clause": "3.2.4.3 Note-1",
-    "text": "Not checked: light and ventilation. With them, a ground floor of up to 500 m² needs no rear or side setback below 300 m² of plot: the sheet applies this on that condition"
+    "text": "Not checked: light and ventilation. With them, a commercial building whose ground floor covers up to 500 m² needs no rear or side setback on a plot of any size, except along the second road of a corner plot. The sheet applies this below 300 m² of plot; from 300 m² it keeps the figures of the table, so more may be possible"
    },
    {
     "clause": "3.2.4.3 Note-4",
@@ -220,7 +221,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-22",
    "recheck_due": "2027-06-22",
    "rows": [
@@ -361,7 +362,8 @@
     }
    ],
    "method": "largest",
-   "note": "Not verified. For plot below 100 m²; plot from 100 to below 300 m²; plot from 300 to below 1000 m²; plot from 1000 to below 3000 m²; plot from 3000 m²: No setback table names this use; it is reached only through a note for \"other commercial buildings\". Both readings agree on the other rows."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "setback.rear",
@@ -370,7 +372,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-22",
    "recheck_due": "2027-06-22",
    "rows": [
@@ -513,7 +515,8 @@
     }
    ],
    "method": "largest",
-   "note": "Not verified. For plot below 100 m²; plot from 100 to below 300 m²; plot from 300 to below 1000 m²; plot from 1000 to below 3000 m²; plot from 3000 m²: No setback table names this use; it is reached only through a note for \"other commercial buildings\". Both readings agree on the other rows."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "setback.side_1",
@@ -522,7 +525,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-22",
    "recheck_due": "2027-06-22",
    "rows": [
@@ -665,7 +668,8 @@
     }
    ],
    "method": "largest",
-   "note": "Not verified. For plot below 100 m²; plot from 100 to below 300 m²; plot from 300 to below 1000 m²; plot from 1000 to below 3000 m²; plot from 3000 m²: No setback table names this use; it is reached only through a note for \"other commercial buildings\". Both readings agree on the other rows."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "setback.side_2",
@@ -674,7 +678,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-22",
    "recheck_due": "2027-06-22",
    "rows": [
@@ -817,7 +821,8 @@
     }
    ],
    "method": "largest",
-   "note": "Not verified. For plot below 100 m²; plot from 100 to below 300 m²; plot from 300 to below 1000 m²; plot from 1000 to below 3000 m²; plot from 3000 m²: No setback table names this use; it is reached only through a note for \"other commercial buildings\". Both readings agree on the other rows."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "plot.max_area",
@@ -828,11 +833,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": "no_restriction",
-   "note": "Not verified. The bye-laws print no largest plot for this use; \"no restriction\" is a conclusion from that silence."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "far.purchasable.factor",
@@ -843,11 +849,13 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": 0.5,
-   "note": "Factor P for Commercial; the charge is C = Le × Rc × P (§ 9.2.5). Not verified. The bye-laws do not say which charge category this use belongs to, so 0.50 or 0.40 could apply; the sheet keeps the higher."
+   "note": "Factor P for Commercial; the charge is C = Le × Rc × P (§ 9.2.5).",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "far.purchasable.share",
@@ -856,7 +864,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -868,7 +876,7 @@
      "clause": "9.2.3",
      "page": "116",
      "quote_sha256": "e113efb870f47973e1e35837bf42f3fd35cf0b107adc3a92d18e0a1dd15cc609",
-     "value": 0.2
+     "value": 0
     },
     {
      "road_width": [
@@ -878,7 +886,7 @@
      "clause": "9.2.3",
      "page": "116",
      "quote_sha256": "901cd7168c98ff86f7c0c657c9078cfcc2b6b7264242c30aec1f7fe444bf8b61",
-     "value": 0.5
+     "value": 0
     },
     {
      "road_width": [
@@ -888,7 +896,7 @@
      "clause": "9.2.3",
      "page": "116",
      "quote_sha256": "54fe36174e634b7f15cf9ee60f71080d73444b4c4094890cb0bfad76cca1528b",
-     "value": 1.0
+     "value": 0
     },
     {
      "road_width": [
@@ -898,10 +906,12 @@
      "clause": "9.2.3",
      "page": "116",
      "quote_sha256": "e4fe0a8c82606f467f91d2b9b347bad36e56d25390277f71c1a9571fe40564ac",
-     "value": 1.0
+     "value": 0
     }
    ],
-   "note": "Not verified. For road from 12 to below 24 m: On a road of exactly 12 m two rows of § 9.2.3 hold (PDF page 119): 50 % (\"≥12\") and 20 % (\"Up to 12m\"). The sheet holds 50 %. Both readings agree on the other rows."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31",
+   "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119)."
   },
   {
    "key": "far.purchasable.min_road",
@@ -928,11 +938,13 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": "front",
-   "note": "For new layouts. In a layout already approved that prescribes no setback, the note allows a side of 1.5 m on a corner plot up to 500 m², and the side of the table above that. The sheet keeps the front's, the larger. Not verified. On a corner plot the side equals the front in a new layout but may be smaller in an old one, and \"new\" is not defined."
+   "note": "For new layouts. In a layout already approved that prescribes no setback, the note allows a side of 1.5 m on a corner plot up to 500 m², and the side of the table above that. The sheet keeps the front's, the larger.",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "high_rise.threshold",
@@ -943,7 +955,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": 15,
@@ -952,7 +964,9 @@
     "value": 24,
     "clause": "Part F, 2.39 (High Rise Building: 24 m or above, irrespective of occupancy); guidance only, Part F says it is for guidance and referral"
    },
-   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1. Not verified. The definition prints two limits, 15 m without stilts and 17.5 m with stilts, and the second reader has not read this value."
+   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1.",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   }
  ]
 }

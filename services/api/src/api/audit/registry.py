@@ -35,6 +35,10 @@ class Finding:
     more: dict[str, Any] = field(default_factory=dict)
 
 
+# Why a check that holds what is stored against the design did not run.
+MOVED = "the design changed meanwhile"
+
+
 class NotRun(Exception):
     """A check that has nothing to work from. It finds nothing and closes nothing."""
 

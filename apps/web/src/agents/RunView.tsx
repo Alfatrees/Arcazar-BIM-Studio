@@ -19,7 +19,7 @@ import {
   NO_WORK,
   noWork,
   offered,
-  RUN_STATE,
+  runWords,
   taskWords,
   together,
 } from "./words.js";
@@ -34,6 +34,35 @@ const atCap = ({ code, message }: { code: string; message: string }) =>
   (code === "server.gateway.budget_reached" && message.includes("₹"));
 const NOT_SENT =
   "Stop could not be sent: the server cannot be reached. The agents may still be at work.";
+
+/** Ends the work of the agents, from the run's own view and from the folded chat (B0.24 R4). */
+export function StopRun({
+  run,
+  onRun,
+  onFault,
+}: {
+  run: AgentRun;
+  onRun: (run: AgentRun) => void;
+  onFault: (e: unknown) => void;
+}) {
+  const server = useAgentsServer();
+  if (server === null) return null;
+  return (
+    <Button
+      onClick={() => {
+        server
+          .stop(run.id)
+          .then(onRun)
+          .catch((e: unknown) => {
+            const unsent = e instanceof ServerError && e.status === 0;
+            onFault(unsent ? new Error(NOT_SENT) : e);
+          });
+      }}
+    >
+      Stop
+    </Button>
+  );
+}
 
 /** Takes a Keep back. What was kept stays with its run, and can be kept again. */
 export function GoBack({ run, onFault }: { run: AgentRun; onFault: (e: unknown) => void }) {
@@ -113,22 +142,8 @@ export function RunView({ run, onRun, onFault, off = false }: Props) {
   return (
     <section className="ai-run" data-run={run.id} data-state={run.state} aria-label="This work">
       <div className="ai-row">
-        <h2>{RUN_STATE[run.state]}</h2>
-        {busy && (
-          <Button
-            onClick={() => {
-              server
-                .stop(run.id)
-                .then(onRun)
-                .catch((e: unknown) => {
-                  const unsent = e instanceof ServerError && e.status === 0;
-                  onFault(unsent ? new Error(NOT_SENT) : e);
-                });
-            }}
-          >
-            Stop
-          </Button>
-        )}
+        <h2>{runWords(run)}</h2>
+        {busy && <StopRun run={run} onRun={onRun} onFault={onFault} />}
       </div>
       {run.trial != null && (
         <p>
@@ -145,6 +160,9 @@ export function RunView({ run, onRun, onFault, off = false }: Props) {
         </details>
       )}
       {run.headline != null && <p data-headline>{run.headline}</p>}
+      {run.explanation != null && (
+        <SaidInShort before="The agent says: ">{run.explanation}</SaidInShort>
+      )}
       {noWork(run) && <p data-no-work>{NO_WORK}</p>}
       {/* Beside the work, an agent's own words are named as such. */}
       {run.summary !== null && !besideTable && (

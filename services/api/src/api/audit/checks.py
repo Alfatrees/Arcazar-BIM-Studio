@@ -8,6 +8,7 @@ from typing import Any
 from api import documents, governing, register, reports, research
 from api.audit.look import Look
 from api.audit.registry import (
+    MOVED,
     OUR_REPAIR,
     SNAPSHOT,
     Act,
@@ -133,12 +134,12 @@ async def totals_current(look: Look) -> list[Finding]:
 
 async def _unmoved(look: Look) -> None:
     """What is stored follows the newest change. When one came in while the check ran, the two
-    are not to be compared, and the next audit looks again."""
+    are not to be compared: the audit looks again at once (`runs._settled`)."""
     now = await look.c.fetchval(
         "SELECT last_sequence FROM app.options WHERE option_id = $1::uuid", look.option
     )
     if now != look.last:
-        raise NotRun("the design changed meanwhile")
+        raise NotRun(MOVED)
 
 
 async def _option_plan(look: Look, f: Finding) -> dict[str, Any]:

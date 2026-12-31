@@ -774,6 +774,7 @@ async def close_job(ctx: JobContext) -> None:
     done = [t for t in workers if t["state"] == "done"]
     sources: list[Any] = []
     answers: dict[str, Any] = {}
+    explanation = None
     if lead is None:
         # What it read may break a rule; only what it made is held against a task. Its words
         # were checked when it finished.
@@ -813,6 +814,14 @@ async def close_job(ctx: JobContext) -> None:
         if words:
             model, _ = await _model(ctx, run["base_option"])
             summary, _ = await checks.words(model, words, sources, answers)
+        if not workers and said.get("summary"):
+            # Why it gave nobody work: its explanation, and never what came of the work.
+            model, _ = await _model(ctx, run["base_option"])
+            # What the person asked for may be said again, figures and all.
+            words = said["summary"]
+            explanation, _ = await checks.words(model, words, sources, answers, run["request"])
+            if explanation is not None and checks.claims_work(explanation):
+                explanation = None
     proposal = None
     if (
         run["source"] == "outside"
@@ -853,6 +862,7 @@ async def close_job(ctx: JobContext) -> None:
     planned = lead is not None and json.loads(lead["profile"])["without"] != "team.assign"
     result = {
         "summary": summary,
+        "explanation": explanation,
         "proposal": proposal,
         "headline": None if run["source"] == "outside" else _headline(workers),
         # Only words the supervisor split up can lose a wish; a ready job names its own. A brief is

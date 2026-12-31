@@ -8,7 +8,7 @@ import { FormRow, Notice, TextArea } from "../design/parts.js";
 import { shellStore } from "../shell/useShell.js";
 import type { AgentContent, AgentRun, ServerClient } from "../state/server.js";
 import { useAi } from "./store.js";
-import { isBusy, RUN_STATE, taskWords } from "./words.js";
+import { isBusy, runWords, taskWords } from "./words.js";
 
 const WAIT_MS = 1000;
 
@@ -94,7 +94,7 @@ export function Trial(p: {
       </form>
       {run !== null && (
         <div className="agent-trial" data-trial={run.state} aria-live="polite">
-          <b>{RUN_STATE[run.state]}</b>
+          <b>{runWords(run)}</b>
           {busy &&
             (run.tasks ?? [])
               .filter((t) => t.state === "running")

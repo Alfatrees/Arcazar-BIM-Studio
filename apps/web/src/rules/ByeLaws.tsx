@@ -152,7 +152,10 @@ export function ByeLaws({
       setSaid(added(states, now, sheet?.header?.id ?? "", kept.sheet_version));
       setTick((n) => n + 1);
     } catch (e) {
-      if (e instanceof SyntaxError) setSaid("That file is not a bye-law sheet: it is not JSON.");
+      if (e instanceof SyntaxError)
+        setSaid(
+          "That file is not a bye-law sheet: it cannot be read as one (a sheet is a .json file).",
+        );
       else say(e);
     }
   };

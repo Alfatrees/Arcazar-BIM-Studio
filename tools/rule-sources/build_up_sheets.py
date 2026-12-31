@@ -53,6 +53,9 @@ AMENDMENT, NOTIFICATION, CLARIFICATION, FIRST_CLARIFICATION = "S2", "S3", "S4", 
 
 # The second reading (B0.26). The words name Claude, so that nobody takes it for a person's check.
 REVIEWED, REVIEWER = "2026-12-25", "Claude, second reading"
+# The third reading (D-211): what the second left open, read again by two readers apart and judged
+# by a third against the pages. Its list is `third-list.json`.
+REVIEWED_AGAIN = "2026-12-31"
 CASE = ("plot_area", "road_width", "height", "area_class", "condition")
 ORDERS = [
     {
@@ -147,7 +150,7 @@ RECORDED = {"plot.min_area", "plot.max_area", "road.min_width"}
 # A band the bye-law writes "up to" or "above" holds its own bound, while a sheet's range leaves
 # its upper bound out. Such a bound is written a hundredth of a square metre higher, the least
 # area shown, and read back as "up to" (`core.api`, `range`).
-UP_TO_2000, UP_TO_3000 = 2000.01, 3000.01
+UP_TO_300, UP_TO_2000, UP_TO_3000 = 300.01, 2000.01, 3000.01
 MOST_PLOT = {
     "commercial-retail-shop": 100,
     "commercial-convenience-shopping": 300,
@@ -257,6 +260,26 @@ RATIO_ROAD: dict[str, dict[str | None, int]] = {
     "commercial-petrol-pump-without-service": {"built_up": 12, "non_built_up": 18},
     "recreational-amusement-park": {None: 12},
     "recreational-stadium": {None: 12},
+}
+# Uses whose own table prints no floor area above the base, on any road or on a road below 12 m:
+# there the general table of § 9.2.3 gives nothing to buy (its Note-1; D-211).
+NOTHING_TO_BUY = {
+    "commercial-cold-storage",
+    "commercial-fruit-vegetable-market",
+    "commercial-lpg-gas-godown",
+    "commercial-petrol-pump-with-service",
+    "commercial-petrol-pump-without-service",
+    "commercial-warehousing",
+    "commercial-wholesale-market",
+}
+NOTHING_BELOW_12_M = {
+    "commercial-hotel-over-20-rooms",
+    "commercial-hotel-up-to-20-rooms",
+    "industrial-data-center",
+    "industrial-flatted-factory",
+    "industrial-general",
+    "industrial-msme",
+    "mixed-use",
 }
 # 1: the § 9.2.3 table's printed MFAR column, on every sheet with purchasable FAR.
 # 16: which table governs exactly 15 m, on every sheet that takes the § 3.2.4.9 rows.
@@ -579,7 +602,7 @@ def amend(b: Builder, cid: str, by_key: dict[str, list[J]], extract: J, h: J) ->
     note(
         {
             "clause": "1.3, 1.6",
-            "text": "Order I/1236228/2026 of 16 February 2026, to the authorities of Ghaziabad, Bulandshahr-Khurja, Prayagraj, Mathura-Vrindavan and Lucknow: these byelaws hold in projects approved under the Hi-Tech Township, Integrated Township and UP Township policies too, but where such a policy allows more floor area ratio, height or mixed use, the policy prevails. Not checked: ask the authority whether the plot lies in such a project.",
+            "text": "Order I/1236228/2026 of 16 February 2026, to the authorities of Ghaziabad, Bulandshahr-Khurja, Prayagraj, Mathura-Vrindavan and Lucknow: these byelaws hold in projects approved under the Hi-Tech Township, Integrated Township and UP Township policies too, but where such a policy allows more floor area ratio, height or mixed use, the policy prevails. Not checked: whether the plot lies in such a project. The allotment or sale paper of the plot names it.",
         }
     )
     if cid in STILTS:
@@ -670,7 +693,7 @@ def amend(b: Builder, cid: str, by_key: dict[str, list[J]], extract: J, h: J) ->
             note(
                 {
                     "clause": "15.2.3, 15.3.2 row 3.3, 3.2.4.8",
-                    "text": "Doubtful: the zoning chapter defines this use under industry, and the industrial setbacks of § 3.2.4.8 are smaller on some plots. The sheet keeps the commercial setbacks, because the tables of plot size and FAR list the use as commercial. Ask the authority before relying on them.",
+                    "text": "Doubtful: the zoning chapter defines this use under industry, and the industrial setbacks of § 3.2.4.8 are smaller on some plots. The sheet keeps the commercial setbacks, because the tables of plot size and FAR list the use as commercial.",
                 }
             )
         for n in shop["notes"]:
@@ -742,13 +765,39 @@ def amend(b: Builder, cid: str, by_key: dict[str, list[J]], extract: J, h: J) ->
         h["not_expressed"].append(
             {
                 "clause": "3.2.4.7, 3.2.4.4",
-                "text": "Setbacks up to 15 m: Note 2 to § 3.2.4.7 (amendment I/1150135/2025) sends other community facilities, such as clubs, guest houses and hostels, to table 3.2.4.4, whose rows are cinemas, malls, filling stations and gas godowns. None fits, so no value is applied; ask the authority which row it uses.",
+                "text": "Setbacks up to 15 m: Note 2 to § 3.2.4.7 (amendment I/1150135/2025) sends other community facilities, such as clubs, guest houses and hostels, to table 3.2.4.4, whose rows are cinemas, malls, filling stations and gas godowns. None names this use, so no value is applied: set one by hand if the plot has a sanction.",
             }
         )
 
 
+# What the third reading found wrong in version 5 (D-211).
+CORRECTED_IN_6 = {
+    "commercial-other": [
+        "asked for a road of 9 m in a built-up area for a plot of any size. Above 300 m² the bye-law asks for 12 m."
+    ],
+    "commercial-petrol-pump-without-service": [
+        "asked for a road of 24 m outside a built-up area and said that 18 m was not settled. An amendment lowered it to 18 m."
+    ],
+    "commercial-warehousing": [
+        "asked for a road of 12 m. The notification of 15 May 2026 asks for 18 m, and 7 m only in agriculture and highway facility zones."
+    ],
+    "community-auditorium": [
+        "said that a plot of 1500 m² on a road from 24 m, and a road of 18 m outside a built-up area, were not settled. The bye-law's own chapter on auditoriums asks for 2000 m² and 24 m."
+    ],
+    "community-guest-house-hostel": [
+        "asked for a road of 9 m for any number of rooms. Above 20 rooms the bye-law asks for 12 m."
+    ],
+    "recreational-amusement-park": [
+        "said that a road from 12 m was not settled. The bye-law asks for 18 m."
+    ],
+    "recreational-stadium": [
+        "said that a road from 12 m was not settled. The bye-law asks for 18 m."
+    ],
+}
+
+
 def corrects(cid: str) -> list[str]:
-    """What versions 4, 3 and 2 had wrong for this use, told to the projects that keep them
+    """What versions 5, 4, 3 and 2 had wrong for this use, told to the projects that keep them
     (B0.22 R11, B0.26)."""
     out = [
         "Version 3 did not say which values a second reading of the bye-law agrees with. Claude made both readings; no person has checked them."
@@ -807,6 +856,12 @@ def corrects(cid: str) -> list[str]:
         out.append(
             "Version 4 did not say that the English and the Hindi text differ on the base floor area ratio of a built-up area on a road from 18 m."
         )
+    if cid in NOTHING_TO_BUY | NOTHING_BELOW_12_M:
+        where = "" if cid in NOTHING_TO_BUY else " on a road below 12 m"
+        out.append(
+            f"Version 5 said what share of extra floor area is bought at the lower rate{where}. The table of this use gives no extra floor area there, so nothing can be bought."
+        )
+    out += [f"Version 5 {text}" for text in CORRECTED_IN_6.get(cid, [])]
     return out
 
 
@@ -948,7 +1003,7 @@ def minimums(b: Builder, cid: str, by_key: dict[str, list[J]], h: J) -> None:
         upto: list[Any] = [None, UP_TO_2000]
         above: list[Any] = [UP_TO_2000, None]
         homes = "only outside residential areas; in them clause 5.3.3 asks for 9 m"
-        doubt = "only if the authority takes the 6 m of clause 3.2.1 for a plot above 2,000 m², where its next lines and clause 5.3.3 ask for 12 m"
+        doubt = "only by the 6 m that clause 3.2.1 prints for this hotel; for a plot above 2,000 m² its next lines and clause 5.3.3 print 12 m"
         least_road = [
             row(six, homes, plot=upto, road=[None, 9], area_class=bu),
             row(six, plot=upto, road=[9, None], area_class=bu),
@@ -980,20 +1035,15 @@ def minimums(b: Builder, cid: str, by_key: dict[str, list[J]], h: J) -> None:
             row(nine, two + "12 m", road=[None, 12], area_class=bu),
             row(one(road, 12, "3.2.1"), road=[12, None], area_class=bu),
             row(nine, two + "18 m", road=[None, 18], area_class=nbu),
-            row(
-                one(road, 18, "5.5.3"),
-                "only if the authority follows clause 5.5.3; clause 3.2.1 asks for 24 m",
-                road=[18, 24],
-                area_class=nbu,
-            ),
-            row(one(road, 24, "3.2.1"), road=[24, None], area_class=nbu),
+            # The amendment of 21 November 2025 lowered this road to 18 m (§ 5.5.3), after § 3.2.1.
+            row(one(road, 18, "5.5.3"), road=[18, None], area_class=nbu),
         ]
     if cid == "commercial-petrol-pump-with-service":
         least_road = [
             row(one(road, 12, "3.2.1"), area_class=bu),
             row(
                 one(road, 18, "5.5.3"),
-                "only if the authority follows clause 5.5.3; clauses 3.2.1 and 3.2.2.3 ask for 24 m",
+                "only by clause 5.5.3, which prints 18 m; clauses 3.2.1 and 3.2.2.3 print 24 m",
                 road=[None, 24],
                 area_class=nbu,
             ),
@@ -1008,23 +1058,11 @@ def minimums(b: Builder, cid: str, by_key: dict[str, list[J]], h: J) -> None:
         small, large = one(plot, 1500, "3.2.1"), one(plot, 2000, "3.2.1")
         least_plot = [
             row(small, road=[None, 24]),
-            row(
-                small,
-                "only if the authority accepts on a road of 24 m the plot it asks for on a road of 18 m; § 6.4.3 prints 2000 m² for 24 m",
-                plot=[None, 2000],
-                road=[24, None],
-            ),
-            row(large, plot=[2000, None], road=[24, None]),
+            row(large, road=[24, None]),
         ]
         least_road = [
             row(one(road, 18, "6.4.2"), area_class=bu),
-            row(
-                {**one(road, 18, "6.4.2"), "clause": "3.2.1", **printed(plot, 1500)},
-                "only if the authority follows § 3.2.1; § 6.4.2 asks for 24 m outside built-up areas",
-                road=[None, 24],
-                area_class=nbu,
-            ),
-            row(one(road, 24, "6.4.2"), road=[24, None], area_class=nbu),
+            row(one(road, 24, "6.4.2"), area_class=nbu),
         ]
     if cid == "community-weigh-bridge":
         least_road = [
@@ -1039,7 +1077,7 @@ def minimums(b: Builder, cid: str, by_key: dict[str, list[J]], h: J) -> None:
         least_plot = [
             row(
                 one(plot, 1000, "7.3.2"),
-                "only if the authority follows § 7.3.2; § 3.2.1 asks for 2000 m²",
+                "only by clause 7.3.2, which prints 1000 m²; clause 3.2.1 prints 2000 m² for the same use",
                 plot=[None, 2000],
             ),
             row(one(plot, 2000, "3.2.1"), plot=[2000, None]),
@@ -1052,18 +1090,37 @@ def minimums(b: Builder, cid: str, by_key: dict[str, list[J]], h: J) -> None:
         ]
     if cid in {"recreational-stadium", "recreational-amusement-park"}:
         least_road = [
+            # The 12 m of § 3.2.2.7 is where a row of its ratio table begins, not a least road.
+            row(one(road, 18, "3.2.1")),
+        ]
+    if cid == "commercial-other":
+        # § 5.2.3 goes by the size of the plot, § 3.2.1 prints its smallest figure.
+        least_road = [
+            row(one(road, 9, "3.2.1"), plot=[None, UP_TO_300], area_class=bu),
             row(
-                one(road, 12, "3.2.2.7"),
-                "only if the authority follows § 3.2.2.7; § 3.2.1 asks for 18 m",
-                road=[None, 18],
+                quoted("road.min_width", 12, "other_commercial_road", "5.2.3"),
+                plot=[UP_TO_300, None],
+                area_class=bu,
             ),
-            row(one(road, 18, "3.2.1"), road=[18, None]),
+            *(e for e in road if e["when"]["area_class"] == nbu),
+        ]
+    if cid == "commercial-warehousing":
+        zone = "only in an agriculture or a highway facility zone; elsewhere 18 m"
+        least_road = [
+            row(quoted("road.min_width", 7, "seven_metre_road", "15.3.3"), zone, road=[None, 18]),
+            row(quoted("road.min_width", 18, "warehouse_road", "15.3.2"), road=[18, None]),
+        ]
+    if cid == "community-guest-house-hostel":
+        rooms = "only with up to 20 rooms; above 20 rooms clause 15.3.2 prints 12 m"
+        least_road = [
+            row(one(road, 9, "3.2.1"), rooms, road=[None, 12]),
+            row(quoted("road.min_width", 12, "guest_house_road", "15.3.2"), road=[12, None]),
         ]
     if cid == "transport-multi-level-parking":
         least_plot = [
             row(
                 one(plot, 750, "3.3.4.12"),
-                "only if the authority follows § 3.3.4.12; § 3.2.1 asks for 800 m²",
+                "only by clause 3.3.4.12, which prints 750 m²; clause 3.2.1 prints 800 m² for the same use",
                 plot=[None, 800],
                 area_class=bu,
             ),
@@ -1095,7 +1152,7 @@ def build_sheet(b: Builder, cat: J, extract: J, report: list[str]) -> J:
         "format": 1,
         "header": {
             "id": f"IN-UP-DA-2025-{cid}",
-            "version": "5",
+            "version": "6",
             "country": "IN",
             "state": "Uttar Pradesh",
             "regulatory_family": "IN-UP:DA-2025",
@@ -1240,6 +1297,9 @@ def add_purchasable(b: Builder, cid: str, sheet: J, extract: J) -> None:
                 # table (§ 9.2.3 Note-1). Outside built-up areas nothing can be bought there.
                 cite, part = b.cite(QUOTE["affordable_share"], "4.4.3(iii)"), 0.1
                 share["clause"] = "4.4.3(iii); 9.2.3"
+            low = r["road_width_m"][0] is None
+            if cid in NOTHING_TO_BUY or (cid in NOTHING_BELOW_12_M and low):
+                part = 0
             share["rows"].append({"road_width": r["road_width_m"], **cite, "value": part})
         sheet["values"].append(share)
     else:
@@ -1343,6 +1403,32 @@ def add_rooms(b: Builder, sheet: J, extract: J) -> None:
             )
 
 
+# A note is read by a person: the sheet's own keys are written in words.
+KEYS_IN_WORDS = {
+    "setback.rear": "Rear setback",
+    "setback.side_1": "Side setback, first side",
+    "setback.side_2": "Side setback, second side",
+    "far.base": "Floor area ratio",
+    "far.max": "Maximum floor area ratio",
+    "(no height.max": "(no height",
+    "height.max": "Height",
+    "plot.min_area": "Least plot area",
+    "scheme.min_area": "Least area of the scheme",
+    "kitchen.area": "kitchen, area",
+    "habitable.clear": "habitable room, clear",
+    "habitable.height": "habitable room, height:",
+}
+
+
+def in_words(sheet: J) -> None:
+    for part in ("instrument_notes", "not_expressed"):
+        for note in sheet["header"][part]:
+            for key, words in KEYS_IN_WORDS.items():
+                note["text"] = note["text"].replace(key, words)
+            if re.search(r"\b[a-z]+\.[a-z][a-z_]+\b", note["text"]):
+                sys.exit(f"{sheet['header']['use_type']}: a raw key in a note: {note['text']}")
+
+
 def plain(text: str) -> str:
     for a, b in WORDING["plain"]:
         text = text.replace(a, b)
@@ -1352,7 +1438,7 @@ def plain(text: str) -> str:
 # What a note still leaves open now that its rule is applied (B0.22 R4).
 PARTLY_APPLIED = {
     "3.2.4.1 Note-1": "a further part of the ground coverage. Semi-detached houses, and row houses by clarification I/1150142/2025, point 10, may also build on 40% of the rear setback; not with a stilt floor, and on a corner plot only after the side setback. The ground coverage allowed here leaves this out, so more may be possible.",
-    "3.2.4.3 Note-1": "light and ventilation. With them, a ground floor of up to 500 m² needs no rear or side setback below 300 m² of plot: the sheet applies this on that condition",
+    "3.2.4.3 Note-1": "light and ventilation. With them, a commercial building whose ground floor covers up to 500 m² needs no rear or side setback on a plot of any size, except along the second road of a corner plot. The sheet applies this below 300 m² of plot; from 300 m² it keeps the figures of the table, so more may be possible",
     "3.2.4.3 Note-4": "whether the layout is already approved. Corner plot side setback: the front's is applied. In an approved layout that prescribes none, the note allows 1.5 m up to 500 m² of plot and the table's side above that",
     "3.2.4.1 Note-2": "whether the layout is already approved. Corner plot side setback: the front's is applied. In an approved layout that prescribes none, the note allows 1.5 m up to 500 m² of plot",
 }
@@ -1442,7 +1528,34 @@ def changed_case(e: J) -> tuple[str, str]:
     return case_of(case), "Corrected in version 4; the corrected form has not been read again."
 
 
-def review(sheet: J, entries: list[J]) -> None:
+def review_again(v: J, entries: list[J]) -> None:
+    """The third reading's word on a value that the second left open (D-211): `verified` when the
+    papers settle every case, else both printed figures and the one the sheet uses."""
+    rows = v.get("rows", [{}])
+    listed = {case_of(e["case"] or {}): e for e in entries}
+    at = f"{entries[0]['sheet']} {v['key']}"
+    if len(listed) != len(entries) or sorted(listed) != sorted(case_of(r) for r in rows):
+        sys.exit(f"{at}: its cases are not those of the third reading's list")
+    for r in rows:
+        if (held := (r if "value" in r else v)["value"]) != listed[case_of(r)]["value"]:
+            sys.exit(
+                f"{at} {case_words(r)}: the sheet has {held}, the third reading another figure"
+            )
+    said: dict[str, list[str]] = {}
+    for r in rows:
+        e = listed[case_of(r)]
+        if e["note"]:
+            said.setdefault(e["note"], []).append(case_words(r))
+    settled = all(e["verdict"] == "AGREE" for e in entries)
+    if settled:
+        v |= {"status": "verified", "confirmed_by": REVIEWER, "confirmed_on": REVIEWED_AGAIN}
+    notes = [n if len(at) == len(rows) else f"For {'; '.join(at)}: {n}" for n, at in said.items()]
+    lead = [] if settled else ["Not verified."]
+    if note := " ".join([*([v["note"]] if "note" in v else []), *lead, *notes]):
+        v["note"] = note
+
+
+def review(sheet: J, entries: list[J], again: dict[str, list[J]]) -> None:
     """Marks a value `verified` when the second reading's list says so of every one of its cases,
     else leaves it `unverified` with the list's reasons (B0.26 R6, R7). The format holds a status
     by value, not by case. Every case must be on the list once, and the list may name no other."""
@@ -1459,6 +1572,9 @@ def review(sheet: J, entries: list[J]) -> None:
             cases[case_of({})] = ""
     for v in sheet["values"]:
         cases = listed.pop(v["key"], {})
+        if v["key"] in again:
+            review_again(v, again.pop(v["key"]))
+            continue
         rows = v.get("rows", [{}])
         if sorted(cases) != sorted(case_of(r) for r in rows):
             sys.exit(f"{cid} {v['key']}: its cases are not those of the second reading's list")
@@ -1477,6 +1593,8 @@ def review(sheet: J, entries: list[J]) -> None:
         if agreed:
             said.append("Both readings agree on the other rows.")
         v["note"] = " ".join([*([v["note"]] if "note" in v else []), "Not verified.", *said])
+    if again:
+        sys.exit(f"{cid}: the third reading's list has values the sheet does not: {[*again]}")
     if listed:
         sys.exit(f"{cid}: the second reading's list has values the sheet does not: {[*listed]}")
 
@@ -1488,10 +1606,14 @@ def main() -> int:
     ap.add_argument("--pages", default=str(DATA / "sources" / "up-da-bye-laws-2025.pages.txt"))
     ap.add_argument("--pdf", default=str(DATA / "sources" / "up-da-bye-laws-2025.pdf"))
     ap.add_argument("--review", default=str(DATA / "review" / "verified-list.json"))
+    ap.add_argument("--again", default=str(DATA / "review" / "third-list.json"))
     a = ap.parse_args()
     read_again: dict[str, list[J]] = {}
     for e in json.loads(Path(a.review).read_text(encoding="utf-8")):
         read_again.setdefault(e["sheet"], []).append(e)
+    third: dict[str, dict[str, list[J]]] = {}
+    for e in json.loads(Path(a.again).read_text(encoding="utf-8")):
+        third.setdefault(e["sheet"], {}).setdefault(e["key"], []).append(e)
     extract = json.loads(Path(a.extract).read_text(encoding="utf-8"))
     b = Builder(Pages(Path(a.pages)))
     for o in ORDERS:
@@ -1521,7 +1643,8 @@ def main() -> int:
         b.quotes = {}
         sheet = build_sheet(b, cat, extract, report)
         name = f"da-{cat['id']}"
-        review(sheet, read_again.pop(name, []))
+        review(sheet, read_again.pop(name, []), third.pop(name, {}))
+        in_words(sheet)
         (OUT / f"{name}.json").write_text(
             json.dumps(sheet, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n"
         )
@@ -1529,8 +1652,8 @@ def main() -> int:
             json.dumps(b.quotes, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
         )
         n += 1
-    if read_again:
-        sys.exit(f"the second reading's list names sheets not built: {sorted(read_again)}")
+    if read_again or third:
+        sys.exit(f"the lists name sheets not built: {sorted(read_again)} {sorted(third)}")
     print(f"{n} sheets written to {OUT.relative_to(ROOT)}")
     for r in report:
         print("  " + r)

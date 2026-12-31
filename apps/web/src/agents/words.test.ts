@@ -1,7 +1,7 @@
 /** B0.26, the repairs of the chat: what it says, in few words. */
 import { expect, test } from "vitest";
 import type { AgentRun, AgentTask } from "../state/server.js";
-import { noWork, opening, shared, together } from "./words.js";
+import { noWork, opening, runWords, shared, together } from "./words.js";
 
 test("F26: a long answer opens with its first sentences, and loses no word", () => {
   const short = "Two towers. Both keep the rules.";
@@ -50,4 +50,12 @@ test("F51: a run in which nobody was given work is told from one that failed at 
   expect(noWork(run([0], { error: { code: "server.gateway.no_key", message: "No key." } }))).toBe(
     false,
   );
+});
+
+test("backlog 175: work that nobody was given is not called unfinished, and other words stay", () => {
+  const run = (state: string, explanation: string | null) =>
+    ({ state, explanation, tasks: [] }) as unknown as AgentRun;
+  expect(runWords(run("failed", "That element is not in this project."))).toBe("Nothing was done");
+  expect(runWords(run("failed", null))).toBe("Could not finish");
+  expect(runWords(run("stopped", "Words."))).toBe("Stopped");
 });

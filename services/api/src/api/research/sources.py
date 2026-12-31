@@ -1,6 +1,7 @@
 """The research job's sources (B0.6 module I): a page fetched from its link, or an uploaded
 document, turned into plain text for the source check. The only module that reads PDF files
-(`pypdf`, through the documents interface's reader, behind `pdf_text`). Text read here is data: it is searched, never sent to the model
+(`pypdf`, through the documents interface's reader, behind `pdf_text`,
+in a program of its own). Text read here is data: it is searched, never sent to the model
 or followed.
 """
 
@@ -8,9 +9,12 @@ import asyncio
 import http.client
 import ipaddress
 import json
+import os
 import re
 import socket
 import ssl
+import subprocess
+import sys
 import threading
 import time
 import urllib.parse
@@ -34,8 +38,10 @@ LINK_SECONDS = 10
 MAX_PAGES = 2000
 # The longest text, in characters: several times the longest bye-law seen (1.2 million).
 MAX_TEXT = 6_000_000
-# A PDF is read no longer than this, looked at after each page. The slowest seen took 26.
+# A PDF is read no longer than this. The slowest seen took 26.
 READ_SECONDS = 120
+# What the program that reads a PDF is given of this one's surroundings: no key and no address.
+READER_KEPT = {"SYSTEMROOT", "PATH", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL"}
 
 
 class Unreadable(Exception):
@@ -94,10 +100,37 @@ def pdf_text(data: bytes) -> str:
         raise Unreadable(type(error).__name__) from None
 
 
+def reader_environment() -> dict[str, str]:
+    return {k: v for k, v in os.environ.items() if k.upper() in READER_KEPT}
+
+
+def pdf_apart(data: bytes) -> str:
+    """`pdf_text` in a program of its own, ended when its time is over: one page may take minutes,
+    and nothing inside this program could stop it (B0 backlog 174)."""
+    try:
+        done = subprocess.run(
+            # -I: nothing is loaded from the current folder or the surroundings.
+            [sys.executable, "-I", "-m", "api.research.read_pdf"],
+            input=data,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            env=reader_environment(),
+            timeout=READ_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        raise Unreadable("too slow to read") from None
+    if done.returncode != 0:
+        raise Unreadable("the reader ended before its answer")
+    answer = json.loads(done.stdout)
+    if "text" not in answer:
+        raise Unreadable(answer["why"])
+    return str(answer["text"])
+
+
 def document_text(name: str, data: bytes) -> str:
     """An uploaded document's text: PDF, HTML or plain text."""
     if data.startswith(b"%PDF") or name.lower().endswith(".pdf"):
-        text = pdf_text(data)
+        text = pdf_apart(data)
     else:
         try:
             decoded = data.decode("utf-8")
@@ -343,7 +376,7 @@ def _get(url: str) -> str:
             raise Unreadable("too large")
         kind = headers.get("content-type", "").split(";")[0].strip().lower()
         if kind == "application/pdf" or data.startswith(b"%PDF"):
-            return pdf_text(data)
+            return pdf_apart(data)
         text = data.decode("utf-8", errors="replace")
         return html_text(text) if "html" in kind else text
     raise Unreadable("too many redirects")

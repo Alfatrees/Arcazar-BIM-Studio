@@ -206,7 +206,7 @@ function One({ question: q, answers }: { question: OpenQuestion; answers: RuleAn
         }}
       >
         <span>{q.title}</span>
-        <span className="rules-status">{isOpen(q, answers) ? "Open" : "Answered"}</span>
+        <span className="rules-status">{status(q, answers)}</span>
       </ListItem>
       {open && (
         <div className="rules-value-detail">
@@ -238,6 +238,10 @@ function One({ question: q, answers }: { question: OpenQuestion; answers: RuleAn
 const isOpen = (q: OpenQuestion, answers: RuleAnswer[]) =>
   q.parts.some((p) => !answers.some((a) => a.question === p.id));
 
+/** How a point stands. The sheet always works on one reading, so nothing waits (D-211). */
+const status = (q: OpenQuestion, answers: RuleAnswer[]) =>
+  !isOpen(q, answers) ? "Answered" : q.settled === true ? "Settled" : "Your choice";
+
 /** The sheets a question is about: those it names, else those its readings set figures in. */
 const about = (q: OpenQuestion) =>
   q.sheets ?? q.parts.flatMap((p) => p.readings.flatMap((r) => r.figures.map((f) => f.sheet)));
@@ -268,11 +272,17 @@ export function Questions() {
   if (sheet === undefined) return null;
   const here = (questions ?? []).filter((q) => about(q).includes(sheet));
   const others = (questions ?? []).filter((q) => !here.includes(q));
-  const left = here.filter((q) => isOpen(q, answers)).length;
+  const left = here.filter((q) => status(q, answers) === "Your choice").length;
   return (
     <Fold
       title="Questions of the bye-law"
-      note={questions === null ? "" : left === 0 ? "none open here" : `${String(left)} open here`}
+      note={
+        questions === null
+          ? ""
+          : left === 0
+            ? "none to choose here"
+            : `${String(left)} to choose here`
+      }
       open={open}
       onToggle={() => {
         setOpen(!open);
@@ -280,8 +290,9 @@ export function Questions() {
     >
       <section className="rules-section" aria-label="Questions of the bye-law">
         <p className="panel-note">
-          The bye-law is not clear on these points. Your answer stays in this project and is sent to
-          no one. What rests on it is marked “by your answer”.
+          On these points the bye-law can be read in more than one way. The sheet uses one reading
+          and says why; some points are settled. Choose another for this project if you wish: your
+          answer is sent to no one, and what rests on it is marked “by your answer”.
         </p>
         {fault !== null && <Notice>The questions could not be read. {fault}</Notice>}
         {here.length > 0 && (

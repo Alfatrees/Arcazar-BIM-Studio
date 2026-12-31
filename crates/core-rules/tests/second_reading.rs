@@ -1,7 +1,8 @@
 //! B0.26 R6 to R8 (V5): the second reading of the Uttar Pradesh bye-laws. What it verified is
 //! the stored list `tests/rules/up-verified.json`, written by `tools/rule-sources/verified_list.py`
 //! from the reading itself and never from a sheet; what it corrected; and its five reference
-//! plots, worked by hand.
+//! plots, worked by hand. What it left open was read a third time (D-211): those values carry
+//! the day of that reading.
 
 mod common;
 use common::*;
@@ -58,15 +59,21 @@ fn entries() -> Vec<Json> {
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
-fn stored_list() -> BTreeMap<(String, String), BTreeSet<String>> {
+/// The day a value was confirmed and its cases, by sheet and key.
+/// Bands of a figure, each from and up to.
+type Bands = Vec<(f64, Option<f64>)>;
+type Listed = BTreeMap<(String, String), (String, BTreeSet<String>)>;
+
+fn stored_list() -> Listed {
     let text = |v: &Json| v.as_str().unwrap().to_string();
     entries()
         .iter()
         .map(|e| {
             let cases = e["cases"].as_array().unwrap().iter().map(same).collect();
+            let day = e["read"].as_str().unwrap_or("2026-12-25").to_string();
             (
                 (format!("{}.json", text(&e["sheet"])), text(&e["key"])),
-                cases,
+                (day, cases),
             )
         })
         .collect()
@@ -77,19 +84,19 @@ fn b026_a_value_is_verified_only_as_the_second_reading_lists_it() {
     let mut list = stored_list();
     assert_eq!(
         list.len(),
-        609,
-        "the values both readings and the text agree on"
+        900,
+        "609 of the second reading, 291 of the 311 it left open by the third (was 609; D-211)"
     );
     for (name, text) in up_files() {
         for v in &core_rules::load(&text).unwrap().values {
             let at = format!("{name} {}", v.key);
             let by = (v.confirmed_by.as_deref(), v.confirmed_on.as_deref());
             match list.remove(&(name.clone(), v.key.clone())) {
-                Some(cases) => {
+                Some((day, cases)) => {
                     assert_eq!(v.status, Status::Verified, "{at}");
                     assert_eq!(cases_of(v), cases, "{at}");
                     // Nobody may read it as a person's check.
-                    assert_eq!(by, (Some(SECOND_READING), Some("2026-12-25")), "{at}");
+                    assert_eq!(by, (Some(SECOND_READING), Some(day.as_str())), "{at}");
                     assert!(v.is_second_reading(), "{at}");
                 }
                 None => {
@@ -119,6 +126,21 @@ fn gaps(rows: &[Json], dim: &str) -> Vec<String> {
         let at = Json::Object(others).to_string();
         groups.entry(at).or_default().push(band);
     }
+    // A row that names fewer conditions holds on every site the longer ones name: its band
+    // closes theirs too (the 24 m of a mixed-use plot, whatever its size).
+    let wider: Vec<(Json, Bands)> = groups
+        .iter()
+        .map(|(at, bands)| (serde_json::from_str(at).unwrap(), bands.clone()))
+        .collect();
+    for (at, bands) in &mut groups {
+        let at: Json = serde_json::from_str(at).unwrap();
+        for (other, more) in &wider {
+            let holds = |(k, v): (&String, &Json)| at.get(k) == Some(v);
+            if *other != at && other.as_object().unwrap().iter().all(holds) {
+                bands.extend(more);
+            }
+        }
+    }
     let mut found = Vec::new();
     for (at, mut bands) in groups {
         bands.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -146,6 +168,15 @@ fn b026_a_value_with_a_case_left_out_of_the_sheet_is_never_verified() {
             let rows = v["rows"].as_array().map_or(&[][..], |r| r);
             for dim in ["plot_area", "road_width", "height"] {
                 let none: Vec<String> = Vec::new();
+                // The bye-law itself prints nothing for a built-up auditorium from 4 hectares,
+                // nor for one outside below it, and the note says so (D-211).
+                let note = v["note"].as_str().unwrap_or("");
+                if name == "da-community-auditorium.json"
+                    && dim == "plot_area"
+                    && note.contains("For any other site it prints nothing")
+                {
+                    continue;
+                }
                 assert_eq!(gaps(rows, dim), none, "{name} {} {dim}", v["key"]);
             }
         }
@@ -174,9 +205,11 @@ fn b026_a_value_is_verified_only_where_the_third_reader_says_agree() {
 }
 
 #[test]
-fn b026_a_road_of_exactly_12_m_in_two_columns_is_never_verified() {
+fn b026_a_road_of_exactly_12_m_in_two_columns_says_both_and_why_the_wider_one() {
     // "Upto 12m" and ">=12-24m" both hold at 12 m, with two figures (pages 93, 95, 103, 105,
-    // 109, 110 and 114 of the PDF). The higher is shipped; the value says so and is unverified.
+    // 109, 110 and 114 of the PDF). § 9.2.1(ii), page 119, says "12m and above", so 12 m belongs
+    // to the wider column: verified by the third reading, with both figures said (was: never
+    // verified; D-211). The shop stays open for its road from 24 m, where two tables differ.
     for (s, shipped, lower) in [
         ("commercial-hotel-over-20-rooms", 4.0, "2.00"),
         ("commercial-hotel-up-to-20-rooms", 4.0, "2.00"),
@@ -192,9 +225,16 @@ fn b026_a_road_of_exactly_12_m_in_two_columns_is_never_verified() {
     ] {
         let sheet = up(s);
         let v = sheet.values.iter().find(|v| v.key == "far.max").unwrap();
-        assert_eq!(v.status, Status::Unverified, "{s}");
+        let open = s == "commercial-retail-shop";
+        assert_eq!(v.status == Status::Unverified, open, "{s}");
         let note = v.note.as_deref().unwrap();
-        for said in ["exactly 12 m", "PDF page", &format!("{shipped:.2}"), lower] {
+        for said in [
+            "exactly 12 m",
+            "9.2.1(ii)",
+            "PDF page",
+            &format!("{shipped:.2}"),
+            lower,
+        ] {
             assert!(note.contains(said), "{s}: {said}");
         }
         let site = at(30.0, 40.0, 12.0, BuiltUp, Some(10.0));
@@ -202,8 +242,8 @@ fn b026_a_road_of_exactly_12_m_in_two_columns_is_never_verified() {
     }
     // The share to be bought at the lower rate: § 9.2.3 (page 119) prints 20 % for "Up to 12m"
     // and 50 % for ">=12 to <24m". Only the tables of group housing (pages 85 and 89) end the
-    // lower column below 12 m.
-    let mut open = 0;
+    // lower column below 12 m. Seven uses have nothing to buy on any road: see the next test.
+    let mut said_so = 0;
     for (name, text) in up_files() {
         let sheet = core_rules::load(&text).unwrap();
         let Some(v) = sheet
@@ -218,13 +258,111 @@ fn b026_a_road_of_exactly_12_m_in_two_columns_is_never_verified() {
             assert!(!note.contains("exactly 12 m"), "{name}");
             continue;
         }
-        assert_eq!(v.status, Status::Unverified, "{name}");
+        assert_eq!(v.status, Status::Verified, "{name}");
+        if note.contains("so nothing can be bought") && !note.contains("exactly 12 m") {
+            continue;
+        }
         for said in ["exactly 12 m", "50 %", "20 %", "PDF page 119"] {
             assert!(note.contains(said), "{name}: {said}");
         }
-        open += 1;
+        said_so += 1;
     }
-    assert_eq!(open, 25, "20 commercial uses, 4 industrial, mixed use");
+    assert_eq!(said_so, 18, "13 commercial uses, 4 industrial, mixed use");
+}
+
+#[test]
+fn d211_nothing_is_bought_where_the_table_of_the_use_prints_no_more_than_the_base() {
+    // § 9.2.3 Note-1 (page 119): the figures of the use's own chapter go before the general
+    // table. Seven uses print the largest ratio equal to the base on every road (pages 54, 55
+    // and 99); seven more below 12 m (pages 53, 109, 110 and 114).
+    let share = |s: &str, road: f64| {
+        let site = at(60.0, 60.0, road, NonBuiltUp, Some(10.0));
+        num(&figure(s, &site, "far.purchasable.share"))
+    };
+    for s in [
+        "commercial-cold-storage",
+        "commercial-fruit-vegetable-market",
+        "commercial-lpg-gas-godown",
+        "commercial-petrol-pump-with-service",
+        "commercial-petrol-pump-without-service",
+        "commercial-warehousing",
+        "commercial-wholesale-market",
+    ] {
+        for road in [9.0, 12.0, 18.0, 30.0, 50.0] {
+            close(&format!("{s} {road}"), 0.0, share(s, road), 1e-9);
+        }
+    }
+    for s in [
+        "commercial-hotel-over-20-rooms",
+        "commercial-hotel-up-to-20-rooms",
+        "industrial-data-center",
+        "industrial-flatted-factory",
+        "industrial-general",
+        "industrial-msme",
+        "mixed-use",
+    ] {
+        close(&format!("{s} 11.9"), 0.0, share(s, 11.9), 1e-9);
+        close(&format!("{s} 12"), 0.5, share(s, 12.0), 1e-9);
+    }
+}
+
+#[test]
+fn d211_the_roads_and_plots_the_third_reading_corrected() {
+    // § 5.2.3 row 5 (page 93): 12 m for other commercial above 300 m², § 3.2.1 (page 49) 9 m for
+    // a smaller one. § 6.4.2 and § 6.4.3 (page 107): 24 m, and 2000 m² on it. § 3.2.1 (page 51):
+    // 18 m. § 15.3.2 rows 5.12 (page 165): 12 m above 20 rooms. S2 item 8: the pump at 18 m. The
+    // notification of 15 May 2026, row 3.3: a warehouse at 18 m.
+    let ask = |s: &str, w: f64, d: f64, road: f64, class, key: &str| {
+        figure(s, &at(w, d, road, class, Some(10.0)), key)
+    };
+    let road = "road.min_width";
+    for (s, w, d, on, class, metres) in [
+        ("commercial-other", 15.0, 20.0, 9.0, BuiltUp, 9.0),
+        ("commercial-other", 15.0, 21.0, 12.0, BuiltUp, 12.0),
+        ("community-auditorium", 40.0, 60.0, 24.0, NonBuiltUp, 24.0),
+        ("community-auditorium", 40.0, 60.0, 18.0, NonBuiltUp, 24.0),
+        ("recreational-stadium", 80.0, 90.0, 12.0, NonBuiltUp, 18.0),
+        (
+            "recreational-amusement-park",
+            80.0,
+            90.0,
+            12.0,
+            NonBuiltUp,
+            18.0,
+        ),
+        (
+            "community-guest-house-hostel",
+            20.0,
+            30.0,
+            12.0,
+            NonBuiltUp,
+            12.0,
+        ),
+        (
+            "commercial-petrol-pump-without-service",
+            30.0,
+            40.0,
+            18.0,
+            NonBuiltUp,
+            18.0,
+        ),
+        ("commercial-warehousing", 50.0, 60.0, 18.0, NonBuiltUp, 18.0),
+    ] {
+        let got = ask(s, w, d, on, class, road);
+        assert_eq!(got, Some(Amount::Number(metres)), "{s} on {on} m");
+    }
+    let plot = |on| {
+        ask(
+            "community-auditorium",
+            40.0,
+            60.0,
+            on,
+            NonBuiltUp,
+            "plot.min_area",
+        )
+    };
+    assert_eq!(plot(18.0), Some(Amount::Number(1500.0)));
+    assert_eq!(plot(24.0), Some(Amount::Number(2000.0)));
 }
 
 #[test]

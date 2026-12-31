@@ -90,7 +90,7 @@
 .rules-correct,
 .rules-research-fields {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--space-3);
 }
 .rules-field {

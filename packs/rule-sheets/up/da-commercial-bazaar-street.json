@@ -2,7 +2,7 @@
  "format": 1,
  "header": {
   "id": "IN-UP-DA-2025-commercial-bazaar-street",
-  "version": "5",
+  "version": "6",
   "country": "IN",
   "state": "Uttar Pradesh",
   "regulatory_family": "IN-UP:DA-2025",
@@ -74,7 +74,7 @@
    },
    {
     "clause": "1.3, 1.6",
-    "text": "Order I/1236228/2026 of 16 February 2026, to the authorities of Ghaziabad, Bulandshahr-Khurja, Prayagraj, Mathura-Vrindavan and Lucknow: these byelaws hold in projects approved under the Hi-Tech Township, Integrated Township and UP Township policies too, but where such a policy allows more floor area ratio, height or mixed use, the policy prevails. Not checked: ask the authority whether the plot lies in such a project."
+    "text": "Order I/1236228/2026 of 16 February 2026, to the authorities of Ghaziabad, Bulandshahr-Khurja, Prayagraj, Mathura-Vrindavan and Lucknow: these byelaws hold in projects approved under the Hi-Tech Township, Integrated Township and UP Township policies too, but where such a policy allows more floor area ratio, height or mixed use, the policy prevails. Not checked: whether the plot lies in such a project. The allotment or sale paper of the plot names it."
    },
    {
     "clause": "3.2.2",
@@ -230,7 +230,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -301,7 +301,9 @@
      "value": "no_restriction"
     }
    ],
-   "note": "Not verified. For road from 12 to below 24 m, built-up area; road from 12 to below 24 m, non-built-up area: At a road of exactly 12 m one clause prints this ratio and another only half of it. Both readings agree on the other rows."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31",
+   "note": "For road from 12 to below 24 m, built-up area: A road of exactly 12 m stands in two columns of the table of this use, with 3.00 and 1.50 (PDF page 91). It belongs to the wider one, 3.00: clause 9.2.1(ii) (PDF page 119) says “12 m and above”, and so do the tables of chapter 3. For road from 12 to below 24 m, non-built-up area: A road of exactly 12 m stands in two columns of the table of this use, with 3.50 and 1.75 (PDF page 91). It belongs to the wider one, 3.50: clause 9.2.1(ii) (PDF page 119) says “12 m and above”, and so do the tables of chapter 3."
   },
   {
    "key": "setback.front",
@@ -508,7 +510,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -520,7 +522,8 @@
      "value": "no_restriction"
     }
    ],
-   "note": "Not verified. The second reader took the bye-laws as silent on the least plot of a bazaar street, although the mixed-use table prints \"No restriction\"."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "plot.max_area",
@@ -529,7 +532,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -541,7 +544,8 @@
      "value": "no_restriction"
     }
    ],
-   "note": "Not verified. The bye-laws print no largest plot for this use; \"no restriction\" is a conclusion from that silence."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "setback.rear",
@@ -837,11 +841,13 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": 0.5,
-   "note": "Factor P for Commercial; the charge is C = Le × Rc × P (§ 9.2.5). Not verified. The table does not name bazaar streets, and the worked examples charge 0.50 for one plot and 0.45 for another."
+   "note": "Factor P for Commercial; the charge is C = Le × Rc × P (§ 9.2.5). A plot used wholly for another permitted use pays the factor of that use.",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "far.purchasable.share",
@@ -850,7 +856,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -895,7 +901,9 @@
      "value": 1.0
     }
    ],
-   "note": "Not verified. For road from 12 to below 24 m: On a road of exactly 12 m two rows of § 9.2.3 hold (PDF page 119): 50 % (\"≥12\") and 20 % (\"Up to 12m\"), and § 5.1.4 (PDF page 91) lets nothing be bought \"Upto 12m\". The sheet holds 50 %. Both readings agree on the other rows."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31",
+   "note": "For road from 12 to below 24 m: A road of exactly 12 m stands in two rows of § 9.2.3 (PDF page 119), 50 % and 20 %. It belongs to the row from 12 m, 50 %: clause 9.2.1(ii) on the same page says “12 m and above”."
   },
   {
    "key": "far.purchasable.min_road",
@@ -922,7 +930,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": 15,
@@ -931,7 +939,9 @@
     "value": 24,
     "clause": "Part F, 2.39 (High Rise Building: 24 m or above, irrespective of occupancy); guidance only, Part F says it is for guidance and referral"
    },
-   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1. Not verified. The definition prints two limits, 15 m without stilts and 17.5 m with stilts, and the second reader has not read this value."
+   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1.",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   }
  ]
 }

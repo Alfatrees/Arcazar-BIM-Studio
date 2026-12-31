@@ -85,6 +85,10 @@
   background: var(--chip);
   color: var(--text);
 }
+/* A planned discipline is read as well as the others while the pointer is on it. */
+[data-look="new"] .tabs .tab.is-later-tab:hover {
+  color: var(--text);
+}
 [data-look="new"] .tab[aria-selected="true"] {
   background: var(--sel-soft);
   color: var(--sel-text);
@@ -201,8 +205,10 @@
 .rail .rail-box[aria-expanded="true"] {
   background: var(--sel-soft);
   color: var(--sel-text);
-  font-weight: var(--weight-strong);
   box-shadow: inset var(--edge-bar) 0 0 var(--sel);
+  /* The longest word, "Elements", stands beside the bar and not on it; in a heavier weight it
+     would touch the other edge. */
+  padding-left: var(--edge-bar);
 }
 
 /* On or off, always said in a word too. */

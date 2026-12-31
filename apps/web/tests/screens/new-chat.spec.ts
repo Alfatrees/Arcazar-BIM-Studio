@@ -74,6 +74,26 @@ async function places(page: Page) {
     );
   return { plot: await screenOf(page, [0, 0]), rows };
 }
+/** Another size of the window, and the page drawn at it. The page answers a new size a moment later,
+ * the drawing last of all: a place read before that is of neither size, and what is compared with it
+ * seems to move (the failure of 2026-12-28). */
+async function resize(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  let before = "";
+  await expect
+    .poll(async () => {
+      const now = await places(page);
+      const [foot, last] = [await page.locator(".foot").boundingBox(), before];
+      before = JSON.stringify(now);
+      const drawn = await page.evaluate(() => {
+        const c = window.arcazar?.plan?.camera();
+        const w = document.querySelector("[data-plan]")?.getBoundingClientRect();
+        return c !== undefined && w !== undefined && c.width === w.width && c.height === w.height;
+      });
+      return drawn && foot !== null && foot.y + foot.height === height && last === before;
+    })
+    .toBe(true);
+}
 // A look at the AI may be under way when a test ends: its stand-in ends with it.
 test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: "ignoreErrors" });
@@ -120,7 +140,7 @@ for (const { width, height, touch } of SIZES) {
     test("V20: every line typed is seen, folded and open, light and dark", async ({ page }) => {
       test.setTimeout(150_000);
       await openNew(page, "grid-rooms");
-      await page.setViewportSize({ width, height });
+      await resize(page, width, height);
       await state(page, "ready");
       const least = touch ? 44 : 0;
       for (const theme of ["Light", "Dark"] as const) {
@@ -190,7 +210,7 @@ for (const { width, height, touch } of SIZES) {
     test("V23: each state has its words, and nothing moves", async ({ page }) => {
       test.setTimeout(150_000);
       const who = await openNew(page);
-      await page.setViewportSize({ width, height });
+      await resize(page, width, height);
       await state(page, "ready");
       await expect(edge(page)).toHaveAttribute("data-said", "false");
       await expect(edge(page).getByRole("status")).toHaveText("");
@@ -309,6 +329,41 @@ test("V20: the buttons of the chat do their work or are grey", async ({ page }) 
   await page.goBack();
   await expect(page).toHaveURL(project);
   await expect(field(page)).toHaveValue("Three towers on the north side please");
+});
+
+test("backlog 175: work that nobody was given says why, and not that it could not finish", async ({
+  page,
+}) => {
+  const why =
+    "I can only reach this project. Open the other project, and ask again there for its element.";
+  const run = {
+    ...LINK,
+    source: "panel",
+    request: "Copy the tower of my other project into this one",
+    state: "failed",
+    headline: "No option was made. No agent was given work.",
+    explanation: why,
+    created_at: new Date().toISOString(),
+    tasks: [
+      { number: 0, agent: "supervisor", agent_name: "Supervisor", state: "done", result: null },
+    ],
+  };
+  await openNew(page);
+  await page.route("**/agent-work", (route) => route.fulfill({ json: { runs: [run] } }));
+  await page.route(`**/agent-runs/${LINK.id}`, (route) => route.fulfill({ json: { run } }));
+  // The list was read when the project opened: read again, with the run in it.
+  await page.reload();
+  await page.locator("[data-plan][data-ready]").waitFor();
+  await button(page, "Open the chat").click();
+  await button(page, "Earlier work").click();
+  const list = chat(page).getByRole("list", { name: "Earlier work" });
+  await expect(list).toContainText("Nothing was done");
+  await list.getByRole("button").first().click();
+  const shown = chat(page).locator(`[data-run="${LINK.id}"]`);
+  await expect(shown.getByRole("heading")).toHaveText("Nothing was done");
+  await expect(shown).toContainText(`The agent says: ${why}`);
+  await expect(shown).not.toContainText("Could not finish");
+  await page.screenshot({ path: `${SCREENS}/new-chat-why-nothing.png` });
 });
 
 test("fault 1 of the prototype: Enter in the line never keeps or discards what waits", async ({

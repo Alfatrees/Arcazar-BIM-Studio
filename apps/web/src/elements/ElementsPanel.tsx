@@ -4,7 +4,8 @@
  * the model changes or the server has taken every change. The table sits in its own error
  * boundary; when the register is switched off, the table is hidden and says editing goes on.
  */
-import { Checkbox } from "../design/parts.js";
+import { Button } from "../design/controls.js";
+import { Checkbox, Notice } from "../design/parts.js";
 import { useEffect, useState } from "react";
 import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { useSnapshot } from "../state/modelContext.js";
@@ -22,6 +23,7 @@ export function ElementsPanel() {
   const settled = link.connection === "online" && link.unsent === 0;
   const [needsInput, setNeedsInput] = useState(false);
   const [read, setRead] = useState<Read>(null);
+  const [again, setAgain] = useState(0);
 
   useEffect(() => {
     if (register === null || !settled) return;
@@ -40,7 +42,7 @@ export function ElementsPanel() {
     return () => {
       live = false;
     };
-  }, [register, revision, settled, needsInput]);
+  }, [register, revision, settled, needsInput, again]);
 
   if (register === null) return <p className="panel-note">Open a project to see its elements.</p>;
   if (read !== null && "off" in read)
@@ -60,7 +62,21 @@ export function ElementsPanel() {
         Needs input
       </Checkbox>
       {read === null && <p className="panel-note">Reading the elements…</p>}
-      {read !== null && "failed" in read && <p className="panel-note">{read.failed}</p>}
+      {read !== null && "failed" in read && (
+        <Notice>
+          The elements cannot be read just now. Your design is kept. {read.failed}
+          <div className="actions">
+            <Button
+              onClick={() => {
+                setRead(null);
+                setAgain(again + 1);
+              }}
+            >
+              Try again
+            </Button>
+          </div>
+        </Notice>
+      )}
       {read !== null && "page" in read && (
         <PanelBoundary code="web.elements.failed" message="This panel stopped working." showError>
           {read.page.problem !== undefined && (

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { AgentRun } from "../state/server.js";
 import { useChatChoice } from "./chatChoice.js";
-import { isBusy, RUN_STATE } from "./words.js";
+import { isBusy, runWords } from "./words.js";
 
 export function useFinished(run: AgentRun | null) {
   const wasBusy = useRef<string | null>(null);
@@ -17,7 +17,7 @@ export function useFinished(run: AgentRun | null) {
     wasBusy.current = null;
     if (!useChatChoice.getState().notify || document.hasFocus()) return;
     if (!("Notification" in window) || Notification.permission !== "granted") return;
-    const told = new Notification("Arcazar AI", { body: RUN_STATE[run.state], tag: run.id });
+    const told = new Notification("Arcazar AI", { body: runWords(run), tag: run.id });
     told.onclick = () => {
       window.focus();
       told.close();

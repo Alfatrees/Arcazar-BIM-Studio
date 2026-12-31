@@ -38,11 +38,18 @@ export function ReportsPanel({ again = 0 }: { again?: number }) {
   const server = useReportsServer();
   const [reports, setReports] = useState<ReportRecord[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  /** Why the list could not be read. */
+  const [unread, setUnread] = useState<string | null>(null);
   const [off, setOff] = useState(isOff("web.reports"));
 
   const fault = useCallback((e: unknown) => {
     if (e instanceof ServerError && e.code === OFF) setOff(true);
     else setNote(e instanceof Error ? e.message : String(e));
+  }, []);
+
+  const missed = useCallback((e: unknown) => {
+    if (e instanceof ServerError && e.code === OFF) setOff(true);
+    else setUnread(e instanceof Error ? e.message : String(e));
   }, []);
 
   // Reads can overlap (one on each saved change): only the latest one's answer is shown.
@@ -53,6 +60,7 @@ export function ReportsPanel({ again = 0 }: { again?: number }) {
   const read = useCallback(async () => {
     if (list === null || off) return;
     await list();
+    setUnread(null);
   }, [list, off]);
 
   // Read on opening, and again each time a change to the model is saved: the server then
@@ -60,20 +68,20 @@ export function ReportsPanel({ again = 0 }: { again?: number }) {
   const model = useSnapshot()?.revision;
   const saved = useShell((s) => s.link.unsent === 0);
   useEffect(() => {
-    if (saved) read().catch(fault);
-  }, [read, fault, model, saved, again]);
+    if (saved) read().catch(missed);
+  }, [read, missed, model, saved, again]);
 
   // While a report is being made, look again every two seconds.
   const running = reports?.some((r) => r.state === "running") ?? false;
   useEffect(() => {
     if (!running) return;
     const timer = setInterval(() => {
-      read().catch(fault);
+      read().catch(missed);
     }, WAIT_MS);
     return () => {
       clearInterval(timer);
     };
-  }, [running, read, fault]);
+  }, [running, read, missed]);
 
   if (off)
     return (
@@ -109,6 +117,24 @@ export function ReportsPanel({ again = 0 }: { again?: number }) {
         </Button>
       </div>
       {note !== null && <Notice>{note}</Notice>}
+      {unread !== null && (
+        <Notice>
+          The reports cannot be read just now. Your design is kept. {unread}
+          <div className="actions">
+            <Button
+              onClick={() => {
+                setUnread(null);
+                read().catch(missed);
+              }}
+            >
+              Try again
+            </Button>
+          </div>
+        </Notice>
+      )}
+      {reports === null && unread === null && saved && (
+        <p className="panel-note">Reading the reports…</p>
+      )}
       {reports !== null && reports.length === 0 && (
         <Empty>No report yet. Make one of the current option.</Empty>
       )}

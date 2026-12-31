@@ -200,6 +200,36 @@ _VERDICT = re.compile(
 NO_VERDICT = "The summary judges the design as only the authority can"
 
 
+# Words that say something was made or is in order. Where nobody was given work, they are false.
+# A list of words is never complete: the headline above them, "No option was made", is the server's.
+_MADE = (
+    r"(?:made|designed|created|placed|built|changed|moved|copied|put|added|removed|corrected"
+    r"|drew|drawn|finished|completed|complete|prepared|done|ready)"
+)
+_SOON = r"(?:(?:now|all|already|just|successfully) )*"
+_WORK = re.compile(
+    rf"\b(?:i|we|agents?|workers?)(?:'ve| have| has)? {_SOON}{_MADE}\b"
+    rf"|\b(?:is|are|was|were|has been|have been) {_SOON}{_MADE}\b"
+    r"|\b(?:is|are) (?:kept|met)\b|\bnow stands?\b"
+    r"|\b(?:keeps?|meets?|passes|satisf(?:y|ies)) (?:every|each|all|the)\b",
+    re.IGNORECASE,
+)
+# What takes the claim back stands right before its verb, or right after it.
+_NONE_BEFORE = re.compile(r"\b(?:no|nothing|none|nobody|not|never)(?: \w+){0,2} $", re.IGNORECASE)
+_NONE_AFTER = re.compile(
+    r" (?:no|nothing|none|\w+ing)\b|[^.;]* by (?:a|another|the) person\b|[^.;]* only (?:when|if)\b",
+    re.IGNORECASE,
+)
+
+
+def claims_work(explanation: str) -> bool:
+    return any(
+        not _NONE_BEFORE.search(explanation[: m.start()])
+        and not _NONE_AFTER.match(explanation[m.end() :])
+        for m in _WORK.finditer(explanation)
+    )
+
+
 def without_verdict(arguments: Any) -> Any:
     """A call's arguments as a person reads them in the log. The record itself stays whole."""
     if isinstance(arguments, dict):
@@ -238,7 +268,7 @@ def only_silenced(checked: dict[str, Any]) -> bool:
 
 
 async def words(
-    model: Model, summary: str, sources: list[Any], answers: dict[str, Any]
+    model: Model, summary: str, sources: list[Any], answers: dict[str, Any], request: str = ""
 ) -> tuple[str | None, list[str]]:
     """The summary with its figures written out by the core, and what is false in it. Words with
     a figure nobody can vouch for are never shown (R7): then there is no summary."""
@@ -246,7 +276,7 @@ async def words(
     faults = [f"The summary points to {m}, which no answer holds" for m in missing]
     faults += [
         f"The summary says {w}, which no answer of the core gives"
-        for w in wrong_figures(summary, sources, answers)
+        for w in wrong_figures(summary, sources, answers, request)
     ]
     # Also in what it quotes.
     if found := _VERDICT.search(summary) or _VERDICT.search(said):

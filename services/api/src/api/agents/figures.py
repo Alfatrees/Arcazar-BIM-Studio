@@ -241,12 +241,31 @@ def _written(text: str) -> list[tuple[Decimal, str, str, str]]:
     return found
 
 
+def _of(after: str) -> str:
+    """The word a number is followed by: "5 floors" is not "5 towers"."""
+    unit = _unit(after)
+    if unit is not None and unit[0] == FLOORS:
+        return FLOORS
+    word = re.match(r"[\s-]*(\w+|%)", after)
+    return word.group(1).lower().rstrip("s") if word else ""
+
+
+_ASKED = re.compile(r"\b(?:asks?|asked|requests?|requested|wants?|wanted)\b", re.IGNORECASE)
+
+
+def _asked_in(text: str, words: str) -> bool:
+    """Whether a sentence with these words speaks of the request: "You asked for 5 floors"."""
+    return any(words in s and _ASKED.search(s) for s in re.split(r"(?<=[.;!?])\s+", text))
+
+
 def wrong_figures(
-    text: str, sources: list[Any], answers: dict[str, Any] | None = None
+    text: str, sources: list[Any], answers: dict[str, Any] | None = None, request: str = ""
 ) -> list[str]:
     """The figures of `text` that are in none of the sources, to the decimals written. A share
     may be written in per cent, and a length or an area in feet. A clause may also be one that a
-    sentence of the rules names, in `answers`."""
+    sentence of the rules names, in `answers`. What the person's own `request` says may be said
+    again, of the same thing and as what was asked."""
+    asked = {(value, _of(after)) for value, _, _, after in _written(request)}
     known: Known = set()
     clauses: set[Decimal] = set()
     for source in sources:
@@ -260,6 +279,7 @@ def wrong_figures(
         for value, words, before, after in _written(text)
         if not (_CLAUSE.search(before) and value in clauses)
         and not _known(value, after, known)
+        and not ((value, _of(after)) in asked and _asked_in(text, words))
         and not _advised(value, before, after, known)
     ]
 

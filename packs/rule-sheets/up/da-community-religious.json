@@ -2,7 +2,7 @@
  "format": 1,
  "header": {
   "id": "IN-UP-DA-2025-community-religious",
-  "version": "5",
+  "version": "6",
   "country": "IN",
   "state": "Uttar Pradesh",
   "regulatory_family": "IN-UP:DA-2025",
@@ -73,7 +73,7 @@
    },
    {
     "clause": "1.3, 1.6",
-    "text": "Order I/1236228/2026 of 16 February 2026, to the authorities of Ghaziabad, Bulandshahr-Khurja, Prayagraj, Mathura-Vrindavan and Lucknow: these byelaws hold in projects approved under the Hi-Tech Township, Integrated Township and UP Township policies too, but where such a policy allows more floor area ratio, height or mixed use, the policy prevails. Not checked: ask the authority whether the plot lies in such a project."
+    "text": "Order I/1236228/2026 of 16 February 2026, to the authorities of Ghaziabad, Bulandshahr-Khurja, Prayagraj, Mathura-Vrindavan and Lucknow: these byelaws hold in projects approved under the Hi-Tech Township, Integrated Township and UP Township policies too, but where such a policy allows more floor area ratio, height or mixed use, the policy prevails. Not checked: whether the plot lies in such a project. The allotment or sale paper of the plot names it."
    },
    {
     "clause": "3.2.2",
@@ -81,7 +81,7 @@
    },
    {
     "clause": "3.2.3",
-    "text": "3.2.3 has no height row for service apartment, cold storage, warehousing, wholesale, office, other commercial, religious, guest house/hostel, utilities, weigh-bridge, other community facilities (no height.max recorded for them)."
+    "text": "3.2.3 has no height row for service apartment, cold storage, warehousing, wholesale, office, other commercial, religious, guest house/hostel, utilities, weigh-bridge, other community facilities (no height recorded for them)."
    },
    {
     "clause": "3.2.4.9, 1.2(m), 10.1.3",
@@ -91,7 +91,7 @@
   "not_expressed": [
    {
     "clause": "3.2.4.7, 3.2.4.4",
-    "text": "Setbacks up to 15 m: Note 2 to § 3.2.4.7 (amendment I/1150135/2025) sends other community facilities, such as clubs, guest houses and hostels, to table 3.2.4.4, whose rows are cinemas, malls, filling stations and gas godowns. None fits, so no value is applied; ask the authority which row it uses."
+    "text": "Setbacks up to 15 m: Note 2 to § 3.2.4.7 (amendment I/1150135/2025) sends other community facilities, such as clubs, guest houses and hostels, to table 3.2.4.4, whose rows are cinemas, malls, filling stations and gas godowns. None names this use, so no value is applied: set one by hand if the plot has a sanction."
    },
    {
     "clause": "3.2.4",
@@ -141,7 +141,7 @@
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": "no_restriction",
-   "note": "Not verified. One clause prints no restriction, the zoning table 12 m."
+   "note": "Not verified. Clause 3.2.1 (PDF page 50) prints no least road for a religious building, the zoning table 15.3.2 (page 164) 12 m, and 18 m in agriculture and highway zones. The sheet uses 3.2.1."
   },
   {
    "key": "coverage.max",
@@ -343,11 +343,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": "no_restriction",
-   "note": "Not verified. The bye-laws print no largest plot for this use; \"no restriction\" is a conclusion from that silence."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "setback.front",
@@ -738,7 +739,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": 15,
@@ -747,7 +748,9 @@
     "value": 24,
     "clause": "Part F, 2.39 (High Rise Building: 24 m or above, irrespective of occupancy); guidance only, Part F says it is for guidance and referral"
    },
-   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1. Not verified. The definition prints two limits, 15 m without stilts and 17.5 m with stilts, and the second reader has not read this value."
+   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1.",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   }
  ]
 }
