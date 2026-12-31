@@ -600,6 +600,9 @@ test("V7: the words are real, and each figure is the core's own", async ({ page 
   }
   for (const name of PANELS) {
     await box(page, name).click();
+    // The templates of a programme come last, and their names are words too.
+    if (name === "Rooms")
+      await expect(panel(page).locator("option", { hasText: /^School/ })).toHaveCount(1);
     await words(name);
     await box(page, name).click();
   }

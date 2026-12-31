@@ -492,9 +492,10 @@ ALLOW: tuple[Exempt, ...] = (
     Exempt(
         "new-inspection.spec.ts",
         "V6: a panel that stops working says so, and offers to report it",
-        "Planted fault: `arcazar.plant` makes a panel throw.",
+        "Planted fault: `arcazar.plant` makes a panel throw; it is then taken away, so that Try "
+        "again can bring the panel back.",
         only=("storage.write arcazar.plant",),
-        count=1,
+        count=2,
     ),
     Exempt(
         "new-chat.spec.ts",
