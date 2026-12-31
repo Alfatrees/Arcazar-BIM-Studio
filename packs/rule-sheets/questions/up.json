@@ -1,8 +1,8 @@
 {
  "format": 1,
  "id": "IN-UP-DA-2025-questions",
- "version": "1",
- "instrument": "The open questions of the second reading (D-195, 25 December 2026). Nothing here is an answer of the authority.",
+ "version": "2",
+ "instrument": "Points on which the bye-law itself prints two figures or two wordings. Everything here is public: the bye-law was read three times, last on 31 December 2026 (D-195, D-211). Nothing is asked of the authority; you may choose another figure for your project, with its source.",
  "questions": [
   {
    "id": "slices",
@@ -55,7 +55,8 @@
       }
      ]
     }
-   ]
+   ],
+   "note": "The bye-law's own words allow both (clause 3.2.2). The sheet works every slice from zero."
   },
   {
    "id": "largest-ratio",
@@ -70,6 +71,7 @@
     "IN-UP-DA-2025-residential-plotted-single-unit",
     "IN-UP-DA-2025-residential-plotted-multi-unit"
    ],
+   "settled": true,
    "parts": [
     {
      "id": "largest-ratio",
@@ -269,7 +271,8 @@
       }
      ]
     }
-   ]
+   ],
+   "note": "Settled by the third reading of the bye-law: 2.25 and 2.50. The table under the same note prints them, and clause 9.2.3, Note-1, puts the figures of a use's own chapter first. Answer only to use another figure."
   },
   {
    "id": "narrow-road",
@@ -284,6 +287,7 @@
     "IN-UP-DA-2025-residential-plotted-single-unit",
     "IN-UP-DA-2025-residential-plotted-multi-unit"
    ],
+   "settled": true,
    "parts": [
     {
      "id": "narrow-road",
@@ -323,7 +327,8 @@
       }
      ]
     }
-   ]
+   ],
+   "note": "Settled by the third reading of the bye-law: no. Clause 9.2.1 asks for a road of 9 m before anything is bought. Answer only to use another figure."
   },
   {
    "id": "road-widths",
@@ -334,7 +339,7 @@
     "3.2.1",
     "15.3.2"
    ],
-   "note": "Where the zoning table goes by zone, plot size or number of rooms in a way the bye-law sheet does not hold, the answer is kept and shown, and the figure stays: correct it by hand.",
+   "note": "Where the zoning table goes by zone, plot size or number of rooms in a way the bye-law sheet does not hold, the answer is kept and shown, and the figure stays: correct it by hand. The two public tables differ and neither names the other. Settled since: the farmhouse and the dairy farm, 7 m, by the notification of 15 May 2026. A road as wide as the larger figure meets both.",
    "parts": [
     {
      "id": "road-widths",
@@ -507,7 +512,8 @@
      "id": "old-plots",
      "readings": []
     }
-   ]
+   ],
+   "note": "The bye-law writes these setbacks for plots of a layout and does not define “new”. The sheet applies them to every plot; the sanctioned layout of your plot shows its own."
   },
   {
    "id": "semi-detached-corner",
@@ -526,13 +532,14 @@
      "id": "semi-detached-corner",
      "readings": []
     }
-   ]
+   ],
+   "note": "The bye-law's table and its note can both be read here. The sheet keeps 1.5 m, the more careful, until you mark that side as the second side."
   },
   {
    "id": "small-multi-unit-height",
    "number": 7,
    "title": "Height of a multi-unit house on a plot under 300 m²",
-   "text": "Does item 7 of the clarification of 18 June 2026 mean that a multi-unit house on a plot under 300 m² may be 17.5 m high? Until this is answered, 15 m stands.",
+   "text": "Does item 7 of the clarification of 18 June 2026 mean that a multi-unit house on a plot under 300 m² may be 17.5 m high?",
    "clauses": [
     "3.2.4.1",
     "3.2.3",
@@ -581,7 +588,8 @@
       }
      ]
     }
-   ]
+   ],
+   "note": "The clarification answers another point and does not settle this one: clause 3.2.4.1 prints 15 m, clauses 3.2.3 and 4.1.4 print 17.5 m. The sheet uses 15 m, the lower."
   },
   {
    "id": "shops-and-malls",
@@ -747,7 +755,8 @@
       }
      ]
     }
-   ]
+   ],
+   "note": "Settled by the third reading: both figures of the malls, 10.50 (two tables print it, 9.00 stands only in an example) and 9 m (the row that names malls). Only the shops stay with two printed figures; the sheet uses the lower."
   },
   {
    "id": "setback-table",
@@ -763,12 +772,14 @@
     "IN-UP-DA-2025-commercial-warehousing",
     "IN-UP-DA-2025-community-guest-house-hostel"
    ],
+   "settled": true,
    "parts": [
     {
      "id": "setback-table",
      "readings": []
     }
-   ]
+   ],
+   "note": "Settled by the third reading of the bye-law: Note 3 to clause 3.2.4.7 (amendment of 21 November 2025) sends commercial buildings that no table names, such as offices, service apartments and warehouses, to table 3.2.4.3. For guest houses and hostels Note 2 names a table with no row for them, so the sheet gives no setback up to 15 m of height."
   },
   {
    "id": "auditorium",
@@ -781,12 +792,14 @@
    "sheets": [
     "IN-UP-DA-2025-community-auditorium"
    ],
+   "settled": true,
    "parts": [
     {
      "id": "auditorium",
      "readings": []
     }
-   ]
+   ],
+   "note": "Settled by the third reading of the bye-law: the bye-law prints a ratio outside built-up areas only for a site from 4 hectares with at least 4000 seats. For a smaller site it prints none, so the sheet finds no rule."
   }
  ]
 }

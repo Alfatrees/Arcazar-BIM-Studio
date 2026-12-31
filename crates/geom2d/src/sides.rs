@@ -353,14 +353,18 @@ fn long_bends(p: &[Piece]) -> Vec<(usize, usize)> {
     out
 }
 
+/// The turn at the joint from each piece to the next one.
+fn joints(p: &[Piece]) -> Vec<f64> {
+    (0..p.len())
+        .map(|i| turn(p[(i + 1) % p.len()].heading - p[i].heading - p[i].sweep))
+        .collect()
+}
+
 /// The side of each piece, as the number of a piece in it.
 fn side_of_each(p: &[Piece], limit: f64) -> Vec<usize> {
     let m = p.len();
     let (prev, next) = (|i: usize| (i + m - 1) % m, |i: usize| (i + 1) % m);
-    // The turn at the joint from piece `i` to the next one.
-    let joint: Vec<f64> = (0..m)
-        .map(|i| turn(p[next(i)].heading - p[i].heading - p[i].sweep))
-        .collect();
+    let joint = joints(p);
     let mut own: Vec<Option<usize>> = vec![None; m];
     for run in curves(p, &joint, limit) {
         run.iter().for_each(|&i| own[i] = Some(run[0]));
@@ -544,6 +548,13 @@ pub fn setback(region: &Region, distances: &[f64], sides: &[Side]) -> Result<Sha
     // limit is one line to a person: that of its longest edge, which runs on over the rest.
     let mut side = vec![0; n];
     let mut line = vec![false; n];
+    // The curves drawn in short edges, as `sides` finds them. An edge that a person has split off
+    // stands alone in its side, and is no part of the curve beside it.
+    let mut curve = vec![false; n];
+    curves(&p, &joints(&p), SIDE_LIMIT - DIRECTION)
+        .iter()
+        .flatten()
+        .for_each(|&i| curve[p[i].edge] = true);
     for (k, s) in sides.iter().enumerate() {
         s.edges(n).for_each(|e| side[e] = k);
         let own: Vec<&Piece> = p
@@ -564,6 +575,17 @@ pub fn setback(region: &Region, distances: &[f64], sides: &[Side]) -> Result<Sha
             }
         }
     }
+    let bows = curve.clone();
+    for (i, q) in p.iter().enumerate() {
+        let beside = [
+            p[(i + 1) % p.len()].edge,
+            p[(i + p.len() - 1) % p.len()].edge,
+        ];
+        curve[q.edge] = bows[q.edge]
+            && beside
+                .iter()
+                .any(|e| *e != q.edge && bows[*e] && side[*e] == side[q.edge]);
+    }
     let mut short = vec![true; n];
     p.iter().for_each(|q| short[q.edge] = false);
     if p.len() < 3 {
@@ -574,5 +596,5 @@ pub fn setback(region: &Region, distances: &[f64], sides: &[Side]) -> Result<Sha
         let deepest = deep[q.edge].max(deep[next]);
         (1..=(next + n - q.edge - 1) % n).for_each(|k| deep[(q.edge + k) % n] = deepest);
     }
-    offset_by_side(region, &deep, (&side, &line), &short)
+    offset_by_side(region, &deep, (&side, &line, &curve), &short)
 }

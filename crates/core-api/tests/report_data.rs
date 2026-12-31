@@ -448,9 +448,9 @@ fn section_3_lists_each_source_of_the_sheet_with_its_address() {
 
 #[test]
 fn b026_section_3_counts_the_values_only_claude_reviewed() {
-    // The shipped coverage of a plotted house is verified by Claude's second reading of
-    // 25 December 2026, so it carries no mark: the report counts it among the values no person
-    // reviewed. One a person confirms leaves the count, for that would be false of it; a sheet
+    // Seven values of a plotted house are verified by Claude's readings, the last of them on
+    // 31 December 2026 (was: two, on the 25th; D-211), so they carry no mark: the report counts
+    // them among the values no person reviewed. One a person confirms leaves the count, for that would be false of it; a sheet
     // without such a value says nothing (review of B0.26, finding 3).
     let said = |r: &Value| {
         let items = section(r, 3)["items"].as_array().unwrap();
@@ -469,19 +469,29 @@ fn b026_section_3_counts_the_values_only_claude_reviewed() {
         let text = said(r).unwrap();
         assert!(text.starts_with(&format!("{n} of the ")), "{text}");
         assert!(
-            text.ends_with(" values used, second review of 25 Dec 2026"),
+            text.ends_with(" values used, second review of 31 Dec 2026"),
             "{text}"
         );
     };
-    of(2, &report(&p));
-    for (n, key) in ["coverage.max", "height.max"].into_iter().enumerate() {
+    of(7, &report(&p));
+    let keys = [
+        "coverage.max",
+        "height.max",
+        "far.max",
+        "setback.front",
+        "setback.rear",
+        "setback.side_1",
+        "plot.max_area",
+    ];
+    for (n, key) in keys.into_iter().enumerate() {
         let c = json!({"name": "rules.confirm", "version": 1,
             "args": {"key": key, "name": "A. Architect", "date": "2026-12-26"}});
         let c = json!({"command": c, "author": {"person": AUTHOR}, "time": 20 + n});
         let a: Value = serde_json::from_str(&p.apply(&c.to_string())).unwrap();
         assert!(a.get("ok").is_some(), "{a}");
-        if n == 0 {
-            of(1, &report(&p));
+        let left = keys.len() - 1 - n;
+        if left > 0 && ["coverage.max", "height.max"].contains(&key) {
+            of(left, &report(&p));
         }
     }
     assert_eq!(said(&report(&p)), None);

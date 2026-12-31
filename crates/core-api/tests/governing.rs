@@ -97,7 +97,7 @@ fn v7_a_house_names_its_setbacks_coverage_ratio_and_height() {
     let p = project("residential-plotted-single-unit", 10.0, 20.0, 9.0);
     let a = ask(&p, HOUSE);
     assert_eq!(a["ok"]["authority"], "Lucknow Development Authority");
-    assert_eq!(a["ok"]["version"], "5"); // was 4 (D-207)
+    assert_eq!(a["ok"]["version"], "6"); // was 5 (D-211)
     let got = lines(&a);
     for want in [
         "setback.front | 3.00 m | plot from 150 to below 300 m² | 3.2.4.1 | GO 1323/2025",
@@ -112,14 +112,14 @@ fn v7_a_house_names_its_setbacks_coverage_ratio_and_height() {
     // The three kinds of side this plot has, and no other band.
     let count = |k: &str| got.iter().filter(|l| l.starts_with(k)).count();
     assert_eq!((count("setback."), count("far.base")), (3, 2));
-    // Nobody has confirmed a value. The second reading of the bye-law verified three of these
-    // (B0.26; `tests/rules/up-verified.json`), and each other one says that it is unverified.
+    // Nobody has confirmed a value. Claude's readings of the bye-law verified all of these but
+    // the base ratio, whose slices the bye-law words in two ways (was: three verified; D-211;
+    // `tests/rules/up-verified.json`), and that one says that it is unverified.
     let rules = a["ok"]["rules"].as_array().unwrap();
     // The least plot and road wait for the area class, and say so (B0.22 R7).
     let (waits, held): (Vec<_>, Vec<_>) = rules.iter().partition(|r| r["value"].is_null());
-    let second = ["coverage.max", "far.purchasable.factor", "height.max"];
     for r in &held {
-        let known = second.contains(&r["key"].as_str().unwrap());
+        let known = r["key"] != "far.base";
         let status = if known { "verified" } else { "unverified" };
         assert_eq!(r["status"], status, "{r}");
     }

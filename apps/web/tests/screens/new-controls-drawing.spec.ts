@@ -195,8 +195,11 @@ test("a room goes on the storey chosen above the drawing", async ({ page }) => {
     .locator("option")
     .filter({ hasText: /1|First/ })
     .first();
+  const ground = await level.inputValue();
   await level.selectOption((await upper.getAttribute("value")) ?? "");
   const storey = await level.inputValue();
+  expect(storey).not.toBe("");
+  expect(storey, "another storey than the one it opens on").not.toBe(ground);
   const before = await names(page);
   await clickAt(page, [12, 17]);
   await clickAt(page, [16, 21]);

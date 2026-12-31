@@ -4,7 +4,7 @@ title: "Decision index"
 type: index
 status: living
 owner: Prakash
-updated: 2026-12-29
+updated: 2026-12-31
 summary: "One line per decision record, generated from the decision log by `just decision-index`. Read this first; open a record in the log only when it bears on the work."
 ---
 # Decision index
@@ -206,3 +206,7 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-206 | 2026-12-28 | Research finds a bye-law with a web search, and reads it itself |  |
 | D-207 | 2026-12-29 | The floor area ratio by slabs, and the version numbers held by old tests |  |
 | D-208 | 2026-12-29 | A person's key may pay for the search of a bye-law |  |
+| D-209 | 2026-12-29 | How the last checks of B0 are counted: the reference plots, the model that passed, and what still waits |  |
+| D-210 | 2026-12-31 | Five checks of B0.24, written for the prototypes, are asked of the screen that was built |  |
+| D-211 | 2026-12-31 | A third reading of the bye-law, sheets of version 6, and no question to an authority |  |
+| D-212 | 2026-12-31 | The repairs before the close of B0: honest figures, a refused request, large pages, a chat test |  |

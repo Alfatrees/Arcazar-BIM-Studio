@@ -52,9 +52,7 @@ export function Tree({ label, rows, onToggle, onChoose, onVisible, more }: TreeP
                   className={`tree-arrow${r.open ? " is-open" : ""}`}
                   aria-label={`${r.open ? "Collapse" : "Expand"} ${r.label}`}
                   aria-expanded={r.open}
-                  {...(r.later === undefined
-                    ? {}
-                    : greyed(`${r.open ? "Collapse" : "Expand"} ${r.label}`, r.later))}
+                  {...greyed(`${r.open ? "Collapse" : "Expand"} ${r.label}`, r.later)}
                   onClick={r.later === undefined ? () => onToggle?.(r.id) : undefined}
                 >
                   <Icon name="chevronRight" size="sm" />
@@ -77,7 +75,7 @@ export function Tree({ label, rows, onToggle, onChoose, onVisible, more }: TreeP
                   className={`tree-eye${r.visible ? "" : " is-hidden"}`}
                   aria-label={`Show ${r.label}`}
                   aria-pressed={r.visible}
-                  {...(r.later === undefined ? {} : greyed(`Show ${r.label}`, r.later))}
+                  {...greyed(`Show ${r.label}`, r.later)}
                   onClick={r.later === undefined ? () => onVisible?.(r.id) : undefined}
                 >
                   <Icon name="eye" size="sm" />

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the stored list of what the second reading verified (B0.26 R6, V5).
+"""Writes the stored list of what the second and the third reading verified (B0.26 R6, V5; D-211).
 
     verified_list.py [--review DIR]
 
@@ -8,6 +8,8 @@ Reads the list of the second reading and the table of both readings (`verified-l
 `tests/rules/up-verified.json`: for each sheet and key verified in every case, each case with its
 value and clause, and the third reader's verdict on it. Only a value on which that reader says
 AGREE may be there, or one whose missing row they give themselves with both readings behind it.
+What the second reading left open and the third settled comes from `third-list.json`, with the
+date of that reading: a value is there only when every one of its cases is settled.
 `crates/core-rules/tests/second_reading.rs` holds every sheet against it, both ways.
 """
 
@@ -36,7 +38,7 @@ def main() -> int:
     folder = Path(ap.parse_args().review)
     read = {
         name: json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))
-        for name in ("verified-list", "comparison")
+        for name in ("verified-list", "comparison", "third-list")
     }
     figures: dict[tuple[str, str, str], tuple[Any, str]] = {}
     verdicts: dict[tuple[str, str], str] = {}
@@ -79,6 +81,17 @@ def main() -> int:
         if verdicts[at] not in (AGREE, ROW_ADDED):
             sys.exit(f"{at}: verified, though the third reader's verdict is {verdicts[at]}")
         entry = {"sheet": at[0], "key": at[1], "verdict": verdicts[at], "cases": cases}
+        lines.append(json.dumps(entry, ensure_ascii=False))
+    again: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for e in read["third-list"]:
+        again.setdefault((e["sheet"], e["key"]), []).append(e)
+    if set(again) != still_open:
+        sys.exit("the third reading's list is not of the values the second left open")
+    for at, entries in again.items():
+        if any(e["verdict"] != AGREE for e in entries):
+            continue
+        entry = {"sheet": at[0], "key": at[1], "verdict": AGREE, "read": "2026-12-31"}
+        entry["cases"] = [[e["case"] or {}, e["value"], e["clause"]] for e in entries]
         lines.append(json.dumps(entry, ensure_ascii=False))
     OUT.write_text("[\n" + ",\n".join(lines) + "\n]\n", encoding="utf-8", newline="\n")
     print(f"{len(lines)} verified values written to {OUT.relative_to(ROOT)}")

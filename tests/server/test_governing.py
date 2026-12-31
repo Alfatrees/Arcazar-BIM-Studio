@@ -298,7 +298,7 @@ def test_b026_a_project_on_version_3_keeps_its_values_until_the_update_is_approv
 
     assert kept() == ("3", 0.2, 0)
     seen = look(a, project)
-    assert (seen["governing"]["version"], seen["update"]["version"]) == ("3", "5")  # was 4 (D-207)
+    assert (seen["governing"]["version"], seen["update"]["version"]) == ("3", "6")  # was 5 (D-211)
     assert any("The bye-law prints 10 %" in c for c in seen["update"]["corrects"])
     changes = {c["key"]: c for c in seen["update"]["changes"]}
     [line] = changes["far.purchasable.share"]["lines"]
@@ -311,10 +311,10 @@ def test_b026_a_project_on_version_3_keeps_its_values_until_the_update_is_approv
     assert not any(c["loses_confirmation"] for c in changes.values())
     # Looking moves nothing; approving does.
     assert kept() == ("3", 0.2, 0)
-    done = choose(a, project, use=use, version="5", sequence=seen["sequence"])
+    done = choose(a, project, use=use, version="6", sequence=seen["sequence"])
     assert done.status_code == 200, done.text
     verified = sum(v["status"] == "verified" for v in now["values"])
-    assert kept() == ("5", 0.1, verified)
+    assert kept() == ("6", 0.1, verified)
     assert look(a, project)["update"] is None
 
 

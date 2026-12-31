@@ -45,7 +45,7 @@ import { findTools, type Found } from "./find.js";
 import { LONGEST, ReadyJobs, TOO_LONG } from "./Jobs.js";
 import { Log } from "./Log.js";
 import { RoomBeside } from "./RoomBeside.js";
-import { GoBack, RunView } from "./RunView.js";
+import { GoBack, RunView, StopRun } from "./RunView.js";
 import { useChatChoice } from "./chatChoice.js";
 import { useAi, useInvitation, type AiTab } from "./store.js";
 import { Team } from "./Team.js";
@@ -54,7 +54,7 @@ import { OFF, useHeard, useSeen } from "./useSeen.js";
 import { useWork } from "./useWork.js";
 import { Earlier } from "./Work.js";
 import { useFinished } from "./useFinished.js";
-import { inShort, isBusy, offered, RUN_STATE } from "./words.js";
+import { inShort, isBusy, offered, runWords } from "./words.js";
 
 const LIST = (server: AgentsServer) => server.work();
 const c = (name: string) => control(`panels.arcazar-ai.${name}`);
@@ -536,7 +536,8 @@ export function Chat({ sizes, onSettings }: Props) {
         )}
         {runLine && (ghost === null || isOpen) && (
           <div className="chat-run" data-run-line={run.state}>
-            <span>{RUN_STATE[run.state]}</span>
+            <span>{runWords(run)}</span>
+            {busy && <StopRun run={run} onRun={work.setShown} onFault={fault} />}
             <Button
               onClick={() => {
                 open("work");

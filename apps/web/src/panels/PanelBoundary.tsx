@@ -1,7 +1,7 @@
 /**
  * B0.11 D1 and D2 (D-097, D-098): a part of a panel in its own error boundary. If it fails, it
- * shows its message, with the error where asked, and Report, which makes an issue naming the
- * module (B0.9 R35); the rest of the screen goes on.
+ * shows its message, with the error where asked, that the rest goes on, Try again, which draws it
+ * afresh, and Report, which makes an issue naming the module (B0.9 R35).
  */
 import { Notice } from "../design/parts.js";
 import { Component, createContext, useContext, useState, type ReactNode } from "react";
@@ -85,8 +85,18 @@ export class PanelBoundary extends Component<Props, { error: Error | null }> {
             {this.props.message ?? "This part of the panel stopped working."}
           </p>
           {this.props.showError === true && <p className="panel-note">{error.message}</p>}
+          <p className="panel-note">Your design is kept, and the rest works on.</p>
         </div>
-        <Report code={this.props.code} />
+        <div className="actions">
+          <Button
+            onClick={() => {
+              this.setState({ error: null });
+            }}
+          >
+            Try again
+          </Button>
+          <Report code={this.props.code} />
+        </div>
       </Notice>
     );
   }

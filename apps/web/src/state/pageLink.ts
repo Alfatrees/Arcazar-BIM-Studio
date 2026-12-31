@@ -17,7 +17,8 @@ export interface PlanHook {
   /** Where the point (x, y) of the site's grid, in metres, is on the page, in CSS pixels. */
   toScreen(x: number, y: number): { x: number; y: number };
   /** The plan's camera: the grid point at the window's centre and the pixels per metre. */
-  camera(): { cx: number; cy: number; ppm: number };
+  /** Also the size, px, for which it was last set. */
+  camera(): { cx: number; cy: number; ppm: number; width?: number; height?: number };
   /** Bytes of drawing data the plan gave the graphics library (check V19). */
   drawingBytes(): number;
 }

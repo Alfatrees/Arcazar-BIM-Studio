@@ -98,6 +98,60 @@ def test_a_supervisor_that_gives_out_nothing_claims_nothing(agents):
     assert (run["state"], run["summary"]) == ("failed", None)
     assert run["headline"] == "No option was made. No agent was given work."
     assert run["not_looked_at"] == []
+    assert run["explanation"] is None  # "Both options are ready."
+
+
+def test_why_no_agent_was_given_work_is_told(agents):
+    """Backlog 175: asked for what no agent may do, the supervisor hands out nothing and says why.
+    The person reads it, as its own words and never as what came of the work."""
+    agents.site()
+    why = "I cannot reach another project. Open that project and ask again there."
+    agents.script({"supervisor": [says(call("team.finish", summary=why))]})
+    run = agents.run(request="Copy the tower of my other project into this one.")
+    assert (run["state"], run["summary"], run["error"]) == ("failed", None, None)
+    assert run["headline"] == "No option was made. No agent was given work."
+    assert run["explanation"] == why
+
+
+def test_what_is_false_in_the_reason_is_not_shown(agents):
+    agents.site()
+    false = "The design complies with the bye-laws and has 5,000 m2 of floor area."
+    agents.script({"supervisor": [says(call("team.finish", summary=false))]})
+    run = agents.run()
+    assert (run["state"], run["explanation"]) == ("failed", None)
+
+
+@pytest.mark.parametrize(
+    ("words", "shown"),
+    [
+        ("I made two towers and both keep every rule.", False),
+        ("The design is ready and meets the bye-laws.", False),
+        ("The agents have placed the tower.", False),
+        ("You asked for 5 floors in another project, which I cannot reach.", True),
+        ("I made no change: the request names an element that is not in this project.", True),
+        ("Nothing was changed. Only a person may approve an option.", True),
+        ("You asked for 5 floors; 9 would fit.", False),  # 9 is nobody's figure
+        ("You asked for 5 towers.", False),  # 5 was of floors
+        ("You asked for a 5-storey tower, which I cannot copy.", True),
+        ("Your tower has 5 floors.", False),  # asked for, and not made
+        ("A tower has been added.", False),
+        ("I successfully made two towers.", False),
+        ("I copied the tower.", False),
+        ("Two towers now stand on the plot.", False),
+        ("I made two towers, no rule is broken.", False),
+        ("The option is ready, with no rule broken.", False),
+        ("The rules are kept.", False),
+        ("The tower was created by a person, so I leave it.", True),
+        ("I have finished reading the request, and it concerns another project.", True),
+        ("An option meets the rules only when the core says so.", True),
+        ("No option was made, because this needs a person.", True),
+    ],
+)
+def test_the_reason_claims_no_work_and_may_repeat_the_request(agents, words, shown):
+    agents.site()
+    agents.script({"supervisor": [says(call("team.finish", summary=words))]})
+    run = agents.run(request="Make the tower of my other project 5 floors high.")
+    assert (run["state"], run["explanation"]) == ("failed", words if shown else None)
 
 
 def test_a_single_task_that_made_nothing_is_not_recommended(agents):

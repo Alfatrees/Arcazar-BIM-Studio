@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from api.audit import issues, registry
 from api.audit.look import Look
-from api.audit.registry import CORE
+from api.audit.registry import CORE, MOVED
 from api.audit.run import Result, core_answer, failures, option_checks, project_checks
 from api.config import Settings
 from api.db import Conn, Database
@@ -239,7 +239,7 @@ async def run_job(ctx: JobContext) -> None:
                 look, {"doc.reads_back", "doc.figures_match_model", "doc.unverified_marked"}
             )
         else:
-            results = await option_checks(look)
+            results = await _settled(look, await option_checks(look))
             for check, n in (await _counted(look)).items():
                 looked[check] = looked.get(check, 0) + n
         found.append((option, last, results, await look.touched(), look))
@@ -273,6 +273,35 @@ async def run_job(ctx: JobContext) -> None:
     await _ended(c, project)
     if whole:
         await _looked_at_all(c, project, changes)
+
+
+async def _settled(look: Look, results: list[Result]) -> list[Result]:
+    """Checks that a change overtook are made again on the design as it stands now: three times at
+    most, for the next audit looks again when a person never stops."""
+    for _ in range(3):
+        moved = {r.check.id for r in results if r.why == MOVED}
+        if not moved:
+            break
+        last = await look.c.fetchval(
+            "SELECT last_sequence FROM app.options WHERE option_id = $1::uuid", look.option
+        )
+        now = Look(
+            look.c,
+            look.storage,
+            look.settings,
+            look.account,
+            look.project,
+            look.option,
+            last=int(last),
+            whole=look.whole,
+            seen=look.seen,
+        )
+        again = {r.check.id: r for r in await option_checks(now, moved)}
+        for finding in (f for r in again.values() for f in r.findings):
+            # The change it was found at, which is newer than the one this audit began with.
+            finding.more.setdefault("sequence", now.last)
+        results = [again.get(r.check.id, r) for r in results]
+    return results
 
 
 async def _counted(look: Look) -> dict[str, int]:

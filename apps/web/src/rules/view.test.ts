@@ -107,6 +107,19 @@ test("B0.26: a value the second reading verified says so, and never that a perso
   });
 });
 
+test("B0.26 F67: a value a person confirmed never says that no person checked it", () => {
+  const confirmed = { status: "confirmed" as const, confirmed_by: "A. Architect" };
+  const values = sheet.values.map((v) =>
+    v.key === "coverage.max" ? { ...v, ...confirmed, confirmed_on: "2026-12-29" } : v,
+  );
+  const rows = valueRows({ attached: { sheet: { ...sheet, values }, corrections: [] } });
+  expect(rows.find((r) => r.key === "coverage.max")).toMatchObject({
+    status: "Confirmed",
+    assurance: "Source and clause recorded, checked by a person",
+    confirmed: "A. Architect, 2026-12-29",
+  });
+});
+
 test("B0.26: a rule names Claude's review only where it has a value for the plot", () => {
   const value = {
     key: "coverage.max",

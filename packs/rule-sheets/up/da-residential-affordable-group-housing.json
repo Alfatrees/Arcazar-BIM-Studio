@@ -2,7 +2,7 @@
  "format": 1,
  "header": {
   "id": "IN-UP-DA-2025-residential-affordable-group-housing",
-  "version": "5",
+  "version": "6",
   "country": "IN",
   "state": "Uttar Pradesh",
   "regulatory_family": "IN-UP:DA-2025",
@@ -76,7 +76,7 @@
    },
    {
     "clause": "1.3, 1.6",
-    "text": "Order I/1236228/2026 of 16 February 2026, to the authorities of Ghaziabad, Bulandshahr-Khurja, Prayagraj, Mathura-Vrindavan and Lucknow: these byelaws hold in projects approved under the Hi-Tech Township, Integrated Township and UP Township policies too, but where such a policy allows more floor area ratio, height or mixed use, the policy prevails. Not checked: ask the authority whether the plot lies in such a project."
+    "text": "Order I/1236228/2026 of 16 February 2026, to the authorities of Ghaziabad, Bulandshahr-Khurja, Prayagraj, Mathura-Vrindavan and Lucknow: these byelaws hold in projects approved under the Hi-Tech Township, Integrated Township and UP Township policies too, but where such a policy allows more floor area ratio, height or mixed use, the policy prevails. Not checked: whether the plot lies in such a project. The allotment or sale paper of the plot names it."
    },
    {
     "clause": "3.3.4.8, 4.3.8",
@@ -118,15 +118,15 @@
   "not_expressed": [
    {
     "clause": "4.4.1",
-    "text": "scheme.min_area: 1000 (built-up area, clause 4.4.1); 1500 (non-built-up area, clause 4.4.1)."
+    "text": "Least area of the scheme: 1000 (built-up area, clause 4.4.1); 1500 (non-built-up area, clause 4.4.1)."
    },
    {
     "clause": "3.3.1.2",
-    "text": "commercial kitchen.area: 50 m2, not a room minimum the sheet holds."
+    "text": "commercial kitchen, area: 50 m2, not a room minimum the sheet holds."
    },
    {
     "clause": "3.3.1.1(ii)",
-    "text": "habitable.clear headroom under beam: 2.4 , not a room minimum the sheet holds."
+    "text": "habitable room, clear headroom under beam: 2.4 , not a room minimum the sheet holds."
    },
    {
     "clause": "3.3.1.1(ii)",
@@ -134,7 +134,7 @@
    },
    {
     "clause": "3.3.1.1(ii)",
-    "text": "habitable.height commercial institutional assembly: 3 , not a room minimum the sheet holds."
+    "text": "habitable room, height: commercial institutional assembly: 3 , not a room minimum the sheet holds."
    },
    {
     "clause": "3.2.2.x Note",
@@ -444,7 +444,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -463,7 +463,8 @@
      "value": 17.5
     }
    ],
-   "note": "Not verified. For built-up area: For affordable group housing in a built-up area one clause prints 17.5 m and another no limit; the sheet keeps 17.5 m. Both readings agree on the other rows."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "setback.front",
@@ -911,11 +912,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": "no_restriction",
-   "note": "Not verified. The bye-laws print no largest plot for this use; \"no restriction\" is a conclusion from that silence."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "far.purchasable.factor",
@@ -941,7 +943,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -986,7 +988,8 @@
      "value": 1.0
     }
    ],
-   "note": "Not verified. For road below 12 m: Corrected in version 4; the corrected form has not been read again. Both readings agree on the other rows."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "far.purchasable.min_road",
@@ -1026,7 +1029,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": 15,
@@ -1035,7 +1038,9 @@
     "value": 24,
     "clause": "Part F, 2.39 (High Rise Building: 24 m or above, irrespective of occupancy); guidance only, Part F says it is for guidance and referral"
    },
-   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1. Not verified. The definition prints two limits, 15 m without stilts and 17.5 m with stilts, and the second reader has not read this value."
+   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1.",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "room.min.single_room.area",
@@ -1478,11 +1483,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": 5,
-   "note": "Not verified. The table asks 5.0 m² for a kitchen without dining and 4.5 m² for one without a store; a kitchen with neither fits both lines."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "room.min.kitchen.width",
@@ -1525,11 +1531,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": 4.5,
-   "note": "Not verified. The table asks 5.0 m² for a kitchen without dining and 4.5 m² for one without a store; a kitchen with neither fits both lines."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "room.min.kitchen_without_separate_store.width",

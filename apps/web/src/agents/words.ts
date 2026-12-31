@@ -158,6 +158,11 @@ export const RUN_STATE: Record<AgentRun["state"], string> = {
   failed: "Could not finish",
 };
 
+/** Where a run stands. Work that nobody was given, for a reason the supervisor told, did not fail
+ * on the way: it was never begun (B0 backlog 175). */
+export const runWords = (run: AgentRun): string =>
+  run.state === "failed" && run.explanation != null ? "Nothing was done" : RUN_STATE[run.state];
+
 /** What a task is doing, or how it ended. */
 export function taskWords(task: AgentTask): string {
   if (task.state === "running") {

@@ -211,6 +211,10 @@ NOT_TRYOUT = tuple(
         "new-controls-drawing",
         "new-controls-panels",
         "new-controls-issues",
+        # B0.26 part 9: what a fresh reader missed in older tests.
+        "new-closing",
+        # B0.24 V3, V4, V6 and V7 (D-210): every state of every part, measured.
+        "new-inspection",
     )
 )
 
@@ -447,6 +451,59 @@ ALLOW: tuple[Exempt, ...] = (
         "A damaged answer (B0.26 part 7): the event under test. The server's own answer is changed "
         "on its way, only for the project's state, until Try again is pressed.",
         only=("route.own-path", "request"),
+    ),
+    Exempt(
+        "new-closing.spec.ts",
+        "B0.6 V29: with Rules broken a box is drawn and moved, and other panels work",
+        "Planted fault: `arcazar.plant` makes the Rules panel throw.",
+        only=("storage.write arcazar.plant",),
+        count=1,
+    ),
+    Exempt(
+        "new-closing.spec.ts",
+        "B0.9 V25: with Issues broken, unanswered or off, a box is drawn and moved",
+        "Planted faults (B0.9 R25): the panel throws, and the list of issues answers an error.",
+        only=("storage.write arcazar.plant", "route.own-path"),
+        count=3,
+    ),
+    Exempt(
+        "new-closing.spec.ts",
+        "B0.9 V13: the words while the self-audit looks and while a repair is worked out",
+        f"{_PLANTED} The server's own list of issues is read until it holds the state under test, "
+        "and stands until a picture is taken.",
+        only=("request POST /dev/planted", "route.own-path", "request"),
+        count=4,
+    ),
+    Exempt(
+        "new-inspection.spec.ts",
+        "V4: the chat folds with one button, by key too, and a run stays in sight with its Stop",
+        "The answer about the run is held back until the folded chat was looked at; what the server "
+        "says is not changed.",
+        only=("route.own-path",),
+        count=1,
+    ),
+    Exempt(
+        "new-inspection.spec.ts",
+        "V6: a list that is on its way, and one that cannot be had, are each said",
+        "Planted fault: the lists of the server are held back, then answered with an error.",
+        only=("route.own-path",),
+        count=1,
+    ),
+    Exempt(
+        "new-inspection.spec.ts",
+        "V6: a panel that stops working says so, and offers to report it",
+        "Planted fault: `arcazar.plant` makes a panel throw; it is then taken away, so that Try "
+        "again can bring the panel back.",
+        only=("storage.write arcazar.plant",),
+        count=2,
+    ),
+    Exempt(
+        "new-chat.spec.ts",
+        "backlog 175: work that nobody was given says why, and not that it could not finish",
+        "The test model gives out work or none, never with words of its own: the answer of a run "
+        "that nobody was given stands in for it. The server's own side is in test_repairs.py.",
+        only=("route.own-path",),
+        count=2,
     ),
     Exempt(
         "new-controls-panels.spec.ts",

@@ -1,5 +1,5 @@
 {
- "about": "The least plots (m2) and roads (m) of clause 3.2.1 of the UP Byelaws 2025, typed from the printed table by hand and not taken from the rule sheets. 'below' is the plot at which the use ends. 'plot_low' and 'road_low' are lower figures another chapter, or a kind of the use the sheets cannot tell apart, allows (3.2.1 Note 2 as amended, 4.1.3, 5.3.3, 5.5.2, 5.5.3, 6.4.2, 6.4.3, 7.1.3, 7.3.2, 8.1.3, 3.2.2.7, 3.3.4.12): between the low figure and the full one the answer is 'not known'. A list gives the road by the plot from which it holds. '2000.01' is a bound the text writes 'up to 2000' (5.3.3) or 'above 3000'. These are readings of the other chapters, made again by hand: the check proves that the sheets follow them, not that the readings are the authority's. null: the clause gives no figure for the use. A plot of null: the clause refers to another body's norms, so a wide enough road leaves the answer 'not known'.",
+ "about": "The least plots (m2) and roads (m) of clause 3.2.1 of the UP Byelaws 2025, typed from the printed table by hand and not taken from the rule sheets. 'below' is the plot at which the use ends. 'plot_low' and 'road_low' are lower figures another chapter, or a kind of the use the sheets cannot tell apart, allows (3.2.1 Note 2 as amended, 4.1.3, 5.3.3, 5.5.2, 5.5.3, 6.4.2, 6.4.3, 7.1.3, 7.3.2, 8.1.3, 3.3.4.12, 15.3.2): between the low figure and the full one the answer is 'not known'. A list gives the road by the plot from which it holds. '2000.01' is a bound the text writes 'up to 2000' (5.3.3) or 'above 3000'. Since the third reading (D-211) a figure that the judge settled stands alone: 5.2.3 for other commercial above 300 m2, 6.4.2 and 6.4.3 for the auditorium outside built-up areas, 3.2.1 for the stadium and the amusement park, item 8 of the amendment for the pump without service, row 3.3 of the notification of 15 May 2026 for the warehouse (7 m in two zones only), rows 5.12 of 15.3.2 for the hostel (9 m up to 20 rooms). These are readings of the other chapters, made again by hand: the check proves that the sheets follow them, not that the readings are the authority's. null: the clause gives no figure for the use. A plot of null: the clause refers to another body's norms, so a wide enough road leaves the answer 'not known'.",
  "uses": {
   "residential-plotted-single-unit": {
    "built_up": {
@@ -195,7 +195,7 @@
    },
    "non_built_up": {
     "plot": 510,
-    "road": 24,
+    "road": 18,
     "plot_low": 224,
     "road_low": 9
    }
@@ -244,11 +244,13 @@
   "commercial-warehousing": {
    "built_up": {
     "plot": 0,
-    "road": 12
+    "road": 18,
+    "road_low": 7
    },
    "non_built_up": {
     "plot": 0,
-    "road": 12
+    "road": 18,
+    "road_low": 7
    }
   },
   "commercial-wholesale-market": {
@@ -275,7 +277,16 @@
   "commercial-other": {
    "built_up": {
     "plot": 0,
-    "road": 9
+    "road": [
+     [
+      0,
+      9
+     ],
+     [
+      300.01,
+      12
+     ]
+    ]
    },
    "non_built_up": {
     "plot": 0,
@@ -418,9 +429,7 @@
    },
    "non_built_up": {
     "plot": 2000,
-    "road": 24,
-    "plot_low": 1500,
-    "road_low": 18
+    "road": 24
    }
   },
   "community-religious": {
@@ -436,11 +445,13 @@
   "community-guest-house-hostel": {
    "built_up": {
     "plot": 400,
-    "road": 9
+    "road": 12,
+    "road_low": 9
    },
    "non_built_up": {
     "plot": 400,
-    "road": 9
+    "road": 12,
+    "road_low": 9
    }
   },
   "community-utilities": {
@@ -574,25 +585,21 @@
   "recreational-stadium": {
    "built_up": {
     "plot": 0,
-    "road": 18,
-    "road_low": 12
+    "road": 18
    },
    "non_built_up": {
     "plot": 0,
-    "road": 18,
-    "road_low": 12
+    "road": 18
    }
   },
   "recreational-amusement-park": {
    "built_up": {
     "plot": 0,
-    "road": 18,
-    "road_low": 12
+    "road": 18
    },
    "non_built_up": {
     "plot": 0,
-    "road": 18,
-    "road_low": 12
+    "road": 18
    }
   },
   "recreational-memorial": {

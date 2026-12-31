@@ -341,8 +341,9 @@ fn up_sheets_room_minimums_on_residential_sheets() {
         ] {
             let m = core_rules::room_minimum(&sheet, id);
             assert_eq!((m.area, m.width), (Some(area), Some(width)), "{s} {id}");
-            // The two areas the bye-law prints for a kitchen without dining stay open (B0.26).
-            assert_eq!(m.trace.unverified, id == "kitchen", "{s} {id}");
+            // The kitchen's two areas are settled since the third reading: 4.5 m² is the line
+            // for a kitchen without a separate store (was: open; D-211).
+            assert!(!m.trace.unverified, "{s} {id}");
         }
     }
     // Not on a commercial sheet: no rule found.
@@ -361,7 +362,7 @@ fn up_sheets_overlapping_values_are_not_expressed() {
             .header
             .not_expressed
             .iter()
-            .any(|x| x.text.starts_with("far.max"))
+            .any(|x| x.text.starts_with("Maximum floor area ratio"))
     );
     // Sub-types told apart only in words (row housing, semi-detached, detached): the least
     // plot is the smallest kind's, and a note names the others (B0.22 R7, D-173).
@@ -439,7 +440,7 @@ fn up_sheets_review_parking_far_withheld_whole() {
             .header
             .not_expressed
             .iter()
-            .any(|x| x.text.starts_with("far.base"))
+            .any(|x| x.text.starts_with("Floor area ratio:"))
     );
 }
 
@@ -600,8 +601,8 @@ fn b020_v3_other_community_uses_have_no_low_setback_and_the_sheet_says_why() {
 fn b020_v1_every_sheet_is_version_5_and_names_its_orders() {
     for (name, text) in up_files() {
         let h = core_rules::load(&text).unwrap().header;
-        // 5 since B0.26 took in the clarification of 21 November 2025 (was 4; D-207).
-        assert_eq!(h.version, "5", "{name}");
+        // 6 since the third reading (was 5; D-211).
+        assert_eq!(h.version, "6", "{name}");
         assert!(
             !h.corrects.is_empty(),
             "{name}: what older versions had wrong"

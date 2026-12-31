@@ -323,7 +323,8 @@ export interface ByeLawSheet {
   values: Reviewed[];
 }
 
-/** An open question of the bye-law (B0.27 R12): each part is answered by itself. */
+/** A point on which the bye-law prints two figures or two wordings (B0.27 R12): each part is
+ * answered by itself. A settled one keeps its reasons, and may still be answered (D-211). */
 export interface OpenQuestion {
   id: string;
   number: number;
@@ -334,6 +335,7 @@ export interface OpenQuestion {
   note?: string;
   order?: string;
   item?: number;
+  settled?: boolean;
   parts: {
     id: string;
     text?: string;
@@ -849,6 +851,8 @@ export interface AgentRun {
   summary: string | null;
   /** What came of the work, counted by the server and not told by an agent. */
   headline?: string | null;
+  /** Why nobody was given work, in the supervisor's own checked words. */
+  explanation?: string | null;
   /** Figures of the person's own words that no check covered. */
   not_looked_at?: string[];
   /** The option kept from this run is the current one, and the earlier one can come back. */

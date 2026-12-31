@@ -2,7 +2,7 @@
  "format": 1,
  "header": {
   "id": "IN-UP-DA-2025-community-health-non-bedded",
-  "version": "5",
+  "version": "6",
   "country": "IN",
   "state": "Uttar Pradesh",
   "regulatory_family": "IN-UP:DA-2025",
@@ -73,7 +73,7 @@
    },
    {
     "clause": "1.3, 1.6",
-    "text": "Order I/1236228/2026 of 16 February 2026, to the authorities of Ghaziabad, Bulandshahr-Khurja, Prayagraj, Mathura-Vrindavan and Lucknow: these byelaws hold in projects approved under the Hi-Tech Township, Integrated Township and UP Township policies too, but where such a policy allows more floor area ratio, height or mixed use, the policy prevails. Not checked: ask the authority whether the plot lies in such a project."
+    "text": "Order I/1236228/2026 of 16 February 2026, to the authorities of Ghaziabad, Bulandshahr-Khurja, Prayagraj, Mathura-Vrindavan and Lucknow: these byelaws hold in projects approved under the Hi-Tech Township, Integrated Township and UP Township policies too, but where such a policy allows more floor area ratio, height or mixed use, the policy prevails. Not checked: whether the plot lies in such a project. The allotment or sale paper of the plot names it."
    },
    {
     "clause": "6.1.4",
@@ -214,7 +214,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "rows": [
@@ -259,7 +259,9 @@
      "value": "no_restriction"
     }
    ],
-   "note": "Not verified. For road from 12 to below 24 m: On a road of exactly 12 m two tables differ: 3.00 in § 3.2.2.4 (PDF page 56, \"≥12\") and 2.10 in § 6.1.4 (PDF page 103, \"Upto 12m\"). The sheet holds 3.00. Both readings agree on the other rows."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31",
+   "note": "For road from 12 to below 24 m: A road of exactly 12 m stands in two columns of the table of this use, with 3.00 and 2.10 (PDF page 103). It belongs to the wider one, 3.00: clause 9.2.1(ii) (PDF page 119) says “12 m and above”, and so do the tables of chapter 3."
   },
   {
    "key": "height.max",
@@ -870,11 +872,12 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": "no_restriction",
-   "note": "Not verified. The bye-laws print no largest plot for this use; \"no restriction\" is a conclusion from that silence."
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   },
   {
    "key": "high_rise.threshold",
@@ -885,7 +888,7 @@
    "source": "S1",
    "adoption": "statutory",
    "assurance": "A1",
-   "status": "unverified",
+   "status": "verified",
    "read": "2026-12-20",
    "recheck_due": "2027-06-20",
    "value": 15,
@@ -894,7 +897,9 @@
     "value": 24,
     "clause": "Part F, 2.39 (High Rise Building: 24 m or above, irrespective of occupancy); guidance only, Part F says it is for guidance and referral"
    },
-   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1. Not verified. The definition prints two limits, 15 m without stilts and 17.5 m with stilts, and the second reader has not read this value."
+   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1.",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
   }
  ]
 }

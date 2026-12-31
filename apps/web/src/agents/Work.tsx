@@ -12,7 +12,7 @@ import { LONGEST, ReadyJobs, TOO_LONG } from "./Jobs.js";
 import { GoBack, RunView } from "./RunView.js";
 import { useAi } from "./store.js";
 import { useWork } from "./useWork.js";
-import { inShort, RUN_STATE, when } from "./words.js";
+import { inShort, runWords, when } from "./words.js";
 
 const LATER = ["chat-threads", "attached-files", "voice"].map((n) =>
   control(`panels.arcazar-ai.${n}`),
@@ -49,7 +49,7 @@ export function Earlier({
               >
                 <span>{inShort(r.request)}</span>
                 <span className="ai-quiet">
-                  {RUN_STATE[r.state]}, {when(r.created_at)}
+                  {runWords(r)}, {when(r.created_at)}
                 </span>
               </ListItem>
             </li>

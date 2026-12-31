@@ -72,6 +72,12 @@ test("an issue shown, repaired, refused and kept; the list to submit; the repair
   await p.getByRole("tab", { name: "Ready to submit" }).click();
   await expect(p.locator("[data-ready]")).toHaveCount(3);
   await expect(p.locator("[data-ready] h3")).toHaveText(["Broken", "Missing", "Not checked"]);
+  // The open issue, what the project lacks, and what the application does not check, each apart.
+  const section = (name: string) => p.locator("[data-ready]").filter({ hasText: name });
+  await expect(section("Broken").getByRole("listitem")).toHaveCount(1);
+  await expect(section("Broken")).toContainText("A bye-law value is not as in the library");
+  await expect(section("Missing").first()).toContainText("The feasibility report");
+  await expect(section("Not checked")).toContainText("Fire safety certificate");
   // No roads and no use are given yet, so entries stand there, each with where it comes from.
   const entry = p.locator("[data-ready] li").first();
   await expect(entry).toBeVisible();

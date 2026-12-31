@@ -6,6 +6,7 @@ written for the test and stands for no authority.
 import asyncio
 import io
 import socket
+import time
 
 import pytest
 
@@ -163,6 +164,57 @@ def test_a_pdf_is_read_only_until_it_is_too_long_or_too_slow(monkeypatch):
     with pytest.raises(sources.Unreadable):
         sources.pdf_text(b"")
     assert len(read) == sources.READ_SECONDS // 10 + 1
+
+
+def _one_heavy_page(steps):
+    """A PDF of one page whose text takes long to work out: `steps` pieces, one after the other."""
+    from pypdf import PdfWriter
+    from pypdf.generic import DictionaryObject, NameObject, StreamObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=100, height=100)
+    font = DictionaryObject(
+        {
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+        }
+    )
+    fonts = DictionaryObject({NameObject("/F1"): writer._add_object(font)})
+    page[NameObject("/Resources")] = DictionaryObject({NameObject("/Font"): fonts})
+    drawn = StreamObject()
+    drawn.set_data(b"BT /F1 9 Tf 1 0 0 1 5 5 Tm (Height 15 m.) Tj ET\n" * steps)
+    page[NameObject("/Contents")] = writer._add_object(drawn)
+    data = io.BytesIO()
+    writer.write(data)
+    return data.getvalue()
+
+
+def test_one_page_that_takes_too_long_is_given_up(monkeypatch):
+    """Backlog 174: the time is looked at between two pages, and one page may take minutes. The
+    reading stands in a program of its own, which is ended when its time is over."""
+    from api.research import sources
+
+    short = _one_heavy_page(2)
+    assert "Height 15 m." in sources.document_text("bye-laws.pdf", short)
+    heavy = _one_heavy_page(400_000)
+    # Far less than this page takes on any computer (3 to 5 seconds on the one it was written on).
+    monkeypatch.setattr(sources, "READ_SECONDS", 0.5)
+    began = time.monotonic()
+    with pytest.raises(sources.Unreadable, match="too slow to read"):
+        sources.document_text("bye-laws.pdf", heavy)
+    assert time.monotonic() - began < 10
+
+
+def test_the_reading_apart_says_why_as_before_and_is_given_no_secret(monkeypatch):
+    from api.research import sources
+
+    with pytest.raises(sources.Unreadable, match="PdfStreamError|PdfReadError"):
+        sources.document_text("bye-laws.pdf", b"%PDF and nothing more")
+    monkeypatch.setenv("ARCAZAR_TEST_SECRET", "not for the reader")
+    kept = {k.upper() for k in sources.reader_environment()}
+    assert "ARCAZAR_TEST_SECRET" not in kept
+    assert not any("KEY" in k or "TOKEN" in k or "DATABASE" in k for k in kept)
 
 
 def test_a_slow_source_is_given_up_at_its_deadline(monkeypatch):

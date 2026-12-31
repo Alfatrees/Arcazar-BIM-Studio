@@ -635,7 +635,10 @@ export function PlanView() {
           const [sx, sy] = toScreen(cam.current, [x, y]);
           return { x: (r?.left ?? 0) + sx, y: (r?.top ?? 0) + sy };
         },
-        camera: () => ({ cx: cam.current.cx, cy: cam.current.cy, ppm: cam.current.ppm }),
+        camera: () => {
+          const { cx, cy, ppm, width, height } = cam.current;
+          return { cx, cy, ppm, width, height };
+        },
         drawingBytes: () => scene.current?.drawingBytes() ?? 0,
       }),
     [],

@@ -123,7 +123,9 @@ export function OwnSheets({
       .then(refresh, (e: unknown) => {
         say(
           e instanceof SyntaxError
-            ? new Error("That file is not a bye-law sheet: it is not JSON.")
+            ? new Error(
+                "That file is not a bye-law sheet: it cannot be read as one (a sheet is a .json file).",
+              )
             : e,
         );
       });

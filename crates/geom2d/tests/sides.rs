@@ -930,3 +930,476 @@ fn b027_v3_what_is_shown_does_not_depend_on_the_start_or_the_direction() {
         }
     }
 }
+
+/// Backlog 144a and 150a: the land beside a long gentle curve is the same whether the curve is
+/// one arc or short edges. The plot: 60 m straight along y = 0, then a curve of radius `r` that
+/// turns by `degrees` without a corner, then square up to y = 50 and back. By hand, with a
+/// setback of `front` on the straight side, 1.5 or less on the curve and none elsewhere: the
+/// curve ends at a height r (1 - cos a), and with its own setback stays under the line
+/// y = front, so that line bounds the land over the whole width, 60 + r sin a:
+/// land = (60 + r sin a) (50 - front).
+#[test]
+fn b026_v2_a_curve_in_short_edges_keeps_the_land_of_the_arc() {
+    for (r, degrees, front, curve) in [
+        (300.0, 8.0_f64, 6.0, 1.5),
+        (100.0, 12.0, 6.0, 0.0),
+        (200.0, 6.0, 3.0, 0.0),
+        (500.0, 7.0, 6.0, 1.5),
+    ] {
+        let a = degrees.to_radians();
+        let (w, h) = (60.0 + r * a.sin(), r * (1.0 - a.cos()));
+        assert!(
+            h + curve < front,
+            "the curve and its setback stay under the line"
+        );
+        let hand = w * (50.0 - front);
+        for parts in [1_usize, 4, 6, 12, 40, 150] {
+            // The straight side, the curve, then the three others.
+            let mut v = vec![Vertex::line(0.0, 0.0)];
+            if parts == 1 {
+                v.push(Vertex::new(60.0, 0.0, (a / 4.0).tan()));
+            } else {
+                v.extend((0..parts).map(|k| {
+                    let b = a * k as f64 / parts as f64;
+                    Vertex::line(60.0 + r * b.sin(), r * (1.0 - b.cos()))
+                }));
+            }
+            v.extend([
+                Vertex::line(w, h),
+                Vertex::line(w, 50.0),
+                Vertex::line(0.0, 50.0),
+            ]);
+            let mut d = vec![curve; v.len()];
+            d[0] = front;
+            let n = v.len();
+            d[n - 3..].fill(0.0);
+            let o = Outline::new(v);
+            let found = sides(&o, SIDE_LIMIT);
+            assert_eq!(found.len(), 5, "r {r}, {parts} parts: five sides");
+            if found[1].count != parts {
+                // Near 5 degrees a curve in few edges bends less than its arc, and some of them
+                // are read as the front's own (R5): then the person is asked (R6).
+                assert_eq!((degrees, parts), (6.0, 4), "the only such case here");
+                assert!(
+                    !geom2d::near_bends(&o, &found).is_empty(),
+                    "the bend is shown"
+                );
+                continue;
+            }
+            let land = geom2d::setback(&Region::new(o, vec![]), &d, &found).expect("a setback");
+            let land = geom2d::area(&land);
+            println!("r {r}, {degrees} degrees, {parts} parts: by hand {hand:.3}, land {land:.3}");
+            close(
+                &format!("r {r}, {degrees} degrees, {parts} parts"),
+                hand,
+                land,
+                0.01,
+            );
+        }
+    }
+}
+
+/// The same on random plots: a straight side, a curve without a corner at either end, that bends
+/// out or in, and another straight side, each with a setback of its own, on any heading and
+/// both ways round. The arc is the measure for its 150 short edges.
+#[test]
+fn b026_v2_random_curves_in_short_edges_keep_the_land_of_the_arc() {
+    let mut seed = Seed(20_261_229);
+    let mut range = |a: f64, b: f64| a + (b - a) * seed.next();
+    for case in 0..600 {
+        let r = range(40.0, 600.0);
+        let a = range(7.0, 40.0).to_radians();
+        let (l, m) = (range(15.0, 60.0), range(15.0, 60.0));
+        let out = range(0.0, 1.0) < 0.5;
+        let sign = if out { 1.0 } else { -1.0 };
+        let whole = |v: f64| (v * 2.0).round() / 2.0;
+        let d = [0, 1, 2, 3, 4].map(|_| whole(range(0.0, 9.0)));
+        let turn = range(0.0, std::f64::consts::TAU);
+        let (s, c) = turn.sin_cos();
+        let build = |parts: usize| {
+            let mut p = vec![(0.0, 0.0, 0.0)];
+            let bulge = if parts == 1 {
+                sign * (a / 4.0).tan()
+            } else {
+                0.0
+            };
+            for k in 0..parts {
+                let b = a * k as f64 / parts as f64;
+                p.push((l + r * b.sin(), sign * r * (1.0 - b.cos()), bulge));
+            }
+            let e = (l + r * a.sin(), sign * r * (1.0 - a.cos()));
+            let f = (e.0 + m * a.cos(), e.1 + sign * m * a.sin());
+            let top = e.1.max(f.1).max(0.0) + 60.0;
+            p.extend([
+                (e.0, e.1, 0.0),
+                (f.0, f.1, 0.0),
+                (f.0, top, 0.0),
+                (0.0, top, 0.0),
+            ]);
+            let mut e = vec![d[0]];
+            e.extend(vec![d[1]; parts]);
+            e.extend([d[2], d[3], d[4], d[3]]);
+            let o = Outline::new(
+                p.iter()
+                    .map(|&(x, y, b)| Vertex::new(x * c - y * s, x * s + y * c, b))
+                    .collect(),
+            );
+            let found = sides(&o, SIDE_LIMIT);
+            geom2d::setback(&Region::new(o, vec![]), &e, &found).map(|s| geom2d::area(&s))
+        };
+        let (arc, edges) = (build(1).expect("the arc"), build(150).expect("the edges"));
+        // The short edges leave out a sliver between each and the arc: r² a³ / 12 n² in all.
+        // At each end the last of them points half a step off the arc, a / 2 n, so a strip as deep
+        // as the deepest setback d ends askew there: d² a / 2 n for each of the two ends.
+        let deep = d.into_iter().fold(0.0, f64::max);
+        let sliver = r * r * a.powi(3) / (12.0 * 150.0 * 150.0) + deep * deep * a / 150.0;
+        assert!(
+            (arc - edges).abs() <= sliver + 0.01,
+            "case {case}, seed 20261229: radius {r}, {a} rad, sides {l} and {m}, bends out {out}, \
+             setbacks {d:?}: the arc {arc}, its short edges {edges}, sliver {sliver}"
+        );
+    }
+}
+
+/// A straight side split off a curve by hand has its own setback alone, and all its land. The
+/// straight side is 20 m at 1.5 m; the front then bends in by 12 degrees with a radius of 300 m at
+/// 6 m, up to y = 60 and back, nothing elsewhere. The curve's edges are longer than half the
+/// straight side, so by itself the plot is read as one curve with it. By hand, as an arc:
+///
+/// - over the straight side, 20 (60 - 1.5) = 1,170;
+/// - over the curve, 300 sin 12 = 62.374 wide: 62.374 × 60 less what lies under the arc of radius
+///   294 (497.1 up to x = 294 sin 12, then 1.247 m of its last tangent, 15.7) = 3,229.7;
+/// - 4,399.7 in all.
+///
+/// Four chords leave out a sliver, r² a³ / 12 n², and end askew by at most d² a / n: 6.2 m². The
+/// whole straight side at 6 m would take about 20 × 4.5 = 90 m² too much.
+#[test]
+fn b026_v2_a_straight_side_split_off_a_curve_keeps_its_own_setback() {
+    let (r, a) = (300.0_f64, 12.0_f64.to_radians());
+    let (inner, x) = (r - 6.0, r * a.sin());
+    let u = inner * a.sin();
+    let under = r * u - (u * (inner * inner - u * u).sqrt() + inner * inner * a) / 2.0;
+    let rest = x - u;
+    let hand =
+        20.0 * 58.5 + x * 60.0 - under - rest * (r - inner * a.cos()) - rest * rest * a.tan() / 2.0;
+    close("the figure above", 4_399.7, hand, 0.05);
+    for reversed in [false, true] {
+        let mut p = vec![(0.0, 0.0)];
+        p.extend((0..=4).map(|k| {
+            let b = a * f64::from(k) / 4.0;
+            (20.0 + r * b.sin(), r * (1.0 - b.cos()))
+        }));
+        p.extend([(x + 20.0, 60.0), (0.0, 60.0)]);
+        let mut d = vec![1.5, 6.0, 6.0, 6.0, 6.0, 0.0, 0.0, 0.0];
+        let mut corner = 1;
+        // Clockwise: the corners the other way round, and each edge with its own setback.
+        if reversed {
+            p.reverse();
+            d = (0..8).map(|i| d[(6 + 8 - i) % 8]).collect();
+            corner = 6;
+        }
+        let o = outline(&p);
+        let split = [ByHand {
+            vertex: corner,
+            joined: false,
+        }];
+        let own = sides_by_hand(&o, SIDE_LIMIT, &split);
+        let land = geom2d::setback(&Region::new(o, vec![]), &d, &own).expect("a setback");
+        let land = geom2d::area(&land);
+        println!("clockwise {reversed}: by hand {hand:.2}, land {land:.2}, sides {own:?}");
+        assert!((hand - land).abs() < 6.2, "by hand {hand}, land {land}");
+    }
+}
+
+/// The same past a corner: a straight side, a corner that turns in by 10 to 60 degrees, then a
+/// curve without a corner at its end that bends out or in, and another straight side. The strip
+/// of the straight side runs on over the curve as far as over its arc.
+#[test]
+fn b026_v2_past_a_corner_a_curve_in_short_edges_keeps_the_land_of_the_arc() {
+    let mut seed = Seed(20_261_230);
+    let mut range = |a: f64, b: f64| a + (b - a) * seed.next();
+    let mut worst = 0.0_f64;
+    for case in 0..600 {
+        let r = range(40.0, 600.0);
+        let a = range(7.0, 40.0).to_radians();
+        let corner = range(10.0, 60.0).to_radians();
+        let (l, m) = (range(15.0, 60.0), range(15.0, 60.0));
+        let sign = if range(0.0, 1.0) < 0.5 { 1.0 } else { -1.0 };
+        let whole = |v: f64| (v * 2.0).round() / 2.0;
+        let d = [0, 1, 2, 3, 4].map(|_| whole(range(0.0, 9.0)));
+        let build = |parts: usize| {
+            let bulge = if parts == 1 {
+                sign * (a / 4.0).tan()
+            } else {
+                0.0
+            };
+            // The curve begins at (l, 0), headed `corner`.
+            let (s, c) = corner.sin_cos();
+            let at = |b: f64| {
+                let (x, y) = (r * b.sin(), sign * r * (1.0 - b.cos()));
+                (l + x * c - y * s, x * s + y * c)
+            };
+            let mut p = vec![Vertex::line(0.0, 0.0)];
+            p.extend((0..parts).map(|k| {
+                let q = at(a * k as f64 / parts as f64);
+                Vertex::new(q.0, q.1, bulge)
+            }));
+            let e = at(a);
+            let end = corner + sign * a;
+            let f = (e.0 + m * end.cos(), e.1 + m * end.sin());
+            let top = e.1.max(f.1).max(0.0) + 60.0;
+            // A plot whose last side leans back over the start is no plot of this kind.
+            if f.0 < l + 5.0 || f.0 < e.0 + 2.0 {
+                return None;
+            }
+            p.extend([e, f, (f.0, top), (0.0, top)].map(|q| Vertex::line(q.0, q.1)));
+            let mut e = vec![d[0]];
+            e.extend(vec![d[1]; parts]);
+            e.extend([d[2], d[3], d[4], d[3]]);
+            let o = Outline::new(p);
+            let found = sides(&o, SIDE_LIMIT);
+            let land = geom2d::setback(&Region::new(o, vec![]), &e, &found).expect("a setback");
+            Some((geom2d::area(&land), found.len()))
+        };
+        let (Some((arc, one)), Some((edges, many))) = (build(1), build(150)) else {
+            continue;
+        };
+        if one != many {
+            println!("case {case}: {one} sides with the arc, {many} with the edges");
+            continue;
+        }
+        let deep = d.into_iter().fold(0.0, f64::max);
+        // The sliver and the ends as above. At the corner the first short edge points half a step,
+        // a / 2 n, off the arc. Its moved line meets that of the straight side at a distance of
+        // (d1 - d0 cos corner) / sin corner, and sweeps a triangle of that length.
+        let reach = (d[1] - d[0] * corner.cos()) / corner.sin();
+        let sliver = r * r * a.powi(3) / (12.0 * 150.0 * 150.0)
+            + deep * deep * a / 150.0
+            + reach * reach * a / (4.0 * 150.0);
+        worst = worst.max((arc - edges).abs() - sliver);
+        if (arc - edges).abs() > sliver + 0.01 {
+            println!(
+                "case {case}: r {r:.1} a {:.1} corner {:.1} sides {l:.1} {m:.1} sign {sign} \
+                 setbacks {d:?}: arc {arc:.3} edges {edges:.3} sliver {sliver:.3}",
+                a.to_degrees(),
+                corner.to_degrees()
+            );
+        }
+    }
+    assert!(worst <= 0.01, "seed 20261230: {worst} m² beyond the sliver");
+}
+
+/// A rounded corner on every heading, drawn as a true arc and as short edges: the same sides from
+/// the same corners (B0.27 V1). The rounding of 90 degrees with a radius of 6 m is a side of its
+/// own; the four straight sides stay, so there are five. The short edges turn by 3 degrees each:
+/// from 5 degrees on each would be a side (D-197).
+#[test]
+fn b027_v1_a_rounded_corner_on_every_heading() {
+    for parts in [1_usize, 30] {
+        let mut p = vec![(0.0, 0.0), (24.0, 0.0)];
+        p.extend((1..parts).map(|k| {
+            let b = (90.0 * k as f64 / parts as f64).to_radians();
+            (24.0 + 6.0 * b.sin(), 6.0 - 6.0 * b.cos())
+        }));
+        p.extend([(30.0, 6.0), (30.0, 40.0), (0.0, 40.0)]);
+        let n = p.len();
+        let curve: Vec<usize> = (1..=parts).collect();
+        let want = [vec![0], curve, vec![n - 3], vec![n - 2], vec![n - 1]];
+        for step in 0..24 {
+            let q = turned(&p, step);
+            // The bulge of an arc that turns by 90 degrees: tan(90 / 4).
+            let bulge = |i: usize| {
+                if parts == 1 && i == 1 {
+                    22.5_f64.to_radians().tan()
+                } else {
+                    0.0
+                }
+            };
+            let o = Outline::new(
+                q.iter()
+                    .enumerate()
+                    .map(|(i, v)| Vertex::new(v.0, v.1, bulge(i)))
+                    .collect(),
+            );
+            let found = sides(&o, SIDE_LIMIT);
+            assert_eq!(runs(&found, n), want, "{parts} parts, turned {step}");
+        }
+    }
+}
+
+/// A plot whose front is a chain: straight parts `(length, 0)` and curves `(radius, turn)` in
+/// degrees, a turn below 0 bending inward, with a corner of `corner` degrees before each part.
+/// Each curve is an arc, or as many edges as `parts`. Then up to 60 m above the highest point,
+/// back and down. Each part has its setback in `d`, and the rest have none.
+fn chain(front: &[(f64, f64, f64)], d: &[f64], parts: usize) -> (Outline, Vec<f64>) {
+    let (mut x, mut y, mut heading, mut top) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+    let (mut v, mut e) = (Vec::new(), Vec::new());
+    for (&(size, bend, corner), &deep) in front.iter().zip(d) {
+        heading += corner.to_radians();
+        if bend == 0.0 {
+            v.push(Vertex::line(x, y));
+            e.push(deep);
+            x += size * heading.cos();
+            y += size * heading.sin();
+        } else {
+            let (a, sign) = (bend.to_radians(), bend.signum());
+            // The centre lies square to the heading, on the side of the bend.
+            let (cx, cy) = (
+                x - sign * size * heading.sin(),
+                y + sign * size * heading.cos(),
+            );
+            let at = |b: f64| {
+                let h = heading + b;
+                (cx + sign * size * h.sin(), cy - sign * size * h.cos())
+            };
+            for k in 0..parts {
+                let q = at(a * k as f64 / parts as f64);
+                let bulge = if parts == 1 { (a / 4.0).tan() } else { 0.0 };
+                v.push(Vertex::new(q.0, q.1, bulge));
+                e.push(deep);
+            }
+            // The highest point may lie within the curve: the same for the arc and the edges.
+            top = (0..=100)
+                .map(|k| at(a * f64::from(k) / 100.0).1)
+                .fold(top, f64::max);
+            (x, y) = at(a);
+            heading += a;
+        }
+        top = top.max(y);
+    }
+    v.push(Vertex::line(x, y));
+    v.push(Vertex::line(x, top + 60.0));
+    v.push(Vertex::line(0.0, top + 60.0));
+    e.extend([0.0; 3]);
+    (Outline::new(v), e)
+}
+
+/// The land of a chain with its sides as found, or with the corners in `joined` made one side.
+fn chain_land(front: &[(f64, f64, f64)], d: &[f64], parts: usize, joined: &[usize]) -> f64 {
+    let (o, e) = chain(front, d, parts);
+    let hand: Vec<ByHand> = joined
+        .iter()
+        .map(|&part| ByHand {
+            vertex: front[..part]
+                .iter()
+                .map(|f| if f.1 == 0.0 { 1 } else { parts })
+                .sum(),
+            joined: true,
+        })
+        .collect();
+    let own = sides_by_hand(&o, SIDE_LIMIT, &hand);
+    geom2d::area(&geom2d::setback(&Region::new(o, vec![]), &e, &own).expect("a setback"))
+}
+
+/// Short edges tell where a curve turns the other way to within one edge: the strip of a side set
+/// back by `d` then ends that much earlier or later, so its land differs by at most this.
+fn one_edge(radius: f64, degrees: f64, d: f64, parts: usize) -> f64 {
+    radius * degrees.to_radians() / parts as f64 * d
+}
+
+/// A curve that bends out and then in, and two curves with a corner between them that a person
+/// has joined: the strip of the straight side stops where the road turns away again, as over the
+/// arcs. Both plots are a fresh reviewer's; the arcs' land is that of before the repair.
+#[test]
+fn b026_v2_curves_that_bend_both_ways_keep_the_land_of_their_arcs() {
+    let s = [(25.8, 0.0, 0.0), (160.0, 9.3, 0.0), (228.0, -8.5, 0.0)];
+    let d = [9.0, 1.0, 1.0];
+    let arc = chain_land(&s, &d, 1, &[]);
+    for parts in [20, 150] {
+        let land = chain_land(&s, &d, parts, &[]);
+        println!("S-curve, {parts}: arc {arc:.2}, edges {land:.2}");
+        assert!(
+            (arc - land).abs() < one_edge(160.0, 9.3, 9.0, parts),
+            "{parts}: arc {arc}, edges {land}"
+        );
+    }
+    let two = [(30.0, 0.0, 0.0), (200.0, 8.0, 0.0), (200.0, 12.0, -7.0)];
+    let d = [8.0, 1.0, 1.0];
+    let arc = chain_land(&two, &d, 1, &[2]);
+    println!("joined: arc {arc:.2}");
+    close("joined, as arcs", 6_081.9, arc, 0.1);
+    for parts in [20, 150] {
+        let land = chain_land(&two, &d, parts, &[2]);
+        println!("joined, {parts}: edges {land:.2}");
+        assert!(
+            (arc - land).abs() < one_edge(200.0, 12.0, 8.0, parts),
+            "{parts}: arc {arc}, edges {land}"
+        );
+    }
+}
+
+/// Any front of straight parts, curves and corners with one setback along all of it: the short
+/// edges give the land of the arcs, but for the slivers of the earlier tests.
+#[test]
+fn b026_v2_one_setback_along_any_front_gives_the_land_of_its_arcs() {
+    let mut seed = Seed(20_261_231);
+    let mut range = |a: f64, b: f64| a + (b - a) * seed.next();
+    let mut held = 0;
+    for case in 0..600 {
+        let mut front = vec![(range(15.0, 60.0), 0.0, 0.0)];
+        for _ in 0..(range(1.0, 5.0) as usize) {
+            let corner = if range(0.0, 1.0) < 0.35 {
+                range(-30.0, 30.0)
+            } else {
+                0.0
+            };
+            let (size, bend) = (range(40.0, 400.0), range(7.0, 25.0));
+            front.push(match range(0.0, 8.0) as usize {
+                0 | 1 => (size.min(60.0), 0.0, corner),
+                2..5 => (size, bend, corner),
+                _ => (size, -bend, corner),
+            });
+        }
+        let deep = (range(0.0, 9.0) * 2.0).round() / 2.0;
+        let d = vec![deep; front.len()];
+        // A front that turns back on itself is no plot.
+        let mut to = 0.0_f64;
+        if front.iter().any(|f| {
+            let from = to + f.2;
+            to = from + f.1;
+            from.abs().max(to.abs()) > 80.0
+        }) {
+            continue;
+        }
+        let (arcs, edges) = (chain(&front, &d, 1).0, chain(&front, &d, 100).0);
+        // Two curves that run on into each other can be read as one: then it is another front.
+        if sides(&arcs, SIDE_LIMIT).len() != sides(&edges, SIDE_LIMIT).len() {
+            continue;
+        }
+        held += 1;
+        let (arc, land) = (
+            chain_land(&front, &d, 1, &[]),
+            chain_land(&front, &d, 100, &[]),
+        );
+        // As in the tests above: the sliver, the two ends, and at a corner the triangle that the
+        // moved line of the first short edge sweeps, half a step off the arc, up to where it
+        // meets the next moved line: here after d tan(corner / 2), and at the last side, which is
+        // upright and has no setback, after d / sin(corner).
+        let mut sliver = 0.0;
+        let mut heading = 0.0_f64;
+        for (i, &(r, bend, corner)) in front.iter().enumerate() {
+            heading += corner + bend;
+            if bend == 0.0 {
+                continue;
+            }
+            let a = bend.abs().to_radians();
+            let after = front.get(i + 1).map_or(0.0, |f| f.2);
+            let tilt = a / 200.0;
+            sliver += r * r * a.powi(3) / (12.0 * 1e4) + deep * deep * a / 100.0;
+            for c in [corner, after] {
+                let reach = deep * (c.to_radians() / 2.0).tan();
+                sliver += reach * reach * tilt / 2.0;
+            }
+            if i + 1 == front.len() {
+                let reach = deep / (90.0 - heading).to_radians().sin().abs();
+                sliver += reach.min(r * a).powi(2) * tilt / 2.0;
+            }
+        }
+        assert!(
+            (arc - land).abs() <= sliver + 0.01,
+            "case {case}, seed 20261231: {front:?}, setback {deep}: arcs {arc}, edges {land}, \
+             sliver {sliver}"
+        );
+    }
+    assert!(held > 300, "{held} fronts compared");
+}

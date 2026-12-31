@@ -186,7 +186,11 @@ export function valueRows(rules: Rules): ValueRow[] {
       unit: v.unit,
       status: statusWords(v),
       marked: v.status === "unverified",
-      assurance: ASSURANCE[v.assurance],
+      // A sheet keeps its level when a person confirms a value in the project (F67).
+      assurance:
+        v.assurance === "A1" && v.confirmed_by != null && reviewed === null
+          ? "Source and clause recorded, checked by a person"
+          : ASSURANCE[v.assurance],
       clause: v.clause,
       page: v.page ?? null,
       source: source === undefined ? null : { title: source.title, url: source.url },

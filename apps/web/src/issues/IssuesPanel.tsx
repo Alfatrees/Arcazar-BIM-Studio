@@ -89,7 +89,7 @@ function List({ drawn }: { drawn: boolean }) {
   if (fault !== null)
     return (
       <Notice data-fault="web.issues.unavailable">
-        {UNAVAILABLE} {fault}
+        {UNAVAILABLE} {fault} They are asked for again by themselves, every few seconds.
       </Notice>
     );
   if (list === null) return <p className="issues-quiet">Reading the issues.</p>;
@@ -156,7 +156,7 @@ function List({ drawn }: { drawn: boolean }) {
         <Empty>
           {run === null
             ? last === null
-              ? "No issues yet. The self-audit looks a minute after you pause."
+              ? "The self-audit has found no issues yet. It looks a minute after you pause."
               : "No open issues."
             : list.audit.seen.includes(run)
               ? "The self-audit found nothing wrong with this run."

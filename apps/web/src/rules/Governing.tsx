@@ -460,6 +460,9 @@ export function Governing() {
           </Button>
         </div>
       )}
+      {!governed && found === null && said === null && (
+        <p className="panel-note">Reading the bye-laws of this place…</p>
+      )}
       {governed && (
         <InForce
           rules={rules}

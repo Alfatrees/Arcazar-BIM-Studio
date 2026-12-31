@@ -376,6 +376,16 @@ test("what the sheet does not check, and where the bye-law disagrees with itself
   });
   await notes.getByText("Where the bye-law disagrees with itself").click();
   await expect(notes.getByText("9.2.3 Note-3").first()).toBeVisible();
+  // B0.26: a value still open says so and why, in the list and beside the rule.
+  const ratio = panel(page).locator('[data-value="far.base"]');
+  await ratio.locator(".rules-value-head").click();
+  await expect(ratio.locator(".rules-status")).toHaveText("Unverified");
+  await expect(ratio.locator("[data-note]")).toHaveText(/^Not verified\. /);
+  await expect(
+    panel(page)
+      .getByRole("region", { name: "Rules that govern" })
+      .locator('[data-rule="far.base"] [data-review]'),
+  ).toHaveText(/^Not verified\. /);
 });
 
 test("B0.20 V5: Lucknow is proposed and applies only once confirmed; for Noida nothing is held", async ({
@@ -437,10 +447,11 @@ test("B0.20 V6 and V9: from a new project to the envelope with no attach, then a
     "plot from 1,000 to below 3,000 m²",
   );
   await expect(front.locator('[data-rule="setback.front"]')).toContainText("I/1150135/2025");
-  // B0.26: who reviewed a value, and why one is still open, in the list and beside the rule.
+  // B0.26: who reviewed a value, in the list and beside the rule. Every value of an office is
+  // read since D-211; one still open is looked at below, and in the test of a house's sheet.
   const review = "Second review by Claude, 25 Dec 2026";
   const governed = front.locator('[data-rule="setback.front"] [data-review]');
-  await expect(governed).toHaveText(/^Not verified\. /);
+  await expect(governed).toHaveText("Second review by Claude, 31 Dec 2026");
   const coverage = panel(page).locator('[data-value="coverage.max"]');
   await coverage.locator(".rules-value-head").click();
   await expect(coverage.locator(".rules-status")).toHaveText("Reviewed by Claude");
@@ -453,8 +464,8 @@ test("B0.20 V6 and V9: from a new project to the envelope with no attach, then a
   await expect(coverage.locator(".rules-status")).toHaveText("Reviewed by Claude");
   const least = panel(page).locator('[data-value="road.min_width"]');
   await least.locator(".rules-value-head").click();
-  await expect(least.locator(".rules-status")).toHaveText("Unverified");
-  await expect(least.locator("[data-note]")).toHaveText(/^Not verified\. /);
+  await expect(least.locator(".rules-status")).toHaveText("Reviewed by Claude");
+  await expect(least.locator("[data-note]")).toHaveText(/^In a residential zone 24 m/);
   await page.screenshot({ path: "test-results/b020-v6-envelope.png" });
 
   // The library page, its own page: the state, the use, the values with clauses, the orders.
@@ -470,8 +481,15 @@ test("B0.20 V6 and V9: from a new project to the envelope with no attach, then a
   );
   await expect(database.locator('[data-rule="coverage.max"] [data-review]')).toHaveText(review);
   await expect(database.locator('[data-rule="road.min_width"] [data-review]')).toHaveText(
+    "Second review by Claude, 31 Dec 2026",
+  );
+  const listed = database.getByLabel("Building use");
+  const house = listed.locator("option", { hasText: /^Residential plotted single unit,/ });
+  await listed.selectOption((await house.getAttribute("value")) ?? "");
+  await expect(database.locator('[data-rule="far.base"] [data-review]')).toHaveText(
     /^Not verified\. /,
   );
+  await listed.selectOption({ label: OFFICE_LISTED });
   await expect(
     database.getByRole("region", { name: "Orders and sources" }).getByRole("link").first(),
   ).toHaveAttribute("href", /^https?:/);

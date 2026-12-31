@@ -951,7 +951,7 @@ export function createShellStore(storage: Storage): StoreApi<ShellState> {
               case "project.close":
                 set({
                   menu: "projects",
-                  status: "Close project: choose All projects in the Projects menu.",
+                  status: "Close project: choose All projects in the menu at the top left.",
                 });
                 return;
               case "tool.select":
@@ -1307,9 +1307,9 @@ function withoutDrawings(views: ViewId[], active: ViewId | null) {
 }
 
 const REQUEST_WORDS: Record<ShellRequest, string> = {
-  "project.new": "New project: choose All projects in the Projects menu to make one.",
-  "project.open": "Open project: choose one in the Projects menu.",
-  "project.recent": "Recent projects: your projects are listed in the Projects menu.",
+  "project.new": "New project: choose All projects in the menu at the top left to make one.",
+  "project.open": "Open project: choose one in the menu at the top left.",
+  "project.recent": "Recent projects: your projects are listed in the menu at the top left.",
   "project.settings":
     "Project settings: the project's name, location and units open when you sign in.",
 };

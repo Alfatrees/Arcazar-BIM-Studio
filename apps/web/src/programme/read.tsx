@@ -50,6 +50,9 @@ export function useProgramme(tools: ModelTools | null): Read | null {
         tools.query<TemplateInfo[]>("templates", {}),
         tools.query<SpaceTypeInfo[]>("space_types", {}),
       ]);
+      // A building is never called a block on the screen; the catalogue takes the name with its
+      // next version (backlog 179).
+      for (const t of templates) t.label = t.label.replace(/\bblock\b/, "building");
       return { programme, totals, compared, relations, templates, spaceTypes };
     };
     load().then((r) => {

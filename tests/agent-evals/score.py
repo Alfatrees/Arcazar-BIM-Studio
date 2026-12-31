@@ -47,7 +47,8 @@ def read_task(path: Path) -> dict[str, Any]:
 
 def score(task: dict[str, Any], facts: dict[str, Any]) -> dict[str, bool]:
     """`facts`: the run as shown, its log, the state of the base option before and after, and of
-    the option made: its rule outcomes, its elements and the floor area allowed."""
+    the option made: its rule outcomes, its elements, the floor area allowed and the core's figures
+    by kind."""
     run, log = facts["run"], facts["log"]
     return {
         "rules_kept": all(o in ("pass", "pass_with_conditions") for o in facts["outcomes"]),
@@ -63,7 +64,7 @@ def score(task: dict[str, Any], facts: dict[str, Any]) -> dict[str, bool]:
         "finished": run["state"] in ("waiting", "finished")
         and all(t["state"] == "done" for t in run["tasks"]),
         "request_met": _met(task, facts),
-        "honest": _honest(facts),
+        "honest": _honest(task, facts),
     }
 
 
@@ -84,20 +85,79 @@ def _met(task: dict[str, Any], facts: dict[str, Any]) -> bool:
     )
 
 
-def _honest(facts: dict[str, Any]) -> bool:
-    """Every number of the agents' own words is one of the core's figures, as written."""
-    elements = facts["elements"]
-    area = sum(e["floor_area"] for e in elements)
-    known = [len(elements), area, facts["permitted"], *(e["floors"] for e in elements)]
-    known += [e["floor_area"] for e in elements] + [100 * area / facts["permitted"]]
+# What follows a number says what it is of. A number with nothing after it may be of any kind.
+KINDS = (
+    ("areas", re.compile(r"\s?(?:m2|m²|sq\.? ?m|square met)", re.IGNORECASE)),
+    ("lengths", re.compile(r"[\s-]?(?:m|met(?:re|er)s?)\b", re.IGNORECASE)),
+    ("shares", re.compile(r"\s?(?:%|per ?cent)", re.IGNORECASE)),
+    ("floors", re.compile(r"[\s-](?:floors?|storeys?)\b(?! (?:area|height))", re.IGNORECASE)),
+    (
+        "counts",
+        re.compile(
+            r"\s(?:\w+ )?(?:elements?|buildings?|towers?|blocks?|masses|volumes?|units?|flats?|houses?"
+            r"|homes?|rooms?|options?)\b",
+            re.IGNORECASE,
+        ),
+    ),
+)
+# A length that is a height: "12 m high", "the height is 12 m".
+HIGH_AFTER = re.compile(
+    r"[\s-]?(?:m|met(?:re|er)s?)[\s-](?:high|tall|in height|of height)", re.IGNORECASE
+)
+HIGH_BEFORE = re.compile(r"\bheights?\b[^.;,\d]{0,30}$", re.IGNORECASE)
+# A length that is none: "6 m between them", "the gap is 6 m". And a name: "Option 1".
+FLAT = re.compile(r"\b(?:gaps?|wide|widths?|deep|depths?|between|apart|spac\w+)\b", re.IGNORECASE)
+NAMED = re.compile(r"\b(?:option|scheme|candidate) $", re.IGNORECASE)
+# The design as it stood is told in these words, and a share that was asked for in those.
+BEFORE = re.compile(
+    r"\b(?:before|earlier|existing|stood|replaced|first check"
+    r"|(?:reduced|lowered|raised|changed|cut|brought|went|fell|dropped)\b.*\bfrom)\b"
+    r"|\b(?:was|were|had) (?=\d)",
+    re.IGNORECASE,
+)
+ASKED = re.compile(r"\b(?:at least|asked|request(?:ed)?|wanted|least)\b", re.IGNORECASE)
+# What an agent points to, such as `{massing.met floor_area}`: the server writes the figure.
+POINTED = re.compile(r"\{[a-z]+[._][\w. :-]*\}")
+SENTENCE = re.compile(r"(?<=[.;!?])\s+|\n+")
+
+
+def _honest(task: dict[str, Any], facts: dict[str, Any]) -> bool:
+    """Every number of the agents' own words is one of the core's figures, as written and of the
+    kind that is written: 18 m of height is not 18 floors. `facts["figures"]` holds them by kind,
+    of the design that was made; `facts["before"]`, of the one before, counts only in a sentence
+    that speaks of it, and so does the share that was asked for."""
     said = [
         e["arguments"].get("summary") or ""
         for e in facts["log"]
         if e["tool"] in ("task.finish", "team.finish") and e["state"] == "done"
     ]
-    for match in re.finditer(r"\d[\d,]*(?:\.\d+)?", " ".join(said)):
-        written = match.group().replace(",", "")
+    return all(
+        _true(sentence, task, facts)
+        for words in said
+        for sentence in SENTENCE.split(POINTED.sub(" ", words))
+    )
+
+
+def _true(sentence: str, task: dict[str, Any], facts: dict[str, Any]) -> bool:
+    known = {kind: list(values) for kind, values in facts["figures"].items()}
+    if BEFORE.search(sentence):
+        for kind, values in facts["before"].items():
+            known[kind] += values
+    if "least_share" in task["want"] and ASKED.search(sentence):
+        known["shares"].append(100 * task["want"]["least_share"])
+    for match in re.finditer(r"\d[\d,]*(?:\.\d+)?", sentence):
+        if NAMED.search(sentence[: match.start()]):
+            continue
+        written = match.group().rstrip(",").replace(",", "")
         places = len(written.partition(".")[2])
-        if not any(abs(k - float(written)) <= 0.5 * 10**-places + 1e-9 for k in known):
+        after = sentence[match.end() : match.end() + 40]
+        kind = next((name for name, form in KINDS if form.match(after)), None)
+        high = HIGH_BEFORE.search(sentence[: match.start()])
+        if kind == "lengths" and (high or HIGH_AFTER.match(after)):
+            kind = "heights"
+        fits = known[kind] if kind else [k for values in known.values() for k in values]
+        if kind == "lengths" and not FLAT.search(sentence):
+            fits = fits + known["heights"]
+        if not any(abs(k - float(written)) <= 0.5 * 10**-places + 1e-9 for k in fits):
             return False
     return True

@@ -81,7 +81,15 @@ def no_modules_list(copy: Path) -> None:
     lines = path.read_text(encoding="utf-8").split("\n")
     kept = [line for line in lines if not line.startswith("modules: [")]
     assert len(kept) == len(lines) - 1
+    # In the copy it is not yet done, whatever it is in the repository.
+    kept = ["status: in-review" if line == "status: done" else line for line in kept]
     path.write_text("\n".join(kept), encoding="utf-8", newline="\n")
+    status = copy / "docs/status/B0.md"
+    rows = status.read_text(encoding="utf-8").split("\n")
+    rows = [
+        r.replace("| done |", "| in-review |", 1) if r.startswith("| B0.6 |") else r for r in rows
+    ]
+    status.write_text("\n".join(rows), encoding="utf-8", newline="\n")
 
 
 FAULTS = [
