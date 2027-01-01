@@ -5,17 +5,17 @@ type: plan
 section: 11
 status: approved
 owner: Prakash
-updated: 2026-12-24
+updated: 2027-01-02
 summary: "Architecture, the three languages, the geometry layer and library register, engineering rules, database and folder structure; the authority inside the Python server, deferred parts and their triggers, named library changes, the public repository"
 read_when: "Any architectural choice, adding a library, the database or the repository layout"
-source: "Arcazar BIM Studio - Core Development Plan.html, section 11; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
+source: "Arcazar BIM Studio - Core Development Plan.html, section 11; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179) and 2027-01-02 (D-213 to D-219)"
 editable_by_agent: false
 ---
 # 11 Technology
 
 What the application is made of: four layers on one Rust core, a geometry layer assembled from proven permissive libraries, a conventional database, and a repository laid out so each part can be built and tested on its own.
 
-> **Revised 2026-12-12 (D-103).** The design is one Python server that hosts the Rust core, one PostgreSQL 18 database and one file store, with the browser running the same core. Walls, slabs and openings are cut by our own sweep-and-clip kernel (D-109). The authority that orders and checks commands is a Rust library inside the Python server (§11.7). Heavier parts wait for a measured trigger (§11.7). Every library change is named (§11.8). The repository is public and the licence stays proprietary (§11.9). **In force since D-166 and D-159:** the agents run on our own job queue and our own loop, not on DBOS and Pydantic AI, and the core writes the PDF. The full architecture, with its diagrams and decision records ADR-001 to ADR-066, is in `docs/core-build-plan/15-architecture.md`.
+> **Revised 2026-12-12 (D-103).** The design is one Python server that hosts the Rust core, one PostgreSQL 18 database and one file store, with the screen running the same core. In Release 1 all of them run on the person's own computer, inside one desktop application (D-213). Walls, slabs and openings are cut by our own sweep-and-clip kernel (D-109). The authority that orders and checks commands is a Rust library inside the Python server (§11.7). Heavier parts wait for a measured trigger (§11.7). Every library change is named (§11.8). The repository is public and the licence stays proprietary (§11.9). **In force since D-166 and D-159:** the agents run on our own job queue and our own loop, not on DBOS and Pydantic AI, and the core writes the PDF. The full architecture, with its diagrams and decision records ADR-001 to ADR-066, is in `docs/core-build-plan/15-architecture.md`.
 
 ## 11.1 System architecture
 
@@ -31,16 +31,16 @@ Four layers, each calling only the one below. The project core is the product an
 | **Rendering** | Live view on Three.js, WebGL2 first, behind our own renderer interface; WebGPU only at a measured need (§11.7). Renders from image models guided by the live view (D-047). | A mature open-source library saves months against writing a renderer. See Render studio. WebGPU ships in Chrome, Edge, Firefox and Safari, including Chrome on Android and Safari on iOS 26. Firefox on Android and Linux was still in progress in November 2025. |
 | **Interface** | TypeScript and React, with the Rust core in a background worker. The standard screen parts are our own (D-178). | Matches your current app. The canvas stays responsive while the core computes. |
 | **Maps** | MapLibre with open data, optional paid backdrop | Open renderer and data, so the context model can be stored and edited |
-| **Mobile** | After the web application works, in phase B6: an installable web app or a native shell | Tauri 2 has supported iOS and Android since October 2024. Its authors said the mobile developer experience lagged desktop, so the shell is chosen after a trial at the start of B6. |
-| **Desktop** | Not built now (D-039). The same application can later be wrapped in a light desktop shell (Tauri) if customers need to work without a connection. | The browser gives sharing by link, instant updates and no installer. A review of an earlier desktop attempt found that its installer, signing, updates and bundled Python took effort without shipping (D-039). |
-| **Supported browsers** | First: Chrome and Edge on computers, current and previous version. Second: Firefox, and Safari 26 or later, with a smoke test on every build (D-039). | Chrome and Edge have WebGPU and 64-bit WebAssembly memory. Safari has WebGPU from version 26 but not 64-bit memory yet. |
+| **Mobile** | After the desktop application works, in phase B6: an installable web app or a native shell | Tauri 2 has supported iOS and Android since October 2024. Its authors said the mobile developer experience lagged desktop, so the shell is chosen after a trial at the start of B6. |
+| **Desktop** | Release 1 (D-213): a window in Tauri 2 that starts and stops a private PostgreSQL and the present Python server on the person's computer. The data and the files are in a folder outside the program (B1.22). The installer, updates, backup and restore come in B1.23. Electron is the way back if the graphics trial of B1.22 fails. | Everything stays on the person's computer and works without internet. The server and the migrations stay one set for desktop and hosting, chosen by one setting. |
+| **Supported browsers** | For development, and if the service is ever hosted (B1.20). First: Chrome and Edge on computers, current and previous version. Second: Firefox, and Safari 26 or later, with a smoke test on every build (D-039). | Chrome and Edge have WebGPU and 64-bit WebAssembly memory. Safari has WebGPU from version 26 but not 64-bit memory yet. |
 | **Database** | PostgreSQL 18 (D-067) for records, history and the agent journal; file storage by content hash for snapshots and files; our own leased job queue (`server.jobs`) for long jobs and agent runs (D-166) | Standard, well-understood parts. Detail under Database. |
 | **Voice** | Speech to text in the browser or through the model gateway | Hold-to-talk first, then continuous listening |
-| **Server** | Python for sign-in, payments, jobs, the agent service, self-audit and repair, and documents. The Rust core is called from Python for all calculation, on worker threads with Python's lock released (added in B0.13, D-112). The authority (`core.authority`) is a Rust library inside this server (§11.7). | Python has the AI, IFC, spreadsheet and document libraries. Rust carries the speed path. D-003 stands. |
+| **Server** | Python for sign-in, jobs, the agent service, self-audit and repair, and documents. The Rust core is called from Python for all calculation, on worker threads with Python's lock released (added in B0.13, D-112). The authority (`core.authority`) is a Rust library inside this server (§11.7). | Python has the AI, IFC, spreadsheet and document libraries. Rust carries the speed path. D-003 stands. |
 | **Agents** | Our own queue (`server.jobs`) behind a small interface, and our own loop of model calls and tools through the gateway. DBOS Transact passed its trial on 2026-12-22 and was not taken; it stays the way back if our engine fails its restart check. Pydantic AI is not used. No LangGraph (D-166). | One database, every table under forced row-level security, no extra server to run. See `docs/core-build-plan/08-agents-context-and-audit.md` §8.11. |
 | **Storage** | Every change saved as a command in an append-only log | Undo, options as branches and the audit trail from one mechanism |
 | **Collaboration** | One person per account until office accounts arrive in B5.10 (D-110). Commands are ordered by the authority library on the server from the start. | Simple and correct |
-| **Billing** | Subscription plans with usage credits for AI and cloud rendering | The two costs that scale with use are metered |
+| **Billing** | None. The application holds no prices, credits or billing; a person uses their own AI key (D-213) | Payment belongs to hosting (B1.20, optional) |
 
 ## 11.2 Rust: how heavy it is, and how modelling works in it
 
@@ -127,7 +127,7 @@ Each licence below was read on the library's own repository or package page. Nam
 | **File formats** |  |  |  |  |
 | **[web-ifc](https://github.com/ThatOpen/engine_web-ifc)** | Reads IFC in the browser, for import | MPL 2.0: allowed in a closed product, but changes to its own files must be published | The common IFC engine for web BIM | Browser import only, used unmodified and kept separate, from B3. IFC files are written by our own Rust IFC writer (§11.8) |
 | **[ifc-lite](https://github.com/louistrue/ifc-lite)** | IFC engine in Rust with 2D drawings and clash checks | MPL 2.0 | Young: about 450 stars | Watched. Trialled against web-ifc in B3. |
-| **[dxf-rs](https://github.com/ixmilia/dxf-rs)** | Reads and writes DXF in Rust | MIT | About 140 stars | Watched (D-049): it reads the clock and draws random numbers on every load, which the core may not do. DXF is read by our own narrow reader in `crates/interop/` (built in B0.5 and fuzzed; sandboxed parsing of uploads is to come, ADR-059) and written by our own writer from B2, proven by opening every export in AutoCAD |
+| **[dxf-rs](https://github.com/ixmilia/dxf-rs)** | Reads and writes DXF in Rust | MIT | About 140 stars | Watched (D-049): it reads the clock and draws random numbers on every load, which the core may not do. DXF is read by our own narrow reader in `crates/interop/` (built in B0.5 and fuzzed; sandboxed parsing of uploads is to come, ADR-059) and written by our own writer from B2.6, proven by opening every export in AutoCAD |
 | **On the server, in Python** |  |  |  |  |
 | **[IfcOpenShell](https://github.com/IfcOpenShell/IfcOpenShell)** | Independent IFC checker: a validation report on our exports and on consultants' models | LGPL 3.0 | The standard open IFC toolkit | Validation only. Server only, used unmodified as a library. Never sent to the browser. From B3. |
 | **[openpyxl](https://openpyxl.readthedocs.io/)** | Writes and reads Excel files: area statements, bills of quantities, rate books | MIT | The usual Python library for Excel files | Default, from B0 |
@@ -201,7 +201,7 @@ About 50 tables in nine groups, on standard parts. The building model itself is 
 
 1. **Browser**: A working copy of the model in the core, with a local cache of the last saved state
 2. **Server**: Checks permissions, orders the commands through the authority library, runs jobs
-3. **PostgreSQL 18**: Records, the command history, content, runs and their journal, billing
+3. **PostgreSQL 18**: Records, the command history, content, runs and their journal
 4. **File storage**: Saved states, uploads, exports, renders, map data, assets, stored by content hash. A file is stored before its record (built); write-once storage is still to come (D-112)
 5. **Durable workflows**: Agent runs, analyses, exports and renders. They run on our own leased job queue (`server.jobs`), which stays (D-166)
 
@@ -224,7 +224,7 @@ For search, reports and dashboards, each revision also writes a plain copy of it
 | **Agents** | Built in B0.7: agents, agent_runs, agent_tasks, agent_steps, agent_calls, agent_tokens. Later: evaluations, threads, thread_messages, memories | Agent settings, skills, every run with its model, usage, cost and outcome, evaluation scores over time, chat threads held by project, and memory at its three scopes. The journal tables are our own record of every run and what a run restarts from (D-166) |
 | **Work** | jobs, renders, exports, uploads, context_layers | Long tasks and their results, and imported map layers with their source and licence |
 | **Reporting** | element_index, quantity_lines | A searchable copy of every element and every measured quantity, per revision |
-| **Business** | plans, subscriptions, usage_events, invoices | Subscription plans and metered use of AI and rendering |
+| **Business** | plans, subscriptions, invoices | Not built. Only if hosting is ordered (B1.20) |
 | **Safety** | audit_log, audit_runs, issues, issue_messages, repairs, audit_marks, audit_switch | Sign-ins, permission changes, exports and agent actions outside the model. Every self-audit with its findings, and every repair with what was wrong, what changed and the result. |
 
 ### One row in the command history
@@ -239,7 +239,7 @@ For search, reports and dashboards, each revision also writes a plain copy of it
 | Format version | 3 |
 | Time | 6 Dec 2026, 14:05 |
 
-> Each account's data, and each project's within it, is separated at the database level by row-level security that is switched on and forced on every table (D-105), backed up daily, and exportable in full. Where customer data must stay in India, the database and storage are hosted in an Indian region.
+> Each account's data, and each project's within it, is separated at the database level by row-level security that is switched on and forced on every table (D-105), backed up, and exportable in full. In Release 1 it stays on the person's own computer, and backup and restore are on the screen (B1.23).
 
 ## 11.6 Folder structure
 
@@ -292,9 +292,10 @@ arcazar/
 │  │     ├─ panels/          inspector, layers, levels, options, history
 │  │     ├─ agent-dock/      chat, voice, agent activity
 │  │     └─ state/           link to the core and the server
+│  ├─ desktop/               the desktop shell (Tauri 2), from B1.22
 │  └─ mobile/                phase B6
 ├─ services/
-│  ├─ api/                   Python: server, sign-in, payments, jobs
+│  ├─ api/                   Python: server, sign-in, jobs
 │  ├─ agents/                Python: agent runtime, context packs, rule research, skills, evaluations
 │  ├─ audit/                 Python: self-audit checks, issue triage, repair runs
 │  ├─ documents/             Python: reports, spreadsheets, Word and PDF output
@@ -319,7 +320,7 @@ arcazar/
 │  ├─ render-scenes/         fixed test scenes for the live view and the image-model guides
 │  └─ agent-evals/           briefs and sites with scoring
 ├─ tools/                    scripts, licence check, data import
-└─ infra/                    database migrations, deployment, release pipeline
+└─ infra/                    database migrations, installer, release pipeline
 ```
 
 ### Inside a project
@@ -346,13 +347,13 @@ Project folders follow the pipeline. Most of what they show is a view of the one
 
 ## 11.7 The server, the authority, and what waits for a trigger
 
-**One server, one database, one file store.** The application server is one always-on Python process. It hosts the Rust core and, inside it, the **authority** (`core.authority`): a pure Rust library with no input or output of its own that orders commands, checks their version, validates them, and applies a proposal by re-executing it. It is to verify approval signatures and never to sign; signing belongs to the approvals component (`server.approvals`), which gets its own key file in B1.11 (moved from B0.7, D-179) and its own process, origin and key service at go-live. Until B1.11 an approval is a server-side record (B0.13), and only a person's own sign-in can keep an option. This is FO-3's default (`docs/core-build-plan/12-phases-and-packages.md` § 12.7): a library inside the Python server, not a separate Rust service, so D-003 stands. It needs one always-on instance, locally and at go-live; it does not fit a server that scales to zero or to many copies.
+**One server, one database, one file store.** The application server is one always-on Python process. It hosts the Rust core and, inside it, the **authority** (`core.authority`): a pure Rust library with no input or output of its own that orders commands, checks their version, validates them, and applies a proposal by re-executing it. It is to verify approval signatures and never to sign; signing belongs to the approvals component (`server.approvals`), which gets its own key file in B1.11 (moved from B0.7, D-179), and its own process, origin and key service only if the service is hosted (B1.20). Until B1.11 an approval is a server-side record (B0.13), and only a person's own sign-in can keep an option. This is FO-3's default (`docs/core-build-plan/12-phases-and-packages.md` § 12.7): a library inside the Python server, not a separate Rust service, so D-003 stands. It needs one instance that stays on while projects are open; hosted, it does not fit a server that scales to zero or to many copies.
 
 The fault this answered was measured: core calls ran on the server's request loop, so one slow call stalled every user. B0.13 moved core calls to worker threads with Python's lock released (D-112).
 
 **The log key is the fence.** Three written conditions make the command log's key enough to keep one writer per project: the insert asserts its predecessor; the command, its change set, its projections and its approval record commit in one transaction; effects outside the database come after the commit or are safe to repeat.
 
-**Local now, cloud at go-live.** D-061 stands: everything is built and tested on this computer, and cloud parts are switched on one by one at a phased go-live, on Google Cloud, Mumbai (D-037). The mapping of each part to its local and cloud form is in `docs/core-build-plan/15-architecture.md` section 21.1.
+**On the person's computer; hosting is an option (D-213).** Release 1 runs whole on the person's own computer. If the owner orders hosting (B1.20), the same server and the same migrations run on Google Cloud, Mumbai (D-037), chosen by one setting. The mapping of each part to its local and cloud form is in `docs/core-build-plan/15-architecture.md` section 21.1.
 
 **Deferred parts and their triggers.** Each heavier part has one measured trigger. Until it is met, the part is not built and not designed further. All triggers are proposals adopted with the plan (D-103).
 
@@ -361,14 +362,14 @@ The fault this answered was measured: core calls ran on the server's request loo
 | The authority as a separate Rust service | A Rust library inside the Python server, with Python's lock released | Command acknowledgement p95 above 150 ms under the load test, or one node cannot hold the open projects (FO-3) |
 | Leases and fencing tokens | The log key with the three conditions | More than one writer node per project is deployed and a test shows the key is not enough |
 | A second always-on instance, with project placement | One instance | The first instance's memory or processor is the measured limit under real load |
-| A second region | Mumbai only; the backup bucket | A customer contract requires it, or the recovery targets set at go-live cannot be met without it |
+| A second region | Mumbai only; the backup bucket | A customer contract requires it, or the recovery targets set for hosting cannot be met without it |
 | Self-hosted telemetry | Managed logging, metrics and tracing | The managed bill exceeds the cost of running our own, with an operator in place |
 | An incremental framework (salsa) | Hand-written memo tables from B0.14 | The 50,000-element measurement fails with memo tables |
 | Log partitioning | One table, project first in every key | A size alarm on the log tables |
 | Loading a project in parts | Whole project in memory, limit 250,000 elements | A real project exceeds a reference machine's memory budget |
 | WebGPU renderer | WebGL2 | A measured frame-time failure that WebGL2 cannot fix |
 | Vector search; a knowledge graph | Exact lookup and PostgreSQL full-text search | The retrieval test set fails with full-text search |
-| Tool server for outside assistants, reachable from the internet | Built in B0.7 and in use, from this computer only (D-148, D-170) | Go-live, with sign-in by OAuth |
+| Tool server for outside assistants, reachable from the internet | Built in B0.7 and in use, from this computer only (D-148, D-170) | Hosting (B1.20), with sign-in by OAuth |
 | A live co-editing engine for text and comments | Server-ordered commands | Live co-editing of long text is built (with office accounts, B5.10 to B5.12, D-110) and command ordering proves too coarse |
 | A policy engine (Cedar, OpenFGA) | One permission check over one table | A customer needs to define their own policy |
 | Per-person encryption keys | Erasure by deleting rows | A lawyer says they are required |
@@ -386,8 +387,8 @@ Status words: **in use now** · **at phase or trigger** · **candidate (trial fi
 | Library or service | Status | Licence | Note |
 | --- | --- | --- | --- |
 | Rust core; TypeScript and React screens; Python server; PyO3 0.30.1 | In use now | PyO3: MIT or Apache-2.0 | D-003 stands |
-| PostgreSQL 18 | In use now (D-067) | PostgreSQL | One instance |
-| Google Cloud, Mumbai (D-037) | At go-live | Service terms | Local only until then (D-061) |
+| PostgreSQL 18 | In use now (D-067) | PostgreSQL | One private instance, shipped with the application |
+| Google Cloud, Mumbai (D-037) | Only for hosting (B1.20, optional) | Service terms | Not used by Release 1 (D-213) |
 | DBOS Transact | At trigger (the way back) | MIT | Passed the trial of 2026-12-22 and not taken: its 15 tables carry no account or project and no row-level security, and it brings about 27 packages (D-166). Its library is free for production use; its control program Conductor needs a paid key there (read 2026-12-24) |
 | Pydantic AI, with its DBOS integration | Not taken | MIT | The loop is our own, through the gateway (D-166) |
 | `mcp` (the Model Context Protocol's Python library) | In use now (B0.7) | MIT | Behind the tool server alone (D-170) |
@@ -395,7 +396,7 @@ Status words: **in use now** · **at phase or trigger** · **candidate (trial fi
 | pdf-writer, ttf-parser, subsetter | In use now (B0.8) | MIT or Apache-2.0 | The core writes the PDF (D-159). ReportLab and Pillow were removed |
 | Base UI | Candidate | MIT (read 2026-12-24; what it brings, from the package record, MIT) | Inside `web.design` only, for dialogs, pop-ups, search lists and messages (D-172, D-178) |
 | LangGraph | Dropped | — | Not the engine and not a fallback |
-| OR-Tools CP-SAT, server-side | Not taken (D-189); the way back if our packer is outgrown | Apache-2.0, but its ready-built package holds parts under EPL-2.0, which our policy does not list | Tried in B0.16: seven of seven cases, our packer six |
+| OR-Tools CP-SAT, server-side | Not taken (D-189) | Apache-2.0, but its ready-built package holds parts under EPL-2.0, which our policy does not list | Tried in B0.16. Our own layout engine is used (D-217) |
 | petgraph | Not on the technology list | MIT or Apache-2.0 (read 2026-12-24) | Any use passes through `docs/libraries.md` first |
 | salsa | At trigger | MIT or Apache-2.0 (read 2026-12-24) | Trigger: the 50,000-element measurement fails |
 | Own sweep-and-clip solid kernel | B3 (B3.1) | Own code | The primary kernel (D-109) |
@@ -405,13 +406,14 @@ Status words: **in use now** · **at phase or trigger** · **candidate (trial fi
 | web-ifc | B3 | MPL-2.0, unmodified and kept separate | Browser import only |
 | IfcOpenShell | B3 | LGPL, unmodified, server only | Validation only |
 | Own Rust IFC writer | B3 | Own code | Writes IFC 4 from the design graph; a new entry in the register |
-| Own DXF reader and writer | In use now (reader); writer from B2 | Own code | Reader fuzzed (built); sandboxed parsing of uploads to come (ADR-059) (D-049) |
+| Own DXF reader and writer | In use now (reader); writer from B2.6, in Release 1 | Own code | Reader fuzzed (built); sandboxed parsing of uploads to come (ADR-059) (D-049) |
+| Tauri 2 | In B1.22 (D-213) | MIT or Apache-2.0 | The desktop shell. Its licence and those of what it brings are read again in B1.22. Electron is the way back |
 | DWG | Route decided at B2 entry by the portal trial | LibreDWG is GPL-3.0 (forbidden); `acadrust` is MPL-2.0 (a candidate only after its origin is checked) | No DWG claim before the decision |
 | `parry3d` | Candidate, B4 | Apache-2.0 | Clash queries; read before use |
-| PostgreSQL full-text search; pgvector and a knowledge graph | Full-text from B1.13 (moved from B0.7, D-179); the rest at trigger | PostgreSQL for full-text; pgvector PostgreSQL Licence (read 2026-12-24) | Trigger: a retrieval test set shows full-text failing |
+| PostgreSQL full-text search; pgvector and a knowledge graph | Full-text from B1.30; the rest at trigger | PostgreSQL for full-text; pgvector PostgreSQL Licence (read 2026-12-24) | Trigger: a retrieval test set shows full-text failing |
 | Cedar, OpenFGA | Dropped | — | Return only if a customer must define their own policy |
 | Kùzu; Neo4j | Dropped; never | — | No graph database |
-| Passkeys (WebAuthn) with an authenticator-app fallback | At go-live | — | Heavy approvals only |
+| Passkeys (WebAuthn) with an authenticator-app fallback | Only for hosting (B1.20) | — | Heavy approvals only |
 | krilla, harfrust | Candidates | MIT or Apache-2.0; MIT (read 2026-12-24) | Text shaping, and other PDF needs of the drawing sheets; the core already writes PDF with pdf-writer (D-159) |
 | three-gpu-pathtracer, Blender Cycles | Backlog (D-047) | MIT; Apache-2.0 (Blender GPL, server only) | Kept in case customers need physically exact light |
 | Uniclass and OmniClass tables; carbon factor data | Read (B0.16) | Uniclass CC BY-ND 4.0: not settled, it needs a decision record and an answer from its owner. OmniClass: not without a licence from CSI. ICE carbon data: no commercial use | No open Indian carbon source was found; `docs/libraries.md` has the details |

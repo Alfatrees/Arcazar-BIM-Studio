@@ -5,7 +5,7 @@ type: plan
 section: 3
 status: approved
 owner: Prakash
-updated: 2026-12-24
+updated: 2027-01-02
 summary: "The concept canvas: bubbles, boxes and free shapes, and how they are promoted to building elements"
 read_when: "Building the sketch canvas (B0.5) or the full concept studio (B1)"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 03; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
@@ -36,12 +36,12 @@ This is a working miniature, not the product. Drag a space to move it. Pull a ha
 | **Group** | Lasso spaces into a zone, a department or an element | The group moves as one and shows its own totals |
 | **Stack** | Drag a space to another level in the stacking strip, or copy a floor upward | A stacking diagram with totals per level |
 | **Sketch and note** | Freehand pen, arrows for vehicle and pedestrian routes, text, a photo, a traced underlay | A stroke can stay a sketch, or become a boundary, a road or a route |
-| **Trace an underlay** | Put an imported drawing or image under the board at scale, with reference lines to snap to (the underlay tools of the interface plan) | Shapes can be traced over it; the underlay stays a reference and is never part of the model |
-| **Place on the site** | Switch from loose to scale. The board sits on the site plan with the buildable envelope shown. | FAR, coverage and setbacks read live. A space outside the envelope gets a halo, not a stop. |
+| **Trace an underlay** | Put an imported drawing or image under the board at scale, with reference lines to snap to (B2.13 and B1.25) | Shapes can be traced over it; the underlay stays a reference and is never part of the model |
+| **Place on the site** | Switch from loose to scale. The board sits on the site plan with the buildable envelope shown. | The FAR of the site, the coverage and the setbacks read live. A space outside the envelope gets a halo, not a stop. |
 | **Push and pull a mass** | In 3D, pull an element's top to add floors or a face to widen it | Built-up area, height and shadow update |
 | **Lock a height** | Lock an element's height or number of floors | Push and pull, arrangements and agent proposals keep it |
 | **Detach a floor** | Take one floor out of a typical stack | It can be edited freely; the rest of the stack stays typical |
-| **Ask** | "Give me three other arrangements", "tighten this", "swap these two", by chat or voice | Proposals appear as ghosts beside your arrangement. Yours is never overwritten. A solver may propose the arrangements; the core scores and checks every one before you see it (D-189). |
+| **Ask** | "Give me three other arrangements", "tighten this", "swap these two", by chat or voice | Proposals appear as ghosts beside your arrangement. Yours is never overwritten. The layout engine may propose the arrangements; the core scores and checks every one before you see it (D-217). |
 | **Keep alternatives** | Duplicate the board as an option at any moment | Options sit side by side as option cards, compared on the same measures computed by the core. Options are never merged in the first agent forms: you choose one |
 | **Leave work unfinished** | Choose another tool, or press Escape once, with an outline still open | The outline is kept and the tool asked for waits. Escape pressed twice, or Discard, drops it (D-152, B0.19) |
 | **Show annotations** | One switch beside Snap | Names and figures show on the plan, never one over another. Off by default (D-165, B0.21) |
@@ -58,7 +58,7 @@ Promotion is a choice made per object, and it runs both ways: a room can be deta
 
 - **Two modes of one board**: Loose has no scale and no site, only relationships. To scale puts the same shapes on the site with real dimensions. Switch at any time. Areas carry over.
 - **What does the work underneath**: The kernel's 2D geometry module: polygon editing, areas, offsets, joins and snapping. The plan editor uses the same module, so nothing is redrawn at promotion.
-- **When it is built**: Boxes to drag and stretch arrived in the B0 web shell (B0.5; its try-out has passed, D-144). In B0 the agent team can also propose massing options for the plot, each on its own option: the agent chooses how many elements and floors, and the core works out places and sizes (B0.7, D-166). The full canvas, with reshaping, links, stacking, option cards and solver proposals, is part of B1.
+- **When it is built**: Boxes to drag and stretch arrived in the B0 web shell (B0.5; its try-out has passed, D-144). In B0 the agent team can also propose massing options for the plot, each on its own option: the agent chooses how many elements and floors, and the core works out places and sizes (B0.7, D-166). In B1 come the levels and the stacking (B1.8), walls made from the boxes (B2.2), ready shapes and the editing tools (B1.25), the layout engine (B1.6) and the option cards (B1.7).
 
 ### 3.3.1 Options and proposals on the canvas
 

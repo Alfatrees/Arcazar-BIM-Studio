@@ -22,11 +22,11 @@ A session remembers nothing of the one before. Everything it needs is in files. 
 
 ## While working
 
-- One work package only. One branch only.
+- One work package only. One branch only. Other sessions may build other packages of the same group at the same time (D-220): change only your own package, its log and its row in the status file, and take main in before each merge.
 - Read plan files only through the package's `plan_refs`.
 - Use subagents for searching the codebase and for the independent review. Keep the main session for the work itself.
 - Write to the log as you go: answers, decisions, task ticks, evidence. Session notes are one short entry per pull request (what, checks, result, run number), not one line per action (D-131). If the session ended this minute, the log must let another session continue.
-- Commit after every finished task.
+- Commit and push after every finished task. A cloud machine can stop when idle, and what is not pushed is lost.
 - When the context is getting full, finish the current task, update the log and the status file, and tell the owner to start a fresh session.
 
 ## Before ending

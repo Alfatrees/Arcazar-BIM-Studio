@@ -4,7 +4,7 @@ title: "Decision log"
 type: decision-log
 status: living
 owner: Prakash
-updated: 2026-12-28
+updated: 2027-01-02
 summary: "Decisions already taken, with reasons. A session does not reopen one: it follows it, or raises a new decision for the owner."
 read_when: "Before any design choice, and whenever a specification cites a decision."
 ---
@@ -4093,3 +4093,105 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 5. **The chat test V23 measured before the page had settled.** It and V20 now wait until the drawing has taken the new size of the window. What they expect is unchanged.
 6. **The scan of the browser tests lets the new ones pass** where they plant a fault or answer in place of the server, each entry with its reason: the inspection of the new screen, the closing tests, and the refused request. The planted faults of `tools/pack-check` take a closed package back to "in review" in their copy, so that they work at the end of a phase too. The lockfile takes the repaired versions of three small build libraries that the night run had named (`minimatch`, `brace-expansion`, `@isaacs/nonrecursive-glob-match`).
 **Consequences.** Backlog 173, 174 (reading) and 175 are closed.
+
+## D-213: Release 1 is a desktop application, made of B1 and the drawing part of B2
+
+**Date.** 2027-01-02. **Package.** The plan of phase B1. **Decided** by Prakash in his answers to the plan for B1; the order of the packages by Claude on his go-ahead.
+**Context.** B1 was to be sold as a hosted service before plans could be drawn with walls. The owner wants one usable, reliable package first, on the person's own computer, with the core design tools before services.
+**Decision.**
+1. **Phase B1 is Release 1**, a desktop application of 31 packages: 17 of the old B1, nine new ones (B1.22 to B1.30) and B2.2, B2.3, B2.6, B2.9 and B2.13. All 31 have `phase: B1`, their specifications are in `docs/specs/B1/` and their status is in `docs/status/B1.md`. A number stays a name. The order is in `docs/core-build-plan/12-phases-and-packages.md` § 12.2. No package is split by letters.
+2. **Everything is on the person's computer:** the program, a private PostgreSQL and the files, in a folder outside the program's own. The shell is Tauri 2 and starts the present Python server; Electron is the way back if the graphics trial of B1.22 fails. The server and the migrations stay one set for desktop and hosting, chosen by one setting.
+3. **Hosting, payment and customer accounts are an option** (B1.20), as are boards (B1.17). Neither is in the order of work, and no package, check or gate waits for them. Claude asks the owner about sign-in or hosting only when he orders them.
+4. **Nothing is bought or signed up for without asking the owner at that moment.** There are no prices, credits or billing in the application. A person uses their own AI key.
+5. **The later phases** keep their names: B2 is Release 2 (sanction and working drawings), then B3 to B6.
+6. What B2.9 loses by moving is kept as B2.15 (checks of typed architecture, and a person's own library). Delhi's bye-laws move from B1.3 to B2.5. Deed intake and Hindi input are dropped.
+**Supersedes.** D-039 (the desktop shell "not built now"), D-061 (go-live as the end of B1), D-068 (data inside the application folder, for the installed application only), D-108 (Delhi in B1), D-150 and D-191 (the stages after B0), and the payment line of the B1 exit test.
+**Alternatives considered.** A hosted service first: refused by the owner. SQLite: the database rests on row-level security, which SQLite lacks. Renumbering the packages: it would change plan tables, tests and old records for no gain.
+**Consequences.** Plan 12, the module map, the phase briefs, the status files and the documents that spoke of go-live are brought in line.
+
+## D-214: The go-live gates become release gates for a desktop, and the rest waits for hosting
+
+**Date.** 2027-01-02. **Package.** B1.21, B1.23, B1.20. **Decided** by Prakash (go-live gates are optional and hold nothing up); the division by Claude.
+**Context.** The twelve gates of plan § 12.13 were written for a public service. Some protect a person on their own computer as well.
+**Decision.**
+1. A gate never holds up a package. The release gates are read once, in B1.21, before the installer is given to anyone outside.
+2. Kept for the desktop, as checks of named packages: repository and development (1, 2), correct rules (4, as D-215 words it), safe reading of files (5, B1.12), agents' safety (6, B1.13), caps on a person's own key (part of 7), no lost work and a real restore (part of 8, B1.18 and B1.23), third-party notices and the wording of the licence (part of 9), and export of a whole project (part of 12, B1.23).
+3. Four are added, all in B1.23: a safe update; no loss at install, update or uninstall; backup and restore from the screen; a try on a clean computer.
+4. The rest belongs to B1.20 and is read only if hosting is ordered.
+5. "Eight hours without a connection" is withdrawn as a measure. The rule is: no work is lost, at any point.
+**Supersedes.** The gates of plan § 12.13 as a condition of B1, and the offline test of eight hours.
+**Consequences.** Plan § 12.13; the specifications of B1.12, B1.18, B1.21 and B1.23.
+
+## D-215: Bye-laws are one state set and the differences of an authority
+
+**Date.** 2027-01-02. **Package.** B1.3. **Decided** by Prakash: one set for the state, an entry for a city only where it differs, all major cities covered, values that are defaults and never a gate. The layers by Claude.
+**Context.** Research on 2 January 2027 found two families in Uttar Pradesh: the bye-laws of 2025 for the development authorities and the Housing Board, held in our 55 sheets, and the Building Regulations of 12 October 2026 for the seven industrial authorities. No development authority was found with a value of its own. What differs between cities is a limit inside a zone, such as a river bank or an airport.
+**Decision.**
+1. **Three layers:** the state's base sheets; one set of differences for a family or authority; overlays for a zone. The Rust core puts them together into one whole sheet, which the project keeps, and each value names its layer, clause and source.
+2. An overlay prohibits, limits, asks for a clearance, or permits more. "The stricter wins" holds only for limits.
+3. A value of a family that has not been compared with its own text shows "not checked". It is never taken silently from the base.
+4. The authority is the body that notified or allotted the land. The application proposes, a person chooses, and distance never decides.
+5. Where no rule set is known to bind a town, the state's values are offered as defaults and say so.
+6. **Every value is a default.** Claude reads it against the official text. The designer may confirm or replace it at any time. An unconfirmed value is used and marked, and stops nothing. Nobody else's reading is required.
+7. The edition of the national code is named wherever it is cited. SP 7:2016 was withdrawn on 30 April 2026 and replaced by SP 7:2026; no order of Uttar Pradesh was found that says which applies.
+**Supersedes.** The "ten cities" of D-008 and D-108, D-162 item 6 (industrial authorities refused), and the reading by a second person in gate 4.
+**Consequences.** Specification B1.3; plan 04 § 4.6, § 4.7 and § 4.9.
+
+## D-216: Real building elements first, and a grid that follows the structure
+
+**Date.** 2027-01-02. **Package.** B1.8, B2.2, B2.3, B2.9, B1.24. **Decided** by Prakash (walls, openings, columns, kitchens and furniture as a real plan has them; unequal and close grid lines; a moved column moves its line; FAR for the site only). The model by Claude.
+**Context.** The model holds no wall, door, column or piece of furniture, so neither a person nor an agent can make a real floor plan. The grid is made of equal bays and columns are only its crossings.
+**Decision.**
+1. The elements and their commands are those of `docs/core-build-plan/05-model-and-library.md` § 5.10. Joints, room faces and areas are computed and never stored.
+2. Two neighbouring rooms share one wall. Early plans may still be made of room boxes; "make walls" turns them into walls, and can be undone.
+3. A grid line has its own identity, position and extent. Lines may be unequal, close together, partial or turned. Dragging a column moves its line and the other columns on it, after a preview; with a modifier key only that column moves, as an offset from its line.
+4. A line put in later takes a label such as 2A. Nothing is renumbered unless a person asks.
+5. The floor area ratio belongs to the site. It is shown on the site plan, in the figures, the rules and the report, and on no floor plan. It leaves the first place at the foot of the screen.
+**Consequences.** Old projects open unchanged and their grids convert without loss.
+
+## D-217: How floors are laid out, and what a plan must pass
+
+**Date.** 2027-01-02. **Package.** B1.26, B1.6, B1.27, B1.28. **Decided** by Prakash (plans as an architect makes them, with specialist agents); the method by Claude, from the research of 2 January 2027.
+**Context.** The trial packer of D-189 moves separate boxes. Nothing makes it fill the floor or share walls. The circulation rule of D-102 accepts a shared edge as a door and lets people pass through a toilet or a kitchen.
+**Decision.**
+1. **The layout engine** works on shared walls: check the brief; choose a pattern of circulation; arrange rooms as a cutting tree; allow L shapes; dimension exactly in whole millimetres; fit columns; place doors, windows and furniture by rule. It replaces the free boxes of D-189. What stays from D-189: our own engine, in the core, repeatable from a seed, with a judge that shares no code with it.
+2. **The judge** has measures that a plan of ours must pass and measures that only rank. They are listed in B1.26. They bind what our generator and agents offer. A person's own drawing is never refused; it gets notes (D-100).
+3. **The circulation rule is made stricter.** Once walls exist, a room is reached through real doors, and the way may not lead through a toilet, a bathroom or a kitchen. This replaces item 2 of D-102. Plans without walls keep the old rule and say so.
+4. **A kitchen** is at most 70 % of the smallest full bedroom unless the brief asks for more. This is a default of ours, not a standard.
+5. **Three specialist agents:** floor planner, interior planner and structural assistant. They choose; the core measures and places.
+6. **A structural layout is a first proposal.** It says "first layout, not for construction" on the screen and on every sheet and export, until a person records that an engineer has accepted it, with the engineer's name.
+**Supersedes.** D-102 item 2 where walls exist; D-189 item 1 as to the method.
+**Consequences.** Specifications B1.26 to B1.29 and B1.6.
+
+## D-218: Documents are made on request, and the person chooses what is in them
+
+**Date.** 2027-01-02. **Package.** B2.6, B1.10. **Decided** by Prakash.
+**Decision.** A PDF, Word, DXF or spreadsheet file is made only when a person, or an agent on their request, asks for it. Before it is made, the person can choose the pages or sheets, the sections, the scale, the paper size and the title block, and keep that choice for the next time. A document never prints a figure that is out of date without saying so.
+**Consequences.** The feasibility report of B0.8 gains the same choices in B1.10.
+
+## D-219: What counts as done, and who checks
+
+**Date.** 2027-01-02. **Package.** All. **Decided** by Prakash.
+**Decision.**
+1. Claude makes the hand calculations, the try-outs and the checks on the screen in every phase, with a fresh reader for the calculations.
+2. A package that is reviewed and passes its checks is `done`. If the owner's look is wanted later, its status row carries the note "owner's review later". That note holds nothing back, including the phase gate.
+3. B0.4 and B0.5 are built, reviewed and in use, and each keeps one check that needs a hosted server (V13 and V17). Those checks were never run, so the two stay `in-review` with that note. They are run with B1.20 if hosting is ordered, and hold nothing back.
+4. During development the owner's Claude subscription is used for tests, and his keys only where a key itself is being tested. The installed application offers a person's own keys. Anthropic does not allow a product to send requests through its users' subscriptions, so the mode "own plan" is not offered in the installed application.
+**Supersedes.** D-205 (only for B0), and rule 14 of plan § 12.2 as to the owner's own sittings.
+**Consequences.** Plan § 12.2 rules 8 and 14; the status files; `.claude/skills/phase-plan/SKILL.md`.
+
+## D-220: Built in the cloud, several packages at once, on the real database
+
+**Date.** 2027-01-02. **Package.** All of B1, first B1.31. **Decided** by Prakash (everything from the cloud, several components at once, the real database in place of made-up ones, no check reduced, the repository public); the method by Claude.
+**Context.** Work has run on one computer, one package after another. That computer is short of memory and must stay on. The product stays a desktop application with its database on the person's own computer (D-213): this decision is about where it is built, not where it runs.
+**Decision.**
+1. **Development moves to GitHub and Claude's cloud sessions.** After B1.31 no step needs the owner's computer. What only Windows can show (the window, the installer) is built and run on GitHub's Windows machines.
+2. **Packages that do not disturb each other are built at the same time,** one session and one branch for each, in the groups of plan § 12.2. The number of sessions is set by the group, not by a fixed limit.
+3. **The real database is kept in the repository** as a dated backup, the database and its files, and every session starts from it. Development, try-outs and proofs use it. No stand-in data is made for them.
+4. **It improves with the work.** Its structure changes only by migrations; bye-laws, catalogue and property definitions only by their sources in the repository; projects only through the application. One session at a time writes the new backup, after a group is merged.
+5. **The automatic tests keep their own short-lived databases as well,** because they delete, damage and attack what they are given, and must begin from a known state. A further check is added to every pull request: the real database is restored, brought up to date, and every project opens with the same figures as before.
+6. **No check is reduced.** The full suite runs on every pull request. One merge at a time; a branch first takes in the latest main and is checked again.
+7. **No key, password or token goes into the published database.** It is searched for them before every upload. The places of the present projects may be public; the owner said so on 2 January 2027.
+8. Nothing that costs money is switched on without the owner's yes.
+**Supersedes.** D-061 as to where development runs; D-131 and D-150 as to "once locally", which now means once in the session's own machine. D-200 stands: pull requests are not stacked.
+**Consequences.** New package B1.31, so phase B1 has 32 packages where D-213 counts 31; plan § 12.2 and § 12.5; the session protocol, the workflow and CLAUDE.md.

@@ -4,7 +4,7 @@ title: "Decision index"
 type: index
 status: living
 owner: Prakash
-updated: 2026-12-31
+updated: 2027-01-02
 summary: "One line per decision record, generated from the decision log by `just decision-index`. Read this first; open a record in the log only when it bears on the work."
 ---
 # Decision index
@@ -210,3 +210,11 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-210 | 2026-12-31 | Five checks of B0.24, written for the prototypes, are asked of the screen that was built |  |
 | D-211 | 2026-12-31 | A third reading of the bye-law, sheets of version 6, and no question to an authority |  |
 | D-212 | 2026-12-31 | The repairs before the close of B0: honest figures, a refused request, large pages, a chat test |  |
+| D-213 | 2027-01-02 | Release 1 is a desktop application, made of B1 and the drawing part of B2 |  |
+| D-214 | 2027-01-02 | The go-live gates become release gates for a desktop, and the rest waits for hosting |  |
+| D-215 | 2027-01-02 | Bye-laws are one state set and the differences of an authority |  |
+| D-216 | 2027-01-02 | Real building elements first, and a grid that follows the structure |  |
+| D-217 | 2027-01-02 | How floors are laid out, and what a plan must pass |  |
+| D-218 | 2027-01-02 | Documents are made on request, and the person chooses what is in them |  |
+| D-219 | 2027-01-02 | What counts as done, and who checks |  |
+| D-220 | 2027-01-02 | Built in the cloud, several packages at once, on the real database |  |

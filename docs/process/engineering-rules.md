@@ -4,7 +4,7 @@ title: "Engineering rules"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-10
+updated: 2027-01-02
 summary: "The rules every change obeys: architecture, the three languages, libraries and licences, data and isolation, testing, security and performance budgets."
 read_when: "Before any design choice in a work package, and during the independent review."
 ---
@@ -103,10 +103,10 @@ Rules marked **[checked]** are enforced by the pipeline once work package B0.1 i
 ## 7. Security and privacy
 
 1. **Secrets never enter the repository, logs, prompts or error messages. [checked]** by the secrets scan. They are read from the environment.
-2. **Sign-in is delegated** to a hosted service. We never store passwords.
+2. **Sign-in.** The installed application has one simple local sign-in (D-213, B1.22). If the service is ever hosted (B1.20), sign-in is delegated to a hosted service. We never store passwords.
 3. **Every server route checks the session and the project** before doing anything.
 4. **Input from the browser, from files and from an AI model is validated** on the server before use.
-5. **Customer AI keys,** if allowed later, are stored encrypted and never returned to the browser.
+5. **A person's own AI keys** are stored encrypted and never returned to the browser.
 6. **Personal data** is kept to what the product needs, and a project can be exported in full and deleted on request.
 7. **Logs** carry identifiers, not content of drawings, briefs or chats.
 

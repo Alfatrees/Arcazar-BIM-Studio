@@ -4,16 +4,16 @@ title: "Arcazar BIM Studio: working rules for Claude Code"
 type: instructions
 status: living
 owner: Prakash
-updated: 2026-12-06
+updated: 2027-01-02
 summary: "Loaded at the start of every session. Short on purpose: detail lives in docs/."
 ---
 # Arcazar BIM Studio
 
-A web application for architects that takes a building project from a first sketch and a pin on a map to coordinated 3D BIM, drawings, quantities and renders, with AI agents working beside the designer. Rust core, TypeScript screens, Python server. The owner, Prakash, is an architect and does not write code: explain results in plain language and show evidence.
+A desktop application for architects that takes a building project from a first sketch and a pin on a map to coordinated 3D BIM, drawings, quantities and renders, with AI agents working beside the designer. Rust core, TypeScript screens, Python server. The owner, Prakash, is an architect and does not write code: explain results in plain language and show evidence.
 
 ## How work is done here
 
-1. Work happens in **work packages**. One work package per session. A package is built module by module: one branch and one pull request per module (D-066).
+1. Work happens in **work packages**. One work package per session; the packages of one group run in sessions side by side, in the cloud, on the real database (D-220). A package is built module by module: one branch and one pull request per module (D-066).
 2. The order of work, and what is done, is in `docs/status/`. Read the status file of the current phase first, every session.
 3. Each work package has one specification in `docs/specs/<phase>/`. It is the contract. Follow `docs/process/development-workflow.md` step by step. No step is skipped, shortened or reordered.
 4. A work package is done only when every acceptance check in its specification passes and the evidence is recorded in its log. "It should work" is not evidence. Command output is. Each piece of work is tested once locally (its modules) and once on GitHub (the full suite, on its pull request); green there is the evidence, never repeated (D-131).

@@ -4,7 +4,7 @@ title: "Automation: repository, pipeline and scripted runs"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-14
+updated: 2027-01-02
 summary: "How the repository, the automated pipeline and the front matter let the build be driven and checked by scripts, and what stays with the owner."
 read_when: "During work package B0.1, and when adding any automation."
 ---
@@ -18,9 +18,9 @@ The pack is written so that scripts can read it. Work package B0.1 builds the au
 | --- | --- |
 | Build, format, lint, type checks and tests on every change | Approving a plan (gate G1) |
 | Licence check, forbidden source scan, secrets scan, register check | Accepting a result where the specification asks for it (gate G5) |
-| Size and speed budgets | The phase exit test |
-| Checking that every file has valid front matter and that references resolve | Choosing paid services and paying for them |
-| A preview copy of the web application for each change, from B0.5 | Supplying bye-law documents, reference sites and hand calculations |
+| Size and speed budgets | Looking at any result, whenever he wishes (D-219) |
+| Checking that every file has valid front matter and that references resolve | A yes before anything is bought or signed up for (D-213) |
+| A preview copy of the web application for each change, from B0.5 | Supplying the inputs listed at the top of the status file |
 | The status summary (`/project-status`) | Any change to a rule, a check or an expected value |
 
 ## The repository

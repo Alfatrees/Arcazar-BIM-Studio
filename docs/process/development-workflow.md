@@ -4,7 +4,7 @@ title: "Development workflow: the seven steps of a work package"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-18
+updated: 2027-01-02
 summary: "The fixed sequence every work package follows, with the stop conditions. No step is skipped, shortened or reordered."
 read_when: "Starting, verifying or closing any work package."
 ---
@@ -89,7 +89,7 @@ There are no other planning files. Anything that would otherwise become a new do
 - Helper agents work in the main folder: reviewers and searches only read. An agent gets its own working copy (a worktree) only when two agents change files at the same time, and `just clean-local` removes the copy once its work is merged (D-149).
 - The reviewer answers three questions: does the change meet every requirement and check, does it break any engineering rule, and is anything in the change not asked for by the specification. It reports gaps in correctness, not style.
 - Fix every finding or record why it is not a defect. Re-run the checks and tests of what each fix touched (tiers 1 and 2), not the whole of step 5. The pipeline runs everything on the pull request.
-- Where the specification says `human_acceptance: required`, give the owner the exact steps to try the result, and wait for his answer.
+- Where the specification says `human_acceptance: required`, give the owner the exact steps to try the result, and wait for his answer. If his look is only wanted later, the status row carries the note "owner's review later", and the note holds nothing back (D-219).
 - Run the package's try-out (see "The try-out" below).
 - **Output:** log section "Review", with findings and their resolution, and the try-out's results.
 - **Gate G5:** no open finding, the try-out has passed or the owner has waived it in writing, and owner acceptance where required.

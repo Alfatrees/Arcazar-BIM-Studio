@@ -5,10 +5,10 @@ type: plan
 section: 15
 status: approved
 owner: Prakash
-updated: 2026-12-24
+updated: 2027-01-02
 summary: "The whole system's architecture: requirements, invariants, containers and components, data, the design pipeline, agents, rules, drawings, quantities, site, exchange, rendering, collaboration, fabrication, accounts, interface, security, runtime, deployment, fitness functions, the ADR list (ADR-001 to ADR-066) and how today's code gets there"
 read_when: "When a work package touches the system's structure, data, agents, rules, security or deployment; read only the sections its plan_refs name"
-source: "Folded in from the Fable 5.2 architecture blueprint on 2026-12-12 (D-103); amended 2026-12-23 (D-179)"
+source: "Folded in from the Fable 5.2 architecture blueprint on 2026-12-12 (D-103); amended 2026-12-23 (D-179) and 2027-01-02 (D-213 to D-219)"
 editable_by_agent: false
 ---
 # 15 Architecture
@@ -17,11 +17,15 @@ editable_by_agent: false
 
 **What it covers.** The design of the whole system: what it must do and how well (section 1), the rules that always hold (section 2), its parts and how they connect (sections 3 to 5), how the model and its history are stored (section 6), how a project moves from brief to a finished set (section 7), each component (sections 8 to 17), the interface (section 18), security (section 19), how it runs, fails and recovers (sections 20 to 22), the architecture decision records ADR-001 to ADR-066 (section 23), and how the code built so far becomes this system (section 24).
 
-**How it relates to the other plan files.** Plan files 01 to 14 say what is built and why; this section says how the parts fit. Where it adds detail to a plan file, the plan file's section is named. The order of work, the phase exit tests, the B1 go-live gates and the owner items FO-1 to FO-21 with their defaults are in `docs/core-build-plan/12-phases-and-packages.md` (owner items in § 12.7). The unverified points U-01 to U-42 are listed in `docs/core-build-plan/13-sources.md`. The agent workflow graphs are in `docs/core-build-plan/16-agent-workflow-graphs.md`; they follow this section. Plan files and the decision log stand until a decision record changes them. Where a decision record changed a part of this architecture (D-104 to D-178), the text here already says so, and the ADR concerned carries "Amended by D-1nn".
+**Release 1 runs on one computer (D-213).** The application is installed on the person's own computer, with the program, a private PostgreSQL and the files in a folder. The shell is Tauri 2 and starts the present Python server; the screens run in it as they do in a browser. Where this section says "browser", read the screen side of that application. **Hosting, payment and customer accounts are an option (B1.20), built only if the owner orders them.** "Go-live" in this section means the day such a hosted service opens; nothing in the order of work waits for it. The server and its migrations stay one set for both, chosen by one setting. What a check needs before the installer is given to others is in `docs/core-build-plan/12-phases-and-packages.md` § 12.13.
+
+**Phases.** B1 is Release 1 and already holds walls, doors, windows, stairs, columns, furniture, the 3D raised from the plan, and drawing sheets. B2 is Release 2, in two parts: first the sanction set, then working drawings and the tender BOQ (`docs/core-build-plan/12-phases-and-packages.md` § 12.2).
+
+**How it relates to the other plan files.** Plan files 01 to 14 say what is built and why; this section says how the parts fit. Where it adds detail to a plan file, the plan file's section is named. The order of work, the phase exit tests, the release gates and the owner items FO-1 to FO-21 with their defaults are in `docs/core-build-plan/12-phases-and-packages.md` (owner items in § 12.7). The unverified points U-01 to U-42 are listed in `docs/core-build-plan/13-sources.md`. The agent workflow graphs are in `docs/core-build-plan/16-agent-workflow-graphs.md`; they follow this section. Plan files and the decision log stand until a decision record changes them. Where a decision record changed a part of this architecture (D-104 to D-219), the text here already says so, and the ADR concerned carries "Amended by D-1nn".
 
 **The principle above everything: the core computes, the model only chooses.** All calculation lives in the Rust core. A language model chooses parameters, explains and drafts; it never produces geometry, areas, quantities or rule results itself. A person decides what matters, through approvals the server verifies. Every record carries its account and its project, and database isolation is forced on every table (D-105).
 
-**What changed most since adoption.** The first agent form is a supervised team on our own job queue, not one agent on DBOS (D-166). A Keep makes an agent's option the current one (D-166). Every agent capability also runs through connectors (D-148, D-150). The governing bye-law comes from one database, chosen from the site's pin, and a person confirms the authority (D-156). The core writes the report's PDF (D-159). Checks that wait only for go-live, for the owner's key or for the owner hold back no package (D-145, D-148, D-153).
+**What changed most since adoption.** The first agent form is a supervised team on our own job queue, not one agent on DBOS (D-166). A Keep makes an agent's option the current one (D-166). Every agent capability also runs through connectors (D-148, D-150). The governing bye-law comes from one database, proposed from the site's pin; a person chooses the authority, and distance never decides (D-156, D-215). The core writes the report's PDF (D-159). Checks that wait only for a hosted server, for the owner's key or for the owner's look hold back no package (D-145, D-148, D-219).
 
 **Labels on every claim.** Where a statement is not established fact, it says what it is: **measured** (read or counted directly, with the date), **vendor claim** (a supplier's statement, not tested by us), **inferred** (our reasoning from measured facts), **target** or **design** (adopted with the plan, D-103, not yet built or measured), **estimate** (worked out, not measured), **unverified** (not checked at source; numbered U-nn in `docs/core-build-plan/13-sources.md`).
 
@@ -39,35 +43,35 @@ This section says what the system must do and how well, with numbers. Every numb
 
 ### 1.1 Functional scope
 
-Arcazar BIM Studio is a browser application for architects, India first, that takes a building project from a brief and a plot to coordinated 3D BIM, drawings, quantities and renders, with AI agents working beside the designer and a person approving every step that matters. Every figure is computed by the core and can be traced; a language model chooses parameters and never produces geometry, areas, quantities or rule results.
+Arcazar BIM Studio is a desktop application for architects, India first, that takes a building project from a brief and a plot to coordinated 3D BIM, drawings, quantities and renders, with AI agents working beside the designer and a person approving every step that matters. Every figure is computed by the core and can be traced; a language model chooses parameters and never produces geometry, areas, quantities or rule results.
 
 | Area | Capability | Arrives | Section |
 | --- | --- | --- | --- |
-| Accounts | One person per account with sealed projects (D-006), through B1 to B5. Two professional roles recorded at B2. Office accounts with owner, editor, viewer, an export permission and the six-role table come last, in B5.10 (D-110). Spending caps; billing | B0, B1, B2, B5 | 17, 15 |
-| Site | Plot entry; boundary from deed, survey or trace; which authority and regulatory family govern the plot; site facts; context; envelope; sun and shadow | B0 (the Uttar Pradesh development authorities, D-147), B1 | 12 |
+| Accounts | One person per account with sealed projects (D-006), through B1 to B5. Two professional roles recorded at B2. Office accounts with owner, editor, viewer, an export permission and the six-role table come last, in B5.10 (D-110). Spending caps. Billing only with hosting (B1.20, optional) | B0, B1, B2, B5 | 17, 15 |
+| Site | Plot entry; boundary from a survey, a file, a trace or typed lengths; which authority and regulatory family govern the plot; site facts; context; envelope; sun and shadow | B0 (the Uttar Pradesh development authorities, D-147), B1 | 12 |
 | Brief | Programme from conversation or a spreadsheet (B0); from PDF through the quarantined reader (B1); adjacency; brief against design | B0, B1 | 7, 8 |
 | Concept | Built elements, massing, options as branches, solver-proposed layouts, option comparison | B0 in part, B1 | 7 |
-| Plans | Grid, levels, rooms, cores, typical floors, area statements | B0 (schematic), B1, B2 | 7 |
-| BIM | Typed architecture to LOD 300 (B2b); 3D and full element library (B3); structure pre-sizing as proposals an engineer accepts (B2a, label 200); consultant information by three import paths (B2, B3); derived penetrations and sleeves (B4); services authored last (B5) | B2 to B5 | 7, 13 |
+| Plans | Grid, levels, rooms, cores, walls, doors, windows, stairs, columns, furniture, repeated floors, area statements | B0 (schematic), B1 | 7 |
+| BIM | Real elements and the 3D raised from them (B1); checks of typed architecture to LOD 300 (B2, second part); the full element library (B3); a first structural layout, not for construction (B1); pre-sizing as proposals an engineer accepts (B2, first part, label 200); consultant information by three import paths (B2, B3); derived penetrations and sleeves (B4); services authored last (B5) | B1 to B5 | 7, 13 |
 | Rules | The any-city rule sheet and reviewed format-2 packs; checks with clause references; sanction drift | B0 (the Uttar Pradesh development authorities, one sheet for each use, D-147), grows each phase | 9 |
-| Quantities | Take-off to IS 1200; BOQ with derived and declared items; rate build-up; area-rate estimates; show the working | B1 (estimates), B2b (BOQ), B5 (cost plan) | 11 |
-| Documents | Feasibility report (B0); preliminary design set as scaled vector PDF (B1); sanction set for buildings up to 15 m and four storeys that are not special buildings, after the portal spike (B2a); working drawings (B2b); IFC export (B3) | B0 to B3 | 10 |
+| Quantities | Take-off to IS 1200; BOQ with derived and declared items; rate build-up; area-rate estimates; show the working | B1 (estimates), B2, second part (BOQ), B5 (cost plan) | 11 |
+| Documents | Feasibility report (B0); drawing sheets and the preliminary design set as scaled vector PDF, each made on request with the content the person chooses (B1, D-218); sanction set for buildings up to 15 m and four storeys that are not special buildings, after the portal spike (B2, first part); working drawings (B2, second part); IFC export (B3) | B0 to B3 | 10 |
 | Fabrication | "BBS draft for checking against structural drawings", from the engineer's detailed bar data. The BBS group (B5.9), before the collaboration group (B5.10 to B5.12), on four entry conditions (FO-5) | B5.9 | 16 |
-| Presentation | Client presentation (B1); renders labelled as visualisations (B3); share links last, in B5.11 (D-110) | B1, B3, B5 | 14 |
+| Presentation | The preliminary design set (B1); boards, if the owner orders them (B1.17); renders labelled as visualisations (B3); share links last, in B5.11 (D-110) | B1, B3, B5 | 14 |
 | Review | Review with consultants through exchanged files; issues (BCF) | B3, B4 | 15 |
 | Collaboration | Roles, live co-editing, comments and review by others | B5.10 to B5.12 (D-110) | 15 |
 | Agents | A supervised team: a supervisor, workers side by side each on its own option, and checkers that are code (form 1, B0, D-166); a connection for the person's own assistant (B0.7, D-170); a pipeline of stages as code (form 2, B1); later forms on entry conditions | B0 onward | 8, 5.3 |
 | Interaction | The approved D-040 workspace is current, with the one fixed layout of D-171 and D-176; one further layout proposal goes to the field study | Now | 18 |
-| Operations | Local only now; a small go-live footprint at B1; backups with a real restore; a named operator | B1 go-live | 21 |
+| Operations | On the person's computer: installer, updates, backup and a real restore, repair tools. A small hosted footprint with a named operator, only if ordered | B1 (B1.23); hosting B1.20 (optional) | 21 |
 
 Out of scope by design:
 - statutory signatures and portal filing (always a person);
 - structural design and its sign-off (Arcazar pre-sizes; an engineer designs and accepts);
-- building-services engineering design (Arcazar draws layout-tier electrical and plumbing in B2b and authors services last, in B5; consultants' information is imported, not re-designed);
+- building-services engineering design (Arcazar draws layout-tier electrical and plumbing in B2 and authors services last, in B5; consultants' information is imported, not re-designed);
 - clash resolution without a person;
 - construction tracking, energy and carbon analysis, automatic routing of services and a marketplace (deferred beyond B6, plan 12.4).
 
-**What is sold first.** The first paid product is the B1 site and concept studio for one UP regulatory family; the second paid step is the B2a sanction set. This is the adopted default (FO-4). No market evidence exists yet for either choice; no user has been asked; the field study is the test and its result may change the order.
+**What comes first.** Release 1 is the design application, for the whole state of Uttar Pradesh. Release 2 adds the sanction set and then working drawings (D-213). Nothing is sold in Release 1: it has no prices, credits or billing, and a person uses their own AI key. No user has been asked yet; the field study may change the order of the later releases.
 
 ### 1.2 Reference machines
 
@@ -81,11 +85,11 @@ Targets are measured on named machines, because many Indian offices use modest l
 
 **Reference screens**: 1280 × 720, 1536 × 864 and 1920 × 1080 CSS pixels. A 1920 × 1080 laptop at 125% or 150% Windows scaling gives the two smaller sizes, so the layout is budgeted at all three (section 18).
 
-**Supported browsers, stated**: current Chrome and Edge on Windows. Others are best effort until tested. Firefox joins the nightly determinism run (section 22) but is not a supported browser yet.
+**Supported browsers, stated** (for development and for hosting; the installed application brings its own window, B1.22): current Chrome and Edge on Windows. Others are best effort until tested. Firefox joins the nightly determinism run (section 22) but is not a supported browser yet.
 
 ### 1.3 Quality-attribute scenarios
 
-Each scenario is: what happens → what the system does → the measure. The table has two measure columns. **First form** is what is built and tested now or at the B1 go-live. **Scale** holds the larger numbers; each returns only when its trigger is met. Priority is (importance, difficulty) as High, Medium or Low.
+Each scenario is: what happens → what the system does → the measure. The table has two measure columns. **First form** is what is built and tested in Release 1, or at go-live where the row is about a service. **Scale** holds the larger numbers; each returns only when its trigger is met. Priority is (importance, difficulty) as High, Medium or Low.
 
 | ID | Attribute | Scenario | First form (target) | Scale, and its trigger | Priority |
 | --- | --- | --- | --- | --- | --- |
@@ -122,14 +126,14 @@ Each scenario is: what happens → what the system does → the measure. The tab
 | QA-27 | Compare table | Change one value in the parameter panel and preview | The Compare table (counts, quantities, checks, sheets affected) shown ≤ 5 s for a 50,000-element project. The same component serves the Impact popover: ≤ 1 s on RM-1, ≤ 3 s on RM-0 | — | M, M |
 | QA-28 | Cold load | First visit | Application shell and core at most 3 MB compressed; usable ≤ 8 s on RM-1 and ≤ 15 s on RM-0, on a 10 Mbps line | — | M, M |
 | QA-29 | Poor line | Editing at 1 Mbps and 400 ms latency | Editing unaffected; acknowledgement shown within 2 s | — | M, M |
-| QA-30 | Offline | Eight hours of edits with no connection, across a session expiry | Every edit queues and replays without loss. Session expiry locks the screen and never clears the queue | — | H, M |
+| QA-30 | No lost work | The program, the server or the computer stops at any moment; a connection is missing; a session expires | No work is lost, at any point (D-214 item 5). Every acknowledged edit is kept; a waiting edit is replayed. Session expiry locks the screen and never clears the queue | — | H, M |
 
 ### 1.4 Deployment profiles
 
 | Profile | When | What it is | Cost (estimate, not measured) |
 | --- | --- | --- | --- |
-| **Local** | Now, and for all development (D-061) | The owner's machine: PostgreSQL 18, a folder for files, one Python server process hosting the Rust core, the web application | No hosting cost |
-| **GL-small** | The B1 go-live, part by part (D-061), on Google Cloud Mumbai (D-037) | One high-availability PostgreSQL 18 instance; one always-on application machine; a stateless API; one bucket; one key; managed logs, metrics and traces | About ₹25,000 a month (U-41) |
+| **Local** | Release 1, and all development (D-213, D-061) | The person's own computer: PostgreSQL 18, a folder for files, one Python server process hosting the Rust core, the screens in the desktop shell (the browser in development) | No hosting cost |
+| **GL-small** | Only if the owner orders hosting (B1.20, D-213), on Google Cloud Mumbai (D-037) | One high-availability PostgreSQL 18 instance; one always-on application machine; a stateless API; one bucket; one key; managed logs, metrics and traces | About ₹25,000 a month (U-41) |
 | **GL-scale** | Only when a measurement asks | Written when a trigger of section 21.8 is met. Not designed now | ₹0.85–3 lakh a month (U-41) |
 
 Every invariant of section 2 holds in every profile. The cheap provisions that let the system grow later are kept in the data format now: the epoch field, the parameter hash, the two fingerprints, and `project_id` first in every key.
@@ -206,7 +210,7 @@ Kept unchanged: INV-09, INV-16, INV-24 (rule), INV-26 and INV-28.
 | Structural engineer (role) | A registered engineer on the project | Accept or edit pre-sized frame and footing sizes; later check the BBS draft for the party that uses it | A project role with registration recorded. Until B5.10 the account holder records the engineer's name, registration and written acceptance as an attachment, "recorded by the account holder on behalf of", never a signature in that role; from B5.10 the role is checked at signing and written into the signed record (D-114 item 4) | B2 |
 | Licensed technical person (role, and outside the system) | An architect or engineer licensed by the authority | Issue the sanction set from Arcazar; then certify and file it on the portal, outside Arcazar | The Issue is a heavy approval, desktop only. The certificate, signature, filing and fees are never automated | B2 |
 | Contractor or fabricator | Site contractor, rebar yard | Receive tender and construction documents; later the BBS draft; return fabricator models only if they have them | External; files only | B2, B5 |
-| Outside AI client | An assistant the person connects | Read and propose through the tool server | Built in B0.7 (D-148, D-170, in place of D-108's timing): one project for each connection, on the person's own subscription, on an option of its own. It can never keep, confirm or approve | B0.7; from this computer only until go-live |
+| Outside AI client | An assistant the person connects | Read and propose through the tool server | Built in B0.7 (D-148, D-170, in place of D-108's timing): one project for each connection, on the person's own subscription, on an option of its own. It can never keep, confirm or approve | B0.7; from this computer only |
 
 ### 3.2 External systems
 
@@ -220,7 +224,7 @@ Kept unchanged: INV-09, INV-16, INV-24 (rule), INV-26 and INV-28.
 | File storage: Cloud Storage (D-037) | Files, by content hash | Files | Files | At go-live. Locally a folder. MinIO is dropped (archived); Garage is forbidden (AGPL-3.0) |
 | Image and video models | Renders labelled as visualisations | Fixed template values and guide images | Images | B3. Fixed destination |
 | Email and notifications | Approval and decision requests | Short text and links | — | No design data in messages |
-| Payment provider | Billing | Amounts, account ID, GST details | Payment status | B1. Section 17 |
+| Payment provider | Billing | Amounts, account ID, GST details | Payment status | Only with hosting (B1.20). Section 17 |
 | Managed logs, metrics and traces (Google Cloud) | Operations | IDs, counts and codes only | — | At go-live. Nothing self-hosted |
 | Embedding model | Memory beyond full-text search | Text chunks | Vectors | **At trigger only**: a retrieval test set shows full-text search failing |
 
@@ -245,7 +249,7 @@ NODES
   [ext]    File storage (Cloud Storage, at go-live)       group: External systems (infrastructure)
   [ext]    Managed logs, metrics and traces (at go-live)  group: External systems (infrastructure)
   [ext]    Email and notification service                 group: External systems
-  [ext]    Payment provider (B1)                          group: External systems
+  [ext]    Payment provider (B1.20)                       group: External systems
   [ext]    Image and video models (B3)                    group: External systems
   [ext]    Contractor or fabricator                       group: External systems
   [ext]    Outside AI client (tool server, built in B0.7, D-170) group: External systems
@@ -434,14 +438,14 @@ EDGES
 | `core.planning` | Programme, adjacency score, grid, layout checks, area statements | `arc-planning` | Built (B0.12) |
 | `core.rules` | The rule sheet layer and the format-2 pack evaluator, with traces and result fingerprints (section 9) | `arc-rules` | Built (B0.6, extended in B0.20 and B0.22); the verified packs in B1.3 |
 | `core.site` | Plot, edges and their roles, road widths, sun and shadow | `arc-site` | B1 |
-| `core.layout` | Layout generators and the judge of solver candidates. The solver is our own packer, in the core (D-189) | `arc-solver-port` | B1 |
+| `core.layout` | The layout engine on shared walls and the judge of its candidates, which shares no code with it. Our own, in the core (D-189, D-217) | `arc-solver-port` | B1 |
 | `core.cost` | Cost from quantities and rates: area-rate estimates first, then the cost plan | part of `arc-quantities` | B1, grows in B5 |
-| `core.drawings` | Views, projection, hidden lines, annotation bound to ids, sheets, schedules, text shaping; vector output only | `arc-views`, `arc-drawings`, `arc-text` | Built in part (B0.8), grows in B2 |
-| `core.topology`, `core.compositions` | Walls joined into a graph; the composition schema that sizes and measures components | (plan 14 ids, kept) | B2 |
+| `core.drawings` | Views, projection, hidden lines, annotation bound to ids, sheets, schedules, text shaping; vector output only | `arc-views`, `arc-drawings`, `arc-text` | Built in part (B0.8), grows in B1 (B2.6) and B2 |
+| `core.topology`, `core.compositions` | Walls joined into a graph; the composition schema that sizes and measures components | (plan 14 ids, kept) | B1 (B2.2, B2.9), grows in B2 |
 | `core.quantities` | Take-off by measurement rule (IS 1200 packs) | `arc-quantities` | B2 |
-| `core.interop` | DXF in (built, B0.5); the PDF writer (built, B0.8, D-159); DXF out from B2; IFC and BCF later | `arc-interop` | Built (B0.5), grows in B2 and B3 |
+| `core.interop` | DXF in (built, B0.5); the PDF writer (built, B0.8, D-159); DXF out from B2.6; IFC and BCF later | `arc-interop` | Built (B0.5), grows in B1 to B3 |
 | `core.solids` | 3D solids: **our own sweep-and-clip kernel** on the 2D libraries; a mesh-boolean fallback behind the same geometry interface | `arc-geom3d`, `arc-geom-port` | B3 (B3.1, D-114 item 7) |
-| `core.structure` | Pre-sizing as proposals an engineer accepts; later the reinforcement part for the BBS draft (the BBS group, B5.9) | `arc-presize`, `arc-fab` | B2a (pre-size), B4, B5 |
+| `core.structure` | Pre-sizing as proposals an engineer accepts; later the reinforcement part for the BBS draft (the BBS group, B5.9) | `arc-presize`, `arc-fab` | B2, first part (pre-size), B4, B5 |
 | `core.clash` | Clash detection, with stable clash identity | `arc-clash` | B4 |
 | `core.services` | Services runs and routing | `arc-route` | B5 (D-041: services last) |
 | `core.api` | The one interface the server and the browser call: typed commands and queries, the change feed, counters, "show the working". Its three bindings: Python (PyO3), browser (WebAssembly), command line | `arc-api`, `arc-wasm`, `arc-py`, `arc-cli` | Built (B0.3; rebuilt with `core.model` in B0.14). `massing.propose` and `massing.look` serve the agents (D-166, D-175) |
@@ -510,7 +514,7 @@ NODES
   core.rules (rule sheet layer, format-2 packs, traces; B0.6) group: Design modules
   core.site (plot, edge roles, sun; B1)             group: Design modules
   core.layout (generators; judge of solver candidates; B1) group: Design modules
-  core.structure (pre-size proposals, B2a; reinforcement part, last in B5) group: Design modules
+  core.structure (pre-size proposals, B2, first part; reinforcement part, last in B5) group: Design modules
   core.lod (information completeness)               group: Production modules
   core.quantities (take-off by measurement rule; B2) group: Production modules
   core.cost (estimates B1; cost plan B5)            group: Production modules
@@ -519,7 +523,7 @@ NODES
   core.clash (B4)                                   group: Production modules
   core.services (B5, last)                          group: Production modules
   core.tessellate (display buffers)                 group: Production modules
-  core.topology, core.compositions (B2)             group: Production modules
+  core.topology, core.compositions (B1)             group: Production modules
   core.solids (own sweep-and-clip kernel; mesh-boolean fallback behind the interface; B3) group: Geometry
   core.geometry (2D libraries; the one tolerance module, 1e-6 m) group: Geometry
   core.spatial (index)                              group: Geometry
@@ -566,7 +570,7 @@ The server is Python (D-003 stands). Packages are layered so that a lint can enf
 | `server.audit` | **The self-audit with "Fix and report"** (D-011, plan 08 §8.6), issues and repair. Self-audit checks are product features, not fitness functions | — | B0.9 |
 | `server.context` | Site context fetched and stored; later, memory beyond full-text search | `memory` | B1; memory at trigger |
 | `server.approvals` | The approvals component of section 4 (CT-7). **Same id as plan 14, with a wider job**: plan 14 gives it "gates: provisional and approved status, and who approved what" from B2; here it is also the only signer. In form 1 a Keep is authorised by the person's sign-in and is not signed (D-166). The change is named | C18, `approvals.*` | Built in B0.13 as the record of a person's approval (rebuilds and library upgrades). Signing comes in B1.11 (D-179); sealed cards and passkeys are not built yet; own process at go-live |
-| `server.share`, `server.billing`, `server.renders` | Share pages; plans and payment; render jobs | `api.share`, `api.billing`, `renders` | B5.11 (D-110), B1, B3 |
+| `server.share`, `server.billing`, `server.renders` | Share pages; plans and payment; render jobs | `api.share`, `api.billing`, `renders` | B5.11 (D-110), B1.20 (optional), B3 |
 | `server.collab` | Teams, roles and live collaboration | `api.members` | B5.10 |
 | `agents.runtime`, `agents.profiles`, `agents.evals`, `agents.tool_server` | Section 5.3 | `agents.*`, `mcp` | Built (B0.7), the tool server included (D-170) |
 | `data.rule_sheets`, `data.catalogue`, `data.templates`, `data.rates`, `data.library` | Data modules: rule sheets per authority and category, the catalogue, templates, rates, the library shelves | `registry` | As plan 14 |
@@ -673,7 +677,7 @@ EDGES
 | Budget | Two caps per run: 150,000 tokens and ₹150. The most a call can use is set aside before it is made. At a cap the task ends with a report, and its unfinished work is offered as "not finished", never as checked (D-168, D-175). Raising the cap from a card is not built |
 | Limits | 8 tasks and 2 rounds a run; 20 steps, 3 refusals in a row and 2 attempts a task; 3 runs at once in an account (D-166, D-175) |
 | Model output handling | Explicit paths: refused or faulty → stop and tell the person, with no second call by itself (D-175); step limit reached → return "failed" with what was made. A figure counts only when a tool gave it |
-| Untrusted input | Conversation and spreadsheets only. PDF and deed intake waits for the quarantined reader in form 2 |
+| Untrusted input | Conversation and spreadsheets only. PDF intake waits for the quarantined reader in form 2 |
 | Journal | Our own tables: `agents`, `agent_runs`, `agent_tasks`, `agent_steps`, `agent_calls`, `agent_tokens` and `ai_usage`, all by account and project (D-166). Each task keeps its agent as it was when the task began |
 | Stop | The person stops the run: no further step starts, and what was made is kept to look at |
 | On an update | The next worker takes each step up where it stands (D-166); no step is held in a running program |
@@ -687,7 +691,7 @@ B0.7 opened with **the trial of DBOS and Pydantic AI on the owner's machine** (D
 
 | Form | Arrives | Adds | Entry condition |
 | --- | --- | --- | --- |
-| 2 | B1 | A pipeline of stages as a code template with a tested `advance()` function; decision points, each owned by one stage (`DP-BRIEF`, `DP-BOUNDARY`, `DP-RULES`, `DP-OPTION`); PDF and deed intake through the quarantined reader; option branches and read-only work in parallel | Form 1 measured on real tasks; `advance()` tested for every combination of target, declared gates and decision order; the injection suite includes hidden-text and typed-field cases |
+| 2 | B1 | A pipeline of stages as a code template with a tested `advance()` function; decision points, each owned by one stage (`DP-BRIEF`, `DP-BOUNDARY`, `DP-RULES`, `DP-OPTION`); PDF intake through the quarantined reader; option branches and read-only work in parallel | Form 1 measured on real tasks; `advance()` tested for every combination of target, declared gates and decision order; the injection suite includes hidden-text and typed-field cases |
 | 3 | B2 | Stage workflows for elements, documents and submission (space layout is already a sequential B1 stage, WG-05), sequential, with core batch commands; `DP-PRESIZE`; tier T2 as an account allow-list; merge by re-execution for provably disjoint tasks | T2: section 8.1's entry conditions. Merge: a measured gain; a deterministic order key; all contributors shown on a breach; no unchecked partial keep |
 | 4 | B3 | Structure and services import workflows; the pack-update workflow | For pack update: a second pack version exists |
 | 5 | B4 | Coordination for any two accepted disciplines; delegation grants (tier T3, full automation on request); Agent Studio | T3: section 8.1's entry conditions, including INV-28b built and tested, and measured T1 and T2 results the owner has seen |
@@ -808,7 +812,7 @@ These stand: commands and change sets both stored; fingerprints in two kinds; id
 | Project, Site, Plot (with **edges, each with a role, an abutting road with its existing and master-plan widths, and a corner flag**) | stored | B0.14, B0.6 |
 | Zone, Block, Level, Space; Grid, GridLine, Bay; ProgrammeRow, Department | stored | B0.14 (built concepts carried over) |
 | Element, Component, Type, Family, Material | stored | B0.14 |
-| Branch (option, agent run, proposal), Layer, View, Sheet, Revision | stored | B0.14; sheets in B1 and B2 |
+| Branch (option, agent run, proposal), Layer, View, Sheet, Revision | stored | B0.14; sheets in B1 |
 | RuleSheetRef, RuleValueRef | stored (a reference to a pinned sheet or pack) | B0.6 |
 | Issue, Comment | stored | B0.9, B2 |
 | Person, AgentRun, Approval (references to server records) | stored | B0.7 |
@@ -830,7 +834,7 @@ These stand: commands and change sets both stored; fingerprints in two kinds; id
 | `GovernedBy` | stored | Object or Project → RuleValueRef | Which rule applies; project orders |
 | `ProposedBy`, `ApprovedBy`, `AppliedUnder` | stored | Command or change set → AgentRun, Person, Approval | Who proposed, who approved, under which signed record |
 | `AnchoredTo` | stored | Comment or Issue → Object | Comments survive edits |
-| `Sanctioned` | stored | Project → Revision, with the figures the sanction rests on | Sanction drift (B2a) |
+| `Sanctioned` | stored | Project → Revision, with the figures the sanction rests on | Sanction drift (B2, first part) |
 | `AcceptedBy` | stored | Pre-size proposal, imported model → Person, **with the role held** | Engineer acceptance |
 | `ReferenceOf`, `SupersededBy` | stored | ImportedModel or ReferencedSheet → discipline and revision | Consultant information, imported and not re-designed |
 | `InSystem` | stored | Element → System | Services networks (B5) |
@@ -948,7 +952,7 @@ Pinning has two halves: **data and formats**, which are strictly pinned, and **c
 | Rule sheets and packs, per layer | SHA-256 each | `rules.update`: a preview of changed results, then a person's approval. A plot governed by older rules keeps the pack its facts select (section 9) |
 | Measurement packs; rate-book edition; fonts; sheet templates | SHA-256 or edition | The same, with a preview |
 | Free text used by an export | The `TextRef` version | Pinned by the export record (section 6.8) |
-| Data formats (snapshot, change set) | `format_version` | From go-live, readers support every past version. Before go-live, formats are replaced cleanly |
+| Data formats (snapshot, change set) | `format_version` | From Release 1 on, readers support every past version |
 | **Calculation engine** | `engine_calc_version`, which includes the `libm` version | Recorded **on every result and every export**. Not pinned for live work |
 
 **Engine policy.**
@@ -1021,7 +1025,7 @@ Rules:
 | --- | --- | --- |
 | Database schema | Numbered SQL migrations, each with its hash recorded | Run under an advisory lock. Expand, migrate, then contract in a later release |
 | Command schemas | A `version` per command | Every bump ships an upgrade function and a fixture test; the pipeline fails if a schema changes without a bump |
-| Change-set and snapshot formats | `format_version` | From go-live, readers support all past versions. A format newer than the engine can read is refused with a clear error |
+| Change-set and snapshot formats | `format_version` | From Release 1 on, readers support all past versions. A format newer than the engine can read is refused with a clear error |
 | Catalogue, rule sheets, packs | Content hash | Never changed in place; a new version is a new hash |
 | **Engine-version handshake** (new) | The sync protocol's first message | The browser states its engine version and the command versions it writes; the server answers with the range it accepts. Outside the range, the browser reloads before it sends anything. It belongs with the log format and is built in B0.14 |
 | Rollback | — | A release may be rolled back only to one that can read everything the newer one wrote. New formats ship readers first and writers one release later |
@@ -1066,7 +1070,7 @@ India's Digital Personal Data Protection Act 2023 and its Rules of 2025 apply to
 
 **8. Consent** is recorded for each AI vendor.
 
-**9. The DPDP calendar.** The Rules were notified in mid-November 2025 (13 or 14 November: sources differ). The main duties (notice, security safeguards, breach reporting, retention) apply from about 13 May 2027 (from summaries; Gazette to be read, U-09). The first outside users may arrive after that date, so DPDP readiness is a B1 go-live gate (section 21.9), not a B4 item.
+**9. The DPDP calendar.** The Rules were notified in mid-November 2025 (13 or 14 November: sources differ). The main duties (notice, security safeguards, breach reporting, retention) apply from about 13 May 2027 (from summaries; Gazette to be read, U-09). DPDP readiness for a service is part of hosting (B1.20, D-214). On a person's own computer the data stays with that person.
 
 **10. Breach.** The runbook says: tell the Board and each affected person without delay, and give the Board a detailed report within 72 hours of knowing (from summaries; to confirm).
 
@@ -1136,13 +1140,13 @@ The concept drawing set at design-track D3, with SG-1.
 | Stage | Plan 02 stage; design track | CoA stage and client approval record | Inputs | Outputs | Label reached | Core checks | Decisions and approvals |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **P0 Brief** | S1; D1 | Stage 1. Record: brief as confirmed | Conversation, a pasted table or spreadsheet, templates; PDF from B1 | Charter, programme, adjacency, targets, assumptions; structural system question asked | — | Programme totals; mandatory spaces; cost range | DP-BRIEF (H-14), a Confirm |
-| **P1 Site and rules** | S2; D1 | Stage 1 | Pin, deed, survey; the authority and regulatory family, asked of the person; site facts (section 12) | Site model, boundary, rule sheet with source, adoption status and assurance on every value, envelope, permissible area | — | Boundary closes; area against deed; every rule value has a source; envelope | DP-BOUNDARY (H-13); DP-RULES (H-04); both Confirm |
+| **P1 Site and rules** | S2; D1 | Stage 1 | Pin, survey or file; the authority and regulatory family, proposed by the application and chosen by the person; site facts (section 12) | Site model, boundary, rule sheet with source, adoption status and assurance on every value, envelope, permissible area | — | Boundary closes; computed area against the stated one; every rule value has a source; envelope | DP-BOUNDARY (H-13); DP-RULES (H-04): confirming is offered, and an unconfirmed value is a marked default that stops nothing (D-215) |
 | **P2 Studies** | S3; D2 | Stage 2 | Programme, envelope, context | Zoning, bubble, stacking and movement diagrams; scores | Diagram | Adjacency; every space placed; fire-tender access | Direction (H-05) |
 | **P3 Layout options** | S4; D2 | Stage 2. Record: option chosen | Studies, envelope | Built elements, floors, uses; area statement; massing; **area-rate estimate**; FAR statement with any purchasable-FAR charge | LOD 100 | Setbacks, block spacing, height, FAR, coverage, parking, open space; staircase and exit provision as a core check | DP-OPTION (H-05); exit provision always goes to a person |
 | **P4 Plans** | S5, S6; D3 | Stage 3. Record: preliminary design set and estimate as approved, with date | Chosen option, packs | Plans per level with grid, cores, rooms, walls, openings, typical floors; area tabulation; **preliminary estimate**; **concept drawing set** as scaled vector PDF and DXF | Schematic plan (label 200 in plan once raised) | Room sizes, door widths, travel distance, light and ventilation, accessibility, vertical alignment | SG-1 concept approval |
 | **P5 3D model** | S7; D4 | — | Plans, level table, generic types; structural system; soil bearing capacity; seismic zone from the site | 3D model; first quantities; **frame and footing pre-sizes** as proposals | LOD 200 | Solid validity, hosting, slabs meet walls, stairs meet levels; quantities reconcile with plans; pre-size against pack tables of named editions | DP-PRESIZE (H-22): the engineer accepts, edits or replaces the sizes |
 | **P7 Statutory submission** | S6 in part; D3 to D4 | Stage 4. Record: set issued for sanction; sanction date | P5 model; submission pack; route and signatory | Sanction set: plans, sections, elevations, site, terrace, parking and key plans; sanction-level service lines; status notation; area, FAR and parking statements; statutory forms; report of checks | Drawings from label 200 | Sanction information checklist; statutory results; route; signatory class; fire certificate rule result; no raster | Issue to the licensed person (H-02, H-06); `mark_sanctioned` (H-06) |
-| **P6 Detailed architecture** | S8; D4 | Stage 5 in part | LOD 200 model, libraries | Types, compositions, finishes, facade, wet areas, interiors; layout-tier electrical and plumbing (B2b) | LOD 300 (architecture) | Complete compositions; finishes cover rooms; quantities reconcile with LOD 200 | SG-2 design development |
+| **P6 Detailed architecture** | S8; D4 | Stage 5 in part | LOD 200 model, libraries | Types, compositions, finishes, facade, wet areas, interiors; layout-tier electrical and plumbing (B2, second part) | LOD 300 (architecture) | Complete compositions; finishes cover rooms; quantities reconcile with LOD 200 | SG-2 design development |
 | **P8 Discipline information** | S9; D5 | Stage 5 | Consultants' sheets, underlays or IFC (section 7.3) | Referenced sheets in the register; sizes confirmed from underlays; reference models matched to the architecture | LOD 300 (disciplines), as the consultant states | Import report; grids and levels match; load paths present | Accept as basis (H-22), a Confirm, role-bound |
 | **P9 Coordination** | S9, S10; D5 | Stage 5 | Any two accepted disciplines | Clash list with stable identities; issues with owners (BCF); derived penetrations and sleeves, once, at the end | LOD 350 | Hard and soft clash; clearances; gradient and clear height in the re-check; every penetration has a sleeve proposal | Keep derived elements (H-20); critical openings (H-12); SG-3 |
 | **P10 Delivery documents** | S11; D6 | Stage 5. Record: tender set issued; issue register | Approved model, rate build-up, templates | Tender and construction sets; schedules; tender BOQ (section 11); cost plan; IFC with fidelity report; renders; drawing issue register | LOD 300 to 350 | Sheets complete; quantities reconciled; every issued item carries its approval state | Issue (H-06) |
@@ -1174,7 +1178,7 @@ The order in which paths 2 and 3 are built is set by the field study (`docs/core
 | Live loads, grades, cover | From pinned packs or the engineer; a model fills only fields a pack leaves open, inside ranges, shown as assumptions |
 | Code editions | Every pre-size table names its editions (IS 1893, IS 875, IS 13920). The current editions are unverified (U-29) |
 
-**Authoring services** stays last, in B5 (D-041 stands). The light layout tier for electrical and plumbing in B2b is a drawing feature, not services modelling (section 10.5, ADR-066).
+**Authoring services** stays last, in B5 (D-041 stands). The light layout tier for electrical and plumbing in B2 is a drawing feature, not services modelling (section 10.5, ADR-066).
 
 **Deriving** penetrations and sleeves happens once, at the end of coordination (P9), from accepted inputs.
 
@@ -1212,7 +1216,7 @@ The law cited here was read by the domain review at source unless marked otherwi
 
 1. **Which rules apply.** The second level of the jurisdiction chain is the regulatory family, not the state (ADR-054).
 
-2. **National code.** National provisions are cited as the adopting instrument cites them. For UP today that is NBC 2016 by name. The value from NBCS 2026 (SP 7:2026), which is voluntary by its own words, is shown beside it as guidance (D-103, owner item FO-1, section 9). The high-rise line is 15 m in UP law (bye-laws §10.1.3, citing NBC 2016) and 24 m in NBCS 2026 Part F. Both are shown.
+2. **National code.** National provisions are cited as the adopting instrument cites them. The UP bye-laws name NBC 2016, which was withdrawn on 30 April 2026 and replaced by NBCS 2026 (SP 7:2026). No order of Uttar Pradesh was found that says which applies (U-05, D-215). Each citation names its edition, and the two values are shown side by side (section 9). The high-rise line is 15 m in UP law (bye-laws §10.1.3, citing NBC 2016) and 24 m in NBCS 2026 Part F. Both are shown.
 
 3. **Approval route.** The route is computed from the pack, not "flagged as a professional note". It is one of low, medium or high risk, standard design, or deemed approval (UP bye-laws §2.1.2; the medium-risk text was read at source). The route selects the sheet list. The named signatory's class is checked against the limits of §14.2, and a statutory failure is shown if the limits are exceeded.
 
@@ -1232,9 +1236,9 @@ The law cited here was read by the domain review at source unless marked otherwi
    | Statutory forms and certificates | Appendices 8 and 10; §11.1 | Generated from model results for the named professionals to sign |
    | Services and fire sheets for buildings over four storeys or 15 m and special buildings | §2.3.7 | B3, using consultants' drawings as referenced sheets |
 
-   The B2a set therefore covers **buildings up to 15 m and four storeys that are not special buildings**. Taller and special buildings arrive in B3.
+   The B2 sanction set therefore covers **buildings up to 15 m and four storeys that are not special buildings**. Taller and special buildings arrive in B3.
 
-7. **File format.** "layered DXF and vector PDF for the portal's scrutiny tools", and every use of "portal-ready". Nobody has seen the portal's file rules (U-03). A UPSIDA Smart DCR scrutiny manual exists and, on a search extract only, points to a DWG prepared to the system's own layers (U-04). The claim until the portal spike passes is: **sanction drawings as vector PDF and DXF for the licensed person to finish and file**. The spike (section 10.6, ADR-057) comes before any B2a drawing work and decides the DWG route.
+7. **File format.** "layered DXF and vector PDF for the portal's scrutiny tools", and every use of "portal-ready". Nobody has seen the portal's file rules (U-03). A UPSIDA Smart DCR scrutiny manual exists and, on a search extract only, points to a DWG prepared to the system's own layers (U-04). The claim until the portal spike passes is: **sanction drawings as vector PDF and DXF for the licensed person to finish and file**. The spike (section 10.6, ADR-057) comes before any sanction drawing work and decides the DWG route.
 
 8. **Never automated.** The licensed person's certification and signature, portal filing, fee payment, and replies to objections (drafts are allowed). The filing is recorded as a person's act with a record.
 
@@ -1244,7 +1248,7 @@ The law cited here was read by the domain review at source unless marked otherwi
 
 **Site facts the rules need.** The envelope depends on facts the site model must hold. Each plot edge has a role (front, side, rear), an abutting road with existing and master-plan widths, and a corner flag. The site also holds built-up or non-built-up area, layout approval status, allotment date and allotment conditions. A person confirms them at DP-BOUNDARY. Rules select the governing base by these facts; the 2008 bye-laws are live input for new projects on old plots. Section 12 holds the detail.
 
-**Areas.** "super built-up" as an area in the statement. It has no legal definition. If an office wants it, it is labelled "marketing figure, not a legal area". The RERA carpet area gains its companion areas, and the per-floor coverage figure is added.
+**Areas.** The statement does not hold a "super built-up" area, which has no legal definition. If an office wants it, it is labelled "marketing figure, not a legal area". The RERA carpet area gains its companion areas, and the per-floor coverage figure is added.
 
 **Needs of ordinary Indian practice, placed in phases.** Only what the first products need is added. Each item is confirmed in the field study before it becomes a work package.
 
@@ -1294,10 +1298,10 @@ EDGES
 
 | Build phase | Complete job at the end | LOD 100 | LOD 200 | LOD 300 | LOD 350 | LOD 400 |
 | --- | --- | --- | --- | --- | --- | --- |
-| **B0** | None for a paying user. Internal proof, tried by the owner. | Plot, envelope, built elements; rule sheets for one UP family | Schematic room plans (not LOD 200) | — | — | — |
-| **B1** (CoA 1–3) | Feasibility report and preliminary design set | Massing options, sun and shadow, area-rate estimate, FAR obligations | Plans with cores and typical floors as scaled vector PDF; no "super built-up" | — | — | — |
-| **B2a** (CoA 4) | Sanction set, up to 15 m and four storeys, not special buildings, after the portal spike | As B1 | 3D raise; engineer-accepted frame and footing sizes (label 200); sanction service lines; existing / proposed / demolished status; statutory forms; sections, elevations, sheets | — | — | — |
-| **B2b** (CoA 5, part) | Architectural working drawings and tender BOQ for a small building | As B2a | As B2a | Typed architecture, details, schedules; layout-tier electrical and plumbing; BOQ with declared items, formwork, steel allowance, rate build-up | — | — |
+| **B0** | None for an outside user. Internal proof. | Plot, envelope, built elements; rule sheets for one UP family | Schematic room plans (not LOD 200) | — | — | — |
+| **B1** (CoA 1–3, and the plans of 4) | Release 1: a building designed from plot to dimensioned plans, 3D and a preliminary design set | Massing options, sun and shadow, area-rate estimate, FAR obligations | Plans with real walls, openings, stairs, columns and furniture; a first structural layout, not for construction; the 3D raised from them; plans, sections, elevations and site plan as scaled vector PDF and DXF | — | — | — |
+| **B2, first part** (CoA 4) | Sanction set, up to 15 m and four storeys, not special buildings, after the portal spike | As B1 | As B1, with engineer-accepted frame and footing sizes (label 200); sanction service lines; existing / proposed / demolished status; statutory forms; the issue register | — | — | — |
+| **B2, second part** (CoA 5, part) | Architectural working drawings and tender BOQ for a small building | As B2, first part | As B2, first part | Checked typed architecture, details, finishes; layout-tier electrical and plumbing; BOQ with declared items, formwork, steel allowance, rate build-up | — | — |
 | **B3** (CoA 5, complete) | Full tender set for a consultant-led building; sanction set for taller and special buildings | As B2 | As B2 | Consultant information by referenced sheets, underlay-and-confirm or IFC; IFC export; renders | Clash list where 3D discipline models exist | — |
 | **B4** | A coordinated model, by one person with consultants' files | As B3 | As B3 | Structure pre-sizing and review; any two accepted disciplines coordinated | Derived penetrations and sleeves; clash loop to zero for authored elements; BCF issues for imported ones | Fabricator models checked, only if supplied |
 | **B5** | Tender-ready delivery; services authored last; completion set; the BBS draft; then office accounts, share links and comments by others | As B4 | As B4 | Services authoring (D-041) | Clash loop for authored services | Rebar from the engineer's detailed data; "BBS draft for checking"; cutting plan (on its entry conditions) |
@@ -1315,32 +1319,32 @@ EDGES
 - **Approvals.** One gate per agent task (Keep). Boundary and rule values are Confirm.
 - **Deferred.** The Rust authority as a separate service; leases; memory beyond full-text; parallel merge; grants. Triggers are in section 24.2 and `docs/core-build-plan/12-phases-and-packages.md`.
 
-#### B1 Site and concept studio: first paid product
+#### B1 Release 1: the design application
 
-- **What the architect can do at the end.** Pay for the site and concept studio: site context, sun and shadow, options compared, feasibility report, preliminary design set, client presentation.
-- **Design stages and label.** CoA stages 1 to 3. P0 to P4. LOD 100 massing; plans with cores and typical floors as scaled vector PDF (label 200).
-- **Outputs.** Context model; sun hours and shadows; diagrams; solver options scored by the core; option cards; scaled vector plans; site plan; area statement; FAR statement with any purchasable-FAR charge; approval-route note; area-rate estimate; concept drawing set; boards. Share links come in B5.11 (D-110).
-- **Agent capability and tier.** Form 2: a pipeline of stages as a code template with a tested `advance()`; decision points; PDF and deed intake through the quarantined reader; option branches in parallel, never merged; read-only work in parallel. T0 and T1.
+- **What the architect can do at the end.** On their own computer, design a building from plot to dimensioned plans with real walls, doors, windows, stairs, columns and furniture, by hand, with the assistant or with agents; see it in 3D; compare options; and export the preliminary design set.
+- **Design stages and label.** CoA stages 1 to 3. P0 to P4. LOD 100 massing; plans with real elements and the 3D raised from them (label 200).
+- **Outputs.** Context model; sun hours and shadows; diagrams; layout options scored by the core; option cards; scaled vector plans, sections, elevations and site plan; area statement; FAR statement for the site, with any purchasable-FAR charge; approval-route note; area-rate estimate; concept drawing set. Share links come in B5.11 (D-110).
+- **Agent capability and tier.** Form 2: a pipeline of stages as a code template with a tested `advance()`; decision points that can each be switched off; PDF intake through the quarantined reader; the floor planner, interior planner and structural assistant (D-217); option branches in parallel, never merged; read-only work in parallel. T0 and T1.
 - **Core checks.** Envelope, FAR, coverage, parking, open space, adjacency, sun hours; room sizes, door widths, travel distance, ventilation, accessibility, vertical alignment; staircase and exit provision.
-- **Approvals.** Inputs confirmed once, together, at the start (DP-BRIEF, DP-BOUNDARY, DP-RULES); DP-OPTION; SG-1. Issue for anything sent to a client.
-- **Status.** The choice of first paid product is the adopted default (FO-4). No market evidence exists yet; the field study is the test.
+- **Approvals.** Inputs shown once, together, at the start (DP-BRIEF, DP-BOUNDARY, DP-RULES); an unconfirmed value is marked and stops nothing (D-215); DP-OPTION; SG-1. Issue for anything sent to a client.
+- **Status.** Specified whole, in `docs/specs/B1/` (D-213).
 
-#### B2a Sanction set
+#### B2, first part: sanction set
 
 - **What the architect can do at the end.** Produce a sanction set for buildings up to 15 m and four storeys that are not special buildings, as vector PDF and the format the portal spike proves.
 - **Design stages and label.** CoA stage 4. P5 and P7. Engineer-accepted frame and footing sizes (label 200).
-- **Outputs.** 3D model raised from plans; pre-sizes; sections and elevations; site, terrace, parking and key plans; sanction service lines; status notation; statements; statutory forms; the "not checked" list.
+- **Outputs.** Pre-sizes; the sections, elevations, terrace, parking and key plans the authority asks for; sanction service lines; status notation; statements; statutory forms; the "not checked" list.
 - **Agent capability and tier.** Form 3: stage workflows for layout, elements, documents and submission, sequential, with core batch commands. T2 may arrive, as an account allow-list of command classes with no dependants, on its entry conditions (section 8.1).
 - **Core checks.** Sanction information checklist; route; signatory class; fire certificate rule result; statutory results; no raster.
 - **Approvals.** DP-PRESIZE for the Structural engineer; Issue for the Licensed technical person; `mark_sanctioned`. Until B5.10, an account is one person (D-110): the account holder records the engineer's or licensed person's name, registration and written acceptance as an attachment to the approval, worded "recorded by the account holder on behalf of". That record is never a signature in that role. The refusal of a wrong-role signature applies from B5.10 (D-114 item 4).
 - **Entry condition.** The portal spike has passed with a real upload by a licensed person (section 10.6).
 
-#### B2b Working drawings and tender BOQ for a small building
+#### B2, second part: working drawings and tender BOQ for a small building
 
 - **What the architect can do at the end.** Produce architectural working drawings and a tender BOQ for a house or small building, with the architect's own electrical and plumbing layouts and consultants' sheets in the register.
 - **Design stages and label.** CoA stage 5 in part. P6 and P10. LOD 300 architecture.
-- **Outputs.** Typed walls, slabs, openings, stairs, roofs; compositions; finishes; interiors; details; schedules; layout-tier electrical and plumbing with legend and point schedule (ADR-066); tender BOQ with derived-and-declared items, formwork, steel allowance and rate build-up (ADR-065); consultants' sheets in the register (path 1).
-- **Agent capability and tier.** As B2a.
+- **Outputs.** Checked typed elements; compositions; finishes; interiors; details; schedules; layout-tier electrical and plumbing with legend and point schedule (ADR-066); tender BOQ with derived-and-declared items, formwork, steel allowance and rate build-up (ADR-065); consultants' sheets in the register (path 1).
+- **Agent capability and tier.** As in the first part.
 - **Core checks.** Complete compositions; finishes cover rooms; quantities reconcile; escape distance and accessibility checks.
 - **Approvals.** SG-2; Issue.
 - **Unverified.** That architects draw their own electrical and plumbing layouts on small jobs (U-22); checked in the field study.
@@ -1382,11 +1386,12 @@ EDGES
 | Rule sheet, envelope, feasibility report | B0 | 100 | Site, rule sheet, built elements |
 | Site plan, area statement, FAR statement, area-rate estimate | B1 | 100 | Site, envelope, built elements, office rates |
 | Floor plans as scaled vector PDF; concept drawing set | B1 | 200 (label) | View definitions over the model |
-| Sanction set (low-rise, not special) | B2a | 200 | Submission pack and view definitions, on the sanction checklist |
-| Sections, elevations, 3D views | B2a | 200 | View definitions |
-| Details; door, window, room and finish schedules | B2b | 300 | Detail views; live schedule queries |
-| Electrical and plumbing layouts (layout tier) | B2b | Layout tier | Hosted symbols and schematic runs |
-| Tender BOQ (the cost plan arrives in B5) | B2b (small building), B3 (consultant-led) | 300 | Measurement packs; declared items; rate build-up |
+| Sanction set (low-rise, not special) | B2, first part | 200 | Submission pack and view definitions, on the sanction checklist |
+| Sections, elevations, 3D views | B1 | 200 | View definitions |
+| Door, window and room schedules | B1 | 200 | Live schedule queries |
+| Details; finish schedules | B2, second part | 300 | Detail views; live schedule queries |
+| Electrical and plumbing layouts (layout tier) | B2, second part | Layout tier | Hosted symbols and schematic runs |
+| Tender BOQ (the cost plan arrives in B5) | B2, second part (small building), B3 (consultant-led) | 300 | Measurement packs; declared items; rate build-up |
 | Sanction set for taller and special buildings | B3 | 200 plus consultants' sheets | Referenced sheets |
 | IFC with fidelity report; renders | B3 | 300 | Graph edges |
 | Clash list, BCF issues, sleeve schedules | B3 (list), B4 (derivation) | 350 | Clash and penetration derivation |
@@ -1395,22 +1400,22 @@ EDGES
 
 ```
 DIAGRAM: build × LOD matrix
-Layout: grid; rows B0, B1, B2a, B2b, B3, B4, B5, B6 (top to bottom); columns LOD 100, 200, 300, 350, 400 (left to right); a left margin column "Complete job at the end (CoA stage)". Each cell is a box with four stacked bands: Outputs | Agents | Checks | Approvals+Tier. Cells not reachable are greyed with "—". A thick staircase line shows the reachable frontier; the right margin shows the entry condition of each row.
+Layout: grid; rows B0, B1, B2 first part, B2 second part, B3, B4, B5, B6 (top to bottom); columns LOD 100, 200, 300, 350, 400 (left to right); a left margin column "Complete job at the end (CoA stage)". Each cell is a box with four stacked bands: Outputs | Agents | Checks | Approvals+Tier. Cells not reachable are greyed with "—". A thick staircase line shows the reachable frontier; the right margin shows the entry condition of each row.
 NODES (cells; text abbreviated from the section 7.6 table)
-  B0-job: none for a paying user; internal proof tried by the owner            group: Row B0 (margin)
+  B0-job: none for an outside user; internal proof                             group: Row B0 (margin)
   B0-100: plot, envelope, built elements, rule sheets for one UP family; form 1 agent team (D-166); setbacks/FAR/coverage; Keep, Confirm; T0-T1 group: Row B0
   B0-200: schematic room plans (not LOD 200); agent team (D-166); room sizes/adjacency; T0-T1 group: Row B0
   B0-300, B0-350, B0-400: —                                                    group: Row B0 (grey)
-  B1-job: feasibility report and preliminary design set (CoA 1-3)              group: Row B1 (margin)
+  B1-job: Release 1, the design application and the preliminary design set (CoA 1-3, plans of 4) group: Row B1 (margin)
   B1-100: massing options, sun and shadow, area-rate estimate, FAR obligations; form 2 pipeline P0-P3; DP-BRIEF/BOUNDARY/RULES/OPTION; T0-T1 group: Row B1
-  B1-200: plans with cores and typical floors as scaled vector PDF; concept drawing set; SG-1; T0-T1 group: Row B1
+  B1-200: plans with real elements, 3D raised from them, drawing sheets as scaled vector PDF and DXF; concept drawing set; SG-1; T0-T1 group: Row B1
   B1-300, B1-350, B1-400: —                                                    group: Row B1 (grey)
-  B2a-job: sanction set, up to 15 m and four storeys, not special (CoA 4)      group: Row B2a (margin)
-  B2a-200: 3D raise, engineer-accepted frame and footing sizes, service lines, status, forms, sheets; form 3 stage workflows; sanction checklist, route, signatory, fire rule result; DP-PRESIZE, Issue; T2 may arrive group: Row B2a
-  B2a-300, B2a-350, B2a-400: —                                                 group: Row B2a (grey)
-  B2b-job: working drawings and tender BOQ for a small building (CoA 5, part)  group: Row B2b (margin)
-  B2b-300: typed architecture, details, schedules, layout-tier electrical and plumbing, tender BOQ; SG-2, Issue group: Row B2b
-  B2b-350, B2b-400: —                                                          group: Row B2b (grey)
+  B2-1-job: sanction set, up to 15 m and four storeys, not special (CoA 4)      group: Row B2, first part (margin)
+  B2-1-200: engineer-accepted frame and footing sizes, service lines, status, forms, issue register; form 3 stage workflows; sanction checklist, route, signatory, fire rule result; DP-PRESIZE, Issue; T2 may arrive group: Row B2, first part
+  B2-1-300, B2-1-350, B2-1-400: —                                                 group: Row B2, first part (grey)
+  B2-2-job: working drawings and tender BOQ for a small building (CoA 5, part)  group: Row B2, second part (margin)
+  B2-2-300: typed architecture, details, schedules, layout-tier electrical and plumbing, tender BOQ; SG-2, Issue group: Row B2, second part
+  B2-2-350, B2-2-400: —                                                          group: Row B2, second part (grey)
   B3-job: full tender set, consultant-led; sanction set for taller and special buildings (CoA 5) group: Row B3 (margin)
   B3-300: consultant information by referenced sheets, underlay-and-confirm or IFC; IFC export; renders; accept as basis group: Row B3
   B3-350: clash list where 3D discipline models exist                          group: Row B3
@@ -1424,10 +1429,10 @@ NODES (cells; text abbreviated from the section 7.6 table)
   B5-350: clash loop for authored services                                     group: Row B5
   B5-400: BBS draft for checking from the engineer's detailed data; cutting plan; engineer's recorded check (H-21) group: Row B5
   B6-job: the same work, followed and directed from a phone; no statutory Keep, no Confirm of rule values, no Issue group: Row B6 (margin)
-  Entry conditions: B0.18 try-out and B0.14 model core -> B0 ; go-live gates and field study -> B1 ; portal spike and DWG route -> B2a ; field study order of consultant paths -> B3 ; T3 entry conditions -> B4 ; D-041 order and BBS entry conditions -> B5 group: Right margin
+  Entry conditions: B0.18 try-out and B0.14 model core -> B0 ; phase gate of B0 -> B1 ; portal spike and DWG route -> B2, first part ; field study order of consultant paths -> B3 ; T3 entry conditions -> B4 ; D-041 order and BBS entry conditions -> B5 group: Right margin
 EDGES
-  B0-200 -> B1-200 -> B2a-200 -> B2b-300 -> B3-350 -> B4-350 -> B5-400 : "frontier of reachable LOD" (thick staircase)
-  B2a-200 -> B2a-job : "sanction set needs the sanction checklist, not LOD 300"
+  B0-200 -> B1-200 -> B2-1-200 -> B2-2-300 -> B3-350 -> B4-350 -> B5-400 : "frontier of reachable LOD" (thick staircase)
+  B2-1-200 -> B2-1-job : "sanction set needs the sanction checklist, not LOD 300"
   B3-300 -> B4-350 : "accepted consultant information is the input to coordination"
   B5-300 -> B5-350 : "the clash loop reroutes authored services only"
   B5-350 -> B5-400 : "BBS draft (B5.9), on its four entry conditions, before the collaboration group"
@@ -1466,7 +1471,7 @@ The agent system is not built at full scale (eighteen graphs, sixteen profiles, 
 | Part | Form 1 |
 | --- | --- |
 | Runtime | Our own queue behind a small interface (D-166). One step of a task is one job, and a job carries IDs only. A model's reply is saved before it is acted on. A call has one effect and one stored answer, also when it is sent twice. If a worker program dies, the next one takes the step up where it stands |
-| Stages offered | (1) Explain why this check fails and try one fix. (2) Massing options for this plot: the model picks parameters; the core generates and scores the options (room layouts come from our own packer in the core, B1.6, D-189); the person chooses. (3) Make the feasibility report. (4) With B0.15, the programme from a pasted table or spreadsheet: code parses the file; the model only maps columns (D-166) |
+| Stages offered | (1) Explain why this check fails and try one fix. (2) Massing options for this plot: the model picks parameters; the core generates and scores the options (room layouts come from our own layout engine in the core, B1.6, D-217); the person chooses. (3) Make the feasibility report. (4) With B0.15, the programme from a pasted table or spreadsheet: code parses the file; the model only maps columns (D-166) |
 | Writes | On the task's own option only, through the few tools of the agent's own list; one writing tool at a time (D-151, D-166) |
 | Gate | One gate: the finished options side by side with the core's numbers; the person keeps one, and it becomes the current option. A second confirmation is asked when it breaks a rule, was not fully checked, has a figure no tool gave, or when the current option changed since the run began (D-166, D-175). A Keep can be taken back while the kept option is still current |
 | Multi-step work | One task's steps run in order on its own option, with one Gate B at the end. No merge |
@@ -1484,7 +1489,7 @@ The three stages sit on what work package B0.12 has already built (programme, pl
 
 | Form | Arrives | Adds | Entry condition |
 | --- | --- | --- | --- |
-| 2 | B1 | A pipeline of stages as a code template with a tested `advance()`; decision points, each owned by one stage; PDF and deed intake through the quarantined reader; option branches in parallel (already in form 1, D-166) and read-only work in parallel | Form 1 measured on real tasks; `advance()` tested for every combination of target, declared gates and decision order; the injection suite includes hidden-text and typed-field cases |
+| 2 | B1 | A pipeline of stages as a code template with a tested `advance()`; decision points, each owned by one stage; PDF intake through the quarantined reader; option branches in parallel (already in form 1, D-166) and read-only work in parallel | Form 1 measured on real tasks; `advance()` tested for every combination of target, declared gates and decision order; the injection suite includes hidden-text and typed-field cases |
 | 3 | B2 | Stage workflows for elements, documents and submission (space layout is already a sequential B1 stage, WG-05), run in sequence with core batch commands; the T2 allow-list; merge by re-execution for provably disjoint tasks | T2: section 8.1. Merge: a measured gain; a deterministic order key; all contributors shown on a breach; no unchecked partial keep |
 | 4 | B3 | Structure and services import workflows; the pack-update workflow | For pack update: a second pack version exists |
 | 5 | B4 | Coordination for any two accepted disciplines; delegation grants (T3); Agent Studio | T3: section 8.1 |
@@ -1749,7 +1754,7 @@ The orchestrator is the `orchestrator` part of `agents.runtime`. It is not a fra
 | Design options | Separate option branches, never merged; the person picks one. Built side by side, one task for each, from B0 (D-166) | B0 |
 | Read-only work (queries, explanations, summaries) | In parallel | B1 |
 | Per-level, per-sheet or per-member computation | One core batch command with internal threads. No agent children, no model call | B2 |
-| Wide search (hundreds of layouts) | Our own packer in the core, run as a job (D-189). Its output is recorded as placement commands | B1 |
+| Wide search (hundreds of layouts) | Our own layout engine in the core, run as a job (D-217). Its output is recorded as placement commands | B1 |
 | Merged parallel agent tasks | Merge by re-execution, for tasks proven disjoint by server-derived read sets, with a measured gain | B2 at the earliest |
 
 **7. Merge by re-execution, when it exists (form 3, B2 at the earliest).** The design is kept for its phase, with the faults fixed:
@@ -1811,7 +1816,7 @@ Plans use structured outputs. The turn cap stands in for context compaction for 
 **18. Reading files and numbers**.
 
 - Spreadsheets are parsed by code. The model maps columns only.
-- For PDFs and deeds (form 2), each extracted value is shown beside a crop of its source. Rows that do not add up to a stated total are flagged by the core. A person can type the bearings instead.
+- For PDFs (form 2), each extracted value is shown beside a crop of its source. Rows that do not add up to a stated total are flagged by the core. A person can type the values instead.
 
 **19. The option stage**.
 
@@ -1840,11 +1845,12 @@ A profile is not a process. It is a system prompt, an allowed tool list (with eg
 | Structure | Structure pre-sizer | Kept. Sizes come from pack tables and the engineer; the profile proposes, the Structural engineer accepts (H-22) | B2 (pre-size); B3 (import paths) | None |
 | MEP | Coordinator and Route proposer | Kept as one services profile | B3 (import); B5 (authoring and reroute, D-041) | Route proposals are in B5 |
 | Cost | Quantity surveyor | Kept as Cost. Take-off is a core function; the profile assembles and explains | B2 | None |
-| Drawings | Documenter | Kept as Drawings. Sheets are one core batch command | B2 | None |
-| Visualisation | Visualiser | Kept | B1 (impressions); B3 (render studio) | None |
+| Drawings | Documenter | Kept as Drawings. Sheets are one core batch command | B1 (sheets), B2 (issue and sanction set) | None |
+| Visualisation | Visualiser | Kept | B3 (render studio); impressions with the boards of B1.17 (optional) | None |
 | Review assistant | Reviewer assistant | Kept | B4 | None |
 | — | Lead planner | Not a profile for pipelines: planning one is a code template (section 8.3). Within one run, the supervisor gives out the tasks (D-166) | B0 | Withdrawn for pipelines; the supervisor is an addition of D-166 |
 | — | Modeller | A stage of the Planning and Library profiles ("elements to LOD 300") | B2 | Not a new profile |
+| — | Floor planner, interior planner, structural assistant | The three specialist agents of D-217. They choose; the core measures and places | B1 (B1.28) | Addition (D-217) |
 | — | Coordinator (clash groups, LOD 350 preparation) | New profile, as a named addition to plan 08 §8.2 | B4 | Addition; needs the owner's approval with FO-21 |
 | — | Rebar detailer | New profile, as a named addition; prepares the "BBS draft for checking" | B5.9, the BBS group | Addition; on the entry conditions of section 16 |
 | — | Change and sanction agent | A stage of the Drawings profile (sanction drift is a core check) | B2 | Not a new profile |
@@ -1888,7 +1894,7 @@ Each tool is registered with: name; input and output schema; whether it mutates;
 
 Both cases (a typed field carrying an instruction; hidden text) join the injection suite. **Residual risk, stated plainly:** no filter of this kind is complete. The real defences are that agents only propose and that a person sees the core's numbers at Gate B. Every parser of an uploaded file also runs sandboxed (section 13; ADR-059).
 
-**Tool server for outside AI clients** (`agents.tool_server`). Built in B0.7 (D-148, D-170, in place of the timing of D-046 and D-108). It speaks MCP and exposes the agent tool layer. A person makes a connection to one project; its token is shown once, only its hash is stored, and it ends when the person ends it or after 30 days. A project has at most 5 connections, and a connection at most 2,000 calls. Until go-live it answers only on this computer. The assistant works on an option of its own, its work carries its name, and only a person can keep it in the first-party application (H-19). It runs on the person's own subscription.
+**Tool server for outside AI clients** (`agents.tool_server`). Built in B0.7 (D-148, D-170, in place of the timing of D-046 and D-108). It speaks MCP and exposes the agent tool layer. A person makes a connection to one project; its token is shown once, only its hash is stored, and it ends when the person ends it or after 30 days. A project has at most 5 connections, and a connection at most 2,000 calls. It answers only on this computer. The assistant works on an option of its own, its work carries its name, and only a person can keep it in the first-party application (H-19). It runs on the person's own subscription.
 
 **Skills.** Kept from plan 08, including the Agent Skills format.
 
@@ -2160,7 +2166,7 @@ What this section adds or changes, in one list:
 
 A community sheet that is well used and undisputed can be promoted to `Verified` after Arcazar's own check (plan 04). Promotion means the values are re-entered into a reviewed pack or a reviewed sheet by Arcazar; nothing is promoted by vote alone.
 
-**First market, restored (D-008).** Verified rule sheets ship in B1 for ten cities in Uttar Pradesh and for Delhi (D-108), in five building categories (residential, commercial, industrial, healthcare, institutional and educational). In B0 the byelaws of the Uttar Pradesh development authorities are entered as 55 sheets, one for each use; every value stays unverified until a person confirms it (D-147, D-162); no Delhi sheet is built in B0 (D-108). The ten cities are fixed by the owner at the start of B1. D-008 stands. Which authorities have adopted which instrument, and from when, is unverified (U-28).
+**First market: the whole of Uttar Pradesh (D-215).** The bye-laws are kept in three layers: the state's base, which is the 55 sheets of 2025 for the development authorities and the Housing Board (D-147, D-162); the differences of a family or an authority, such as the Building Regulations of 12 October 2026 for the seven industrial authorities; and overlays for a zone. All major cities are covered in B1.3. A value of a family not yet compared with its own text shows "not checked". Every value is a default that the designer may confirm or replace at any time; an unconfirmed one is used and marked, and stops nothing. Delhi comes in B2.5 (D-213). Which authorities have adopted which instrument, and from when, is unverified (U-28).
 
 **What each layer may feed.**
 
@@ -2168,7 +2174,7 @@ A community sheet that is well used and undisputed can be promoted to `Verified`
 | --- | --- | --- | --- |
 | Envelope and feasibility on screen | Yes, marked | Yes, with the confirmer shown | Yes |
 | Feasibility report (B0.8, B1) | Yes, with the mark on every page | Yes, with the confirmer shown | Yes |
-| Submission-set export (B2a) | No | Only after each statutory value is confirmed as in 9.5 | Yes |
+| Submission-set export (B2, first part) | Yes, with the mark on the sheet and in the not-checked list (D-215) | Yes, with the confirmer shown | Yes |
 
 **Changes to the plan, named.**
 
@@ -2177,7 +2183,7 @@ A community sheet that is well used and undisputed can be promoted to `Verified`
 | Plan 04 §4.3, line 39 | The rule sheet is the one mechanism; no hand-built pack is needed | The sheet stands as the any-city layer. Format-2 packs are added as a second, verified layer for reviewed jurisdictions | Owner (FO-2) |
 | Plan 04 lines 45, 50–58 | Reuse, community sheets, four statuses | Stand. The four statuses are mapped to origin × assurance | Owner (FO-2) |
 | Plan 11 §11.4 rule 7 | "One expression engine serves parameters and quantity formulas" | The rule language is a second, separate expression language, used only for rule packs. It shares the decimal and unit types of the first. Rule 7 is amended to say so | Owner (FO-2) |
-| D-008 | Ten UP cities and Delhi, five categories | Stands, restored | — |
+| D-008 | Ten UP cities and Delhi, five categories | Replaced: the whole state in B1.3 (D-215), Delhi in B2.5 (D-213) | Owner (decided) |
 
 ### 9.1 Rule-pack format 2
 
@@ -2578,7 +2584,7 @@ Facts, each with its grade:
 The rule that follows from these facts:
 
 1. The national reference is called **NBCS 2026 (SP 7:2026)** everywhere, and cited by lettered part.
-2. A rule with legal force cites **the edition the adopting instrument cites**. For UP today that is NBC 2016, until UP amends the reference.
+2. A rule with legal force cites **the edition the adopting instrument cites**, and names it. The UP bye-laws name NBC 2016. That code is withdrawn, and which edition UP applies today is not settled (U-05, D-215); the result says so.
 3. The NBCS 2026 value is loaded as a second source with status `professional` and is **shown beside** the statutory value as guidance. Where the two differ, both are on the result. Example: a 20 m block shows "high-rise under UP law (15 m, bye-laws §10.1.3)" and, beside it, "not high-rise under NBCS 2026 Part F (24 m), guidance only".
 4. Each citation of an outside code carries `reference_kind`: `static` (the instrument names an edition) or `ambulatory` (the instrument says "as amended from time to time" or the like).
 5. An ambulatory reference to a withdrawn code raises a `conflict` for a person, with both values shown. The engine does not choose.
@@ -2635,7 +2641,7 @@ For such plots the base FAR and ground coverage in the allotment or auction docu
 | --- | --- |
 | A test on each side of every table boundary | The lint counts tests against table rows |
 | One test per exception and per note of the clause | The lint matches tests to the rule's `notes` and `exceptions` |
-| A second person's transcription of every table, compared cell by cell with the first | Two signed transcriptions in the pack's review record; any differing cell blocks A3 |
+| A second transcription of every table, made by Claude with a fresh reader and compared cell by cell with the first; no other person is required (D-215) | Two transcriptions in the pack's review record; any differing cell blocks A3 |
 
 AI-researched values land as `ai-research`, A0, in the project layer only. Only a person raises assurance (H-04), and for statutory values only as 9.5 says.
 
@@ -2662,24 +2668,24 @@ A checker agent proposes no fixes. A fix with a computable remedy is offered by 
 **Signing and custody.**
 
 - Separate signing keys per origin (`shipped`, `community`, `user`, `ai-research`). The origin is bound into the signed payload, so a community sheet cannot pass as shipped.
-- Shipped packs are signed offline, or by a managed key that only the release role can use, after a two-person release: a domain reviewer and a second person (the second transcription of 9.4).
+- Shipped packs are signed offline, or by a managed key that only the release role can use, after the second transcription of 9.4 agrees and the owner releases it.
 - The registry verifies; it never holds the shipped key.
 - Revocation: a revoked pack hash is published in a signed revocation list. Projects pinned to it show a banner, results from it are marked, and statutory exports are held in the same command. "Registry unavailable" is reported separately from "pack invalid".
 - Clause text from community and AI-research sources stays in the project layer and reaches agents only through the quarantined reader (section 8).
 
-**How a rule value is confirmed.** A value is used only after a person confirms it; this says how. ADR-055 carries the rule.
+**How a rule value is confirmed.** Confirming is offered, never demanded: an unconfirmed value is used as a default and marked (D-215). This says how a person confirms one. ADR-055 carries the rule.
 
 The risk: a value researched by AI from an unofficial or altered source is confirmed by a tired person among thirty others; every check then finds no breach; and under a certificate-based approval route (UP bye-laws §2.1.2) nobody else checks it.
 
 | Rule | Statement |
 | --- | --- |
-| Official sources only | A statutory value from anything that is not a shipped, reviewed pack cannot feed a submission-set export until that value is verified against a source on an allow-list of official domains. The allow-list is data, kept by Arcazar |
+| Official sources only | A value is confirmed against a source on an allow-list of official domains. Until then it is marked in every export that uses it, and listed as not checked. The allow-list is data, kept by Arcazar |
 | Clause beside the value | The confirmation card shows the clause, from the official source, beside the value |
 | Where it bites | A value is confirmed in the working it affects, with the person's own plot filled in (for example, the telescopic FAR sum for this plot area), not in a table of thirty rows |
 | No bulk confirmation | There is no "confirm all" for statutory values, in any layer |
-| Weight | Confirming a statutory rule value is a heavy approval: a Confirm that carries the passkey assertion of section 19.2, with the authenticator-app code as the stated, weaker fallback |
+| Weight | Confirming a statutory rule value is a heavy approval: a signed-in Confirm that restates the value and its clause (B1.11). The passkey assertion of section 19.2 is added with hosting (D-214) |
 | Listed on the sheet | Every statutory sheet lists the pack or rule sheet, its assurance, and who confirmed each value below A3 |
-| The exception, not the habit | A reviewed UP plotted-residential pack ships before the first outside user, so that for the first product confirmation is rare |
+| The exception, not the habit | The state's sheets ship read against the official text, so confirmation is rare; it is offered and never demanded (D-215) |
 
 Values that are not statutory (office standards, preferences) may be confirmed with an ordinary Confirm.
 
@@ -2761,7 +2767,7 @@ The self-audit with "Fix and report" (D-011, plan 08 §8.6, work package B0.9) i
 | D10 | Cross-project reports | No change | Plan 08's item is kept as written |
 | D11 | Skills treated as content | Instruction skills are data and grant no tools; scripted skills are reviewed, hash-pinned code | Kept; arrives with the form that needs it (section 8) |
 | D12 | Spending limits single-level | Caps per run, per project per day and per office per month, and a platform valve the owner sets as a number (section 17.4; FO-7). At a cap the task ends with a report and its work is offered as "not finished" (D-175) | Changed (D-175) |
-| D13 | Community content | Community and user sheets serve feasibility with their status shown. A statutory value from them cannot feed a submission-set export until confirmed as in 9.5 | Changed |
+| D13 | Community content | Community and user sheets serve feasibility with their status shown. A statutory value from them is marked in every export until it is confirmed as in 9.5 (D-215) | Changed |
 | D14 | Map data licence | Derived databases built from OpenStreetMap data carry ODbL attribution and share-alike duties and are kept apart from the office's own data | Kept |
 | D15 | Liability wording | Every result and report names the pack or sheet, its edition and assurance, and what was not checked. The wording is written by a lawyer (FO-15) | Kept |
 
@@ -2793,7 +2799,7 @@ NODES
   AI research (proposes values at A0, project layer only)                         group: Layer 1
   Format-2 pack authoring (person; area_rules, height_rule, exemptions, tables with bounds, paths, obligations) group: Layer 2
   Lint (schema, units, typing, exact UNIQUE overlap, table bounds, adoption status, rounding_basis) + A3 tests (boundaries, notes, second transcription) group: Layer 2
-  Signing keys per origin (offline or managed key; two-person release for shipped) group: Trust box
+  Signing keys per origin (offline or managed key; owner's release for shipped) group: Trust box
   Private store (real packs with quotes, archived sources; loaded by hash)        group: Private store
   Publish -> pack by sha256; signed revocation list                               group: Registry
   Project pins (sheet version or pack hash per jurisdiction layer)                group: Project
@@ -2907,7 +2913,7 @@ Rules:
 
 ### 10.4 Title blocks, revisions and issue
 
-**Title block fields.** Project; client and architect (free text held by versioned `TextRef`, resolved and pinned at export); the licensed technical person's name and registration; sheet number; title; scale; date; revision letter; status; a QR code. The QR code opens a read-only status page that says whether this sheet and letter is the latest issued. It shows no model content.
+**Title block fields.** Project; client and architect (free text held by versioned `TextRef`, resolved and pinned at export); the licensed technical person's name and registration; sheet number; title; scale; date; revision letter; status; a QR code if the service is hosted. The QR code opens a read-only status page that says whether this sheet and letter is the latest issued. It shows no model content.
 
 **Status values.** Draft, for comment, for submission, for tender, for construction, as built. "for tender" and "as built" added.
 
@@ -2963,27 +2969,27 @@ The dialog names, in this order:
 - A detail view is a view with fine detail and a callout from a parent view.
 - Fine detail draws composition layers (plaster, blockwork, insulation, cladding) from the element types. Join rules at corners and slabs are computed in `core.drawings`, not drawn by hand.
 
-The items below are added as B2 scope. Each is small. The claims about what an Indian working-drawing set carries are knowledge of practice, except the two bye-law clauses cited; they are checked in the field study (U-22).
+The items below are B2 scope, except where a row names B2.6, which is in Release 1. Each is small. The claims about what an Indian working-drawing set carries are knowledge of practice, except the two bye-law clauses cited; they are checked in the field study (U-22).
 
 | Item | What it is | Phase |
 | --- | --- | --- |
-| Drafted linework on any view | Lines, hatches, text and symbols marked "drafted"; no quantities; listed in the drafted-content report | B2a |
-| Symbol library and legends | Electrical, plumbing and fire symbols with an automatic legend per sheet. The bye-law asks for standard fire symbols on the services sheets of taller buildings (§2.3.7) | B2a for sanction symbols; B2b for the layout tier |
-| General notes sheets | Office text held as data, placed on a sheet | B2a |
-| Key plan, north point, graphic scale | The bye-law asks for a key plan (§2.3.1) | B2a |
-| Indian detail scales | The office's scale list as data; not a fixed international list. The standard scales, the scale picker of each view and the sheet sizes A4 to A0 come in B2.6 (D-126) | B2b |
-| Standard detail library | Office details stored once and placed on sheets by reference | B2b |
-| Consultants' sheets in the register | As 10.4 | B2b |
-| Transmittals | Generated from the issue register | B2a |
-| "For tender" and "as built" | Status values (10.4) | B2b; "as built" with the completion set in B5 |
+| Drafted linework on any view | Lines, hatches, text and symbols marked "drafted"; no quantities; listed in the drafted-content report | B2, first part |
+| Symbol library and legends | Electrical, plumbing and fire symbols with an automatic legend per sheet. The bye-law asks for standard fire symbols on the services sheets of taller buildings (§2.3.7) | B2, first part, for sanction symbols; second part for the layout tier |
+| General notes sheets | Office text held as data, placed on a sheet | B2, first part |
+| Key plan, north point, graphic scale | The bye-law asks for a key plan (§2.3.1) | B2, first part |
+| Indian detail scales | The office's scale list as data; not a fixed international list. The standard scales, the scale picker of each view and the sheet sizes A4 to A0 come in B2.6 (D-126) | B2, second part |
+| Standard detail library | Office details stored once and placed on sheets by reference | B2, second part |
+| Consultants' sheets in the register | As 10.4 | B2, second part |
+| Transmittals | Generated from the issue register | B2, first part |
+| "For tender" and "as built" | Status values (10.4) | B2, second part; "as built" with the completion set in B5 |
 
-**The layout tier for electrical and plumbing** (ADR-066). In B2b the architect can place hosted symbols (light, fan, socket, switchboard, fixture connections) and schematic runs, with a legend and a point schedule that feeds quantities. This is drawing-level information. Full 3D services authoring stays last, in B5 (D-041 stands). That architects draw them on small jobs comes from what is known of practice; it is unverified (U-22).
+**The layout tier for electrical and plumbing** (ADR-066). In the second part of B2 the architect can place hosted symbols (light, fan, socket, switchboard, fixture connections) and schematic runs, with a legend and a point schedule that feeds quantities. This is drawing-level information. Full 3D services authoring stays last, in B5 (D-041 stands). That architects draw them on small jobs comes from what is known of practice; it is unverified (U-22).
 
 ### 10.6 The sanction set and the portal
 
 **What Arcazar claims until the spike passes:** "sanction drawings as vector PDF and DXF for the licensed person to finish and file". No document says "portal-ready".
 
-**Scope of the B2a set.** Buildings up to 15 m and four storeys that are not special buildings. The sheets for taller and special buildings arrive in B3, using consultants' drawings as referenced sheets. 
+**Scope of the B2 sanction set.** Buildings up to 15 m and four storeys that are not special buildings. The sheets for taller and special buildings arrive in B3, using consultants' drawings as referenced sheets.
 
 **Contents of the set**, from the UP bye-law.
 
@@ -2998,7 +3004,7 @@ The items below are added as B2 scope. Each is small. The claims about what an I
 | Terrace plan with drainage and roof slopes | §2.3.6 | Roof view with drafted slope arrows bound to the roof element |
 | Landscape and circulation plan | §2.3.8 | View over site elements |
 | Notation for existing, proposed and demolished work | §2.2.4 | Element status (10.2) drives the notation |
-| Services and fire sheets for buildings over four storeys or 15 m and special buildings | §2.3.7 | Not in B2a. B3, as referenced consultants' sheets |
+| Services and fire sheets for buildings over four storeys or 15 m and special buildings | §2.3.7 | Not in B2. B3, as referenced consultants' sheets |
 | Building information schedule, certified by the structural engineer | Appendix 8 | Generated form, filled from core results; the engineer certifies it by hand |
 | Earthquake-resistant design certificate | Appendix 10 | Generated form for the engineer to sign |
 | Specification form | §11.1 | Generated form from element types |
@@ -3008,7 +3014,7 @@ The certificate, the signature, the filing and the fees are the licensed person'
 
 **The layer table is a placeholder.** The pack's layer table (plot, road, setback, footprint, floor outlines, rooms, parking and so on) is invented, not read from any manual. It stays in the pack as data so that it can be replaced without code changes. It is not evidence that a file will be accepted.
 
-**The portal spike** (ADR-057). It runs before any B2a drawing work.
+**The portal spike** (ADR-057). It runs before any sanction drawing work.
 
 | Step | What is done |
 | --- | --- |
@@ -3020,7 +3026,7 @@ The certificate, the signature, the filing and the fees are the licensed person'
 
 A UPSIDA Smart DCR scrutiny manual exists and, on a search extract only, points to a DWG prepared to the system's own layers, not a generic layered DXF (U-04). No manual was found for the development-authority portal (U-03). So the spike targets prepared DWG. The possible DWG routes are: an unmodified MPL-2.0 library isolated on the server after its provenance is read; a paid converter; or conversion by the licensed person in their own CAD. LibreDWG is GPL-3.0 and is forbidden. Until the route is decided, DXF is what Arcazar itself writes.
 
-If the portal needs a prepared DWG that no permitted route can write, B2a changes shape. This is not yet reconciled.
+If the portal needs a prepared DWG that no permitted route can write, the sanction set changes shape. This is not yet reconciled.
 
 ### 10.7 Runtime view: from model change to updated sheet
 
@@ -3136,15 +3142,15 @@ Added:
 
 | Part | What it is | How the rule "the core computes" is kept | Phase |
 | --- | --- | --- | --- |
-| **Measured items** | Quantities taken off modelled elements under the measurement pack | As before | B2b |
-| **Derived and declared items** | Items that are never modelled: excavation with working space, plain concrete under footings, anti-termite treatment, damp-proof course, waterproofing, curing, painting coats, provisional sums | The quantity is a formula over model results, written in the pack or by the office (for example: footing plan area × thickness). The core evaluates it. The line is marked "allowance" and shows its basis. A lump sum is a declared item with quantity 1 and a stated basis | B2b |
-| **Formwork** | Area of formwork in contact with concrete | Taken off from the faces of concrete elements, by member type | B2b |
-| **Steel allowance** | Reinforcement by weight before any bar schedule exists | Concrete volume × a ratio per member type. The ratio is office data with its source shown. The line is marked "allowance, not a design". When an engineer's bar data exists (section 16), the allowance is replaced and the two are compared | B2b |
-| **Level-dependent items** | Schedule items that change with floor level or height | Each element carries its level; the pack maps element and level to the item | B2b |
-| **Rate build-up** | Schedule edition, cost index, lead and lift, contractor's profit and overheads, labour cess, taxes | Each is office data with date and source. The core multiplies; the working shows every factor | B2b |
+| **Measured items** | Quantities taken off modelled elements under the measurement pack | As before | B2, second part |
+| **Derived and declared items** | Items that are never modelled: excavation with working space, plain concrete under footings, anti-termite treatment, damp-proof course, waterproofing, curing, painting coats, provisional sums | The quantity is a formula over model results, written in the pack or by the office (for example: footing plan area × thickness). The core evaluates it. The line is marked "allowance" and shows its basis. A lump sum is a declared item with quantity 1 and a stated basis | B2, second part |
+| **Formwork** | Area of formwork in contact with concrete | Taken off from the faces of concrete elements, by member type | B2, second part |
+| **Steel allowance** | Reinforcement by weight before any bar schedule exists | Concrete volume × a ratio per member type. The ratio is office data with its source shown. The line is marked "allowance, not a design". When an engineer's bar data exists (section 16), the allowance is replaced and the two are compared | B2, second part |
+| **Level-dependent items** | Schedule items that change with floor level or height | Each element carries its level; the pack maps element and level to the item | B2, second part |
+| **Rate build-up** | Schedule edition, cost index, lead and lift, contractor's profit and overheads, labour cess, taxes | Each is office data with date and source. The core multiplies; the working shows every factor | B2, second part |
 | **Area-rate estimates** | A rough estimate at the concept stage and a preliminary estimate at the preliminary stage, on area rates | Core areas × office area rates by use. Shown as a range with the rates named | B1, at design stages P3 and P4 |
 
-Why the early estimates matter: the Council of Architecture's fee stages ask for a rough estimate at stage 2 and a preliminary estimate at stage 3 (as read by the domain review; the current official text is unverified, U-30). They are part of the first paid product (the B1 site and concept studio).
+Why the early estimates matter: the Council of Architecture's fee stages ask for a rough estimate at stage 2 and a preliminary estimate at stage 3 (as read by the domain review; the current official text is unverified, U-30). They are part of Release 1.
 
 A purchasable-FAR charge, where an option uses it, is a rule result with a money unit (section 9). It appears on the estimate as its own line.
 
@@ -3198,7 +3204,7 @@ This section is adopted design (D-103) unless a source is cited. It builds on se
 
 | Component | Does |
 | --- | --- |
-| `core.site` (Rust) | Plot boundary from deed bearings and distances, survey points or a trace; closure check; area; edges with their roles and roads; levels; terrain surface; envelope from setbacks and height rules |
+| `core.site` (Rust) | Plot boundary from typed lengths, survey points, a file or a trace; closure check; area; edges with their roles and roads; levels; terrain surface; envelope from setbacks and height rules |
 | Map adapter (`web.map`, TypeScript) | The map library behind our own map interface; base tiles; pin; trace tool |
 | Context fetcher (Python, in `server.context`) | Buildings, roads, trees and terrain for a bounding box from allowed sources; numbers only in, typed data out |
 | Sun and shadow (core) | Solar positions by date and latitude; shadow casting; sun hours on facades and open spaces |
@@ -3230,9 +3236,9 @@ Rules select the governing base by these facts. "A later effective date wins" is
 
 ### 12.4 Boundary confirmation (H-13)
 
-1. Sources are compared: the deed (bearings and distances), the survey (points) and a trace on the map.
-2. The core computes each area and the closure error. Differences are shown on the boundary card, for example: "Deed 1,204.6 m²; trace 1,199.8 m² (−0.4%); closure 0.03 m".
-3. The person confirms one source as the boundary (H-13). This is a Confirm (section 18). The card restates the value and its consequence. Until then, envelope and FAR results are marked provisional.
+1. Sources are compared: the typed lengths and stated area, the survey (points) and a trace on the map.
+2. The core computes each area and the closure error. Differences are shown on the boundary card, for example: "Typed 1,204.6 m²; trace 1,199.8 m² (−0.4%); closure 0.03 m".
+3. The person chooses one source as the boundary (H-13). This is a Confirm (section 18). The card restates the value and its consequence. Until then, envelope and FAR results are marked provisional.
 
 Plot areas are displayed in m² or ft², as the project's units say; square yards wait (D-125). Stored values stay metric (section 18).
 
@@ -3350,7 +3356,7 @@ Every parser of a user-supplied file (IFC, PDF, DXF, images, spreadsheets) runs 
 - memory and time limits;
 - typed data as its only output.
 
-Upload size limits apply before parsing. The Rust DXF reader is fuzzed. Hidden text in PDFs is detected by the quarantined reader (section 8). This applies from the first server-side import and is a B1 go-live gate (ADR-059; section 19 holds the threat-model row).
+Upload size limits apply before parsing. The Rust DXF reader is fuzzed. Hidden text in PDFs is detected by the quarantined reader (section 8). This applies from the first server-side import (B1.12) and is a release gate (D-214, ADR-059; section 19 holds the threat-model row).
 
 ### 13.6 Failure modes
 
@@ -3430,7 +3436,7 @@ This section builds on sections 6, 13, 19 and 20. Everything in it is adopted de
 
 | Phase | Roles | Why then |
 | --- | --- | --- |
-| **B1** | One person per account (D-006): the account holder holds every role | The first paid product, proven with one account (D-110) |
+| **B1** | One person per account (D-006): the account holder holds every role | Release 1, proven with one account (D-110) |
 | **B2** | Adds **Structural engineer** and **Licensed technical person** as roles on a decision, each with registration recorded; while an account is one person, the account holder records them | The sanction set needs an engineer's acceptance of frame and footing sizes and a licensed person's issue. The UP bye-laws set competence limits by class of professional (§14.2, read at source) |
 | **B5.10** | Office accounts: Owner, Editor, Viewer and an **export permission**; then the six-role table: Owner, Project lead, Designer, Consultant, Reviewer, Viewer, with the two professional roles kept as registrations on a member | Team work and consultant review, the last group of B5, after the pipeline has been tried with one account over an extended period (D-110) |
 
@@ -3713,6 +3719,8 @@ EDGES
 
 ## 17. Accounts, administration and billing
 
+**This section describes the hosted option (D-213).** Release 1 runs on one computer: one simple local sign-in (B1.22), the person's own AI key with the caps of section 17.4, and no prices, credits or billing. Sections 17.1 (offices), 17.4 (seat prices, allowance, platform valve, kill switch) and 17.5 are used only if hosting is ordered (B1.20), or from B5.10 for offices. The passkey for heavy approvals also comes with hosting (D-214); until then a heavy approval is a signed-in confirmation that restates what is approved (B1.11).
+
 This section builds on sections 6, 8 and 19. Everything in it is adopted design (D-103) unless a source is cited. Every price and cost figure is an estimate, not measured, at one exchange rate: ₹93 to the US dollar, to be re-checked against the RBI reference rate on the day (U-14). No user has been asked what they would pay (U-24).
 
 ### 17.1 Accounts and offices
@@ -3809,7 +3817,7 @@ Raised to the owner (FO-18). All three points are unverified until an accountant
 
 No part of this section has been tried by a user. Every size, count and budget below is a target unless it is marked measured.
 
-Web modules use the plan-14 ids: `web.shell` (top bar, ribbon, panels, status bar), `web.design` (design system and themes), `web.state` (working copy, change queue, link to the server), `web.canvas`, `web.view3d`, `web.properties`, `web.planning`, `web.programme`, `web.rules`, `web.chat` (the Arcazar AI panel), `web.issues`, `web.reports`, and from B2 `web.plan_editor`, `web.drawings`, `web.quantities`, `web.review`. A screen region is not a module; each region below names the module that owns it.
+Web modules use the plan-14 ids: `web.shell` (top bar, ribbon, panels, status bar), `web.design` (design system and themes), `web.state` (working copy, change queue, link to the server), `web.canvas`, `web.view3d`, `web.properties`, `web.planning`, `web.programme`, `web.rules`, `web.chat` (the Arcazar AI panel), `web.issues`, `web.reports`, from B1 `web.plan_editor` and `web.drawings`, and from B2 `web.quantities` and `web.review`. A screen region is not a module; each region below names the module that owns it.
 
 ### 18.1 Threads and workers
 
@@ -3842,7 +3850,7 @@ The pattern (workers for model, drawing and network) is common practice in brows
 | Session expires, online or offline | The screen locks. The queue is kept. After sign-in the queue replays |
 | The person signs out with pending work | A dialog says how many changes are unsent and offers: sync now, export the pending work to a file, or discard. Discard needs a second click |
 | The person signs out with an empty queue | The cache is cleared |
-| Offline for a working day | Edits queue and replay without loss. Test: eight hours of scripted edits offline, then reconnect; state fingerprints match |
+| The link to the server is lost, or the program stops | No work is lost. Test: the program is stopped at random moments during scripted edits, then started again; state fingerprints match (B1.18) |
 
 **No usable graphics acceleration.** On start, `web.shell` tests for a hardware WebGL2 context. If there is none, the person sees a plain page that says so and lists the steps to take (update the graphics driver, switch on hardware acceleration in the browser, try another machine). A 2D-only plan view is offered if it proves cheap to build. Whether software WebGL has been fully removed from Chrome on Windows is unverified (U-36). This path is added.
 
@@ -3989,9 +3997,9 @@ EDGES
 | **Brief** | B0 | Programme tree, documents | Add row, import spreadsheet, adjacency | Programme table and adjacency matrix | Row: area, count, source | — |
 | **Site** | B0 | Plot, edges, context layers, rule sheet | Boundary, edge roles, levels, trees | Map and site plan | Rule values with source, adoption status and assurance; Confirm is a person's act | Architecture |
 | **Concept** | B0 (blocks), B1 (options) | Options, zones, blocks | Bubble, block, massing, solver | Bubble and stacking view, massing 3D | Option scores from the core | Architecture |
-| **Plan** | B0 (rooms), B2 (full editor) | Levels, rooms, cores | Wall, door, window, room, core | Plan window, with 3D beside it where width allows | Element and room | Architecture |
-| **Model** | B2 (3D raise: an extrusion through `core.tessellate`, openings cut in 2D first), B3 (full, with `core.solids` from B3.1) | Levels, layers, types | Types, compositions, slabs, stairs, roofs | 3D and section | Type, composition, information completeness | Architecture |
-| **Documents** | B1 (report and preliminary set), B2 (sheets) | Sheets, views, schedules, issue register | Views, dimensions, tags, drafting, Issue | Sheet window; sheet review screen (section 10) | Sheet and view | Per view definition |
+| **Plan** | B0 (rooms), B1 (full editor) | Levels, rooms, cores | Wall, door, window, room, core | Plan window, with 3D beside it where width allows | Element and room | Architecture |
+| **Model** | B1 (3D raise: an extrusion through `core.tessellate`, openings cut in 2D first), B3 (full, with `core.solids` from B3.1) | Levels, layers, types | Types, compositions, slabs, stairs, roofs | 3D and section | Type, composition, information completeness | Architecture |
+| **Documents** | B1 (report, sheets and preliminary set), B2 (issue register) | Sheets, views, schedules, issue register | Views, dimensions, tags, drafting, Issue | Sheet window; sheet review screen (section 10) | Sheet and view | Per view definition |
 | **Quantities** | B2 | BOQ by trade, level or phase; rate build-up | Measurement pack, declared items, rates | BOQ table and highlighted model | Quantity line with its working | Quantities |
 | **Present** | B1 (boards), B3 (renders) | Boards | Board items, views, renders | Board | Item | Per board item |
 | **Coordinate** | B4 | Disciplines, imported models, clash groups, issues | Import, clash run, assign, BCF | 3D and section | Clash, owner of each side, deviation | Coordination |
@@ -4102,10 +4110,9 @@ Card rules:
 
 | Item | When |
 | --- | --- |
-| The agent accepts requests in Hindi and in mixed Hindi and English, typed | B1 |
 | All interface strings in ICU MessageFormat, so translation stays possible | From now |
-| Devanagari on sheets and client documents, shaped properly (`core.drawings`), tested in PDF and in DXF text | B1 for reports; B2 for sheets |
-| Translation of the interface into Hindi | When the first paying office asks |
+| Devanagari on sheets and client documents, shaped properly (`core.drawings`), tested in PDF and in DXF text | B2.7 |
+| Translation of the interface into Hindi | Not planned; only if users ask |
 | Urdu and right-to-left layout | Deferred; no evidence of need (FO-19). Logical CSS properties are used from the start, so mirroring stays possible |
 
 What language small UP offices work in on screen is unverified and is asked in the field study.
@@ -4309,7 +4316,7 @@ None of these budgets has been measured yet. Each is a target until `just e2e-ti
 | Browser memory | ≤ 500 MB | ≤ 600 MB | As QA-04 |
 | Branch overlays | 1 | Up to 3 | As QA-26 |
 | Sync on a poor line | Editing unaffected at 1 Mbps and 400 ms latency; acknowledgement shown within 2 s | Same | New scenario |
-| Offline | Eight hours of edits queue and replay without loss | Same | New test |
+| No lost work | The program is stopped at any moment; nothing acknowledged is lost | Same | B1.18 |
 | No hardware WebGL2 | A clear page, not a blank canvas | Same | — |
 
 **Supported browsers, stated:** current Chrome and Edge on Windows. Others are best effort until tested.
@@ -4327,7 +4334,7 @@ Items are numbered IF-1 to IF-16. Each row gives an earlier idea, its problem, t
 | IF-5 | No cost display | Cost surprises | Estimate and live meter | Kept; caps per the shared numbers; at a cap the work so far is offered as "not finished" (D-175) |
 | IF-6 | Checks only in a panel | Missed | Checks strip, numbered markers, halos | Kept; the strip becomes status-bar counts with a drawer; permanent marker IDs |
 | IF-7 | History timeline with agent lanes | — | Scrub preview, branch from here, group undo | Kept as a tab, not a strip |
-| IF-8 | Single-language interface | Hindi users; Devanagari on sheets | ICU and shaping; Urdu as a decision | Changed: Hindi and mixed input to the agent first; interface translation on demand; Urdu deferred (FO-19) |
+| IF-8 | Single-language interface | Hindi users; Devanagari on sheets | ICU and shaping; Urdu as a decision | Changed: Devanagari on sheets in B2.7; Hindi input dropped (D-213); interface translation on demand; Urdu deferred (FO-19) |
 | IF-9 | Drag-only tools | WCAG 2.5.7 | Typed alternatives for every drag | Kept; feet-and-inches entry added |
 | IF-10 | Global `window.arcazar` and module globals | Hidden coupling | Explicit services through context; a lint bans globals | Kept |
 | IF-11 | Fixed regions | Said to need user-arranged, floating panels, citing Figma | Regions collapsible, dockable, one may float | Does not hold: plan 09 reads the Figma episode as a return to fixed panels. Panels dock and collapse; nothing floats |
@@ -4359,13 +4366,13 @@ These stand: the authority cannot sign; the quarantined reader; egress labels on
 
 **Share links.** Read-only, scoped to one project, expiring, revocable, and served as server-rendered pages. A share link never loads a copy of the model into an anonymous browser.
 
-**Outside AI clients.** The tool server is built (B0.7, D-170) and until go-live answers only on this computer. It exposes the agent tool layer. An assistant is bound to one project and writes only on an option of its own. A web page's origin and an unknown host name are refused. It has no path to the approvals component.
+**Outside AI clients.** The tool server is built (B0.7, D-170) and answers only on this computer. It exposes the agent tool layer. An assistant is bound to one project and writes only on an option of its own. A web page's origin and an unknown host name are refused. It has no path to the approvals component.
 
-**Session expiry never destroys work**. A pending queue that is not empty is never cleared without the person's explicit choice. On expiry the screen locks, the queue is kept, and it replays after sign-in. On a real sign-out with pending work, the person is offered an export. QA-30 tests eight hours offline across an expiry.
+**Session expiry never destroys work**. A pending queue that is not empty is never cleared without the person's explicit choice. On expiry the screen locks, the queue is kept, and it replays after sign-in. On a real sign-out with pending work, the person is offered an export. QA-30 tests it across an expiry.
 
 ### 19.2 The approval trust chain
 
-**In force since D-166:** form 1 does not use this chain. A person's signed-in Keep makes the checked option the current one; agents have no route to it. The chain stands as the design for the first form that applies commands to another branch, for Issue and for go-live. The signing component, with its own key file, is built in B1.11, before go-live gate 3 (D-179); its own process and origin come at go-live (B1.20).
+**In force since D-166:** form 1 does not use this chain. A person's signed-in Keep makes the checked option the current one; agents have no route to it. The chain stands as the design for the first form that applies commands to another branch, for Issue and for go-live. The signing component, with its own key file, is built in B1.11 (D-179); its own process and origin come only with hosting (B1.20).
 
 **What must not happen.** An approvals service must not trust two things no server can verify: a session issued by the API server, and a "user gesture" reported by the page. A compromised API server, or a script flaw anywhere on the page, could then approve. A fresh sign-in within 15 minutes for every approval, with nine approval verbs of equal weight, trains people to click through; such a design needs about twenty signed decisions for one house at tier T1.
 
@@ -4633,7 +4640,7 @@ Data handling, the two DPDP roles, erasure, the erasure list and the one retenti
 - vendors' terms recorded in the vendor register;
 - breach: tell the Board and each affected person without delay; a detailed report to the Board within 72 hours (from summaries; section 21.4);
 - **approval evidence is kept far longer than transcripts**: for each Confirm and Issue, the life of the project plus a period the lawyer sets (target: eight years). The limitation period and the liability position for a drawing an agent helped produce are unverified (U-26);
-- the main duties apply from about 13 May 2027 (from summaries; Gazette to be read, U-09). DPDP readiness is a B1 go-live gate.
+- the main duties apply from about 13 May 2027 (from summaries; Gazette to be read, U-09). DPDP readiness is a gate for hosting (B1.20, D-214).
 
 ## 20. Runtime views
 
@@ -4829,7 +4836,7 @@ Later design: built when a second version of a pack exists (form 4).
 
 ### 20.7 Issuing a sanction set
 
-This is B2a: buildings up to 15 m and four storeys that are not special buildings, after the portal spike has passed. The claim is "sanction drawings as vector PDF and DXF for the licensed person to finish and file". Nothing here is called "portal-ready".
+This is B2, first part: buildings up to 15 m and four storeys that are not special buildings, after the portal spike has passed. The claim is "sanction drawings as vector PDF and DXF for the licensed person to finish and file". Nothing here is called "portal-ready".
 
 1. **Precondition.** The sanction information checklist is met (section 7): plan geometry, heights, openings, sanitary fittings, parking, frame and footing sizes **accepted by the structural engineer** (a Confirm, with the role checked and written into the record), and the fire layout where the pack's rule result says a fire certificate is required. The set does not wait for LOD 300 architecture.
 2. **Checks.** Completeness against the checklist; statutory results from the pinned pack; the approval route computed from the pack; the named signatory's class checked against the bye-law's limits.
@@ -4844,12 +4851,12 @@ This is B2a: buildings up to 15 m and four storeys that are not special building
 
 ### 20.8 The headline run: "take this plot and brief to LOD 300"
 
-This is the owner's headline request. It needs form 3 of the agent system, so it is first possible at B2b, for a house or small building. It is shown at **tier T1**, the default. It is sequential on one branch; options are separate branches that are never merged.
+This is the owner's headline request. It needs form 3 of the agent system, so it is first possible in the second part of B2, for a house or small building. It is shown at **tier T1**, the default. It is sequential on one branch; options are separate branches that are never merged.
 
 1. The person writes the request and picks the target. **The pipeline is a code template chosen by the target**, not a plan written by a model. The model's part is to ask questions and choose the template's parameters. The function `advance(run_id)` reads the stage table and the decision rows and returns the next stage only when all its prerequisites are met.
 2. **Approval 1 (Keep): the pipeline plan (Gate A).** One card: the stages, the decision points, the estimate and the cap. The estimate for the whole run on the sequential design is about ₹90 to ₹250 (estimate, not measured, at ₹93 to the US dollar). The cap is ₹150 per run, raisable to ₹500 with a Confirm (target).
-3. **P0 brief and P1 site.** The programme is parsed by code from the spreadsheet; the model only maps columns. The plot, its edge roles, road widths and the governing authority and regulatory family are gathered. Values read from a PDF or a deed are shown beside their source crops.
-4. **Approval 2 (Confirm): the inputs, once, together** (`DP-BRIEF`, `DP-BOUNDARY`, `DP-RULES`). One screen built for it: the programme with its total, the boundary with its area, and the rule sheet. On a reviewed, shipped pack every statutory value is already at assurance A2 or better, so no value needs confirming here. Where a statutory value is not from a reviewed pack, it is **not** confirmed in bulk on this screen: it is confirmed where it bites, with the clause beside it, as a heavy approval (section 9). No work runs ahead of this confirmation; provisional work is deferred to its trigger.
+3. **P0 brief and P1 site.** The programme is parsed by code from the spreadsheet; the model only maps columns. The plot, its edge roles, road widths and the governing authority and regulatory family are gathered. Values read from a PDF are shown beside their source crops.
+4. **Approval 2 (Confirm): the inputs, once, together** (`DP-BRIEF`, `DP-BOUNDARY`, `DP-RULES`). One screen built for it: the programme with its total, the boundary with its area, and the rule sheet. A value that is not confirmed is used as a default and marked; it stops nothing (D-215). Statutory values are **not** confirmed in bulk on this screen: each is confirmed where it bites, with the clause beside it (section 9).
 5. **P2 to P3: options.** The solver produces candidates; the core scores them as one batch job; three are kept on option branches. Ranking weights are run controls shown on the card; the order on the card is the core's.
 6. **Approval 3 (Keep): choose an option** (`DP-OPTION`). The card shows the core's scores, any relaxed values per option, the charge where an option uses purchasable FAR, and a "none of these" path.
 7. **P4 plans.** Grid and cores, one typical floor, copies by a core command, then exceptions; all on one branch. **Approval 4 (Keep).**
@@ -4871,7 +4878,7 @@ This is the owner's headline request. It needs form 3 of the agent system, so it
 
 ```
 DIAGRAM: pipeline run with decision points
-Layout: left-to-right timeline of stage boxes on one branch; diamonds for decision points; approval markers above each gate, labelled Keep or Confirm with a running count; the approvals component above; option branches drawn as three short parallel lines that are never merged. Phase label: form 3, first possible at B2b; tier T1.
+Layout: left-to-right timeline of stage boxes on one branch; diamonds for decision points; approval markers above each gate, labelled Keep or Confirm with a running count; the approvals component above; option branches drawn as three short parallel lines that are never merged. Phase label: form 3, first possible in the second part of B2; tier T1.
 NODES
   Pipeline template chosen by target (code, not model output)  group: Start
   advance(run_id): returns the next stage only when all prerequisites are met group: Control
@@ -4947,16 +4954,18 @@ EDGES
 
 ## 21. Deployment and operations
 
+**Most of this section describes the hosted option (D-213).** Release 1 runs on one computer: the installer, updates, backup, restore and repair tools are B1.23, and the release test is B1.21. What is written here for "go-live" (the cloud parts, the operator, the three runbooks, the kill switch, support access, tax and payment) is used only if the owner orders hosting (B1.20).
+
 This section is sized for what exists: one owner who does not write code, AI coding agents that build, no users yet, and everything running on one machine. All of it is adopted design (D-103) unless labelled. Costs are estimates, not quotes (U-41).
 
-### 21.1 Local now, cloud at go-live
+### 21.1 On the person's computer; cloud only if hosting is ordered
 
-**D-061 stands:** everything is built and tested locally; cloud parts are switched on one by one, only at a phased go-live. **D-037 stands:** when that happens, the cloud is Google Cloud, Mumbai.
+Everything is built, tested and used on one computer (D-213). If the owner orders hosting, cloud parts are switched on one by one, and the cloud is Google Cloud, Mumbai (D-037).
 
 | Stage | What runs | Where | Monthly cost (estimate) |
 | --- | --- | --- | --- |
-| **Local** (now) | The web application, the Python server with `core.authority` and the approvals component inside it, PostgreSQL 18, a file folder | The owner's machine | Nothing beyond AI vendor use in development |
-| **GL-small: first paying accounts** (B1 go-live; about 20 accounts, 200 projects; one person per account until B5.10, D-110) | The table below | Google Cloud, Mumbai | About ₹25,000 (estimate, U-41) |
+| **Local** (Release 1) | The screens, the Python server with `core.authority` and the approvals component inside it, a private PostgreSQL 18, a file folder | The person's own computer | Nothing beyond the person's own AI use |
+| **GL-small: first hosted accounts** (B1.20, optional; about 20 accounts, 200 projects; one person per account until B5.10, D-110) | The table below | Google Cloud, Mumbai | About ₹25,000 (estimate, U-41) |
 | **GL-scale** | Written only when a trigger of 21.8 is met | — | ₹0.85 to 3 lakh (estimate, U-41) |
 | **GL-share: share links** (B5.11 at the earliest, D-110) | Server-rendered read-only share pages | One Cloud Run service | Small; inside D-061's ₹2,000 budget alert |
 
@@ -4964,7 +4973,7 @@ The hosting target is at most ₹300 per architect per month (target). At GL-sma
 
 **The one mapping table**. Each abstract part of the architecture, and what D-037 chose for it.
 
-| Part | Local (now) | GL-small on Google Cloud, Mumbai | D-037 |
+| Part | Local (Release 1) | GL-small on Google Cloud, Mumbai | D-037 |
 | --- | --- | --- | --- |
 | Stateless API (CT-6): sign-in flows, uploads, exports, share pages | In the one server process | Cloud Run | Item 1, as written |
 | Project sessions (CT-5): the server instance that hosts `core.authority` and holds open projects in memory | In the one server process | **One always-on instance** (a Compute Engine machine, or Cloud Run fixed at exactly one instance that is never scaled to zero) | **A refinement of item 1, named here.** An in-memory single writer cannot sit behind a service that starts and stops copies freely |
@@ -4986,7 +4995,7 @@ No other cloud is designed.
 
 ```
 DIAGRAM: deployment
-Layout: two panels side by side. Left: "Local (now)" on the owner's machine. Right: "GL-small (B1 go-live), Google Cloud, Mumbai". A strip underneath lists what is deferred, each with its trigger (section 21.8).
+Layout: two panels side by side. Left: "Local (now)" on the owner's machine. Right: "GL-small (B1.20, only if hosting is ordered), Google Cloud, Mumbai". A strip underneath lists what is deferred, each with its trigger (section 21.8).
 NODES
   Browser (web application, core worker, render worker, sync worker) group: Both panels
   One server process: server.app + core.authority + server.approvals (own key file) + agents.runtime group: Local
@@ -5196,20 +5205,20 @@ Each deferred part has one measured trigger. Until the trigger is met, the part 
 | DBOS in place of our own queue | `server.jobs` behind `services/api/src/api/agents/engine.py` (D-166) | Our engine fails its restart check, or is outgrown. The DBOS licence terms for production use are read first (U-19), and its tables need an account, a project and row-level security (D-105) |
 | Temporal in place of DBOS | — | DBOS, once taken back, is outgrown, or its licence terms for production use are unacceptable (U-19) |
 
-### 21.9 The B1 go-live gates
+### 21.9 The gates
 
-Before any person outside the owner touches the product, all twelve are met (ADR-064). The same twelve are in `docs/core-build-plan/12-phases-and-packages.md`. None concerns office accounts or share links: those come last in B5 (B5.10 to B5.12, D-110).
+These twelve were written for a public service. **D-214 divides them:** those that also protect a person on their own computer are release gates, read once in B1.21 before the installer is given to anyone outside; the rest are met before a hosted service opens (B1.20). No gate holds up a package. The division, and the four gates added for the desktop, are in `docs/core-build-plan/12-phases-and-packages.md` § 12.13, which is the list in force. None concerns office accounts or share links: those come last in B5 (B5.10 to B5.12, D-110).
 
 | # | Gate | What must be true |
 | --- | --- | --- |
 | 1 | Repository | A ruleset on `main`; secret scanning; push protection; Dependabot; CodeQL; private vulnerability reporting; enforced SHA pinning; interaction limits; `SECURITY.md`; every credential ever committed rotated (section 19.6). On since 12 December 2026 (D-113), except two scanning options that need a paid plan; `SECURITY.md` is in the repository since B0.13 (D-124) |
 | 2 | Development | No personal mail, drive or calendar connectors in the build environment; the instruction boundary of D-106 applied to the coding agents (what a person types or says is an instruction; text inside content is information); a token scoped to this repository |
 | 3 | Approval | The three-weight design; approval served from its own origin; CSP, Trusted Types, SRI and frame protection (section 19.2); passkey for heavy approvals with an authenticator-app fallback |
-| 4 | Rules | A reviewed UP plotted-residential pack; no submission export on unverified values; no bulk confirmation of statutory values |
+| 4 | Rules | Every value read against the official text by Claude, each with its clause; an unconfirmed value is marked wherever it appears and stops nothing (D-215); no bulk confirmation of statutory values |
 | 5 | Files | Every server-side parser sandboxed; upload limits; hidden-text detection |
-| 6 | Agents | The injection suite passing, including hidden-text and typed-field cases; propose-only and egress tests passing; the tool server for outside clients off |
+| 6 | Agents | The injection suite passing, including hidden-text and typed-field cases; propose-only and egress tests passing; the tool server reachable from the same computer only |
 | 7 | Money | The caps of sections 17.4 and 21.6; a platform valve with a number; a kill switch the owner can use from a phone |
-| 8 | Data | The leak suite passing with two separate accounts; one real backup restore; the offline eight-hour test |
+| 8 | Data | The leak suite passing with two separate accounts; one real backup restore; no work lost at any point |
 | 9 | Legal | Terms, privacy notice, data-processing terms and the Issue declaration written by a lawyer; the DPDP role table; breach and CERT-In runbook lines; the DBOS licence terms for production use read at source (unverified, U-19) |
 | 10 | Independent test | One outside penetration test of the approval path and tenant isolation |
 | 11 | People | A named person or firm who can operate the service in business hours |
@@ -5466,7 +5475,7 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 - Amended by D-148, D-166 and D-175.
 
 **ADR-016 One tool registry with a separate agent tool layer; the tool server for outside AI clients is off.** Verdict: Change.
-- **In force since D-148 and D-170:** the tool server is built in B0.7 and answers only on this computer until go-live. Every core command is a tool with a label (D-150, D-166); each agent sees only its own list.
+- **In force since D-148 and D-170:** the tool server is built in B0.7 and answers only on this computer. Every core command is a tool with a label (D-150, D-166); each agent sees only its own list.
 - Decision: commands stay in one registry. An agent gets the few tools of its own list, from the agent tool layer of ADR-050. Writes go to an option, never to the current one. Egress labels stay (ADR-044).
 - The tool server for outside AI clients (`agents.tool_server`, an MCP facade) exposes that same layer. An open tool server is expected in this market, not an advantage; the difference is that the tools return figures computed by the core.
 - Confirmation: FF-18; the lint of ADR-050.
@@ -5503,13 +5512,13 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 - Confirmation: policy tests; every command passes the evaluator.
 
 **ADR-022 Two rule layers: the any-city rule sheet, and format-2 packs with a rule language as the verified layer.** Verdict: Raise to owner with default (FO-2).
-- Context: plan 04 gives a rule sheet that works in any city on day one. Replacing it with signed packs in a new rule language would drop community sheets, reuse and D-008's ten UP cities and Delhi (built in B1, D-108). Separately, a test on the UP bye-law text showed that ordinary rules need more than a sheet, and that the earlier rule format could express 8 of 21 parts of two ordinary UP rules (the full test was not re-run, U-08).
+- Context: plan 04 gives a rule sheet that works in any city on day one. Replacing it with signed packs in a new rule language would drop community sheets, and reuse. Separately, a test on the UP bye-law text showed that ordinary rules need more than a sheet, and that the earlier rule format could express 8 of 21 parts of two ordinary UP rules (the full test was not re-run, U-08).
 - Default the work proceeds on (section 9):
-  - layer 1, the rule sheet, restored: values with source, adoption status, assurance and freshness; community sheets; reuse of confirmed sheets; its four statuses mapped to origin × assurance; D-008's cities stand;
+  - layer 1, the rule sheet, restored: values with source, adoption status, assurance and freshness; community sheets; reuse of confirmed sheets; its four statuses mapped to origin × assurance; the three layers of D-215 (state, authority, zone);
   - layer 2, format-2 packs, for jurisdictions Arcazar has reviewed, with the eleven language additions of section 9.2;
   - acceptance test before any pack is built: the two worked UP rules (setbacks for plotted residential; FAR with purchasable FAR);
   - the B0.6 specification is amended by decision record before it starts (done, D-147).
-- **In force since D-156:** the sheets are one database in the background; the pin and the use choose the governing sheet, and a person confirms the authority. Nobody attaches a sheet. Where the database holds none, a sheet of one's own is used.
+- **In force since D-156:** the sheets are one database in the background; the pin and the use propose the governing sheet, and a person chooses the authority (D-215). Nobody attaches a sheet. Where the database holds none, a sheet of one's own is used.
 - Changes named: plan 04:39 and plan 11.4 rule 7 (one expression engine).
 - Confirmation: FF-27; the two worked rules.
 
@@ -5538,9 +5547,10 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 - Addition: the edit budget is split per hop (pointer to worker, worker to core, core to renderer), with a pointer-to-pixel measure.
 - Confirmation: a lint bans model state in stores; Playwright timing per hop.
 
-**ADR-027 The layout solver proposes; the core judges.** Verdict: Settled by the trial of B0.16 (D-189).
-- Decision: our own packer behind `core.layout`'s interface, in the core. No exception to D-003. OR-Tools CP-SAT solved one case more of seven, less than the rule asked for.
-- The way back: CP-SAT on the server, in a build of our own without its EPL-2.0 parts, if B1.6 finds the packer outgrown.
+**ADR-027 The layout solver proposes; the core judges.** Verdict: Settled by the trial of B0.16 (D-189); method changed by D-217.
+- **In force since D-217:** the engine works on shared walls: a pattern of circulation, rooms as a cutting tree, L shapes, exact whole millimetres, columns, then doors, windows and furniture by rule. The judge shares no code with it (B1.26).
+- Decision: our own engine behind `core.layout`'s interface, in the core. No exception to D-003. OR-Tools CP-SAT solved one case more of seven, less than the rule asked for.
+- The way back: CP-SAT on the server, in a build of our own without its EPL-2.0 parts, if B1.6 finds our engine outgrown.
 - Confirmation: a test that no solver output reaches the model without the core's check.
 
 **ADR-028 Rebuild the model core once and first.** Verdict: Change.
@@ -5592,6 +5602,7 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 - Confirmation: FF-18 seal tests.
 
 **ADR-037 Deployment: local only now; one small go-live profile; scale at a trigger.** Verdict: Change.
+- **In force since D-213:** Release 1 is a desktop application and runs on the person's own computer. GL-small is built only if the owner orders hosting (B1.20).
 - Decision: only the local profile is designed now (D-061 stands). At first go-live, GL-small: one high-availability PostgreSQL 18 instance, one always-on application machine, a stateless API, one bucket, one key, managed telemetry; about ₹25,000 a month (estimate, not measured, U-41). The scale profile is written when a measurement asks.
 - Kept now because they are cheap: the epoch, parameter hash and fingerprint fields.
 - Confirmation: the invariant tests pass locally and on GL-small.
@@ -5611,7 +5622,7 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 
 **ADR-040 The sanction set is gated on a sanction information checklist after P5; sanction drift is checked.** Verdict: Change.
 - Context: the UP bye-law's content list for sanction drawings needs no LOD 300 architecture, and the Council of Architecture's statutory-drawing stage (stage 4) comes before working drawings (stage 5).
-- Decision: a "sanction" level of information need is a checklist per element class (plan geometry, heights, openings, sanitary fittings, engineer-accepted frame and footing sizes, parking, fire layout where triggered). P7 follows P5 on that checklist. The B2a set covers buildings up to 15 m and four storeys that are not special buildings; taller and special buildings follow in B3. "Fire certificate required" is a rule result from the pack, not a height test. The concept drawing set is restored at design-track D3 with its gate. Plan 02's three stage gates (SG-1 to SG-3) stand. Sanction drift stays as designed.
+- Decision: a "sanction" level of information need is a checklist per element class (plan geometry, heights, openings, sanitary fittings, engineer-accepted frame and footing sizes, parking, fire layout where triggered). P7 follows P5 on that checklist. The B2 sanction set covers buildings up to 15 m and four storeys that are not special buildings; taller and special buildings follow in B3. "Fire certificate required" is a rule result from the pack, not a height test. The concept drawing set is restored at design-track D3 with its gate. Plan 02's three stage gates (SG-1 to SG-3) stand. Sanction drift stays as designed.
 - Confirmation: sanction checklist test; drift fixture.
 
 **ADR-041 Show-the-working, counters, and a lens as a saved view template.** Verdict: Raise to owner with default (FO-8).
@@ -5642,7 +5653,7 @@ ADR-001 to ADR-046 keep their original numbers. ADR-047 to ADR-066 were added wi
 
 **ADR-046 National code: NBCS 2026 is the reference; a rule with legal force cites the edition its adopting law cites.** Verdict: Raise to owner with default (FO-1).
 - Context: the owner asked for the 2026 code. The document is "National Building Construction Standards 2026", NBCS 2026 (SP 7:2026), with lettered parts, voluntary by its own words. UP law still cites NBC 2016 by name. The high-rise line is 15 m in UP law (bye-laws §10.1.3, citing NBC 2016) and 24 m in NBCS 2026 Part F. Whether UP has adopted NBCS 2026 for any purpose since August 2026 is unverified (U-05).
-- Default (D-103): the real name everywhere. A pack cites the edition the adopting instrument cites; NBC 2016 stays the cited source for a UP rule until UP amends the reference. The NBCS 2026 value is shown beside it as guidance. Each citation carries `reference_kind` (static or ambulatory); an ambulatory reference to a withdrawn code raises a conflict for a person, with both values shown.
+- Default (D-103): the real name everywhere. A pack cites the edition the adopting instrument cites; NBC 2016, withdrawn on 30 April 2026, stays the cited source where a UP rule names it; which edition UP applies today is not settled (D-215). The NBCS 2026 value is shown beside it as guidance. Each citation carries `reference_kind` (static or ambulatory); an ambulatory reference to a withdrawn code raises a conflict for a person, with both values shown.
 - Confirmation: FF-27 lint; a 20 m block fixture that keeps its high-rise result under the UP pack.
 
 ### 23.3 ADR-047 to ADR-066
@@ -5651,10 +5662,10 @@ These decisions were added with this plan and approved with it (D-103).
 
 **ADR-047 One roadmap, B0 to B6; each phase ends where a Council of Architecture fee stage ends, with an exit test.**
 - Context: four documents planned the same work under four sets of phase names, with no rule for which wins; plan 12's exit tests were gone. The order served the architecture, not a user.
-- Decision: one roadmap (`docs/core-build-plan/12-phases-and-packages.md`), with plan 12's phase names and its exit tests plus named additions. Each phase ends with a complete job an architect can use, tried hands-on by the owner. The second axis is LOD (section 7.6); this is plan 12.1's design track with that axis changed. Precedence: plan files and the decision log stand until a decision record changes them; this architecture (plan 15) governs the system's structure; the agent workflow graphs (`docs/core-build-plan/16-agent-workflow-graphs.md`) follow it.
-- Named additions to plan 12: the split B2a / B2b; the completion set and the BBS draft group in B5; office accounts, share links and review by others as the last group of B5 (B5.10 to B5.12, D-110).
+- Decision: one roadmap (`docs/core-build-plan/12-phases-and-packages.md`), with plan 12's phase names and its exit tests plus named additions. Each phase ends with a complete job an architect can use; Claude runs its exit test (D-219). The second axis is LOD (section 7.6); this is plan 12.1's design track with that axis changed. Precedence: plan files and the decision log stand until a decision record changes them; this architecture (plan 15) governs the system's structure; the agent workflow graphs (`docs/core-build-plan/16-agent-workflow-graphs.md`) follow it.
+- Named additions to plan 12: B2 in two parts; the completion set and the BBS draft group in B5; office accounts, share links and review by others as the last group of B5 (B5.10 to B5.12, D-110).
 - Confirmation: the status files carry this roadmap; each phase closes only on its exit test.
-- Amended by D-104 and D-110.
+- Amended by D-104, D-110 and D-213.
 
 **ADR-048 The agent system is built in forms; form 1 first.**
 - **In force since D-166:** form 1 is a supervised team, each worker on its own option, with checkers that are code. A Keep is its one gate.
@@ -5697,8 +5708,9 @@ These decisions were added with this plan and approved with it (D-103).
 
 **ADR-055 Rule values are confirmed from official sources, where they bite, never in bulk.**
 - Context: without a stated way to confirm rule values, the risk of a wrong value reaching a submission is unguarded.
-- Decision: a value from any pack that is not a shipped, reviewed pack cannot feed a submission-set export until it is verified against a source on an allow-list of official domains, with the clause beside the value. Each value is confirmed in the working where it is used, with the person's plot filled in. Confirming a statutory value is a heavy approval. A reviewed UP plotted-residential pack ships first.
-- Confirmation: export refusal test on an unverified value; no screen offers a bulk confirm of statutory values.
+- **In force since D-215:** every value is a default. Claude reads it against the official text; the designer may confirm or replace it at any time; an unconfirmed value is used and marked, and stops nothing.
+- Decision: a value is confirmed against a source on an allow-list of official domains, with the clause beside the value. Each value is confirmed in the working where it is used, with the person's plot filled in. Confirming a statutory value is a heavy approval.
+- Confirmation: a test that an unconfirmed value is marked in every export; no screen offers a bulk confirm of statutory values.
 
 **ADR-056 Real rule packs and prompts live outside the public repository; no verbatim BIS text in it.**
 - Context: two separate grounds. Ground 1: BIS text is under a statutory bar on reproduction (BIS Act 2016, section 11); gazetted bye-laws are likely a freer case (unverified, U-11). Ground 2: packs and prompts are the costly asset.
@@ -5707,7 +5719,7 @@ These decisions were added with this plan and approved with it (D-103).
 
 **ADR-057 A portal spike before any sanction-set work; the DWG route is decided at B2 entry.**
 - Context: nobody has seen the development-authority portal's file rules (U-03). A UPSIDA Smart DCR scrutiny manual exists and, on a search extract only, points to a DWG prepared to the system's own layers (U-04). LibreDWG is GPL-3.0 and forbidden; `acadrust` is MPL-2.0 and a candidate only after its provenance is read.
-- Decision: before B2a drawing work: obtain the drawing manual and sample files for the development-authority portal and one industrial authority; read the UPSIDA manual; have a licensed person upload one Arcazar-made file; record the result. The spike targets prepared DWG and chooses the route: an unmodified, isolated, server-side library; a paid converter; or conversion by the licensed person in their own CAD. Until it passes, the claim is "sanction drawings as vector PDF and DXF for the licensed person to finish and file". No document says "portal-ready".
+- Decision: before sanction drawing work: obtain the drawing manual and sample files for the development-authority portal and one industrial authority; read the UPSIDA manual; have a licensed person upload one Arcazar-made file; record the result. The spike targets prepared DWG and chooses the route: an unmodified, isolated, server-side library; a paid converter; or conversion by the licensed person in their own CAD. Until it passes, the claim is "sanction drawings as vector PDF and DXF for the licensed person to finish and file". No document says "portal-ready".
 - Confirmation: the recorded upload result.
 
 **ADR-058 One issue pattern, with a declaration that lists what was not checked.**
@@ -5744,19 +5756,19 @@ These decisions were added with this plan and approved with it (D-103).
 
 **ADR-064 A field study with five practising architects; a gate list before anyone outside touches the product.**
 - Context: no evidence from any user exists. There was no single list of what must be true before go-live.
-- Decision: one field study, run now and at each phase end, with five practising architects from small UP offices (`docs/core-build-plan/12-phases-and-packages.md`). Its results close the unverified items it names. Before any person outside the owner uses the product, the B1 go-live gates are met (listed in section 21.9 and in `docs/core-build-plan/12-phases-and-packages.md`); they carry no item about office accounts or share links, which come last in B5 (D-110).
+- Decision: one field study, run now and at each phase end, with five practising architects from small UP offices (`docs/core-build-plan/12-phases-and-packages.md`). Its results close the unverified items it names. Before the installer is given to anyone outside, the release gates are read in B1.21; the rest are met before a hosted service opens (D-214; `docs/core-build-plan/12-phases-and-packages.md` § 12.13). They carry no item about office accounts or share links, which come last in B5 (D-110).
 - The working architects of plan 12.7 are restored.
 - Confirmation: the study record; a signed-off gate list.
-- Amended by D-110.
+- Amended by D-110 and D-214.
 
 **ADR-065 A tender BOQ: derived-and-declared items, formwork, a steel allowance, rate build-up, and early area-rate estimates.**
 - Context: a tender BOQ in India is more than a take-off of modelled architecture (parts rest on unverified practice claims, U-22, U-29).
 - Decision (section 11): a "derived and declared" item type whose quantity is a formula over model results, marked "allowance", with its basis shown; the core still computes. Formwork taken off from concrete faces. Reinforcement by weight as an allowance before a BBS exists. A rate build-up as office data (schedule edition, index, percentages, taxes). An area-rate estimate at P3 and P4, in B1. No bare number in an issued report.
 - Confirmation: quantities match a hand take-off (plan 12 B2 exit test); every BOQ line traces to a result or a declared formula.
 
-**ADR-066 A layout tier for electrical and plumbing in B2b.**
+**ADR-066 A layout tier for electrical and plumbing in B2, second part.**
 - Context: for houses and small buildings the architect is believed to draw the electrical and plumbing layouts as part of working drawings (unverified, U-22, to confirm in the field study). Nothing would otherwise be offered until full services modelling.
-- Decision: in B2b, hosted symbols (light, fan, socket, switchboard, fixture connections) and schematic runs, with a legend and a point schedule, feeding quantities. This is a drawing feature, not services authoring. Full 3D services authoring stays last, in B5: D-041 stands.
+- Decision: in the second part of B2, hosted symbols (light, fan, socket, switchboard, fixture connections) and schematic runs, with a legend and a point schedule, feeding quantities. This is a drawing feature, not services authoring. Full 3D services authoring stays last, in B5: D-041 stands.
 - Confirmation: a point schedule that matches the symbols on the sheet.
 
 ### 23.4 Original decisions touched by an ADR
@@ -5771,12 +5783,12 @@ No decision of the original plan is overturned silently. This table lists only w
 | 009, 037 | D-037, D-067, D-061 | Stand |
 | 017 | D-005; plan 08 §8.3 | Mapped to T0–T3 by a table; changed by name (owner, FO-14) |
 | 019 | Plan 08 memory scopes | Stand until a named change |
-| 022 | Plan 04:39, 04:45, 04:50–58; plan 11.4 rule 7; D-008 | Rule sheet and D-008 stand, restored; a second layer and a rule language are named changes (owner, FO-2) |
+| 022 | Plan 04:39, 04:45, 04:50–58; plan 11.4 rule 7; D-008 | The rule sheet stands; D-008's cities are replaced by the whole state (D-215); a second layer and a rule language are named changes (owner, FO-2) |
 | 023, 052 | Plan 02 §2.5; D-100 | Gate modes restored; approval in three weights; the statutory acknowledgement at Issue recorded as a change |
-| 027 | D-003 | None: the exception raised was not needed (D-189) |
+| 027 | D-003 | None: the exception raised was not needed (D-189, D-217) |
 | 040 | Plan 02 stage S6 and the three gates | Concept drawing set restored; three gates stand |
 | 041 | D-040; plan 07 layer model; plan 09 | Stand, as amended by D-171, D-172 and D-176; any further layout change waits for the field study and the owner (FO-8) |
-| 043, 047 | Plan 12 phases and deferred list | Stand; named additions: B2a / B2b, the completion set, the BBS draft group in B5, office accounts and working together last in B5 (B5.10 to B5.12, D-110) |
+| 043, 047 | Plan 12 phases and deferred list | Stand; named additions: B2 in two parts, the completion set, the BBS draft group in B5, office accounts and working together last in B5 (B5.10 to B5.12, D-110) |
 | 046 | The owner's request for the 2026 code | Met by citing the edition the adopting law cites (D-103; owner, FO-1) |
 | 053 | D-006 | Stands until office accounts arrive in B5.10 (D-110; FO-12 not adopted as proposed) |
 | 060 | D-002; plan 11; plan 12 B3; plan 14 `core.solids` | D-002 stands; plan 11, plan 12 B3 and plan 14 changed: own kernel with a fallback behind the port, decided by a trial in B3 (D-109) |
@@ -5805,7 +5817,7 @@ This section says how the code that exists today becomes the system this archite
 | Rust core | 19,539 lines of source in ten crates (19,602 counted by `git ls-files`) | Measured (D-112) |
 | Share of the Rust core's source to be rewritten (`model` and `core-api`) | 61%: 11,899 of 19,539 source lines | Measured (D-112). Per-crate figures in section 24.1 include tests and are labelled so |
 | Tests | 865 | Measured (code audit r4 at commit a9716d1) |
-| B0 work packages | 8 of 18 B0 packages built (B0.1 to B0.5, B0.10 to B0.12); B0.13 to B0.17 added (D-104), and B0.18 split from B0.13 (D-120). B0.4 is in review, waiting for go-live; B0.5, B0.11 and B0.12 are in review, with only the owner's hands-on try-out pending (D-107). B0.6 to B0.9 have specifications and no code; they are revised at their start (D-103) | Measured, 12 December 2026 (D-104, D-107; `docs/core-build-plan/12-phases-and-packages.md` § 12.3) |
+| B0 work packages (on 12 December 2026; B0 is now built) | 8 of 18 B0 packages built (B0.1 to B0.5, B0.10 to B0.12); B0.13 to B0.17 added (D-104), and B0.18 split from B0.13 (D-120). B0.4 is in review, waiting for go-live; B0.5, B0.11 and B0.12 are in review, with only the owner's hands-on try-out pending (D-107). B0.6 to B0.9 have specifications and no code; they are revised at their start (D-103) | Measured, 12 December 2026 (D-104, D-107; `docs/core-build-plan/12-phases-and-packages.md` § 12.3) |
 | Tried hands-on by the owner | None. No hands-on try-out yet | Measured (status file; D-024, D-081, D-101) |
 | Content reviewed by the owner | Yes: the workspace layout (D-040 to D-048) and the catalogue (D-071 to D-073, D-100) | Measured (decision log) |
 | Pace, 6 to 12 December 2026 | A snapshot of 2026-12-12: 39 commits on main, 269 in all, 58 pull requests, 37 merged. One package in half a day to two days of agent time | Measured (`git log`, `gh pr list`) |
@@ -5828,7 +5840,7 @@ Module names are plan 14's dotted ids (section 5; ADR-061). One branch and one p
 | `core-api` | 4,202, plus 5,261 generated schema | **Rebuild in B0.14** | `core.api` | Requests and answers are JSON text, questions chosen by name strings, a global catalogue. The schema-generation idea is kept |
 | `core-wasm`, `core-py`, `core-cli` | 200, 86, 58 | Keep, as bindings of `core.api`; one fix | `core.api` | `core-py` does **not** yet release Python's lock (the GIL) during core calls. B0.13 adds the release and moves core calls off the server's request loop (the function name for PyO3 0.30.1 is unverified, U-13) |
 | `tessellate` | 640 | Keep, extend | `core.tessellate` | Add a per-element cache keyed by element version |
-| `interop` | 940 | Keep, extend | `core.interop` | The DXF reader is fuzzed (built); sandboxed parsing of uploads to come (ADR-059); the DXF writer from B2 |
+| `interop` | 940 | Keep, extend | `core.interop` | The DXF reader is fuzzed (built); sandboxed parsing of uploads to come (ADR-059); the DXF writer from B2.6 |
 | `spatial` | 537 | Keep, wire in | `core.spatial` | Unused today; needed for picking and clash |
 | — | — | New in B0.14 | `core.authority` (card needed) | A Rust library with no I/O: ordering, version check, validation, merge. Hosted in the Python server (below) |
 | — | — | New, each in the phase that needs it | `core.rules` (B0.6), `core.site`, `core.layout`, `core.drawings`, `core.quantities`, `core.cost`, `core.solids`, `core.structure`, `core.clash`, `core.services` | Missing capabilities; phases as in `docs/core-build-plan/12-phases-and-packages.md` |
@@ -5862,7 +5874,7 @@ Module names are plan 14's dotted ids (section 5; ADR-061). One branch and one p
 | Globals and test hooks on `window` | Out of production builds in B0.13, after rewiring | — | Confirmed audit fault: `window.arcazar` and `planted()` ship in the production build, and test pages ship too (`apps/web/vite.config.ts`). They cannot simply be dropped: `ProjectScreen` sets `window.arcazar`; `PlanView` and `View3D` read it; `planted()` is read by five panels (`ElementsTable`, `ElementQuestions`, `PlanningData`, `PlanningLayer`, `ProgrammePanel`). `apps/web/src/app/pageLink.ts` documents it as the surface B0.7's screen tools will call, so B0.13 gives it a production-safe replacement rather than deleting it |
 | Offline queue | Keep; add causal links and the durable watermark | `web.state` | A strength |
 
-**Test data.** Today's saved projects and the local database contents are dropped when the new format lands and regenerated from fixture scripts. The "old-project corpus" that later releases must open is synthetic and starts on the day the new format lands. From the B1 go-live onward, compatibility rules apply in full.
+**Test data.** Today's saved projects and the local database contents are dropped when the new format lands and regenerated from fixture scripts. The "old-project corpus" that later releases must open is synthetic and starts on the day the new format lands. From Release 1 onward, compatibility rules apply in full.
 
 ### 24.2 Migration order
 
@@ -5908,6 +5920,6 @@ The three written conditions on `core.authority` are those of section 6: the ins
 - **Most of the code is kept.** Geometry, units, tessellation, the DXF reader, the server's accounts and isolation, and every screen stay. Their tests stay with them.
 - **The model core is rebuilt, and this is said plainly.** 61% of the Rust core's source lines are rewritten. Calling that "evolution by extraction" would hide its size. It is one work package (B0.14), done beside the old crates behind the same commands and tests, and it ends with the old crates deleted.
 - **The cost is code only.** There is no user data. Formats are replaced cleanly.
-- **A pivot** would make sense only if the owner changed the product's premise, for example to a desktop-only tool or a plug-in to another BIM tool. D-039 examined that question on 9 December 2026 and confirmed the browser plan. Nothing here reopens it.
+- **The desktop application of D-213 changes none of this.** The same core, server and screens run on the person's own computer, in a desktop shell.
 
 No time estimate is given here. `docs/core-build-plan/12-phases-and-packages.md` says what can honestly be said about timing.

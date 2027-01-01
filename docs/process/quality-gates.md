@@ -4,7 +4,7 @@ title: "Quality gates, test tiers and evidence"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-18
+updated: 2027-01-02
 summary: "The six gates a work package passes, the checks behind each, the phase exit gate, and what counts as evidence."
 read_when: "Before verifying or closing a work package, and when setting up the pipeline."
 ---
@@ -20,8 +20,8 @@ read_when: "Before verifying or closing a work package, and when setting up the 
 | G3 Local checks | Build and Verify | Format, lint, type checks, unit tests and the package's own tests all pass locally. | Claude |
 | G4 Verified | Verify and Review | Every acceptance check passes in this session. The pipeline is green. Evidence is in the log. | Claude |
 | G5 Reviewed | Review and Close | The independent review has no open finding. The try-out has passed, or the owner has waived it in writing (see "Who may accept" below). Owner acceptance is given where the specification requires it. | Claude for the review and the try-out; the owner for a waiver and where his acceptance is required |
-| Phase exit | Last package and next phase | The phase's exit test, in `docs/phases/<phase>.md`, passes end to end, run by the owner or in front of him. | Owner |
-| Phase gate | One phase and the next | Every package of the phase is `done`; its exit test has passed; and the owner has used the phase's capabilities on real work in at least three sittings on three different days (for phase B0 they may follow each other on one day, D-202), with no serious fault left open (D-118 item 3). | Owner |
+| Phase exit | Last package and next phase | The phase's exit test, in `docs/phases/<phase>.md`, passes end to end. Claude runs it, with a fresh reader for the calculations; the owner may look at any time (D-219). | Claude |
+| Phase gate | One phase and the next | Every package of the phase is `done`, or waits only for a check that needs a hosted server or a key; its exit test has passed; and no serious fault is open (D-118 item 3, D-219). Claude runs the sittings on real work. A note "owner's review later" holds nothing back. | Claude; the owner may look at any time |
 
 A gate that fails sends the work back to the step before it. A gate is never waived by an agent.
 
@@ -65,7 +65,7 @@ The cheapest tests run first. After a fix, only the tests of what it touched run
 | 2 | Quick tests of the modules touched and of the modules that depend on them (the commit check runs them, D-077; `just affected` lists the pipeline jobs a branch needs) | On every commit, and before a module's pull request | A minute or two |
 | 3 | Complete suite, reference sites and reference projects, browser tests | In the pipeline: once on each pull request (again on each new commit to it) and once on main after the merge. Locally (`just check`) only for what the pipeline cannot run, or when it is unavailable (D-131) | Minutes |
 | 4 | Agent evaluation suite | Only when prompts, skills, tools or the agent runtime changed, and before a phase exit | As budgeted |
-| 5 | Phase exit test | End of the phase | Run with the owner |
+| 5 | Phase exit test | End of the phase | Run by Claude (D-219) |
 
 ## Kinds of test this project uses
 
@@ -75,7 +75,7 @@ The cheapest tests run first. After a fix, only the tests of what it touched run
 | Property tests | Rules that must hold for any input | An inward offset never has a larger area than the original |
 | Cross-check tests | Our result against a second, independent library | Polygon union against Clipper2 |
 | Replay tests | The same commands always give the same model | Replay a history from empty and compare with the saved state |
-| Reference-site tests | The rule engine against the owner's hand calculations | Five real plots, envelope and permissible area |
+| Reference-site tests | The rule engine against hand calculations made by Claude with a fresh reader (D-219) | Five real plots, envelope and permissible area |
 | Leak tests | Project isolation | Data planted in one project must not be reachable from another |
 | Planted-fault tests | The self-audit | Twenty known faults must all be caught |
 | Round-trip tests | Files we write can be read back | A DXF, PDF or spreadsheet is re-opened and its figures compared with the model |
@@ -124,9 +124,9 @@ A green pipeline run on the exact commit being verified is the evidence for the 
 
 ## Definition of done for a phase
 
-- [ ] Every work package in the phase is `done`.
-- [ ] The phase exit test passes, run with the owner.
-- [ ] The owner has used the phase's capabilities on real work in at least three sittings on three different days (for phase B0 they may follow each other on one day, D-202), with no serious fault left open (the phase gate, D-118 item 3).
+- [ ] Every work package in the phase is `done`, or waits only for a check that needs a hosted server or a key.
+- [ ] The phase exit test passes, run by Claude.
+- [ ] Claude has used the phase's capabilities on real work, and no serious fault is open (the phase gate, D-118 item 3, D-219).
 - [ ] The agent evaluation suite has been run and its scores recorded.
 - [ ] Open issues are listed in the status file with a decision on each: fix now, carry forward or drop.
 - [ ] The next phase's brief has been reviewed against what was learned, and its specifications written with `/phase-plan`.

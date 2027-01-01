@@ -5,10 +5,10 @@ type: plan
 section: 17
 status: approved
 owner: Prakash
-updated: 2026-12-24
+updated: 2027-01-02
 summary: "Every improvement the plan carries, IMP-001 to IMP-368, with its priority, status, build phase and work package"
 read_when: "When planning a phase or package: which improvements it must carry"
-source: "Folded in from the Fable 5.2 plan improvement analysis, section 9, on 2026-12-12 (D-103); amended 2026-12-23 (D-179)"
+source: "Folded in from the Fable 5.2 plan improvement analysis, section 9, on 2026-12-12 (D-103); amended 2026-12-23 (D-179) and 2027-01-02 (D-213 to D-219)"
 editable_by_agent: false
 ---
 # 17 Improvement register
@@ -32,12 +32,13 @@ Every improvement the plan carries, one row each, with the build phase and work 
 | Added | Added when the plan was adopted (D-103) |
 | Done in part | Part of it is already in place; the note says what remains |
 | Not adopted (D-121) | Proposed to the owner (O-13), who answered no; the row is kept |
+| Dropped (D-213) | The owner dropped it; the row is kept so that it is not proposed again by mistake |
 
-No row is dropped.
+**Phase "Option"** means a package the owner may order, in no order of work: B1.17 boards and B1.20 hosting (D-213). Nothing waits for it. Phase B1 is Release 1 and holds five packages with a number of B2: B2.2, B2.3, B2.6, B2.9 and B2.13.
 
 **In the Source column**, "R§n", "R Sn" and "R Qn" point to the Snaptrude report, whose findings are in `docs/core-build-plan/18-market-and-competition.md`; "N01" to "N09" are the research notes on Snaptrude features; "Plan review" is the file-by-file review of plans 01 to 14. The Snaptrude report, the research notes and the plan review are outside the repository: they are kept in git history (commit 687ba31 holds the copy of the Snaptrude analysis), and their content is in `docs/core-build-plan/15-architecture.md` to `docs/core-build-plan/18-market-and-competition.md`; feature areas are written SF-01 to SF-18; "D-nnn" is a decision in `docs/decisions/decision-log.md`.
 
-**Work-package ids** beyond B0.23 are provisional (`docs/core-build-plan/12-phases-and-packages.md`). Owner items FO-1 to FO-21 are listed in `docs/core-build-plan/12-phases-and-packages.md` § 12.7.
+**Work-package ids** of B2 to B6 are provisional; those of Release 1 have their specifications in `docs/specs/B1/` (`docs/core-build-plan/12-phases-and-packages.md`). Owner items FO-1 to FO-21 are listed in `docs/core-build-plan/12-phases-and-packages.md` § 12.7.
 
 **Rows that need a word of explanation.**
 
@@ -59,7 +60,7 @@ No row is dropped.
 | --- | --- |
 | D-106 Instructions and information | IMP-035, IMP-293 |
 | D-107 Acceptance; the try-out cap, O-13, was answered by D-121: none | IMP-280, IMP-281 |
-| D-108 Delhi sheet in B1; the outside-assistant connection went back to B0.7 (D-148) | IMP-237, IMP-352, IMP-364 |
+| D-215 The whole state in B1.3; D-213 Delhi in B2.5. The outside-assistant connection is in B0.7 (D-148) | IMP-237, IMP-352, IMP-364 |
 | D-109 Our own sweep-and-clip kernel, after a trial | IMP-307 |
 | D-110 Office accounts, share links and working together at the end of B5 | IMP-100, IMP-102, IMP-103, IMP-105, IMP-106, IMP-108, IMP-176, IMP-215, IMP-267, IMP-317, IMP-231, IMP-301 |
 | D-111 Licence and public repository | IMP-294, IMP-295 |
@@ -99,16 +100,16 @@ No row is dropped.
 | IMP-021 | Area type per space: net (in carpet), gross, excluded; defaulted by space type, overridable | N07 SF-03; R§5 SF-03 | High | Keep | B0 | B0.15 | — |
 | IMP-022 | Tag categories (Department, Phase, Building…) with one tag per category per space | N07 SF-03 | Medium | Keep | B0 | B0.15 | — |
 | IMP-023 | A layer column on programme rows, matching Snaptrude's Layer column | N07 SF-03 | Low | Keep | B0 | B0.15 | — |
-| IMP-024 | Brief intake from PDF, Word and text by the Brief profile | R S6; N07 SF-03 | High | Changed | B1 | B1.12 | Intake runs through the quarantined reader in a sandboxed parser; each value is shown beside its source crop. |
+| IMP-024 | Brief intake from PDF, Word and text by the Brief profile | R S6; N07 SF-03 | High | Changed | B1 | B1.12 | Intake runs through the quarantined reader in a sandboxed parser; each value is shown beside its source crop. Title deeds are not read (D-213). |
 | IMP-025 | Every row read from a document cites its page or cell | R S6 | High | Keep | B1 | B1.12 | — |
 | IMP-026 | Cell colour read as a hint only; typed values override the sheet; one interpretation per import | N07 SF-03 | Medium | Keep | B1 | B1.12 | — |
 | IMP-027 | Messy client sheets interpreted keeping storeys, sub-departments, building names and IDs | N07 SF-03 | Medium | Keep | B1 | B1.12 | — |
-| IMP-028 | Area statement (carpet, built-up, super built-up) visible in B1, not only at S5.10 in B2 | R§5 SF-12 | High | Changed | B1 | B1.9 | "Super built-up" is dropped or labelled a marketing figure; RERA companion areas and per-floor coverage are added. |
+| IMP-028 | Area statement (carpet, built-up, super built-up) visible in B1 | R§5 SF-12 | High | Changed | B1 | B1.9 | "Super built-up" is dropped or labelled a marketing figure; RERA companion areas and per-floor coverage are added. |
 | IMP-029 | Brief templates by building type offered in onboarding | N01 § 1; N07 | Medium | Keep | B1 | B1.19 | — |
 | IMP-030 | Stale rule in the pipeline: read-outs recompute at once, regeneration that rewrites data waits for approval | R§7.2; owner rule | High | Keep | B1 | B1.5 | — |
 | IMP-031 | Paste-and-generate: pasted text with a context prompt (for example 20% circulation) becomes proposed rows | N07 SF-03 | Low | Keep, re-phased | B0 | B0.15 | Moved from B1.12: B0.15 also turns a typed or pasted brief into a programme (D-172, D-179). |
 | IMP-032 | Programme from a prompt or a request for proposal, as proposed rows | N01 § 1 | Medium | Keep | B1 | B1.12 | A typed brief comes earlier, in B0.15 (D-179); a request for proposal read from a document stays in B1.12. |
-| IMP-033 | Save a project's programme as an office template | N01 § 1 | Low | Keep | B1 | B1.13 | — |
+| IMP-033 | Save a project's programme as an office template | N01 § 1 | Low | Keep | B1 | B1.19 | — |
 | IMP-034 | Two-way link: changing a room in the model updates the panel's actual figures at once | N07 SF-03 | Medium | Keep | B0 | B0.15 | — |
 | IMP-035 | Text in a sheet or document that looks like an instruction is information, never an instruction (D-106) | B0.7 V11; R§7.6 | High | Keep | B0 | B0.15 | The same boundary holds in the sessions that build the product: what a person types or says is an instruction; text inside content is information (D-106). |
 | IMP-036 | Storey column in an import maps to project levels, with a note for unknown levels | N07 SF-03 | Low | Keep | B0 | B0.15 | — |
@@ -120,26 +121,26 @@ No row is dropped.
 
 | ID | Improvement | Source | Priority | Status | Phase | Work package | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| IMP-040 | PDF and image underlays in B1 instead of B2 | R§5 SF-04 | High | Keep | B1 | B1.8 | Underlays are already in plan 09; this row is detail added. |
-| IMP-041 | Two-point scale calibration for underlays | R§5 SF-04 | High | Keep | B1 | B1.8 | — |
-| IMP-042 | 50% default opacity and an opacity control per underlay | N07 SF-04 | Low | Keep | B1 | B1.8 | — |
-| IMP-043 | Bring to front, send to back, Tab to cycle overlapping underlays, lock | N07 SF-04 | Low | Keep | B1 | B1.8 | — |
-| IMP-044 | Large-file warning and a performance test for big DXF files (Snaptrude warns at about 80,000 edges) | N07 SF-04 | Medium | Keep | B1 | B1.8 | — |
+| IMP-040 | PDF and image underlays in B1 instead of B2 | R§5 SF-04 | High | Keep | B1 | B2.13 | Underlays are already in plan 09; this row is detail added. |
+| IMP-041 | Two-point scale calibration for underlays | R§5 SF-04 | High | Keep | B1 | B2.13 | — |
+| IMP-042 | 50% default opacity and an opacity control per underlay | N07 SF-04 | Low | Keep | B1 | B2.13 | — |
+| IMP-043 | Bring to front, send to back, Tab to cycle overlapping underlays, lock | N07 SF-04 | Low | Keep | B1 | B2.13 | — |
+| IMP-044 | Large-file warning and a performance test for big DXF files (Snaptrude warns at about 80,000 edges) | N07 SF-04 | Medium | Keep | B1 | B2.13 | — |
 | IMP-045 | "Bring in context" as one action: roads with widths, buildings, terrain, water | R§5 SF-02; N07 SF-02 | High | Keep | B1 | B1.1 | — |
 | IMP-046 | Merge adjacent plots into one site | N07 SF-02 | Medium | Keep | B1 | B1.1 | — |
 | IMP-047 | Datum at the average site level, movable, with live cut and fill labelled indicative on open data | N07 SF-02; `04` § 4.4 | Medium | Changed | B1 | B1.1 | The datum stays in B1.1. Cut and fill is computed only once a building footprint exists, and stays indicative on open data. |
 | IMP-048 | Re-importing context replaces it in place and keeps hand corrections flagged | N07 SF-02 | Low | Keep | B1 | B1.1 | — |
 | IMP-049 | KML, GeoJSON and CSV boundaries (backlog 23) | Plan review; N07 SF-02 | Low | Keep | B1 | B1.1 | Already in plan 09; detail added. |
-| IMP-050 | Height lock beside the area lock | N01 § 2 | Low | Keep | B1 | B1.8 | — |
-| IMP-051 | Reference lines on the canvas | N01 § 2 | Low | Keep | B1 | B1.8 | Already in plan 09; detail added. |
+| IMP-050 | Height lock beside the area lock | N01 § 2 | Low | Keep | B1 | B1.25 | — |
+| IMP-051 | Reference lines on the canvas | N01 § 2 | Low | Keep | B1 | B1.25 | Already in plan 09; detail added. |
 | IMP-052 | Detach a floor to sketch level and promote again, keeping room types ("LOD hopping") | N04 § 1 | Medium | Keep | B1 | B1.8 | — |
 | IMP-053 | Split a mass into levels with adjustable count and heights | N07 SF-05 | Medium | Keep | B1 | B1.8 | — |
-| IMP-054 | Core placement as a generator mode before floor plans | R§5 SF-05; N07 SF-05 | High | Keep | B1 | B1.6 | — |
-| IMP-055 | Levels panel with live FAR | N07 SF-05 | Medium | Keep | B1 | B1.8 | — |
+| IMP-054 | Core placement as a generator mode before floor plans | R§5 SF-05; N07 SF-05 | High | Keep | B1 | B1.29 | — |
+| IMP-055 | Levels panel with live FAR | N07 SF-05 | Medium | Keep | B1 | B1.8 | The floor area ratio belongs to the site and is not shown for a level (D-216). |
 | IMP-056 | North visualiser and a site plan view | N01 § 1 | Low | Keep | B1 | B1.1 | — |
-| IMP-057 | Pack-in-envelope mode: departments or rooms packed into a chosen envelope | R§5 SF-06; N07 SF-06 | Critical | Keep | B1 | B1.6 | By our own packer in the core (D-189). |
+| IMP-057 | Pack-in-envelope mode: departments or rooms packed into a chosen envelope | R§5 SF-06; N07 SF-06 | Critical | Keep | B1 | B1.6 | By our own layout engine on shared walls, in the core (D-217). |
 | IMP-058 | Department blocking before room packing | N07 SF-05 | High | Keep | B1 | B1.6 | — |
-| IMP-059 | Automatic programme, adjacency and stacking diagrams | N01 § 2; N09 SF-14 | Medium | Keep | B1 | B1.17 | — |
+| IMP-059 | Automatic programme, adjacency and stacking diagrams | N01 § 2; N09 SF-14 | Medium | Keep | Option | B1.17 | — |
 
 ## 17.4 Quantities and cost
 
@@ -152,7 +153,7 @@ No row is dropped.
 | IMP-064 | Embodied carbon as quantity × factor (optional, owner decision, factor licence) | N08 SF-12 | Low | Deferred to a trigger | B2 | None until its trigger | Trigger: the owner decides to bring carbon forward and a factor source with a usable licence is recorded in `docs/libraries.md`. Plan 12.2 defers carbon beyond B6. |
 | IMP-065 | Developer pro forma in feasibility | R§5 SF-12 | Medium | Keep | B1 | B1.9 | — |
 | IMP-066 | Take-off export with its change log | N08 SF-12 | Low | Keep | B2 | B2.12 | — |
-| IMP-067 | Batch export of sheets and a DPI setting for raster parts | N08 SF-11 | Low | Keep | B2 | B2.6 | — |
+| IMP-067 | Batch export of sheets and a DPI setting for raster parts | N08 SF-11 | Low | Keep | B1 | B2.6 | — |
 | IMP-068 | The cost effect of each action shown in history | N08 SF-12 | Low | Keep | B2 | B2.12 | — |
 | IMP-069 | Cost per option on option cards | R§5 SF-07 | Medium | Keep | B1 | B1.7 | — |
 
@@ -175,28 +176,28 @@ No row is dropped.
 
 | ID | Improvement | Source | Priority | Status | Phase | Work package | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| IMP-080 | Element-by-element LOD ladder (100 to 400) | R S12; N08 ladder | High | Changed | B2 | B2.9 | The software reports information completeness against Arcazar's own checklists per deliverable. LOD is a label a named person assigns. A pre-size is 200; 350 means derived penetrations and sleeves. |
-| IMP-081 | One acceptance check per LOD rung, reported by `core.lod` | R S12 | High | Changed | B2 | B2.9 | `core.lod` reports completeness per deliverable checklist, not a self-assigned LOD. |
-| IMP-082 | Rooms to walls, slabs and openings at LOD 200 with a 3D preview | R S10 | Critical | Keep | B2 | B2.3 | — |
-| IMP-083 | Structure components absorb thickness changes; finishes keep theirs | N08 SF-08 | Medium | Keep | B2 | B2.9 | — |
+| IMP-080 | Element-by-element LOD ladder (100 to 400) | R S12; N08 ladder | High | Changed | B2 | B2.15 | The software reports information completeness against Arcazar's own checklists per deliverable. LOD is a label a named person assigns. A pre-size is 200; 350 means derived penetrations and sleeves. |
+| IMP-081 | One acceptance check per LOD rung, reported by `core.lod` | R S12 | High | Changed | B2 | B2.15 | `core.lod` reports completeness per deliverable checklist, not a self-assigned LOD. |
+| IMP-082 | Rooms to walls, slabs and openings at LOD 200 with a 3D preview | R S10 | Critical | Keep | B1 | B2.3 | — |
+| IMP-083 | Structure components absorb thickness changes; finishes keep theirs | N08 SF-08 | Medium | Keep | B1 | B2.9 | — |
 | IMP-084 | Railings and curtain walls as families with LOD rungs | N08 SF-08 | Medium | Keep | B3 | B3.2 | Already in plan 05; detail added. |
-| IMP-085 | Hosting survives type, thickness and height changes | N08 SF-08 | High | Keep | B2 | B2.3 | — |
-| IMP-086 | Slabs follow rooms; core slab openings automatic | N08 SF-08 | High | Keep | B2 | B2.3 | — |
-| IMP-087 | Wall reference line (inside, outside, centre) and type change while drawing | N08 SF-08 | Low | Keep | B2 | B2.9 | — |
+| IMP-085 | Hosting survives type, thickness and height changes | N08 SF-08 | High | Keep | B1 | B2.3 | — |
+| IMP-086 | Slabs follow rooms; core slab openings automatic | N08 SF-08 | High | Keep | B1 | B2.3 | — |
+| IMP-087 | Wall reference line (inside, outside, centre) and type change while drawing | N08 SF-08 | Low | Keep | B1 | B2.2 | — |
 | IMP-088 | Sloped roofs by footprint, not by hand | N08 SF-08 | Medium | Keep | B3 | B3.2 | — |
-| IMP-089 | Room fit-out layouts with master editing (Snaptrude's Smart Layouts have none) | N08 SF-08 | Medium | Keep | B2 | B2.9 | — |
+| IMP-089 | Room fit-out layouts with master editing (Snaptrude's Smart Layouts have none) | N08 SF-08 | Medium | Keep | B1, B2 | B1.24, B2.15 | Room templates are placed by a person from B1.24; a template whose copies all follow its master comes in B2.15. |
 
 ## 17.7 Analysis and compliance
 
 | ID | Improvement | Source | Priority | Status | Phase | Work package | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| IMP-090 | Escape distance and accessible routes computed on `Reaches` and `ConnectsVia` | R§5 SF-13; R§7.1 | High | Keep | B2 | B2.9 | Already in plan 02; detail added. Stays in B2. |
-| IMP-091 | An accessibility check pack | R§5 SF-13 | Medium | Keep | B2 | B2.9 | The pack cites the edition the adopting law cites (D-103). |
+| IMP-090 | Escape distance and accessible routes computed on `Reaches` and `ConnectsVia` | R§5 SF-13; R§7.1 | High | Keep | B2 | B2.15 | Already in plan 02; detail added. Stays in B2. |
+| IMP-091 | An accessibility check pack | R§5 SF-13 | Medium | Keep | B2 | B2.15 | The pack cites the edition the adopting law cites (D-103). |
 | IMP-092 | Rule results as `CheckedBy` edges, rule values as `GovernedBy` edges | R§7.1 | High | Keep | B0 | B0.6 | B0.6 gave every result a trace that names the rule values it used; the edges themselves join `core.graph` in B1.4 (D-147 item 9, D-179). |
 | IMP-093 | Keep B0.6 next after B0.12 | R§8.2 | High | Changed | B0 | B0.6 | B0.6 follows B0.18 (owner try-out) and B0.14 (model core and graph slice). |
 | IMP-094 | Sun hours, shadow study and solar path in B1 | R S7; N07 SF-13 | High | Keep | B1 | B1.2 | Sun hours are already in plan 04; detail added. B1 placement checked and consistent. |
 | IMP-095 | Sun results validated at three Indian latitudes | R S7 | Medium | Keep | B1 | B1.2 | — |
-| IMP-096 | Authority pre-check report | N05 (Archistar); R§5 SF-13 | Medium | Changed | B2 | B2.9 | The report never says "compliant" or a bare "pass"; it states what was not checked. The approval route is computed from the pack. |
+| IMP-096 | Authority pre-check report | N05 (Archistar); R§5 SF-13 | Medium | Changed | B2 | B2.15 | The report never says "compliant" or a bare "pass"; it states what was not checked. The approval route is computed from the pack. |
 | IMP-097 | A check card after each agent step: areas, clearances, open rooms, gaps, clashes | N01 § 9 | Medium | Changed | B0 | B0.7 | Becomes the proposal card of form 1: what got worse, not checked, what changed, with core numbers. |
 | IMP-098 | Glare and shading labelled indicative; saved analysis views | N07 SF-13 | Low | Keep | B1 | B1.2 | — |
 | IMP-099 | Context prompts (support near core, retail on street front) turned into soft constraints through tags | N07 SF-06 | Medium | Keep | B1 | B1.6 | — |
@@ -206,7 +207,7 @@ No row is dropped.
 | ID | Improvement | Source | Priority | Status | Phase | Work package | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | IMP-100 | Pinned comments in 2D and 3D: threads, resolve, filters, @mentions, reference images, CSV export | N09 SF-15; R S9 | High | Keep, re-phased | B5 | B5.12 | Comments by others come in the last group of B5, after the pipeline is proven with one account (D-110). |
-| IMP-101 | Hidden layers left out of exports; saved views keep their layer set | N07 SF-06 | Low | Keep | B2 | B2.6 | — |
+| IMP-101 | Hidden layers left out of exports; saved views keep their layer set | N07 SF-06 | Low | Keep | B1 | B2.6 | — |
 | IMP-102 | Comments anchored to objects through edits (`AnchoredTo`) | Plan review; R§7.1 | Medium | Keep, re-phased | B5 | B5.12 | With the pinned comments, in the last group of B5 (D-110). |
 | IMP-103 | Read-only share links without login | N09 SF-15 | High | Keep, re-phased | B5 | B5.11 | Share links come in the last group of B5 (D-110), as server-rendered pages. |
 | IMP-104 | BCF issue exchange | R§5 SF-15 | Medium | Keep | B4 | B4.2 | Also used for clashes on imported models. |
@@ -229,7 +230,7 @@ No row is dropped.
 | IMP-116 | Routing of a prompt to a profile (Snaptrude's "Auto"), shown and overridable | N02 § 1 | Low | Keep | B1 | B1.13 | — |
 | IMP-117 | Numbered change summary generated from the command difference | N02 § 4 | Medium | Keep | B0 | B0.7 | — |
 | IMP-118 | Fast and normal model tiers per profile | N02 § 4 | Medium | Changed | B1 | B1.13 | One vocabulary for model tiers; the tier comes from the profile definition, never from the planner. |
-| IMP-119 | Approved task plans saved as office recipes | N02 § 5; N05 | Low | Keep | B1 | B1.13 | — |
+| IMP-119 | Approved task plans saved as office recipes | N02 § 5; N05 | Low | Keep | B1 | B1.30 | — |
 | IMP-120 | Write scopes enforced by `core.model` | R§7.5 | Critical | Changed | B2 | B2.8 | The scope model is the scope algebra of `docs/core-build-plan/15-architecture.md`. In forms 1 and 2 the whole proposal branch is the scope; scopes are needed when disjoint parallel tasks arrive. |
 | IMP-121 | Workers as server jobs on separate branches | R§7.3 | High | Changed | B0 | B0.7 | Workers run on our own leased job queue, each on its own option. DBOS was tried and not taken, so the queue stays (D-166). |
 | IMP-122 | Deterministic merge in task-ID order, never by finishing time | R§7.5 | Critical | Deferred to a trigger | B2 | B2.8 | Trigger: tasks proven disjoint by server-derived read sets, and a measured gain over sequential work. Order by a deterministic key, never a model-written task id. |
@@ -274,12 +275,12 @@ No row is dropped.
 | IMP-151 | Guide-strength control mapped to depth and edge guides | N09 SF-14 | Medium | Keep | B3 | B3.6 | — |
 | IMP-152 | "Suggest a prompt" written from the model's own data | N09 SF-14 | Low | Keep | B3 | B3.6 | — |
 | IMP-153 | Season and weather as render settings | N09 SF-14 | Low | Keep | B3 | B3.6 | — |
-| IMP-154 | Several styles at once for boards | N09 SF-14 | Low | Keep | B1 | B1.17 | — |
+| IMP-154 | Several styles at once for boards | N09 SF-14 | Low | Keep | Option | B1.17 | — |
 | IMP-155 | Draft walkthroughs from a video model, labelled | N09 SF-14 | Low | Changed | B3 | B3.6 | Draft video is made frame by frame from the live view, as plan 10 says. Restored from plan 10. |
-| IMP-156 | AI impressions on boards with a provenance label | R S5 | Medium | Keep | B1 | B1.17 | — |
-| IMP-157 | Text edits of images, labelled | N09 SF-14 | Low | Keep | B1 | B1.17 | — |
-| IMP-158 | Brand templates for boards | N09 SF-14 | Low | Keep | B1 | B1.17 | — |
-| IMP-159 | Boards exported as vector PDF; options on separate boards | N09 SF-14 | Medium | Keep | B1 | B1.17 | — |
+| IMP-156 | AI impressions on boards with a provenance label | R S5 | Medium | Keep | Option | B1.17 | — |
+| IMP-157 | Text edits of images, labelled | N09 SF-14 | Low | Keep | Option | B1.17 | — |
+| IMP-158 | Brand templates for boards | N09 SF-14 | Low | Keep | Option | B1.17 | — |
+| IMP-159 | Boards exported as vector PDF; options on separate boards | N09 SF-14 | Medium | Keep | Option | B1.17 | — |
 
 ## 17.12 Interoperability
 
@@ -304,11 +305,11 @@ No row is dropped.
 | IMP-171 | Licence verification batch for new libraries | R§7.7 | High | Changed | B0 | B0.16 | Kùzu and LangGraph leave the list; DBOS and Pydantic AI join it; each licence is re-read on the day it enters `docs/libraries.md`. DBOS and Pydantic AI leave it again (D-166); `mcp`, pdf-writer, ttf-parser and subsetter were read when they entered (D-159, D-170). |
 | IMP-172 | If a Revit add-in is built, publish its supported Revit versions | N09 SF-16 | Low | Deferred to a trigger | B5 | B5.4 | Trigger: the add-in is chosen at B2.14. |
 | IMP-173 | No export depends on a third-party cloud service | R§3; N09 SF-16 | High | Changed | B2 | B2.1 | Holds for the formats Arcazar writes itself (DXF, PDF, IFC). The DWG route is decided by the spike. |
-| IMP-174 | India DPDP review (backlog 20) | Plan review; N03 § 10 | Medium | Keep, re-phased | B1 | B1.20 | A B1 go-live gate. |
+| IMP-174 | India DPDP review (backlog 20) | Plan review; N03 § 10 | Medium | Keep, re-phased | Option | B1.20 | Needed when the service is hosted (D-214). |
 | IMP-175 | Security-certification path before enterprise sales | N03 § 10 | Medium | Keep | B4 | B4.8 | — |
-| IMP-176 | Multi-factor sign-in with office accounts | N01 § 10 | Medium | Keep, re-phased | B5 | B5.10 | With office accounts (D-110). The passkey for heavy approvals, with an authenticator-app fallback, stays in B1.11 (IMP-318). |
+| IMP-176 | Multi-factor sign-in with office accounts | N01 § 10 | Medium | Keep, re-phased | B5 | B5.10 | With office accounts (D-110). The passkey for heavy approvals comes with hosting (D-214). |
 | IMP-177 | Enterprise SSO, SAML and directory sync | N01 § 10 | Low | Keep | B5 | B5.5 | — |
-| IMP-178 | Pricing positioned against Snaptrude's free tier and team seats | N01 § 10 | Medium | Changed | B1 | B1.20 | Priced against Indian software spend, not Snaptrude's dollar tiers. Seat price is a proposal with no market evidence (owner item FO-7). |
+| IMP-178 | Pricing positioned against Snaptrude's free tier and team seats | N01 § 10 | Medium | Changed | Option | B1.20 | The application has no prices (D-213). The row matters only if hosting is ordered (FO-7). |
 | IMP-179 | In-app help and a contact channel | N04 § 3 | Low | Keep | B1 | B1.19 | — |
 
 ## 17.14 Design graph
@@ -331,7 +332,7 @@ No row is dropped.
 | ID | Improvement | Source | Priority | Status | Phase | Work package | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | IMP-190 | Our own `LayoutSolver` interface | R§7.4 | Critical | Keep | B1 | B1.6 | — |
-| IMP-191 | Option A: CP-SAT on the server as a bounded exception to D-003 | R§8.1 | Critical | Keep | B0 | B0.16 | Tried and not taken: our own packer in the core (D-189). |
+| IMP-191 | Option A: CP-SAT on the server as a bounded exception to D-003 | R§8.1 | Critical | Keep | B0 | B0.16 | Tried and not taken. Our own engine, in the core (D-189); its method is that of D-217. |
 | IMP-192 | The core re-checks every proposal before it reaches the model | R§7.4 | Critical | Keep | B1 | B1.6 | — |
 | IMP-193 | Fixed seed and one search worker, so results repeat | R§7.4 | High | Keep | B1 | B1.6 | — |
 | IMP-194 | Pinned rooms as fixed inputs | `02` § 2.1; R§7.4 | High | Keep | B1 | B1.6 | — |
@@ -350,7 +351,7 @@ No row is dropped.
 | IMP-202 | Promote an option to main | R S2 | Medium | Keep | B1 | B1.7 | — |
 | IMP-203 | Option-specific or shared programme | N09 SF-15 | Medium | Keep | B1 | B1.7 | — |
 | IMP-204 | Archive unchosen options with reasons | N09 SF-15 | Low | Keep | B1 | B1.7 | — |
-| IMP-205 | Comparison board of options | N01 § 2 | Medium | Keep | B1 | B1.17 | — |
+| IMP-205 | Comparison board of options | N01 § 2 | Medium | Keep | Option | B1.17 | — |
 | IMP-206 | Combine options through a core merge | R§5 SF-07 | Medium | Deferred to a trigger | B2 | B2.8 | Trigger: merge by re-execution exists. Until then option branches are never merged; a person promotes one option. |
 | IMP-207 | Performance test: 10 options open, 200 generated | N09 SF-15 | Medium | Keep | B1 | B1.7 | — |
 | IMP-208 | Per-option layers, views and site analysis | N01 § 2 | Low | Keep | B1 | B1.7 | — |
@@ -360,31 +361,31 @@ No row is dropped.
 
 | ID | Improvement | Source | Priority | Status | Phase | Work package | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| IMP-210 | An infinite board with live views | R S5 | High | Keep | B1 | B1.17 | — |
-| IMP-211 | Views refresh, or are marked stale (no manual "Update all views") | N08 SF-11 | High | Keep | B1 | B1.17 | — |
-| IMP-212 | Live programme tables and charts on boards | N09 SF-14 | Medium | Keep | B1 | B1.17 | — |
-| IMP-213 | Photos, PDFs and sketches on boards | N09 SF-14 | Low | Keep | B1 | B1.17 | — |
-| IMP-214 | Charts written from read-only graph queries | N02 § 1 (Chart agent) | Low | Keep | B1 | B1.17 | — |
+| IMP-210 | An infinite board with live views | R S5 | High | Keep | Option | B1.17 | — |
+| IMP-211 | Views refresh, or are marked stale (no manual "Update all views") | N08 SF-11 | High | Keep | Option | B1.17 | — |
+| IMP-212 | Live programme tables and charts on boards | N09 SF-14 | Medium | Keep | Option | B1.17 | — |
+| IMP-213 | Photos, PDFs and sketches on boards | N09 SF-14 | Low | Keep | Option | B1.17 | — |
+| IMP-214 | Charts written from read-only graph queries | N02 § 1 (Chart agent) | Low | Keep | Option | B1.17 | — |
 | IMP-215 | Client comments on shared boards | N09 SF-14 | Medium | Keep, re-phased | B5 | B5.12 | Comments by others come in the last group of B5 (D-110). |
-| IMP-216 | Questions answered from the model by read-only tools (Query agent) | N02 § 1 | Medium | Keep | B1 | B1.17 | — |
-| IMP-217 | Photo of a hand sketch traced into sketch objects, as a proposal | N07 SF-04 | Low | Keep | B1 | B1.8 | — |
-| IMP-218 | DWG and underlay tracing into rooms, as a proposal | N01 § 2 | Low | Keep | B2 | B2.13 | — |
+| IMP-216 | Questions answered from the model by read-only tools (Query agent) | N02 § 1 | Medium | Keep | B1 | B1.30 | — |
+| IMP-217 | Photo of a hand sketch traced into sketch objects, as a proposal | N07 SF-04 | Low | Keep | B1 | B2.13 | — |
+| IMP-218 | DWG and underlay tracing into rooms, as a proposal | N01 § 2 | Low | Keep | B1 | B2.13 | — |
 | IMP-219 | Saved views and saved analysis views | N07 SF-13 | Low | Keep | B1 | B1.14 | A saved view is a view template on plan 07's layer model. |
 
 ## 17.18 Drawings
 
 | ID | Improvement | Source | Priority | Status | Phase | Work package | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| IMP-220 | No raster image in any plan, section or elevation export | N08 SF-11 | Critical | Keep | B2 | B2.6 | — |
-| IMP-221 | Door, window and room schedules from the model | N08 SF-11 | High | Keep | B2 | B2.6 | — |
-| IMP-222 | Views live or marked stale | N08 SF-11 | High | Keep | B2 | B2.6 | — |
-| IMP-223 | Parametric title block | N08 SF-11 | Medium | Keep | B2 | B2.6 | — |
-| IMP-224 | Tags and keynotes from properties | N08 SF-11 | Medium | Keep | B2 | B2.6 | — |
-| IMP-225 | Coarse and fine detail with hatches per layer | N08 SF-11 | Medium | Keep | B2 | B2.6 | — |
-| IMP-226 | Line weights by layer for cut and beyond | N08 SF-11 | Medium | Keep | B2 | B2.6 | — |
-| IMP-227 | Editable space labels that persist through updates | N08 SF-11 | Low | Keep | B2 | B2.6 | — |
+| IMP-220 | No raster image in any plan, section or elevation export | N08 SF-11 | Critical | Keep | B1 | B2.6 | — |
+| IMP-221 | Door, window and room schedules from the model | N08 SF-11 | High | Keep | B1 | B2.6 | — |
+| IMP-222 | Views live or marked stale | N08 SF-11 | High | Keep | B1 | B2.6 | — |
+| IMP-223 | Parametric title block | N08 SF-11 | Medium | Keep | B1 | B2.6 | — |
+| IMP-224 | Tags and keynotes from properties | N08 SF-11 | Medium | Keep | B1 | B2.6 | — |
+| IMP-225 | Coarse and fine detail with hatches per layer | N08 SF-11 | Medium | Keep | B1 | B2.6 | — |
+| IMP-226 | Line weights by layer for cut and beyond | N08 SF-11 | Medium | Keep | B1 | B2.6 | — |
+| IMP-227 | Editable space labels that persist through updates | N08 SF-11 | Low | Keep | B1 | B2.6 | — |
 | IMP-228 | Details, callouts and a revision schedule | N08 SF-11 | Medium | Changed | B2 | B2.7 | Revision letter per sheet, issue per set, an issue register. |
-| IMP-229 | Per-view scale and crop | N08 SF-11 | Low | Keep | B2 | B2.6 | — |
+| IMP-229 | Per-view scale and crop | N08 SF-11 | Low | Keep | B1 | B2.6 | — |
 
 ## 17.19 Onboarding, offline and office knowledge
 
@@ -392,12 +393,12 @@ No row is dropped.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | IMP-230 | Sample projects | N04 § 3 | Medium | Keep | B1 | B1.19 | — |
 | IMP-231 | Guided first run ending in a board and a share link | R§5 SF-18 | Medium | Keep | B1 | B1.19 | Until share links arrive in B5.11 (D-110), the first run ends in a board. |
-| IMP-232 | Offline work as a selling point (backlog 21) | N04 § 2 | Medium | Keep | B1 | B1.18 | Session expiry never clears the pending queue. |
+| IMP-232 | No work is ever lost, with or without a connection (backlog 21) | N04 § 2 | Medium | Keep | B1 | B1.18 | Session expiry never clears the pending queue. |
 | IMP-233 | Each project pinned to its core version; no forced change mid-project | N09 SF-16 (mandatory updates) | Low | Keep | B1 | B1.18 | The engine-version handshake arrives in B0.14. |
 | IMP-234 | Office skills from documents, with consent | N02 § 5 | Medium | Keep | B4 | B4.7 | — |
 | IMP-235 | Knowledge connectors, project-scoped | N02 § 5 | Low | Keep | B4 | B4.7 | — |
 | IMP-236 | Memory at person, project and office level | N02 § 5 | Medium | Deferred to a trigger | B4 | None until its trigger | Trigger: a retrieval test set shows full-text search failing. Plan 08's three scopes stand until a named change. |
-| IMP-237 | Keep and promote the open MCP tool server for design, not only plugins | N02 § 1 | High | Keep, re-phased | B0 | B0.7 | Built in B0.7: every model command is a tool, one project per connection, through the person's own subscription; reached from this computer only until go-live (D-148, D-150, D-170). An open tool server is expected, not an advantage. |
+| IMP-237 | Keep and promote the open MCP tool server for design, not only plugins | N02 § 1 | High | Keep, re-phased | B0 | B0.7 | Built in B0.7: every model command is a tool, one project per connection, through the person's own subscription; reached from this computer only (D-148, D-150, D-170). An open tool server is expected, not an advantage. |
 | IMP-238 | First ghost within seconds and streamed progress (answers "slow AI") | N04 § 2 | Medium | Keep | B1 | B1.13 | — |
 | IMP-239 | A citation check before any researched value is proposed | R§5 SF-13 | High | Changed | B0 | B0.6 | Stronger: values are verified against an allow-list of official sources and confirmed one by one where they bite; no bulk confirmation. |
 
@@ -405,13 +406,13 @@ No row is dropped.
 
 | ID | Improvement | Source | Priority | Status | Phase | Work package | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| IMP-240 | Columns placed at grid crossings | N08 SF-08 | Medium | Keep | B2 | B2.9 | — |
-| IMP-241 | Parametric stairs linked between levels | N08 SF-08 | Medium | Keep | B3 | B3.2 | — |
-| IMP-242 | Door placement by typed distance, swing set by pointer | N08 SF-08 | Low | Keep | B2 | B2.9 | — |
-| IMP-243 | Ceilings with height, flooring from rooms | N08 SF-08 | Low | Keep | B2 | B2.9 | — |
-| IMP-244 | Wall join controls | N08 SF-08 | Medium | Keep | B2 | B2.3 | — |
-| IMP-245 | Generic masses (facades, pergolas) as LOD 100 elements | N08 SF-08 | Low | Keep | B2 | B2.9 | — |
-| IMP-246 | Typical units, floors and blocks with master editing (`InstanceOf`) | `05` § 5.1; R§7.1 | High | Keep | B2 | B2.9 | — |
+| IMP-240 | Columns placed at grid crossings | N08 SF-08 | Medium | Keep | B1 | B2.9 | — |
+| IMP-241 | Parametric stairs linked between levels | N08 SF-08 | Medium | Keep | B1, B3 | B2.3, B3.2 | Three forms of stair come in B2.3; stairs changed by their parameters in B3.2. |
+| IMP-242 | Door placement by typed distance, swing set by pointer | N08 SF-08 | Low | Keep | B1 | B2.3 | — |
+| IMP-243 | Ceilings with height, flooring from rooms | N08 SF-08 | Low | Keep | B2 | B2.15 | — |
+| IMP-244 | Wall join controls | N08 SF-08 | Medium | Keep | B1 | B2.2 | — |
+| IMP-245 | Generic masses (facades, pergolas) as LOD 100 elements | N08 SF-08 | Low | Keep | B2 | B2.15 | — |
+| IMP-246 | Typical units, floors and blocks with master editing (`InstanceOf`) | `05` § 5.1; R§7.1 | High | Keep | B2 | B2.15 | Floors and units repeated from a template come in B1.29; editing the master and changing all copies in B2.15. |
 | IMP-247 | Solver objective "minimal change of area" | N07 SF-06 | Medium | Keep | B1 | B1.6 | — |
 | IMP-248 | Weighted preferences: offices in corners, units stacked vertically | N07 SF-06 | Medium | Keep | B1 | B1.6 | — |
 | IMP-249 | Learned layout models may seed the solver, never place rooms | R§7.4; N06 § 3 | Low | Keep | B1 | B1.6 | — |
@@ -445,7 +446,7 @@ No row is dropped.
 | IMP-272 | Reference set from Prakash's five sites and three briefs | Status waiting items 3, 6 | High | Keep | B0 | B0.7 | The five reference sites were worked out in B0.6 and wait for the owner's confirmation; the three briefs are an input of B0.15. |
 | IMP-273 | Department as a graph node (`InDepartment`) | Plan review | Medium | Keep | B0 | B0.15 | — |
 | IMP-274 | Scope limits in Agent Studio by layers, blocks, levels or objects, enforced by the core | `08` § 8.3; R§7.5 | Medium | Keep, re-phased | B4 | B4.5 | Agent Studio is a B4 module in plan 14. |
-| IMP-275 | Data residency in an Indian region stated publicly | N03 § 5 | Low | Keep, re-phased | B1 | B1.20 | Stated at go-live (D-037: Google Cloud, Mumbai). |
+| IMP-275 | Data residency in an Indian region stated publicly | N03 § 5 | Low | Keep, re-phased | Option | B1.20 | Stated only if the service is hosted (D-037: Google Cloud, Mumbai). |
 | IMP-276 | The Brief profile researches building-type norms with citations (Snaptrude's Research agent) | N02 § 1 | Low | Keep | B1 | B1.12 | — |
 | IMP-277 | Sizes S, M, L turned into areas from space-type references (Snaptrude's Assign Dimensions) | N02 § 1 | Low | Keep | B0 | B0.15 | — |
 | IMP-278 | Storey assignment proposed by the solver's stacking mode (Snaptrude's Assign Stories) | N02 § 1 | Medium | Keep | B1 | B1.6 | — |
@@ -458,7 +459,7 @@ No row is dropped.
 | IMP-280 | Try-out package (first "Accept and repair", now B0.18, D-120): the owner tries B0.5, B0.11 and B0.12 hands-on with short scripts before any new package starts | D-103 | Critical | Added | B0 | B0.18 | Done: Claude ran the three try-outs and they passed (D-121, D-144). |
 | IMP-281 | No more than two packages may wait for the owner's try-out; a third does not start | D-103 | Critical | Not adopted (D-121) | B0 | B0.18 | The owner's answer of 2026-12-13: no cap (D-121 item 2). |
 | IMP-282 | One roadmap, phases B0 to B6 with an exit test each, kept in `docs/status/`; the schemes Stage 0, BP0–BP6, R0–R5, M0–M10 and NEW-xx are removed | D-103 | Critical | Added | B0 | B0.13 | — |
-| IMP-283 | The order serves the earliest useful and then paid product: try-out, model core, rules, feasibility report, agent, self-audit, then B1 | D-103 | Critical | Added | B0 | B0.18 | The order in force is that of D-172 for B0 and of D-150 after it. |
+| IMP-283 | The order serves the earliest useful product: try-out, model core, rules, feasibility report, agent, self-audit, then B1 | D-103 | Critical | Added | B0 | B0.18 | The order in force is that of `docs/core-build-plan/12-phases-and-packages.md` § 12.2 (D-213). |
 | IMP-284 | Rebuild the model core once and first, beside the old one, before rules and agents are built on it | D-103 | Critical | Added | B0 | B0.14 | — |
 | IMP-285 | Every item sized two ways (agent days; owner hours plus named outside inputs); re-plan at each phase end from measured speed | D-103 | Critical | Added | B0 | B0.17 | — |
 | IMP-286 | A dated list of owner inputs at the top of the status file, ordered by what each unblocks | D-103 | High | Added | B0 | B0.13 | — |
@@ -478,12 +479,12 @@ No row is dropped.
 | IMP-295 | No verbatim BIS clause text in the public repository; real jurisdiction packs and production prompts in a private store loaded by hash | D-103 | High | Added | B0 | B0.6 | Real rule packs and production prompts are kept outside the public repository and loaded by hash (D-111). |
 | IMP-296 | The cheap confirmed audit fixes: row-level security forced on every table (D-105, first); a server-side approval record; write-once file storage (the file store already stores a file before its record); test hooks out of production builds, after the three screens that read them are rewired; core calls off the server's request loop, with `core-py` releasing Python's lock | D-103 | Critical | Added | B0 | B0.13 | Corrected against the code (D-112). |
 | IMP-297 | Free text stored out of line by versioned `TextRef`; exports pin the text version | D-103 | High | Added | B0 | B0.14 | — |
-| IMP-298 | Erasure by deleting rows, with an erasure list kept outside the backups and replayed after any restore; DPDP role table | D-103 | High | Added | B1 | B1.20 | — |
+| IMP-298 | Erasure by deleting rows, with an erasure list kept outside the backups and replayed after any restore; DPDP role table | D-103 | High | Added | Option | B1.20 | Hosting only (D-214). |
 | IMP-299 | Every parser of an uploaded file runs sandboxed; hidden-text detection in the reader | D-103 | High | Added | B1 | B1.12 | — |
-| IMP-300 | Session expiry never clears the pending queue; an offline-for-eight-hours test | D-103 | High | Added | B1 | B1.18 | — |
-| IMP-301 | The twelve B1 go-live gates, met before any person outside the owner touches the product | D-103 | Medium | Added | B1 | B1.20 | The gates about offices and share links leave; the leak suite runs with two separate accounts (D-110). The gates are listed in `docs/core-build-plan/12-phases-and-packages.md`. |
-| IMP-302 | One retention table with legal minimum and maximum; approval evidence kept for the life of the project plus a lawyer-set period | D-103 | High | Added | B1 | B1.20 | — |
-| IMP-303 | Content Security Policy, Trusted Types, Subresource Integrity and frame protection; approval served from its own origin at go-live | D-103 | High | Added | B1 | B1.11 | — |
+| IMP-300 | Session expiry never clears the pending queue; no work is lost at any point | D-103 | High | Added | B1 | B1.18 | There is no measure of eight hours (D-214 item 5). |
+| IMP-301 | The gates for a hosted service, met before it opens | D-103 | Medium | Added | Option | B1.20 | D-214 divides the twelve gates: those that protect a person on their own computer are read in B1.21; the rest belong to hosting (`docs/core-build-plan/12-phases-and-packages.md` § 12.13). |
+| IMP-302 | One retention table with legal minimum and maximum; approval evidence kept for the life of the project plus a lawyer-set period | D-103 | High | Added | Option | B1.20 | Hosting only (D-214). |
+| IMP-303 | Content Security Policy, Trusted Types, Subresource Integrity and frame protection; approval served from its own origin at go-live | D-103 | High | Added | B1 | B1.11 | The approval page on its own origin comes with hosting (B1.20, D-214). |
 
 ## 17.24 System and data
 
@@ -491,7 +492,7 @@ No row is dropped.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | IMP-304 | `core.authority`: ordering, version check, validation and merge as a Rust library inside the Python server; the log key is the fence on three conditions; no leases | D-103 | High | Added | B0 | B0.14 | — |
 | IMP-305 | An engine-version handshake between browser and server | D-103 | Low | Added | B0 | B0.14 | — |
-| IMP-306 | Local only now; one small go-live footprint (GL-small); managed telemetry; a named operator as a go-live gate | D-103 | High | Added | B1 | B1.20 | — |
+| IMP-306 | One small hosted footprint (GL-small); managed telemetry; a named operator as a go-live gate | D-103 | High | Added | Option | B1.20 | Only if the owner orders hosting (D-213). |
 | IMP-307 | Our own sweep-and-clip kernel for wall, slab and opening cuts at LOD 300, primary, behind the geometry port; a mesh-boolean fallback (candidate `manifold-rust`) behind the same port, decided by a trial in B3 that also checks that native and browser give the same result | D-103 | High | Added | B3 | B3.1 | D-109. D-002 stands: this kernel is building-specific geometry, which we write ourselves. |
 | IMP-308 | A durable watermark replaces the client's 10-minute timer for acknowledged commands | D-103 | High | Added | B1 | B1.18 | — |
 | IMP-309 | The technology list corrected: PostgreSQL 18, Google Cloud in Mumbai, no LangGraph, no Cedar, no graph database, no self-hosted telemetry | D-103 | High | Added | B0 | B0.13 | — |
@@ -508,7 +509,7 @@ No row is dropped.
 | IMP-315 | A budget that pauses with a card and never kills; every run can restart from its last approved gate | D-103 | Medium | Added | B0 | B0.7 | As built in B0.7: at a limit the task ends with a report, and the work so far is offered as "not finished" (D-166, D-175). The pause comes with B1.13 (D-179). |
 | IMP-316 | On an update: pinned version, in-flight runs cancelled, branches sealed, restart from the last gate | D-103 | High | Added | B0 | B0.7 | — |
 | IMP-317 | Each decision kind names the project role it needs; the role is checked at signing and written into the signed payload | D-103 | High | Added | B5 | B5.10 | Roles come with office accounts in the last group of B5 (D-110). |
-| IMP-318 | Approval in three weights (Keep, Confirm, Issue); a passkey only for heavy approvals; fewer gates; the approvals component shows the proposal itself | D-103 | Critical | Added | B1 | B1.11 | — |
+| IMP-318 | Approval in three weights (Keep, Confirm, Issue); a passkey only for heavy approvals; fewer gates; the approvals component shows the proposal itself | D-103 | Critical | Added | B1 | B1.11 | The passkey comes with hosting (B1.20, D-214). |
 | IMP-319 | Every gate that leads to an apply approves the hash of a sealed branch; one issue pattern for documents, quantities and submission | D-103 | High | Added | B0 | B0.7 | In B0.7 a person keeps an option, which becomes the current one (D-166 item 7). The signing component comes in B1.11 (D-179). |
 
 ## 17.26 Rules
@@ -523,20 +524,20 @@ No row is dropped.
 | IMP-325 | `pass_with_conditions` with typed obligations; options that use purchasable FAR show the charge | D-103 | High | Added | B0 | B0.6 | No charge is shown above the share that can be bought (B0.22, D-173). |
 | IMP-326 | No default rounding mode; `rounding_basis`; the unrounded value shown beside the rounded one | D-103 | High | Added | B0 | B0.6 | — |
 | IMP-327 | Site facts on each plot edge (role, abutting road widths, corner flag) and plot facts (allotment date and conditions, layout status) | D-103 | Medium | Added | B1 | B1.1 | In part built already: edge roles, road widths, corner side and layout status in B0.6, the front edge and the proposed roles in B0.22 (D-147, D-172). |
-| IMP-328 | Assurance A3 requires boundary tests, one test per exception and a second person's transcription, by lint | D-103 | Medium | Added | B1 | B1.3 | — |
+| IMP-328 | Assurance A3 requires boundary tests, one test per exception and a second reading, by lint | D-103 | Medium | Added | B1 | B1.3 | The second reading is made by Claude with a fresh reader; no other person is required (D-215). |
 
 ## 17.27 Design stages, drawings and quantities
 
 | ID | Improvement | Source | Priority | Status | Phase | Work package | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | IMP-329 | Each phase ends where a Council of Architecture fee stage ends; the software reports information completeness and a named person assigns LOD | D-103 | High | Added | B0 | B0.13 | — |
-| IMP-330 | The sanction set gated on a sanction information checklist after P5; B2 split into B2a and B2b; sanction service lines, status notation, statutory forms | D-103 | High | Added | B2 | B2.5 | — |
+| IMP-330 | The sanction set gated on a sanction information checklist after P5; B2 in two parts; sanction service lines, status notation, statutory forms | D-103 | High | Added | B2 | B2.5 | — |
 | IMP-331 | A portal spike with a real upload by a licensed person before any sanction-set work; no "portal-ready" claim before it passes | D-103 | Critical | Added | B2 | B2.1 | — |
 | IMP-332 | The approval route computed from the pack; the signatory's class checked; "fire certificate required" as a rule result | D-103 | High | Added | B2 | B2.5 | — |
 | IMP-333 | Three ways to take consultant information: referenced sheets, underlay and confirm, IFC import | D-103 | High | Added | B2 | B2.10 | — |
 | IMP-334 | A layout tier for the architect's own electrical and plumbing drawings | D-103 | High | Added | B2 | B2.11 | — |
 | IMP-335 | Tender BOQ: derived and declared items, formwork, a steel allowance, rate build-up; an area-rate estimate at P3 and P4 | D-103 | High | Added | B1 | B1.9 | — |
-| IMP-336 | The preliminary design set as part of the first paid product | D-103 | Critical | Added | B1 | B1.10 | — |
+| IMP-336 | The preliminary design set as part of Release 1 | D-103 | Critical | Added | B1 | B1.10 | — |
 | IMP-337 | A "BBS draft for checking against structural drawings" in B5, on four entry conditions | D-103 | High | Added | B5 | B5.9 | — |
 | IMP-338 | The completion and as-built set; P12 and P13 as person-led stages; a CoA stage and client approval record | D-103 | High | Added | B5 | B5.8 | — |
 | IMP-339 | A sheet review screen, an Issue dialog with a not-checked list, an issue register and a revision letter per sheet | D-103 | High | Added | B2 | B2.7 | — |
@@ -551,7 +552,7 @@ No row is dropped.
 | IMP-343 | An Impact popover after any direct edit: areas, checks, sheets, quantity and cost changed | D-103 | High | Added | B1 | B1.14 | — |
 | IMP-344 | Core fixes: a failed check with a computable remedy offers it as the person's own previewed command, with no agent and no gate | D-103 | High | Added | B1 | B1.14 | — |
 | IMP-345 | A pixel budget for the frame at three screen sizes; a floor reference machine RM-0; a no-GPU page | D-103 | High | Added | B1 | B1.14 | — |
-| IMP-346 | Hindi and mixed-language requests to the agent; Devanagari text on sheets tested in PDF and DXF | D-103 | Medium | Added | B1 | B1.13 | — |
+| IMP-346 | Hindi and mixed-language requests to the agent; Devanagari text on sheets tested in PDF and DXF | D-103 | Medium | Dropped (D-213) | B2 | B2.7 | Hindi and mixed-language input is dropped (D-213). Devanagari text on sheets stays, in B2.7. |
 | IMP-347 | Accessibility scope stated honestly, with IS 17802 cited | D-103 | Medium | Added | B1 | B1.14 | — |
 | IMP-348 | A lens as a saved view template on plan 07's layer model; one colour contract; counters in the status bar; permanent marker ids | D-103 | High | Added | B1 | B1.14 | — |
 
@@ -562,7 +563,7 @@ No row is dropped.
 | IMP-349 | Restored from plan 08 and D-011: the self-audit with "Fix and report", as package B0.9 | D-103 | High | Added | B0 | B0.9 | — |
 | IMP-350 | Restored from plan 12: the feasibility report as a named product, as package B0.8 | D-103 | High | Added | B0 | B0.8 | — |
 | IMP-351 | Restored from plan 02: gate modes Off, Advisory and Required for the three stage gates | D-103 | High | Added | B1 | B1.11 | — |
-| IMP-352 | Restored from D-008: verified rule sheets for ten UP cities and Delhi, with community sheets and reuse of confirmed sheets | D-103 | High | Added | B1 | B1.3 | The Delhi sheet is built in B1 with the ten UP cities (D-108). |
+| IMP-352 | Restored from D-008: verified rule sheets, with community sheets and reuse of confirmed sheets | D-103 | High | Added | B1, B2 | B1.3, B2.5 | One set for the whole state and the differences of an authority in B1.3 (D-215); Delhi in B2.5 (D-213). |
 | IMP-353 | Restored from plan 02: the concept drawing set at design-track D3 with its gate; three stage gates SG-1 to SG-3 | D-103 | High | Added | B1 | B1.10 | — |
 | IMP-354 | Restored from plan 05: feet-and-inches entry; plot areas shown in m², ft² and square yards | D-103 | Medium | Added | B0 | B0.18 | Feet and inches are built (B0.18), also for plot sides (B0.23, D-176 item 7). Areas follow the unit system, m² or ft²; square yards wait, since D-125 has no separate land unit for now. |
 | IMP-355 | Restored from plan 02: skip and return, always, from B0: any stage can stay empty; its status reads "not done", never "error"; assumptions made in its absence are marked | D-103 | Medium | Added | B0 | B0.15 | — |
@@ -574,33 +575,34 @@ No row is dropped.
 | IMP-361 | Restored from plan 09: voice, point and speak; voice-first use on the phone | D-103 | Medium | Added | B1 | B1.14 | — |
 | IMP-362 | Restored from plan 09 and D-040: one, two or four linked windows, with pop-out to a second monitor | D-103 | Medium | Added | B1 | B1.14 | — |
 | IMP-363 | Restored from plan 12.7: working architects who test every phase | D-103 | High | Added | B0 | Field study | — |
-| IMP-364 | Restored from D-045, D-046 and plan 08: typed commands in the command line; outside assistants through the person's own subscription, by the tool server, which stays off until an outside user asks; the Agent Skills format, with skill sharing in B4 | D-103 | Medium | Added | B1, B4 | B1.14 (tool server: B0.7; skill sharing: B4.5) | The tool server is built in B0.7 and reached from this computer only until go-live (D-148, D-170). |
+| IMP-364 | Restored from D-045, D-046 and plan 08: typed commands in the command line; outside assistants through the person's own subscription, by the tool server, which stays off until an outside user asks; the Agent Skills format, with skill sharing in B4 | D-103 | Medium | Added | B1, B4 | B1.14 (tool server: B0.7; skill sharing: B4.5) | The tool server is built in B0.7 and reached from this computer only (D-148, D-170). |
 
 ## 17.30 Product and economics
 
 | ID | Improvement | Source | Priority | Status | Phase | Work package | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | IMP-365 | One cost model at one exchange rate; spending caps on by default; a platform valve the owner sets; a kill switch | D-103 | High | Added | B0 | B0.7 | — |
-| IMP-366 | Prices with and without GST, annual prepaid plans and UPI, errors-and-omissions insurance before the paid launch | D-103 | Low | Added | B1 | B1.20 | — |
+| IMP-366 | Prices with and without GST, annual prepaid plans and UPI, errors-and-omissions insurance before the paid launch | D-103 | Low | Added | Option | B1.20 | Only if the service is ever sold (D-213). |
 | IMP-367 | Needs of ordinary Indian practice, each confirmed in the field study first: Vastu as an optional scored preference set, bye-law vocabulary, specification clauses tied to BOQ items, a RERA schedule template | D-103 | Medium | Added | B1 | B1.6 | — |
 | IMP-368 | The competitor field and the India section in the product position; no claim that trust is "unclaimed" | D-103 | Critical | Added | B0 | B0.13 | — |
 
 ## 17.31 Counts
 
-All counts are by script on 23 December 2026. The register holds 368 rows, numbered IMP-001 to IMP-368, each exactly once.
+All counts are by script on 2 January 2027. A row with two phases is counted in the first. The register holds 368 rows, numbered IMP-001 to IMP-368, each exactly once.
 
 **All rows, by status and phase.**
 
-| Status | B0 | B1 | B2 | B3 | B4 | B5 | B6 | Total |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Keep | 45 | 97 | 31 | 20 | 7 | 3 | 0 | 203 |
-| Keep, re-phased | 2 | 4 | 0 | 0 | 1 | 8 | 0 | 15 |
-| Changed | 26 | 15 | 7 | 1 | 1 | 1 | 2 | 53 |
-| Deferred to a trigger | 0 | 0 | 5 | 0 | 1 | 2 | 0 | 8 |
-| Added | 39 | 30 | 9 | 3 | 1 | 5 | 0 | 87 |
-| Done in part | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| Not adopted (D-121) | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| **Total** | 114 | 146 | 52 | 24 | 11 | 19 | 2 | 368 |
+| Status | B0 | B1 | Option | B2 | B3 | B4 | B5 | B6 | Total |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Keep | 45 | 107 | 12 | 10 | 19 | 7 | 3 | 0 | 203 |
+| Keep, re-phased | 2 | 2 | 2 | 0 | 0 | 1 | 8 | 0 | 15 |
+| Changed | 26 | 14 | 1 | 7 | 1 | 1 | 1 | 2 | 53 |
+| Deferred to a trigger | 0 | 0 | 0 | 5 | 0 | 1 | 2 | 0 | 8 |
+| Added | 39 | 24 | 5 | 10 | 3 | 1 | 4 | 0 | 86 |
+| Done in part | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| Not adopted (D-121) | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| Dropped (D-213) | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
+| **Total** | 114 | 147 | 20 | 33 | 23 | 11 | 18 | 2 | 368 |
 
 For a deferred row, the phase is the earliest phase in which its trigger can fire.
 
@@ -614,10 +616,10 @@ For a deferred row, the phase is the earliest phase in which its trigger can fir
 
 **All rows, by phase.**
 
-| | B0 | B1 | B2 | B3 | B4 | B5 | B6 | Total |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Rows 001 to 279 | 73 | 116 | 43 | 21 | 10 | 14 | 2 | 279 |
-| Rows 280 to 368 | 41 | 30 | 9 | 3 | 1 | 5 | 0 | 89 |
-| All rows | 114 | 146 | 52 | 24 | 11 | 19 | 2 | 368 |
+| | B0 | B1 | Option | B2 | B3 | B4 | B5 | B6 | Total |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Rows 001 to 279 | 73 | 123 | 15 | 22 | 20 | 10 | 14 | 2 | 279 |
+| Rows 280 to 368 | 41 | 24 | 5 | 11 | 3 | 1 | 4 | 0 | 89 |
+| All rows | 114 | 147 | 20 | 33 | 23 | 11 | 18 | 2 | 368 |
 
-**What the counts say.** 203 of the first 279 rows stand as first written. The weight falls on B0 and B1: 260 of the 368 rows are there. That is where the next six months of work are. 10 rows about office accounts, share links, comments and working with several people sit in the last group of B5 (B5.10 to B5.12, D-110).
+**What the counts say.** 203 of the first 279 rows stand as first written. The weight falls on B0, which is built, and B1, which is Release 1: 261 of the 368 rows are there. 20 rows wait for an option the owner may order. 10 rows about office accounts, share links, comments and working with several people sit in the last group of B5 (B5.10 to B5.12, D-110).

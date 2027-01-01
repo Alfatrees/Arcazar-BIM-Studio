@@ -5,7 +5,7 @@ type: plan
 section: 14
 status: approved
 owner: Prakash
-updated: 2026-12-24
+updated: 2027-01-02
 summary: "Every module of the application across all phases, the contract each one keeps, how a fault stays inside its module, and how every package is specified, built, tested and fixed module by module; revised to the adopted plan with core.graph and core.authority"
 read_when: "Planning or specifying any work package, adding a module, or fixing a fault"
 source: "Added at the owner's direction, 2026-12-10 (D-074, D-076); revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
@@ -78,17 +78,17 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `core.units` | Every value shown or typed, in the project's units (`crates/units/`) | B0.11 |
 | `core.planning` | Programme, adjacency score, column conflicts, grid proposals, layout checks. Then programme import checks and a typed brief turned into a programme (B0.15), the judge of solver layouts and the area statement without "super built-up" as a legal area (B1) | B0.12, grows in B0.15 and B1 |
 | `core.rules` | The rule engine (`crates/core-rules/`): whether the use is permitted, envelope, FAR, coverage, height, room minimums, and the place of a site. Two layers: the rule sheet that works in any city, and verified rule packs of format 2 with a small rule language, built in B0.6 (D-147) | B0.6, grows in B0.20, B0.22 and B1 |
-| `core.site` | Location analysis: road width per edge, site facts on edges and plots (edge roles, corner flag, road widths), sun and shadow, indicative overlays | B1, grows in B3 |
-| `core.layout` | Site layout generators for block forms, parking counts, open space, and the judge of solver candidates. The solver is our own packer in the core (D-189); it only proposes, and the judge shares no code with it | B1 |
+| `core.site` | Location analysis: road width per edge, site facts on edges and plots (edge roles, corner flag, road widths), sun and shadow, indicative overlays | B1.1, grows in B1.2 and B3 |
+| `core.layout` | Site layout generators for block forms, parking counts, open space, and the judge of solver candidates. The layout engine is our own, in the core, and works on shared walls (D-217); it only proposes, and the judge shares no code with it | B1.6, grows in B1.27 and B1.29 |
 | `core.cost` | Cost from quantities and rates: rough cost first, then the cost plan and 4D programme | B1, grows in B5 |
 | `core.interop` | DXF in, the PDF writer (D-159), then IFC and DXF out (`crates/interop/`) | B0.5, grows in B0.8, B2 and B3 |
 | `core.api` | The one interface the server and the browser call (`crates/core-api/`, with `core-py` and `core-wasm`), with an engine-version handshake. Rebuilt with `core.model` in B0.14. Answers the agents' questions `massing.propose`, `massing.met` and `massing.look` (D-166, D-175) | B0.3, rebuilt in B0.14, grows in B0.7 |
-| `core.topology` | Walls joined into a graph, and rooms and openings found | B2 |
-| `core.drawings` | Plans, sections and elevations as vectors, with dimensions, and the placing of labels so that none overlaps (`crates/drawing/`) | B0.8 (the report's plot plan and axonometric), grows in B0.21 (annotations on the plan, D-165), B1 (preliminary design set), B2a (sanction set) and B2b (working drawings) |
+| `core.topology` | Walls joined into a graph, and rooms and openings found | B2.2 (Release 1) |
+| `core.drawings` | Plans, sections and elevations as vectors, with dimensions, and the placing of labels so that none overlaps (`crates/drawing/`) | B0.8 (the report's plot plan and axonometric), grows in B0.21 (annotations on the plan, D-165), B1 (preliminary design set), B2 (sanction set, then working drawings) |
 | `core.quantities` | Take-off by measurement rule | B2 |
 | `core.compositions` | The composition schema and the expression engine that sizes and measures components (5.3) | B2 |
 | `core.solids` | 3D solids with openings, by our own sweep-and-clip kernel on the 2D libraries; a mesh-boolean fallback behind the geometry port for four cases, decided by a trial in the same package (D-109) | B3 (B3.1) |
-| `core.structure` | Pre-sizes for the sanction set as proposals a structural engineer accepts (labelled LOD 200); then members and the analytical model; the reinforcement part ("BBS draft for checking") last | B2a, grows in B4 and the last group of B5 |
+| `core.structure` | Pre-sizes for the sanction set as proposals a structural engineer accepts (labelled LOD 200); then members and the analytical model; the reinforcement part ("BBS draft for checking") last | B2.9 and B1.27 (first layout), grows in B2, B4 and B5 |
 | `core.clash` | Clash detection | B4 |
 | `core.services` | Services runs and their routing | B5 |
 
@@ -122,7 +122,7 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `server.gateway` | The AI model gateway, with budget and usage records | B0.6 (for rule research), grows in B0.7 and B4 |
 | `server.collab` | Office accounts and roles (B5.10), comments and review by others (B5.12), and live collaboration. Until then one person per account (D-006, D-110) | B5.10, grows in B5.12 |
 | `server.renders` | Render jobs | B3, grows in B5 |
-| `server.billing` | Plans and payment; decided only by the owner | B1 |
+| `server.billing` | Plans and payment; decided only by the owner | Only with hosting (B1.20) |
 
 **Agents**
 
@@ -131,7 +131,7 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `agents.runtime` | Agent runs, the agent tool layer, the context pack. One module with named parts: gates, policy, budget, journal and stage workflows. In B0.7 a supervised team: a supervisor, workers side by side each on its own option, and checkers that are code, on our own queue (`server.jobs`) with our own journal tables (D-166). The stage template and its `advance()` step from B1 | B0.7, grows each phase |
 | `agents.profiles` | One profile per stage: brief, rules, planning, structure and the others. In B0.7: supervisor, massing designer, rule adviser, report maker, rule verifier and quality checker, and agents a person adds (`packs/skills/`, D-166) | B0.7, grows each phase |
 | `agents.evals` | The evaluation suites: 10 to 15 tasks graded by the core and a 10-case safety set first; a public scoreboard in B4 | B0.7, grows in B4 |
-| `agents.tool_server` | The tool server that outside assistants connect to through the person's own subscription (D-046). Exposes every model command as a tool, on an option of its own that waits to be kept, one project per connection (D-150, D-170). Reached from this computer only until go-live | B0.7 (D-148) |
+| `agents.tool_server` | The tool server that outside assistants connect to through the person's own subscription (D-046). Exposes every model command as a tool, on an option of its own that waits to be kept, one project per connection (D-150, D-170). Reached from this computer only, unless hosting is ordered | B0.7 (D-148) |
 | `agents.servers` | The tool servers of a project: servers of someone else that a person adds, what they allow of each tool, for each agent and field, and the guarded way out to them. An answer is content: it approves nothing, changes nothing and is no source of a figure (B0.29 R11 to R13) | B0.29 |
 
 **Web**
@@ -157,8 +157,8 @@ The modules of the whole application, by layer, with the phase in which each arr
 | `web.services` | Services layers: routing tools, fittings, risers and shafts | B5 |
 | `web.reports` | Report preview and export; presentation boards (B1) | B0.8, grows in B1 |
 | `web.issues` | The Issues panel: the issues with Fix and report, Ready to submit, the repairs; the badge and the switch of the self-audit | B0.9 |
-| `web.plan_editor` | The full plan editor | B2 |
-| `web.drawings` | Drawing sets and sheets | B2 |
+| `web.plan_editor` | The full plan editor | B2.2 (Release 1) |
+| `web.drawings` | Drawing sets and sheets | B2.6 (Release 1), grows in B2 |
 | `web.quantities` | Quantities and the bill of quantities | B2 |
 | `web.library` | The library shelves | B3 |
 | `web.render_studio` | The render studio | B3 |
@@ -177,8 +177,9 @@ The modules of the whole application, by layer, with the phase in which each arr
 | --- | --- | --- |
 | `infra.pipeline` | Build, checks by module, merge (D-066) | B0.1 |
 | `infra.localdb` | The local database (D-067, D-068) | B0.10 |
+| `infra.desktop` | The desktop shell: the window, the start and stop of the server and the database, the installer, updates (`apps/desktop/`) (D-213) | B1.22, grows in B1.23 |
 | `infra.migrations` | Database changes, one module's tables at a time. Row-level security switched on and forced on every table that holds account or project data; a migration test fails any new table without it (D-105, from B0.13) | B0.4, forced isolation from B0.13 |
-| `infra.deploy` | Cloud deployment, part by part (D-061) | Scaffold built (B0.4); switched on at go-live |
+| `infra.deploy` | Cloud deployment, part by part (D-061) | Scaffold built (B0.4); used only if hosting is ordered (B1.20) |
 
 ## 14.4 Modules by phase
 
@@ -187,8 +188,8 @@ Each phase is specified as packages over these modules. A phase plan checks that
 | Phase | New modules | Modules extended |
 | --- | --- | --- |
 | **B0** | Every module marked B0 above, including `core.graph` and `core.authority` (B0.14) | `infra.migrations` and `server.app` (B0.13), `core.model` and `core.api` (rebuilt in B0.14), `web.state` (B0.14), `server.approvals` (B0.13, B0.7), `core.planning` (B0.15), `web.shell`, `web.canvas` and `web.plot` (unfinished work, B0.19), `core.rules`, `data.rule_sheets`, `server.library` and `web.rules` (B0.20, B0.22), `core.drawings` and `web.canvas` (annotations, B0.21), `web.design`, `web.shell` and `web.chat` (B0.23) |
-| **B1** | `core.site`, `core.layout`, `core.cost`, `data.rates`, `server.context`, `server.billing`, `web.voice`, `web.onboarding` (`agents.tool_server` came earlier, in B0.7, D-148) | `data.rule_sheets` (eleven cities, five categories: the ten UP cities and Delhi), `core.rules` (format-2 packs), `core.planning` (layout judge, area statement), `core.drawings` (preliminary design set), `server.approvals` (three weights, gate modes), `web.reports` (boards), `web.canvas` (full concept canvas, options side by side), `web.programme` (charter), `server.reports` (detailed report, Word), `server.library` (community sheets), `server.gateway` (a second model), `server.audit` (content and application repair), `agents.runtime` (agent form 2), `agents.profiles`, `web.chat`, `web.rules`, `web.shell` (command palette and keyboard shortcuts, B1.14) |
-| **B2** | `core.topology`, `core.quantities`, `core.compositions`, `core.structure` (pre-size, B2a), `web.plan_editor`, `web.drawings`, `web.quantities` | `core.drawings` (sanction set B2a, working drawings B2b), `core.lod` (information completeness), `agents.runtime` (agent form 3), `core.interop` (DXF and PDF out), `web.review` (mark-up), `web.shell` (four windows, layer tree) |
+| **B1** | `infra.desktop`, `core.topology`, `core.layout`, `core.site`, `core.structure`, `core.cost`, `data.rates`, `server.context`, `web.plan_editor`, `web.drawings`, `web.voice`, `web.onboarding` | `agents.evals`, `agents.profiles`, `agents.runtime`, `core.api`, `core.authority`, `core.catalogue`, `core.drawings`, `core.geometry`, `core.graph`, `core.interop`, `core.model`, `core.planning`, `core.rules`, `core.tessellate`, `core.units`, `data.catalogue`, `data.rule_sheets`, `data.templates`, `infra.localdb`, `infra.pipeline`, `server.accounts`, `server.app`, `server.approvals`, `server.audit`, `server.files`, `server.gateway`, `server.library`, `server.projects`, `server.reports`, `server.research`, `web.canvas`, `web.chat`, `web.map`, `web.planning`, `web.plot`, `web.programme`, `web.properties`, `web.reports`, `web.rules`, `web.shell`, `web.state`, `web.view3d`. Which package builds what: plan 12 § 12.2 |
+| **B2** | `core.quantities`, `core.compositions`, `web.quantities` | `core.structure` (pre-sizes for sanction), `core.drawings` and `web.drawings` (sanction set, working drawings), `core.rules` (Delhi, sanction checks), `core.lod`, `core.interop` (the portal's format), `agents.runtime` (agent form 3), `web.review` (a person's own notes), `server.approvals` (Issue) |
 | **B3** | `core.solids` (own kernel and the fallback trial), `data.library`, `server.renders`, `web.library`, `web.render_studio` | `core.interop` (IFC out and in), `core.site` (computed sun and shadow), `web.view3d`, `server.library` (shared library) |
 | **B4** | `core.clash`, `web.agent_studio` | `core.structure` (members, analytical model), `core.interop` (consultants' files, analysis export), `web.review` (review workflow for consultants' models), `server.gateway` (further models), `agents.runtime` (agent form 5), `agents.evals` (public scoreboard) |
 | **B5** | `core.services`, `web.services`, `addin.revit`; last, `server.collab` (B5.10) and `server.share` (B5.11) | `core.cost` (cost plan, 4D), `data.rates` (published schedules), `core.drawings` and `web.drawings` (sheets), `server.reports` (full project report), `server.renders` (films), `core.structure` (reinforcement part, the last group before the collaboration packages), `server.collab` and `web.review` (comments and review by others, B5.12) |
@@ -228,7 +229,7 @@ Added 2026-12-12 (D-103). The map in 14.3 already carries these changes; this se
 | --- | --- | --- |
 | agents.orchestrator | A named part of `agents.runtime` | One agent runtime with named parts (gates, policy, budget, journal, stage workflows) |
 | core.pipeline | Stale marking and the generator register in `core.graph`; the stage template and its `advance()` step in `agents.runtime` (a proposal, checked when the B1 pipeline packages are specified) | The same name meant different things in two drafts |
-| server.solver, core.solver | `core.layout`: our own packer (D-189); there is no solver on the server | The map already has `core.layout` |
+| server.solver, core.solver | `core.layout`: our own layout engine (D-189, D-217); there is no solver on the server | The map already has `core.layout` |
 | server.intake | `server.files`, with the quarantined reader in `agents.runtime` (a proposal) | Uploads already belong to `server.files` |
 | web.present | `web.reports` (a proposal) | Boards are report surfaces |
 | web.timeline | `web.state`; history is a tab (a proposal) | No new module for one panel |
@@ -239,8 +240,8 @@ Added 2026-12-12 (D-103). The map in 14.3 already carries these changes; this se
 | Item | Earlier phase in this map | Now | Reason |
 | --- | --- | --- | --- |
 | Approval record and signing (`server.approvals`) | B2 | B0.13 (record), B1.11 (signing, D-179, and three weights) | A confirmed audit fault; the first agent needs a gate |
-| Tool server for outside assistants (`agents.tool_server`) | B1 (D-108) | B0.7, reached from this computer only until go-live | D-148, D-170 |
-| Pre-size for the sanction set (`core.structure`) | B4 | B2a | The sanction set needs frame and footing sizes an engineer accepts |
+| Tool server for outside assistants (`agents.tool_server`) | B1 (D-108) | B0.7, reached from this computer only, unless hosting is ordered | D-148, D-170 |
+| Pre-size for the sanction set (`core.structure`) | B4 | B2, first part | The sanction set needs frame and footing sizes an engineer accepts |
 | Office accounts and roles (`server.collab`) | B4 | B5.10 | D-110 |
 | Share links (`server.share`) | B3 | B5.11 | D-110 |
 | Comments and review by others (`web.review`, `server.collab`) | B2 to B4 | B5.12 | D-110. The person's own notes and mark-up stay earlier |

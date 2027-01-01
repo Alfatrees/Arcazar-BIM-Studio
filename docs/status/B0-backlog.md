@@ -5,35 +5,47 @@ type: status
 phase: B0
 status: living
 owner: Prakash
-updated: 2026-12-29
-summary: "Ideas and later work for phase B0, numbered; moved out of the status file (B0.6a). Read when planning a package."
+updated: 2027-01-02
+summary: "Every idea and later work raised in phase B0, numbered 1 to 179, each done, closed or placed in one package. Nothing here is unsorted. Read when building a package."
 ---
 # Backlog: phase B0
 
 
-Ideas and improvements outside the current packages. Reviewed at the phase exit.
+Ideas and improvements raised while phase B0 was built. The review at the end of the phase is made; the table says where each one went.
 
-## Where each line goes (sorted at the end of phase B0, 2026-12-24, D-190)
+## Where each line goes
 
-Every number of the lists below stands here once: done, closed with its reason, or in a package. Where a line names another phase, this table wins. A letter means one part of a line.
+Sorted again on 2 January 2027 for the new plan (D-213). Every number from 1 to 179 stands here: done, closed, or in one package. A letter means one part of a line. Where a line below names another place, this table wins. A line in a package is a requirement of that package's specification, not open work of phase B0.
 
-| Place | Lines | Why there |
+| Place | Lines | What they are |
 | --- | --- | --- |
-| Done | 13, 16, 18, 29, 36, 45, 48, 53, 54, 55, 56, 57, 60, 61, 62, 64, 65, 66, 67, 70, 71, 75, 84, 88, 90, 95, 105, 106, 114, 115, 116, 118, 119, 121, 124, 126a, 131e | Built or answered since; 18: the browser's own sign-in screen; 29: the re-plan in plan 12 § 12.11; 105: labels never overlap (B0.21). 115: long words are broken since B0.15. 116: the sheets come from the bye-law database (B0.20); 131e, the refusals that say "block": B0.17 |
-| Closed: no work | 9, 22, 32, 80, 89, 94 | 9: seen once, harmless. 22, 32: only if customers ask. 80: as the specification has it. 89, 94: small, left as they are |
-| B1.1 Site and plot | 23, 85, 117, 123, 131a, 131c, 137b, 143, 144a, 144b, 144e | Plot entry and setbacks at odd corners. 143: a rare case on jagged plots |
-| B1.3 Rule sheets | 109, 111, 125, 128b, 132b | The rule language and its sheets |
-| B1.4 Figure stamps | 93, 101, 108, 133a, 133b, 133d, 138b | Every figure with its right unit. |
-| B1.5 Stale marking | 42, 43, 44, 98, 99, 100, 102, 107, 130a, 138c | What the model and the server remember of a change |
-| B1.6 Layout solver | 51, 91, 140a, 140i | Rooms over one another, walls and grids |
-| B1.8 Concept canvas | 72, 73, 77, 78, 92, 96, 112, 113, 128e, 139c, 139d, 142 | Drawing by hand on the plan |
-| B1.10 Drawing set | 122, 135a, 137c | The words and labels of what is printed |
-| B1.11 Approvals | 144c, 144d | Who approved what, and for how long |
-| B1.13 Agent pipeline | 27, 47, 110, 136, 140b, 140c, 140d, 140e, 140f, 140g, 140h, 140j | The agents' own work |
-| B1.14 Interface | 34, 39, 40, 46, 49, 50, 68, 79, 81, 82, 87, 126b, 126c, 128c, 129, 131b, 131d, 132a, 133c, 135b, 137a, 141 | Screens and their words |
-| B1.18 Work without a connection | 21 | The same subject |
-| B1.20 Go-live | 1, 2, 3, 4, 5, 6, 7, 8, 14, 15, 17, 19, 20, 31, 33, 35, 37, 38, 41, 58, 59, 69, 74, 76, 86, 97, 104, 120, 127, 128a, 130b, 138a, 139a, 139b | The pipeline, the server and what a public product needs. 139a before 23 March 2027 |
-| B2 and later | 10, 11, 12, 24, 25, 26, 28, 30, 52, 63, 83, 103, 128d, 134 | B2.2: 30. B2.3: 10, 11, 12, 28. B2.6: 63. B2.9: 52, 83, 103, 134. B3.2: 26. B3.3: 24, 25. B6.1: 128d |
+| Done | 13, 16, 18, 29, 36, 45, 48, 53, 54, 55, 56, 57, 60, 61, 62, 64, 65, 66, 67, 70, 71, 75, 84, 87, 88, 90, 95, 105, 106, 114, 115, 116, 118, 119, 121, 124, 126a, 131e, 145a, 145e, 148, 160, 165, 173, 175 | Built or answered |
+| Closed: no work | 9, 22, 32, 80, 89, 94, 154 | Seen once and harmless, as the specification has it, or ended with the earlier screen |
+| B1.1 | 23, 85, 117, 123, 131a, 131c, 137b, 143, 144a, 144b, 144e, 145b, 145c, 145d, 150, 157, 158, 161, 176 | Plot entry, sides and setbacks at odd corners |
+| B1.3 | 109, 111, 125, 128b, 132b, 155, 162, 172 | The rule language, its sheets and the research of rules |
+| B1.4 | 93, 101, 108, 133a, 133b, 133d, 138b | Every figure with its source and unit |
+| B1.5 | 42, 43, 44, 98, 99, 100, 102, 107, 130a, 138c | What the model and the server remember of a change |
+| B1.7 | 153 | The cards of options |
+| B1.8 | 77, 140a, 168 | Floors that differ |
+| B2.2 | 10, 11, 12, 30 | Walls |
+| B2.3 | 28 | Openings and floors that fit their walls |
+| B1.25 | 72, 73, 78, 92, 96, 112, 113, 128e, 139c, 139d, 142 | Drawing by hand on the plan |
+| B1.6 | 51, 91, 140i | Rooms laid out on a floor |
+| B1.10 | 122, 135a, 137c, 169 | The words and labels of what is printed |
+| B2.6 | 63 | Sheets |
+| B1.11 | 144c, 144d | Who approved what, and for how long |
+| B1.13 | 27, 47, 110, 127a, 130b, 136, 140b, 140c, 140d, 140e, 140f, 140g, 140h, 140j, 151, 152, 159, 163, 166, 174 | The agents' own work. 174: only the cost limit for Fable searches is left |
+| B1.14 | 34, 39, 40, 46, 49, 50, 68, 79, 81, 82, 126b, 126c, 128c, 129, 131b, 131d, 132a, 133c, 135b, 137a, 141, 147, 156, 170, 171, 177, 178 | Screens and their words. 177: the earlier screen is removed |
+| B1.18 | 21, 167 | No work lost |
+| B1.19 | 179 | Templates |
+| B1.22 | 37, 38, 41, 97, 139a | The server's start, its modules and libraries. 139a, the letter-reading library, is replaced first of all: its last day is 23 March 2027 |
+| B1.23 | 17, 35, 120 | The installed application: start-up time, background work, files left behind |
+| B1.21 | 1, 2, 3, 4, 5, 6, 7, 8, 14, 15, 58, 69, 74, 76, 86, 104, 139b, 146, 149 | Tools of the build and the pipeline; each may be repaired earlier, with the first change that touches it |
+| B1.20, only if hosting is ordered | 19, 20, 31, 33, 59, 127b, 128a, 138a, 164 | What only a hosted service needs |
+| B2.15 | 52, 83, 103, 134 | Checks of typed architecture |
+| B3.2 | 26 | 3D elements |
+| B3.3 | 24, 25 | IFC |
+| B6.1 | 128d | Mobile |
 
 | No. | Item | Raised in | Suggested phase |
 | --- | --- | --- | --- |
