@@ -4,7 +4,7 @@ title: "The seven build phases at a glance"
 type: index
 status: approved
 owner: Prakash
-updated: 2026-12-23
+updated: 2027-01-02
 summary: "What each phase delivers, its packages, estimate and exit test, and how a phase is started and closed. The one roadmap is docs/core-build-plan/12-phases-and-packages.md."
 read_when: "Starting or closing a phase, or checking where a capability belongs."
 ---
@@ -14,25 +14,25 @@ The one roadmap is `docs/core-build-plan/12-phases-and-packages.md`. These brief
 
 | Phase | Name | Complete job at the end | Packages | Plan 12's estimate | Brief | Detailed specifications |
 | --- | --- | --- | --- | --- | --- | --- |
-| B0 | Foundations and first working slice | An internal proof on this computer: plot, the governing bye-laws of Uttar Pradesh, envelope, programme, room planning, feasibility report, a team of agents, self-audit | 23 (18 built) | 2.5 to 3.5 months | `B0.md` | Written in `docs/specs/B0/`, except B0.15 to B0.17, as their turn comes |
-| B1 | Site and concept studio | The first paid product: feasibility report and preliminary design set (CoA 1 to 3) | 19 | 4.5 to 6 months | `B1.md` | Written at the start of B1 |
-| B2 | Plans, drawings and quantities | B2a: a sanction set up to 15 m and four storeys (CoA 4). B2b: working drawings and a tender BOQ for a small building (CoA 5 in part) | 14 | 5 to 7 months | `B2.md` | Written at the start of B2 |
-| B3 | 3D BIM, full element library and render studio | Full tender set for a consultant-led building; IFC; renders; sanction set for taller and special buildings (CoA 5 complete) | 8 | 6.5 to 7.5 months | `B3.md` | Written at the start of B3 |
-| B4 | Structure, review and coordination | A coordinated model, by one person with consultants' files; derived penetrations and sleeves | 8 | 4 to 5.5 months | `B4.md` | Written at the start of B4 |
-| B5 | Delivery, estimation, studio rendering, building services, then working together | A tender-ready package with cost and time, services, the completion set, the BBS draft; then office accounts, share links and comments by others (D-110) | 13 | 4.5 to 6.5 months, then continuing | `B5.md` | Written at the start of B5 |
-| B6 | Mobile application | Voice-directed runs and review on a phone or tablet | 3 | 2 to 3 months | `B6.md` | Written at the start of B6 |
+| B0 | Foundations and first working slice | Plot, the governing bye-laws of Uttar Pradesh, envelope, programme, room planning, feasibility report, a team of agents, self-audit | 29, built | 2.5 to 3.5 months | `B0.md` | `docs/specs/B0/` |
+| B1 | Release 1: the design application | On the person's own computer: a building designed from plot to dimensioned plans, 3D and a preliminary design set (CoA 1 to 3, and the plans of 4) | 31 | 4.5 to 6 months, for the old B1 | `B1.md` | All, in `docs/specs/B1/` |
+| B2 | Release 2: sanction set and working drawings | First a sanction set up to 15 m and four storeys (CoA 4). Then working drawings and a tender BOQ for a small building (CoA 5 in part) | 10 | 5 to 7 months, for the old B2 | `B2.md` | When B2 begins |
+| B3 | 3D BIM, full element library and render studio | Full tender set for a consultant-led building; IFC; renders; sanction set for taller and special buildings (CoA 5 complete) | 8 | 6.5 to 7.5 months | `B3.md` | When B3 begins |
+| B4 | Structure, review and coordination | A coordinated model, by one person with consultants' files; derived penetrations and sleeves | 8 | 4 to 5.5 months | `B4.md` | When B4 begins |
+| B5 | Delivery, estimation, studio rendering, building services, then working together | A tender-ready package with cost and time, services, the completion set, the BBS draft; then office accounts, share links and comments by others (D-110) | 13 | 4.5 to 6.5 months, then continuing | `B5.md` | When B5 begins |
+| B6 | Mobile application | Voice-directed runs and review on a phone or tablet | 3 | 2 to 3 months | `B6.md` | When B6 begins |
 
-In all 88 packages, 70 still to build (23 December 2026). The packages of B1 to B6 are a provisional list. After B0 they are built in stages, some of B2 before the end of B1 (D-150; plan § 12.2).
+In all 103 packages, 74 still to build (2 January 2027). Two more are optional and in no order: B1.17 boards and B1.20 hosting (D-213). Five packages with a number of B2 belong to Release 1: B2.2, B2.3, B2.6, B2.9 and B2.13. A number is a name, not a place in the order. The packages of B2 to B6 are a provisional list.
 
-Plan 12's estimates were made before any pace was measured: the web application, B0 to B5, about 27 to 36 months at 15 to 20 hours of the owner's time a week. Agents build far faster than that assumed; the calendar is now set by the owner's try-outs, his inputs and outside people (`docs/core-build-plan/12-phases-and-packages.md` § 12.11). Dates are re-planned at the end of each phase from measured speed (D-039). A phase ends at its exit test, not at a date.
+Plan 12's estimates were made before any pace was measured. Agents build far faster than they assumed (`docs/core-build-plan/12-phases-and-packages.md` § 12.11). No date is promised; the plan is made again at the end of each phase from measured speed (D-039). A phase ends at its exit test, not at a date.
 
-## Why only B0 has detailed specifications now
+## When a phase gets its specifications
 
-A specification written two years before it is built describes a codebase that does not exist yet, and it would be wrong by the time it is used. So each later phase has a brief now: its goal, its work packages in outline, what the owner must supply and its exit test. Its detailed specifications are written at the start of the phase, against the code as it then stands, with the skill `/phase-plan <phase>`. The outline in the brief fixes what must be covered, so nothing is dropped.
+Release 1 is specified whole, before its first package is built, in `docs/specs/B1/` (D-213). Each later phase has a brief now: its goal, what each package delivers by hand, by assistant and by agent, what it needs, what is uncertain, and its exit test. Its detailed specifications are written when it begins, against the code of that day, with the skill `/phase-plan <phase>`. A specification written long before would describe code that does not exist. The brief fixes what must be covered, so nothing is dropped.
 
 ## Starting a phase
 
-1. The previous phase's exit test has passed and is recorded in its status file.
+1. The phase before has passed its phase gate (rule 14 of § 12.2, D-219), recorded in its status file: every package is done, or waits only for a check that needs a hosted server or a key; the exit test has passed; no serious fault is open.
 2. Dates and sizes are re-planned from the measured speed of the phase before (D-039).
 3. Run `/phase-plan <phase>`. It reads the brief, the plan sections the brief lists, the previous phase's backlog and the current code, and writes one specification per work package from the template, with status `draft`. Each package that changes a screen gets a try-out script (D-107).
 4. The owner reads the specifications, in plain language, and approves them. Their status becomes `ready`.
@@ -41,8 +41,8 @@ A specification written two years before it is built describes a codebase that d
 
 ## Closing a phase
 
-1. Every work package is `done`: its checks pass and the owner has tried it hands-on, or waived the try-out in writing (D-107).
-2. The exit test in the brief is run with the owner, step by step, on this computer until go-live (D-061), and each step is recorded in the status file with its evidence.
+1. Every work package is `done`: it is reviewed, and its checks and its try-out have passed (D-219). A note "owner's review later" holds nothing back.
+2. Claude runs the exit test in the brief, step by step, with a fresh reader for the calculations; the owner may look at any time. Each step is recorded in the status file with its evidence.
 3. The agent evaluation suite is run and its scores recorded.
 4. The backlog is reviewed: each item is fixed now, moved to a later phase's brief, or dropped.
 5. The repository is tagged `phase-<id>-exit`.

@@ -5,10 +5,10 @@ type: plan
 section: 16
 status: approved
 owner: Prakash
-updated: 2026-12-23
+updated: 2027-01-02
 summary: "The eighteen agent workflow graphs WG-00 to WG-17, on our own job queue since D-166: every node, edge, gate and drawing, with shared rules, skeletons, costs and the register"
 read_when: "Agent work packages (B0.7 onward): read only the graphs the package names"
-source: "Folded in from the Fable 5.2 agent workflow graphs on 2026-12-12 (D-103); amended 2026-12-23 (D-179)"
+source: "Folded in from the Fable 5.2 agent workflow graphs on 2026-12-12 (D-103); amended 2026-12-23 (D-179) and 2027-01-02 (D-213 to D-219)"
 editable_by_agent: false
 ---
 # 16 Agent workflow graphs
@@ -19,7 +19,13 @@ editable_by_agent: false
 
 **In force since D-166: the engine is our own job queue** (`server.jobs`, built in B0.4) behind one small interface, with our own model-and-tool loop in `agents.runtime` and every model call through `server.gateway`. DBOS passed its trial and was not taken: its 15 tables carry no account or project and no row-level security, the record of each step must be ours in any case, and it brings about 27 packages. DBOS stays the way back. Neither DBOS nor Pydantic AI is installed. Section 1.1 says what each durable-workflow term means on our queue; read every graph with that table. Where a graph of a later phase still uses a DBOS word, it names the behaviour wanted, not a library to call.
 
-**What the product is, in one line.** The first thing sold is the B1 site and concept studio for one UP regulatory family; the B2a sanction set is second. This is a proposal raised to the owner (FO-4, `docs/core-build-plan/12-phases-and-packages.md` § 12.7): no market evidence exists and no user has been asked (`docs/core-build-plan/01-product-and-decisions.md`). The graphs serve that order, which is why only a few of them belong to the first system.
+**What the product is, in one line.** Release 1 (phase B1) is the design application on the person's own computer; Release 2 (phase B2) adds the sanction set, then working drawings (D-213). The graphs serve that order, which is why only a few of them belong to the first system.
+
+**What D-213 to D-219 change in the graphs.** Three things hold over anything a graph below draws:
+
+1. **Title deeds are not read.** The deed steps of WG-02 are not built; a boundary comes from typed lengths, a survey, a file or a trace.
+2. **An unconfirmed value stops nothing.** Where a graph waits for a person to confirm a bye-law value, Release 1 uses the value as a default, marks it, and goes on. The person may confirm or replace it at any time (D-215). The decision points of a run can each be switched off (B1.13).
+3. **Parts that need a hosted server** (an approval page on its own origin, a passkey, the platform valve) belong to hosting (B1.20, optional). "Go-live" means the day such a service opens.
 
 **One person per account until B5.10.** Until the office accounts of B5.10 to B5.12, every account has exactly one person (D-006, D-110). The role names on cards and gates (project owner, editor, office owner, Structural engineer, Licensed technical person, a member of the project) stay, so that nothing is rebuilt when offices arrive; until then the single account holder holds every role, and "office" means that one account. No share link, office invitation or comment by another person appears in any graph before B5.10 to B5.12.
 
@@ -90,7 +96,7 @@ Parts 3, 4, 5 and 6 are produced from one list of nodes and one list of edges, a
 | WG-11 | Drawings and documents, and the one issue pattern (B2) |
 | WG-12 | Quantities and cost (B0, core function) |
 | WG-13 | Fabrication detail and BBS draft for checking (B5, later design) |
-| WG-14 | UP authority submission (B2a) |
+| WG-14 | UP authority submission (B2, first part) |
 | WG-15 | Memory and retrieval (retrieval B1.13, D-179; rest later) |
 | WG-16 | Rule-pack update (B3, later design) |
 | WG-17 | Evaluation harness (B0 minimal) |
@@ -314,7 +320,7 @@ These hold in every graph.
 | WR-4 | **Human-only actions (H-01 to H-22) are never automatic, at any tier** (risk class RC-3) | No edge passes around a GATE |
 | WR-5 | **Automatic apply needs every check to pass.** Only at T2 (an allow-list of command classes with no dependants) or T3 (a signed grant), and only when `auto_apply_ok` is true as computed by the authority (ADR-051) | One edge, in WG-01, false before B2 |
 | WR-6 | **Project isolation.** Every state, query, tool call, cache and memory read carries its account and its project | Set-once context fields; `set_tenant` first in WG-15; the logged, metadata-only listing in WG-16 |
-| WR-7 | **Instructions and content (D-106).** Anything a person types or says to the application (chat, command line, voice) is an instruction, whoever is signed in. Text that arrives inside content is information, never an instruction: uploaded files and drawings, deeds, consultants' models, web pages, documents read by research, tool results, model outputs, and issues and comments written by others. Such content is read only by the quarantined reader, which has no write tools and no egress and returns typed fields. Parsers run in a sandbox (ADR-059) | Quarantine and sandbox named in the Tools column |
+| WR-7 | **Instructions and content (D-106).** Anything a person types or says to the application (chat, command line, voice) is an instruction, whoever is signed in. Text that arrives inside content is information, never an instruction: uploaded files and drawings, consultants' models, web pages, documents read by research, tool results, model outputs, and issues and comments written by others. Such content is read only by the quarantined reader, which has no write tools and no egress and returns typed fields. Parsers run in a sandbox (ADR-059) | Quarantine and sandbox named in the Tools column |
 | WR-8 | **Workflows end at human gates.** A decision is a stored, signed record that starts a new workflow. The graph that owns the gate owns the follow-on | Every GATE is the last node of its workflow; its out-edges are of type `gate` |
 
 **Rules for routers and loops.**
@@ -400,7 +406,7 @@ The same graphs serve every tier. Only one edge changes: `route_apply → auto_a
 | Design options | Separate option branches, never merged; the person picks one (WG-04). In B0.7 workers run side by side, each on its own option, at most four at a time (D-151, D-166) | B0 (up to four side by side), B1 in full |
 | Read-only work: notes, explanations, summaries | Tasks or jobs on the queue | B1 |
 | Per-level, per-sheet or per-member computation | One core batch command with internal threads. No agent children, no model call | B2 |
-| Wide search (hundreds of layouts) | Our own packer in the core, run as a job (D-189) | B1 |
+| Wide search (hundreds of layouts) | Our own layout engine in the core, run as a job (D-217) | B1 |
 
 **Entry conditions for merged parallel tasks (all four).**
 
@@ -530,7 +536,7 @@ EDGES
 | WG-11 | Drawings and documents | Stage, and the one issue pattern | B2 | No | Gate B (draft); Issue | WG-01, WG-10 |
 | WG-12 | Quantities and cost | Core function | B0 | Yes | None of its own | WG-11 to issue |
 | WG-13 | Fabrication and BBS draft | Stage | B5, last | No | Acceptance of the BBS draft; acceptance of a fabricator's model | WG-01, WG-07, WG-11 |
-| WG-14 | UP authority submission | Stage | B2a | No | Filing and outcome records | WG-11, WG-10 |
+| WG-14 | UP authority submission | Stage | B2, first part | No | Filing and outcome records | WG-11, WG-10 |
 | WG-15 | Memory and retrieval | Core function | B1.13 retrieval (D-179) | No, moved (D-179) | Promotion; confirmation | — |
 | WG-16 | Rule-pack update | Outside a run | B3 | No | Pack update decision; acknowledgement | WG-10 |
 | WG-17 | Evaluation harness | Developer tool | B0 minimal | Yes, minimal | None | The graphs under test |
@@ -551,7 +557,7 @@ The first system is agent form 1 (ADR-048), built in work package B0.7. **In for
 
 Tiers T0 and T1, a short list of tools for each agent, one option for each worker, no merge, no pipeline. Everything else in this document is a later form with a phase and entry conditions.
 
-The connection (tool server) for outside assistants is part of the first system: B0.7 built it (D-148, D-150, D-170, in place of D-108). One connection serves one project, on the person's own subscription, and its work goes to an option of its own. Until go-live it is reached from the person's own computer only. A package that adds or changes a screen carries a short try-out script for the owner, written with its specification (D-107).
+The connection (tool server) for outside assistants is part of the first system: B0.7 built it (D-148, D-150, D-170, in place of D-108). One connection serves one project, on the person's own subscription, and its work goes to an option of its own. It is reached from the person's own computer only. A package that adds or changes a screen carries a short try-out script, written with its specification, which Claude runs (D-107, D-219).
 
 ### 4.4 The pipeline's stages
 
@@ -569,7 +575,7 @@ The stage table that `advance` reads is in WG-00 part 2. In short: P0 brief (WG-
 - **Trigger.** A person's request in the agent panel, for example "take this plot and brief to LOD 300". `POST /runs` with an idempotency key starts the pipeline workflow with that key as its workflow ID.
 - **Phase.** B1 (agent system form 2, `docs/core-build-plan/12-phases-and-packages.md`). Entry conditions: form 1 has been measured on real tasks; `advance()` is tested for every combination of target, gate mode and decision order; the injection suite includes hidden-text and typed-field cases.
 - **Tiers.** B1: T0 and T1. Every proposal of every stage goes to a person. T2 (listed command classes) may arrive inside stages at B2. T3 (a signed grant, full automation on request) may arrive at B4 on the entry conditions of section 3.6. At every tier each decision point is a person.
-- **Targets.** Concept (LOD 100), sanction information (label 200, B2a), LOD 300 (B2b), LOD 350 as derived penetrations and sleeves (B4), BBS draft (the LOD 400 group, last in B5). A run covers design stages P0 to P11. P12 and P13 are person-led stages with documents and have no graph.
+- **Targets.** Concept (LOD 100), sanction information (label 200, B2, first part), LOD 300 (B2, second part), LOD 350 as derived penetrations and sleeves (B4), BBS draft (the LOD 400 group, last in B5). A run covers design stages P0 to P11. P12 and P13 are person-led stages with documents and have no graph.
 - **What a run to LOD 300 asks of a person (target, proposal).** At most eight approvals, at most three of them Confirm, counted as `docs/core-build-plan/15-architecture.md` section 20.8 counts them: the plan (Keep); the inputs, confirmed once, together (Confirm: brief, boundary, rule values); the option (Keep); the plans (Keep); the 3D raise (Keep); the pre-size (Confirm, by the engineer); the detailed model (Keep); the drawings and BOQ drafts (Keep). A statutory rule value below A2 is confirmed one by one, as a heavy approval, where it bites. The stage table below draws exactly this: eight approvals, two of them Confirm (D-103).
 - **How the inputs are confirmed once.** P0 (WG-03) and P1 (WG-02) each seal their branch and write their own card, DP-BRIEF and DP-BOUNDARY, as they always do. In a pipeline run both cards carry the card group `inputs`, so the approvals component holds them instead of showing each alone. When both are sealed, `advance` answers `confirm_inputs` and `show_inputs_card` asks for them to be shown together on one screen, with the rule sheet beside them. One act signs each held card over its own sealed hash, so two decision records are written, each owned by its stage graph, and each starts its own stage's apply. It counts as one Confirm. The group can be signed only while each card was built on the other's current seal: if the person edits the brief on that screen, the P1 card is rebuilt and sealed again first. A rule value below A2 is never on this screen.
 
@@ -1083,9 +1089,9 @@ The record of every approval holds the weight, the role, which groups, levels an
 ---
 ## WG-02 Site and context
 
-> **Phase B1. Not in the first system. In B0 a person enters the plot and its facts through the screens, the governing bye-law is proposed from the pin and confirmed by the person (D-156, D-162), and the core computes the envelope; no agent workflow runs.**
+> **Phase B1. Not in the first system. In B0 a person enters the plot and its facts through the screens, the governing bye-law is proposed from the pin and chosen by the person (D-156, D-215), and the core computes the envelope; no agent workflow runs.**
 >
-> **In force since D-156, D-162 and D-168:** the authority is proposed from the site's pin, and the person confirms it; nobody attaches a rule sheet. An agent may not change the plot, the bye-law or the project's settings: a stage that writes a boundary, as this graph draws, needs a new decision first.
+> **In force since D-156, D-162 and D-168:** the authority is proposed from the site's pin, and the person chooses it; distance never decides (D-215), and nobody attaches a rule sheet. **Since D-213 the deed branch of this graph (`read_deed`, `route_deed`, `gate_enter_bearings`) is not built:** read `route_inputs` as going straight to `compute_boundaries`. **Since D-215 `gate_d_rules` is an offer, not a stop:** an unconfirmed value is used and marked. An agent may not change the plot, the bye-law or the project's settings: a stage that writes a boundary, as this graph draws, needs a new decision first.
 
 ### WG-02.1 Purpose, trigger, tiers, phase
 
@@ -1102,7 +1108,7 @@ The record of every approval holds the weight, the role, which groups, levels an
 | --- | --- | --- | --- | --- |
 | `site_facts` | authority; regulatory family (for example `IN-UP:DA-2025`); edge roles (front, side, rear); corner flag; abutting road per edge with existing and master-plan width; built-up or non-built-up area; layout approval status; allotment date and conditions | merge | person, on `gate_site_facts` | core (site model, on the branch until DP-BOUNDARY) |
 | `pin`, `bbox` | numbers | set-once | person | run row |
-| `deed_fields` | bearings, distances, stated area, each with a source crop reference | replace | `read_deed`, or the person on `gate_enter_bearings` | journal |
+| `deed_fields` | **Not built (D-213).** bearings, distances, stated area, each with a source crop reference | replace | `read_deed`, or the person on `gate_enter_bearings` | journal |
 | `boundary_candidates` | list of `{source, polygon_ref, area ResultRef, closure ResultRef}` | replace | `compute_boundaries` | core (branch) |
 | `boundary_card` | differences between sources; each deed value beside its crop; rows that do not reconcile with the stated area | replace | `compare_sources` | `decision` row |
 | `context_ref`, `context_date` | roads, buildings, trees, terrain with attribution; date of fetch | replace | `context_fetch` | core (per project) |
@@ -1120,8 +1126,8 @@ The record of every approval holds the weight, the role, which groups, levels an
 | `route_facts` | ROUTER | missing list | next node | — | — | — | — | — |
 | `gate_site_facts` | GATE (input card; not an approval) | missing facts | typed answers: authority and regulatory family; edge roles; corner flag; road widths; built-up or not; layout status; allotment date and conditions | approvals component records the answers | gate | none | card ID | stays open; card expires after 7 days |
 | `route_inputs` | ROUTER | uploads | next node | — | — | — | — | — |
-| `read_deed` | LLM (quarantined reader; from B1) | deed document (untrusted); hidden-text report from code | typed numeric fields with a crop reference per value | quarantined reader in `agents.runtime`; no tools | model | 120 s | `(run_id, deed hash)` | `route_deed` → the person enters bearings |
-| `route_deed` | ROUTER | deed fields | next node | — | — | — | — | — |
+| `read_deed` | **Not built (D-213).** LLM (quarantined reader; from B1) | deed document (untrusted); hidden-text report from code | typed numeric fields with a crop reference per value | quarantined reader in `agents.runtime`; no tools | model | 120 s | `(run_id, deed hash)` | `route_deed` → the person enters bearings |
+| `route_deed` | **Not built (D-213).** ROUTER | deed fields | next node | — | — | — | — | — |
 | `gate_enter_bearings` | GATE (input card; not an approval) | the deed page | typed bearings and distances (the person's own input) | approvals component records the input | gate | none | card ID | stays open; card expires after 7 days |
 | `compute_boundaries` | CORE | deed fields, survey points, map trace | polygon, area and closure error per source, on the branch | `core.site` boundary commands (propose-only) | core | 60 s | `(run_id, node, branch state fingerprint)` | `pause_card` |
 | `compare_sources` | CORE | candidates, crops | differences between sources; closure; each deed value beside its source crop; rows not reconciling with the stated area flagged | `core.site` query | core | 30 s | pure query | `pause_card` |
@@ -1153,9 +1159,9 @@ The record of every approval holds the weight, the role, which groups, levels an
 | `gate_site_facts` | `check_site_facts` | gate | facts entered |
 | `route_inputs` | `read_deed` | conditional | `uploads.has_deed` |
 | `route_inputs` | `compute_boundaries` | conditional | `not uploads.has_deed` (survey or trace only) |
-| `read_deed` | `route_deed` | normal |  |
-| `route_deed` | `compute_boundaries` | conditional | `deed_fields.ok` |
-| `route_deed` | `gate_enter_bearings` | conditional | `not deed_fields.ok` (unreadable, hidden text found, or the reader failed) |
+| `read_deed` | **Not built (D-213).** `route_deed` | normal |  |
+| `route_deed` | **Not built (D-213).** `compute_boundaries` | conditional | `deed_fields.ok` |
+| `route_deed` | **Not built (D-213).** `gate_enter_bearings` | conditional | `not deed_fields.ok` (unreadable, hidden text found, or the reader failed) |
 | `gate_enter_bearings` | `compute_boundaries` | gate | bearings entered by the person |
 | `compute_boundaries` | `compare_sources` | normal |  |
 | `compare_sources` | `context_fetch` | normal |  |
@@ -1338,7 +1344,7 @@ EDGES
 | `gate_site_facts` | Input, not an approval. Project owner or editor | Authority, regulatory family, edge roles, corner flag, road widths, built-up or not, layout status, allotment facts | The authority is proposed from the pin (D-162); the workflow never settles it by itself. The facts are shown again on the boundary card and confirmed there |
 | `gate_enter_bearings` | Input, not an approval | Bearings and distances typed by the person | Used when the reader fails or hidden text was found |
 | `gate_d_boundary` | Confirm (weight 2). Project owner or editor | The sealed site branch: chosen boundary source, edge roles, corner flag, road widths | H-13. In a pipeline run it is shown with the brief card as one inputs card and signed in the same act (WG-00); if the brief is edited there, this card is rebuilt and sealed again first. Each number read by a model is shown beside its source crop. Never covered by a grant |
-| `gate_d_rules` | Heavy approval (passkey over the hash of the value and its source). Project owner or editor | One statutory value, with its clause, from a source on the allow-list of official domains | H-04. No bulk confirmation. A value left unconfirmed stays marked; no submission export may rest on it (go-live gate 4) |
+| `gate_d_rules` | Heavy approval (passkey over the hash of the value and its source). Project owner or editor | One statutory value, with its clause, from a source on the allow-list of official domains | H-04. No bulk confirmation. A value left unconfirmed stays marked, on the screen and in every export; it stops nothing (D-215) |
 
 ### WG-02.8 Failure modes and recovery
 
@@ -1990,7 +1996,7 @@ EDGES
 ---
 ## WG-06 Building elements to LOD 300
 
-> **Phase B2. Not in the first system. Two segments, each a fixed workflow that ends at the shared tail: P5 raises the plans to 3D (LOD 200); P6 details the elements (LOD 300).**
+> **Phase B2 as an agent workflow. Not in the first system. In Release 1 a person draws walls, openings, stairs and columns, the core raises them to 3D, and the three specialist agents of B1.28 (floor planner, interior planner, structural assistant) propose them (D-216, D-217). Two segments, each a fixed workflow that ends at the shared tail: P5 raises the plans to 3D (LOD 200); P6 details the elements (LOD 300).**
 
 ### WG-06.1 Purpose, trigger, tiers, phase
 
@@ -2475,7 +2481,7 @@ EDGES
 - **Phase and tiers.** Import at B3. Authoring at B5, the last discipline to be authored. T0 and T1.
 - **Entry condition for authoring.** The D-041 order has reached services, and the structure discipline is accepted on main.
 - **Who decides what.** Clearances, sleeve oversize, gradients and clear heights come from the rule pack and office standards (`load_standards`). The model chooses route parameters only: riser positions among the shafts, main corridor side, zone split. It never gives a coordinate (ADR-050).
-- **Not here.** Layout-tier electrical and plumbing drawings are a B2b drawing feature (ADR-066), not this graph. Sleeves and critical openings are decided once, in WG-09.
+- **Not here.** Layout-tier electrical and plumbing drawings are a drawing feature of the second part of B2 (ADR-066), not this graph. Sleeves and critical openings are decided once, in WG-09.
 - **Gates.** `gate_accept_model` for the consultant's model; the WG-01 tail (Gate B) for authored routes.
 
 ### WG-08.2 State schema (`ServicesState` extends `BaseRunState`)
@@ -3091,7 +3097,7 @@ EDGES
 
 - **Purpose.** (1) **Draft**: build a sheet set from the model by one core batch command, check it, and put it to a person on the sheet review screen. (2) **Issue**: take an approved set through preflight, draft export, export check, seal, the Issue approval, final export and archive. A revision becomes "issued" only at `archive`.
 - **Trigger.** `advance(run_id)` at stage P10 for a draft; a person's Issue request for an issue; a call from WG-12, WG-13 or WG-14.
-- **Phase and tiers.** B2: the sanction set at B2a, working drawings at B2b. T0 and T1 for drafts. Issue is on the human-only list.
+- **Phase and tiers.** B2: the sanction set first, then working drawings. Plain drawing sheets and the preliminary design set are made in Release 1 (B2.6, B1.10). T0 and T1 for drafts. Issue is on the human-only list.
 - **Who decides what.** For a statutory set the sheet list comes from the rule pack (`pack_sheet_list`). For any other set a model proposes a sheet plan from the office template. The core builds, numbers and checks sheets. The declaration text and the signatory role come from the set kind (ADR-058).
 - **Order of an issue.** Checks, then seal, then signature, then final export. Stamps and signatures are placed at the final export and checked there. Nothing is issued before the checks run.
 - **Gate.** One: `gate_issue`. Drafts end at the WG-01 tail.
@@ -3803,13 +3809,13 @@ EDGES
 ---
 ## WG-14 UP authority submission
 
-> **Phase B2a, after the portal spike (ADR-057). Not in the first system. The application prepares and issues the set to a licensed person; that person files it. The application does not file.**
+> **Phase B2, first part, after the portal spike (ADR-057). Not in the first system. The application prepares and issues the set to a licensed person; that person files it. The application does not file.**
 
 ### WG-14.1 Purpose, trigger, tiers, phase
 
 - **Purpose.** Prepare the sanction set for a plot in Uttar Pradesh: compute the approval route, build the statutory sheet set and forms, mark the assurance of every value, run the preflight, issue the set to the licensed person who will file it, and record what happens next.
 - **Trigger.** `advance(run_id)` at stage P7, or a person's request. A second entry resumes at `preflight` after a statutory override decided in WG-10.
-- **Phase and tiers.** B2a, after the portal spike has shown which file formats the authority's portal takes. Until then the export is a prepared drawing file and a PDF set, and nothing in the product says more than that. T0 and T1 for drafting.
+- **Phase and tiers.** B2, first part, after the portal spike has shown which file formats the authority's portal takes. Until then the export is a prepared drawing file and a PDF set, and nothing in the product says more than that. T0 and T1 for drafting.
 - **Who decides what.** The route (low, medium or high risk; deemed approval or scrutiny), the sheet list, the forms and the signatory class come from the rule pack for the authority and regulatory family (`compute_route`). A model only proposes how to fill gaps the preflight lists. Filing is a person's act, recorded as such.
 - **Scope.** Authorities and building types the published packs cover. Anything else is refused with the reason (`refuse_scope`), never drawn with borrowed rules.
 - **Gates.** The Issue approval is WG-11's. This graph owns two record cards: `gate_record_filing` and `gate_outcome`.
@@ -4927,15 +4933,15 @@ Counted by script from the node and edge lists that produce every table and draw
 | WG-03 | Brief and programme intake | B0 (minimal form), B1 (PDF intake) | Yes, minimal form | 18 | 30 | 2 | 4 | 0 |
 | WG-04 | Massing and options | B0 (minimal form), B1 (full) | Yes, minimal form | 16 | 22 | 2 | 3 | 1 |
 | WG-05 | Space layout | B1 | No | 16 | 22 | 0 | 3 | 0 |
-| WG-06 | Building elements to LOD 300 | B2 (stage P5 at B2a, stage P6 at B2b) | No | 18 | 24 | 1 | 1 | 0 |
+| WG-06 | Building elements to LOD 300 | B2 (stage P5 in the first part, stage P6 in the second) | No | 18 | 24 | 1 | 1 | 0 |
 | WG-07 | Structure: pre-sizing and consultant model | B2 (pre-size), B3 (import) | No | 24 | 35 | 3 | 1 | 0 |
 | WG-08 | Building services | B3 (consultant import), B5 (authoring; later design) | No | 13 | 20 | 1 | 1 | 0 |
 | WG-09 | Coordination to LOD 350 | B4 (check and assign), B5 (reroute of authored services) | No | 18 | 26 | 2 | 1 | 0 |
 | WG-10 | Rules and compliance check | B0 (core function); explanation in B0 inside a run | Yes (as a core function, not a workflow) | 18 | 25 | 2 | 1 | 0 |
-| WG-11 | Drawings and documents, and the one issue pattern | B2 (sanction set at B2a; working drawings at B2b) | No | 22 | 34 | 1 | 2 | 0 |
+| WG-11 | Drawings and documents, and the one issue pattern | B2 (sanction set first; then working drawings) | No | 22 | 34 | 1 | 2 | 0 |
 | WG-12 | Quantities and cost | B0 (core function); issue of a report through WG-11 from B2 | Yes (as a core function, not a workflow) | 18 | 25 | 0 | 1 | 0 |
 | WG-13 | Fabrication detail and BBS draft for checking | B5, last group (later design) | No | 22 | 32 | 3 | 1 | 0 |
-| WG-14 | UP authority submission | B2a, after the portal spike | No | 16 | 24 | 2 | 1 | 0 |
+| WG-14 | UP authority submission | B2, first part, after the portal spike | No | 16 | 24 | 2 | 1 | 0 |
 | WG-15 | Memory and retrieval | B1.13 (full-text retrieval only, D-179); the rest at its triggers (later design) | No, moved to B1.13 (a function, not a workflow) | 15 | 24 | 2 | 0 | 0 |
 | WG-16 | Rule-pack update | B3 (later design; when a second pack version exists) | No | 14 | 21 | 3 | 0 | 1 |
 | WG-17 | Evaluation harness | B0 (minimal form); grows by phase | Yes, minimal form | 16 | 20 | 0 | 0 | 1 |
@@ -4952,18 +4958,18 @@ The graphs have 324 nodes, 479 edges and 32 gates, with 24 model-call nodes. The
 | WG-00 | B1 (form 2) | T0, T1 (B1). T2 inside stages from B2; T3 from B4 |
 | WG-01 | B0 (form 1); `auto_apply` switched on at B2 (T2) and B4 (T3) | T0, T1 (B0, B1). The automatic-apply edge is switched off until B2 (T2) and B4 (T3) |
 | WG-02 | B1 (form 2) | T0, T1 |
-| WG-03 | B0 minimal: table or spreadsheet; B1: PDF and deed intake | T0, T1 |
+| WG-03 | B0 minimal: table or spreadsheet; B1: PDF intake | T0, T1 |
 | WG-04 | B0 minimal: three options; B1 full | T0, T1 |
 | WG-05 | B1 (form 2) | T0, T1 |
-| WG-06 | B2a segment P5; B2b segment P6 (form 3) | T0, T1. T2 only for allow-listed command classes, from B2 at the earliest |
+| WG-06 | B2, first part: segment P5; second part: segment P6 (form 3) | T0, T1. T2 only for allow-listed command classes, from B2 at the earliest |
 | WG-07 | B2 pre-size (form 3); B3 import (form 4) | T0, T1. Never applied without a person |
 | WG-08 | B3 import (form 4); B5 authoring (form 6) | T0, T1 |
 | WG-09 | B4 (form 5); B5 reroute (form 6) | T0, T1. T3 by signed grant from B4 at the earliest, never for openings in structure |
 | WG-10 | B0 as a core function | No tier for the check itself. The explanation and the fix proposal run at T0 and T1 |
-| WG-11 | B2a sanction set; B2b working drawings (form 3) | T0, T1 for drafts. Issue is human-only at every tier |
+| WG-11 | B2, first part: sanction set; second part: working drawings (form 3) | T0, T1 for drafts. Issue is human-only at every tier |
 | WG-12 | B0 as a core function; bill items from B2 | No tier for the take-off. The explanation runs at T0 |
 | WG-13 | B5, last group (form 6); later design | T0, T1. Never applied or issued without a named engineer |
-| WG-14 | B2a, after the portal spike (form 3) | T0, T1 for the draft set. Issue and filing are human-only at every tier |
+| WG-14 | B2, first part, after the portal spike (form 3) | T0, T1 for the draft set. Issue and filing are human-only at every tier |
 | WG-15 | B1.13 retrieval (D-179); other modes at their triggers | No tier. Read-only for agents; writes are a person's or the system's |
 | WG-16 | B3, when a second pack version exists (form 4); later design | No agent tier. Every step that changes a project is a person's |
 | WG-17 | B0 minimal; grows by phase | Not a product workflow. It runs the product's graphs at the tiers under test |
@@ -4995,7 +5001,7 @@ The path of a "plot and brief to LOD 300" run is WG-00, WG-03, WG-02, WG-04, WG-
 | --- | --- | --- | --- |
 | WG-00 | 1 | 1 | |
 | WG-03 | 4 | 2 to 4 | One reader per source (table, PDF or conversation), then targets; one repair after a schema error |
-| WG-02 | 2 | 0 to 4 | Deed and bye-law reading, only when a document is uploaded |
+| WG-02 | 2 | 0 to 4 | Bye-law reading, only when a document is uploaded |
 | WG-04 | 3 | 5 to 8 | One note per kept option; relax loop (cap 2) |
 | WG-05 | 3 | 3 to 7 | Typical-floor and exception loops (cap 3 each) |
 | WG-06 | 1 | 1 | |

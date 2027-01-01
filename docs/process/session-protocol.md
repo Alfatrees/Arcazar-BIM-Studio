@@ -4,7 +4,7 @@ title: "Session protocol"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-18
+updated: 2027-01-02
 summary: "What a Claude Code session does when it starts, while it works and before it ends, so that no session depends on the memory of another."
 read_when: "Start and end of every session."
 ---
@@ -15,18 +15,18 @@ A session remembers nothing of the one before. Everything it needs is in files. 
 ## At the start
 
 1. Read `docs/status/<current phase>.md`: the table of packages, the hand-off note and the open questions.
-2. If a package is `in-progress`, open its log and continue from the first unticked task. Do not restart it.
-3. If none is in progress, wait for the owner to run `/wp-start <id>`, or propose the next `ready` package.
+2. If the package you were started for is `in-progress`, open its log and continue from the first unticked task. Do not restart it. Leave the packages of other sessions alone: several are in progress at once (D-220).
+3. If you were given no package, propose the next `ready` one that no session holds.
 4. Confirm a green pipeline run on the current commit of main (preferred, D-131), or run the quick tests once (`just test`), to see that the repository is in a working state. Do not run `just check` here (D-066). If it is not working, fixing that comes first, and is reported.
 5. Tell the owner in three lines: where the project stands, what this session will do, and what is needed from him.
 
 ## While working
 
-- One work package only. One branch only.
+- One work package only. One branch only. Other sessions may build other packages of the same group at the same time (D-220): change only your own package, its log and its row in the status file, and take main in before each merge.
 - Read plan files only through the package's `plan_refs`.
 - Use subagents for searching the codebase and for the independent review. Keep the main session for the work itself.
-- Write to the log as you go: answers, decisions, task ticks, evidence. Session notes are one short entry per pull request (what, checks, result, run number), not one line per action (D-131). If the session ended this minute, the log must let another session continue.
-- Commit after every finished task.
+- Write to the log as you go: answers, decisions, task ticks, evidence. Session notes are one short entry per pull request (what, checks, result), not one line per action (D-131). The run's number stands in the text of the pull request, so that no new commit is needed for it (D-221). If the session ended this minute, the log must let another session continue.
+- Commit and push after every finished task. A cloud machine can stop when idle, and what is not pushed is lost.
 - When the context is getting full, finish the current task, update the log and the status file, and tell the owner to start a fresh session.
 
 ## Before ending

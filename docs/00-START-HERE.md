@@ -4,7 +4,7 @@ title: "Start here: map of the development pack"
 type: index
 status: living
 owner: Prakash
-updated: 2026-12-23
+updated: 2027-01-02
 summary: "Every document in the pack, the order to read them, and the front matter every file carries."
 read_when: "First session, and whenever you are unsure where something is."
 ---
@@ -26,7 +26,7 @@ The plan is approved. It is not rebuilt for every task. Each build phase is spli
 | First time, or when unsure of method | `docs/process/development-workflow.md`, `docs/process/quality-gates.md` |
 | Before any design choice | `docs/process/engineering-rules.md`, `docs/decisions/decision-log.md` |
 | Adding a library | `docs/libraries.md` |
-| Starting a new phase | `docs/phases/<phase>.md`, then run `/phase-plan <phase>` |
+| Starting a phase after Release 1 | `docs/phases/<phase>.md`, then run `/phase-plan <phase>` |
 
 ## Document map
 
@@ -68,14 +68,15 @@ docs/
 │  ├─ README.md                        the seven phases at a glance
 │  └─ B0.md … B6.md                    one brief per phase: goal, work packages, inputs, exit test
 ├─ specs/
-│  └─ B0/                              the detailed work-package specifications
+│  ├─ B0/                              the specifications of phase B0, built
+│  └─ B1/                              the specifications of Release 1, every package (D-213)
 ├─ records/
 │  └─ B0/                              one log per package, created by /wp-start, and its evidence (D-131)
 ├─ status/
-│  ├─ B0.md                            the live status of the current phase
-│  ├─ B0-backlog.md                    the phase's backlog, read when planning
-│  ├─ B0-archive.md                    earlier hand-off notes, read only when needed
-│  └─ B1.md … B6.md                    one per later phase; "not started" until /phase-plan fills it
+│  ├─ B1.md                            the live status of the current phase, Release 1
+│  ├─ B1-backlog.md                    the phase's backlog, read when planning
+│  ├─ B0.md, B0-backlog.md, B0-archive.md   phase B0, closed
+│  └─ B2.md … B6.md                    one per later phase; "not started" until /phase-plan fills it
 ├─ design/                             the design system file, created by work package B0.5
 └─ decisions/
    ├─ index.md                         one line per decision, made by `just decision-index`
@@ -120,11 +121,11 @@ Skills in `.claude/skills/` use the front matter keys Claude Code defines for sk
 
 | Change | Who | Condition |
 | --- | --- | --- |
-| `draft` → `ready` | The owner | He has read and approved the specification. Used from B1 on, when `/phase-plan` writes specifications. |
-| `ready` → `in-progress` | Claude, through `/wp-start` | Every `depends_on` package is `done` and the owner has approved the plan |
+| `draft` → `ready` | The owner | He has read and approved the specification |
+| `ready` → `in-progress` | Claude, through `/wp-start` | Every `depends_on` package is `done`, or waits only for a try-out or a check that needs a hosted server or a key, and the owner has approved the plan |
 | `in-progress` → `blocked` | Claude | A stop condition was met. The reason is written in the status file. |
 | `in-progress` → `in-review` | Claude, through `/wp-verify` | Every acceptance check passed in this session, with output recorded |
-| `in-review` → `done` | Claude, through `/wp-close`, after the owner agrees | Independent review is complete and its findings are resolved |
+| `in-review` → `done` | Claude, through `/wp-close` | The independent review is complete, its findings are resolved, and the checks and the try-out have passed. A note "owner's review later" may stand beside it and holds nothing back (D-219) |
 | any → `blocked` → back | Claude sets it. The owner clears it. | The blocker named in the status file is resolved |
 
 ## How the pack relates to the plan
@@ -133,7 +134,7 @@ Skills in `.claude/skills/` use the front matter keys Claude Code defines for sk
 | --- | --- |
 | What the product is, and why | `docs/core-build-plan/`, kept in line with the decisions (D-179), read in parts |
 | Seven build phases with exit tests | `docs/phases/B0.md` to `B6.md` |
-| The work packages of B0, each with a validation check | `docs/specs/B0/`, each expanded into requirements, checks with exact pass criteria, test data and steps |
+| The work packages of B0 and of Release 1 | `docs/specs/B0/` and `docs/specs/B1/`, each expanded into requirements, checks with exact pass criteria, test data and steps |
 | Engineering rules fixed from the first day | `docs/process/engineering-rules.md` and `.claude/rules/` |
 | Method and tools | `docs/process/`, `.claude/skills/` and `CLAUDE.md` |
 | Library register and licence rules | `docs/libraries.md`, enforced by the pipeline from B0.1 |

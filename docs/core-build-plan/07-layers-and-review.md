@@ -5,10 +5,10 @@ type: plan
 section: 7
 status: approved
 owner: Prakash
-updated: 2026-12-23
+updated: 2027-01-02
 summary: "The three-deep layer tree for every discipline, layer behaviour, lenses, review states, collaboration by phase, roles and the clash workflow"
 read_when: "Building layers (B2), discipline tools, the review and clash workflow (B3, B4), or office accounts, share links and comments (B5.10 to B5.12)"
-source: "Arcazar BIM Studio - Core Development Plan.html, section 07; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
+source: "Arcazar BIM Studio - Core Development Plan.html, section 07; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179) and 2027-01-02 (D-213 to D-219)"
 editable_by_agent: false
 ---
 # 07 Disciplines and review
@@ -176,11 +176,11 @@ Annotation and sketches. Owner: whoever owns the view. 6 sublayers, 19 sub-subla
 
 ## 7.4 Working together, by phase
 
-Everything before the last group of B5 is one person per account (D-006). Office accounts, share links, comments by others and every feature for several collaborators come at the very end of the web application, after the whole pipeline has worked with one account, tested hands-on on this computer over an extended period (D-110). Every record already carries its account and project, so adding offices later needs no rebuild. The detail is in `docs/core-build-plan/15-architecture.md` section 15.
+Everything before the last group of B5 is one person per account (D-006). Office accounts, share links, comments by others and every feature for several collaborators come at the very end of B5, and need the hosted service (B1.20, optional, D-213), after the whole pipeline has worked with one account, tested hands-on on this computer over an extended period (D-110). Every record already carries its account and project, so adding offices later needs no rebuild. The detail is in `docs/core-build-plan/15-architecture.md` section 15.
 
 | Need | How | Arrives |
 | --- | --- | --- |
-| Working apart | Branches and options. Options are never merged; the person chooses one | Agents' options in B0.7 (D-166); a person's own options in B1 |
+| Working apart | Branches and options. Options are never merged; the person chooses one | Agents' options in B0.7 (D-166); a person's own options in B1.7 |
 | Notes on elements | The account holder's own notes, anchored to elements, views or sheets so they survive edits. Note text is held outside the history, so it can be erased | B1 |
 | Issues | Status, due date, element links and a viewpoint. Clashes and rule failures can create issues. BCF import and export to exchange issues with consultants as files | B3 (list), B4 (full workflow) |
 | Office accounts and roles | Several people in one office, each with a role | **B5.10 Office accounts and roles** |
@@ -196,7 +196,7 @@ Each kind of decision declares the role it needs. The role, and the record that 
 | Decision | Role needed |
 | --- | --- |
 | Keep an agent's proposal, the option choice included | Editor (the person who started the run, or one with the project's permission) |
-| Confirm the boundary, the brief, a rule value | Owner or Editor; a statutory rule value is a heavy approval |
+| Confirm the boundary, the brief, a rule value | Owner or Editor; a statutory rule value may be confirmed or replaced at any time (D-215) |
 | Accept a pre-size, or a consultant's structural model as the basis; keep a sleeve or opening through a structural member | Structural engineer |
 | Issue a sanction set | Licensed technical person, within the class limits of the UP bye-laws (§14.2) |
 | Issue any other set | A member with the export permission |

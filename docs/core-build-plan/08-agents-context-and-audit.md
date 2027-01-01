@@ -5,10 +5,10 @@ type: plan
 section: 8
 status: approved
 owner: Prakash
-updated: 2026-12-24
+updated: 2027-01-02
 summary: "The agent loop, agent profiles, Agent Studio, project isolation, context packs, self-audit and repair, outside assistants; agent forms, autonomy tiers T0 to T3, approvals Keep, Confirm and Issue, the instruction boundary, the workflow engine, caps and evaluation"
 read_when: "Building the agent runtime (B0.7), isolation (B0.4, B0.13), the self-audit (B0.9) or the repair pipeline (B1)"
-source: "Arcazar BIM Studio - Core Development Plan.html, section 08; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
+source: "Arcazar BIM Studio - Core Development Plan.html, section 08; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179) and 2027-01-02 (D-213 to D-219)"
 editable_by_agent: false
 ---
 # 08 AI agents, skills and context
@@ -45,8 +45,8 @@ The governing rule: **an agent chooses parameters; the core computes; a person d
 | Agent | Works at | Proposes | Checked by |
 | --- | --- | --- | --- |
 | **Brief** | S1 | Space programme, areas, adjacency needs, missing questions | Space standards in the project-type pack |
-| **Site** | S2 | Context import, rule sheet research with sources, setbacks, envelope, FAR and coverage limits | The governing bye-law, proposed from the pin and confirmed by a person (D-156, D-162) |
-| **Planning** | S3 to S5 | Bubble arrangements, massing layouts, floor plans | Areas against programme, adjacency, circulation rules |
+| **Site** | S2 | Context import, rule sheet research with sources, setbacks, envelope, FAR and coverage limits | The governing bye-law of the authority a person chose (D-156, D-215) |
+| **Planning** | S3 to S5 | Bubble arrangements, massing layouts, floor plans. In B1.28 it gives its floor work to three specialists: the floor planner, the interior planner and the structural assistant (D-217) | Areas against programme, adjacency, circulation through real doors, and the judge of B1.26 |
 | **Codes** | Every stage | Nothing. It reports each rule passed or failed, with the clause. | Rule pack version in force |
 | **Library** | S8 | The nearest matching type from the library first, then an adapted or newly composed one, to match a description or a budget | Composition schema and material library |
 | **Structure** | S5, S9 | Grid, first-pass member sizes, core positions | Span and load rules. The engineer's design governs. |
@@ -66,16 +66,16 @@ A profile is a system prompt, an allowed tool list (each tool with its egress la
 
 | Profile | Arrives | Change, by name |
 | --- | --- | --- |
-| Brief | B0 (spreadsheet and typed brief, with B0.15, D-166); B1 (PDF intake) | None |
+| Brief | B0 (spreadsheet and typed brief, with B0.15, D-166); B1 (PDF and Word attachments, B1.12) | None |
 | Site | B1 | None. It researches and drafts; it never confirms a value and never decides which rule packs apply |
-| Planning | B0 (massing options: the massing designer of B0.7); B1 | None. Massing, layout and typical floors are stages of one profile, not separate profiles |
+| Planning | B0 (massing options: the massing designer of B0.7); B1 | **Named addition** (D-217, B1.28): the floor planner and the interior planner are specialists beside it. Massing and typical floors stay stages of this profile |
 | Codes | B0, as a core function; the rule adviser of B0.7 explains and tries one fix on its own option | None. It proposes **nothing**. A fix comes from a core fix (see `docs/core-build-plan/09-interface.md` §9.11) or from a design profile |
 | Library | B2 | None. "Library first": the nearest matching type from the library before a new one |
-| Structure | B2 (pre-size); B3 (import paths) | None. Sizes come from pack tables and the engineer; the profile proposes, a structural engineer accepts |
+| Structure | B1 (the structural assistant, B1.28: a first layout, "not for construction", D-217); B2 (sizes for sanction); B3 (import paths) | None. Sizes come from pack tables and the engineer; the profile proposes, a structural engineer accepts |
 | MEP | B3 (import); B5 (authoring and reroute, D-041) | None. One services profile |
 | Cost | B2 | None. Take-off is a core function; the profile assembles and explains |
-| Drawings | B2 | None. Sheets are one core batch command. Sanction drift is a core check, and the change and sanction work is a stage of this profile |
-| Visualisation | B1 (impressions); B3 (render studio) | None |
+| Drawings | B1 (sheets, B2.6); B2 | None. Sheets are one core batch command. Sanction drift is a core check, and the change and sanction work is a stage of this profile |
+| Visualisation | B3 (render studio); impressions on boards only if B1.17 is ordered | None |
 | Review assistant | B4 | None |
 | Coordinator (clash groups, LOD 350 preparation) | B4 | **Named addition** to the roster |
 | Rebar detailer (prepares the "BBS draft for checking") | B5, last group | **Named addition**, on the entry conditions in `docs/core-build-plan/15-architecture.md` section 16 |
@@ -93,7 +93,7 @@ No "lead planner" profile exists: planning a pipeline is a code template, not a 
 - **Preferences** (Remembers): Your grid sizes, favourite wall types, drawing style and naming. Kept per designer and per project.
 - **Activity** (Shows): A live lane for each agent: what it is doing, what it changed, what is waiting for you.
 
-Settings apply at two levels, the account and the project. A third, the office, arrives with office accounts in B5.10 (D-110). B0.7 already lets a person add an agent with its method and tools, change it and switch it off. The first version in B1 covers the choices that matter most: the model, the Suggest or Propose control and which skills are on. Full editing of agents, tools and skills arrives in B4.
+Settings apply at two levels, the account and the project. A third, the office, arrives with office accounts in B5.10 (D-110). B0.7 already lets a person add an agent with its method and tools, change it and switch it off. The first version in B1 covers the choices that matter most: the model, the Suggest or Propose control (B1.11) and which skills are on (B1.30). Full editing of agents, tools and skills arrives in B4.
 
 Skills follow plan 08 as written. **Instruction skills** are data: users write, edit, import and share them; they are inserted into prompts as content, grant no extra tools and cannot change the tier. **Scripted skills** are code: reviewed, pinned by hash, and run in a sandbox with no network and only the profile's tools.
 
@@ -132,7 +132,7 @@ An AI model can only attend to a limited amount of text at once. A project that 
 | --- | --- |
 | **The model is the memory** | Whatever was decided is in the model, the brief or the decision log. An agent never needs an old conversation to know the state of the design. |
 | **Queries, not dumps** | Agents ask the model questions, such as "rooms on level 3 under 9 m²", and get short answers. They never read raw geometry. One generic, paginated query tool serves them. |
-| **Memory: full text first** | With B1.13 (moved from B0.7, D-179): exact lookup (a clause reference or an element ID) and PostgreSQL full-text search over the project's documents and run records, inside the allowed scope, with citations (source, page and quote; clauses with the pack hash). A statement with no citation is shown as "unsupported". Agent-written notes are labelled unconfirmed and kept out of planning context. Vector search and a knowledge graph arrive only when a retrieval test set of real questions shows full-text search failing. |
+| **Memory: full text first** | With B1.30: exact lookup (a clause reference or an element ID) and PostgreSQL full-text search over the project's documents and run records, inside the allowed scope, with citations (source, page and quote; clauses with the pack hash). A statement with no citation is shown as "unsupported". Agent-written notes are labelled unconfirmed and kept out of planning context. Vector search and a knowledge graph arrive only when a retrieval test set of real questions shows full-text search failing. |
 | **Threads by task** | A new thread for each task or stage. When a thread closes, its decisions go to the log and the thread is archived, still searchable. |
 | **Skills on demand** | Only the name and one-line description of each skill are always present. The full skill loads when it is used. |
 | **Long runs in steps** | An autonomous run is a chain of saved steps, each a job of our queue (D-166). Each step starts with a fresh pack and the state saved in the model, so a run can pause, resume or be handed over. |
@@ -173,14 +173,14 @@ The audit's checks are ordinary code, not AI calls, so they cost almost nothing 
 | **Quantities** | Room areas add up to the floor. Every line in a bill traces to elements. Nothing is negative or zero where that is impossible. |
 | **Documents** | Every figure in a report or drawing equals the model. Each exported DXF, IFC, PDF and spreadsheet opens and reads back. |
 | **The agent run** | It stayed inside its limits and its project. What it says it did matches the commands it issued. |
-| **The application** | Errors, slow operations, failed jobs, failed sign-ins or payments, and a library whose licence or version has changed. |
+| **The application** | Errors, slow operations, failed jobs, failed sign-ins, and a library whose licence or version has changed. |
 
 ### Four kinds of issue, four repair routes
 
 | Kind | Example | What Fix and report does | Who approves |
 | --- | --- | --- | --- |
 | **In the project** | A boundary that does not close. A room without a type. | Corrects the model through ordinary commands, re-audits, and shows before and after | You, by keeping the fix or undoing it |
-| **In content** | A rule value whose source link is dead. A library type whose formula fails its test. | Researches or corrects it again and marks it unverified | You, by confirming the value |
+| **In content** | A rule value whose source link is dead. A library type whose formula fails its test. | Researches or corrects it again and marks it unverified | You, by confirming or replacing the value |
 | **In the application** | A tool that gives a wrong result or stops working | Sends the evidence to the repair pipeline. A coding agent reproduces the fault as a test, writes the fix, tests it in steps from the changed module outward to the full suite, and prepares a staged release. The issue shows each step as it happens. | The owner, for every release, small repairs included (D-103). The repair is prepared and reported; it is released only when he approves. |
 | **Outside the application** | An AI provider or the map service is down. A library has a fault. | Retries, switches to a fallback where one exists, and says plainly what cannot be fixed from here | Nobody |
 
@@ -192,7 +192,7 @@ The audit's checks are ordinary code, not AI calls, so they cost almost nothing 
 | **2. Nearby tests** | The tests of the module that was changed | Seconds to a minute |
 | **3. Dependent tests** | The tests of every module that depends on it, and the reference projects | A few minutes |
 | **4. Full suite, once, before release** | Everything, including browser tests and the licence check, run in parallel on build servers. The AI evaluation suite runs only when prompts, skills or tools were changed, because it costs AI use. | Tens of minutes |
-| **5. Staged release** | Only after a person approves the release. Our own account first, then a small share of users, then everyone. The audits are watched at each stage, and the release rolls back by itself if they worsen. | Hours to a day |
+| **5. Release** | Only after a person approves it. In Release 1 a repair reaches a computer as an update that the person installs, and a failed update goes back to the version before (B1.23). If the service is hosted (B1.20), it is released in stages: our own account, a small share of users, then everyone. | Hours to a day |
 
 The cheapest tests run first and stop a bad fix early. The complete suite runs once, before release. None of it runs on a user's device or delays anyone's design work. Duplicate reports are grouped into one repair, and a repair stops at its budget.
 
@@ -200,7 +200,7 @@ The cheapest tests run first and stop a bad fix early. The complete suite runs o
 
 1. **Nothing is fixed silently.** Every repair is logged with what was wrong, what changed and the check before and after.
 2. **Project repairs can be undone.** A repair to the model is a command in the project history like any other. Putting right a report, a stored result, a table or a file changes no design; what it replaced is kept, there or in the repair's record (D-184).
-3. **Application repairs never go straight to users.** A person approves each release. It passes the test suite and a staged release, and rolls back by itself if the audits get worse.
+3. **Application repairs never go straight to users.** A person approves each release. It passes the test suite first, and a release that makes the audits worse is taken back.
 4. **A repair has a budget** of time and AI use. When it runs out, the repair stops and reports.
 5. **A failed repair still reports.** It says what it tried and what it would take: a decision from you, missing information, or a larger change.
 6. **Project isolation holds.** Evidence leaves a project for the repair pipeline only with the user's consent, and only what is needed to reproduce the fault.
@@ -210,14 +210,14 @@ The cheapest tests run first and stop a bad fix early. The complete suite runs o
 10. **An issue can be reopened** if the fix does not hold. It goes back with the earlier attempt attached.
 11. **Counts are kept:** issues found, fixed first time, reopened, and time to fix. They show whether the application is getting healthier.
 
-> **What to expect.** Issues in a project or in content can usually be repaired on the spot. Defects in the application are harder, and some will come back as "not fixed" with what it would take. That is the framework doing its job. The audit and project repairs arrive in B0 (B0.9), content repairs and the application repair pipeline in B1, and each later phase adds checks for what it builds.
+> **What to expect.** Issues in a project or in content can usually be repaired on the spot. Defects in the application are harder, and some will come back as "not fixed" with what it would take. That is the framework doing its job. The audit and project repairs arrive in B0 (B0.9), content repairs and the repair tools, started by hand, in B1 (B1.23), and each later phase adds checks for what it builds.
 
 ## 8.7 Claude, ChatGPT, Gemini and Grok
 
 The application connects to AI in two directions. Inside, any agent can run on any model. Outside, any assistant that supports the open tool protocol can open your project and work on it.
 
-- **Model gateway** (Inside the app): One interface to several providers. Choose the model per agent, bring your own keys or use bundled credits, and switch without changing anything else. The command language is the same whichever model calls it. The interface is built (B0.6, B0.7) with the test model; the adapter for Anthropic is built in B0.29 against a stand-in (D-198), those for OpenAI, Google and OpenRouter in B1.13; each is tried on a real key when the owner enters one (D-148).
-- **Open tool server** (Outside the app): The project's commands published through the Model Context Protocol. An assistant connects to it and can read the model, propose changes and run checks, under the same rules as built-in agents: its work goes to an option of its own and waits for a person to keep it. The tool server is built in B0.7 (D-148, D-150, D-170, in place of D-108). A person makes a connection for one project, sees its token once and can end it. Until go-live it is reached from the person's own computer only. Sign-in to the Arcazar account (OAuth) comes with go-live; then Claude, ChatGPT, the Gemini command-line tool and local models connect that way too. The person's own subscription pays for the thinking. A personal subscription is never used inside our application, because its provider does not allow that. It exposes the agent tool layer: every command and question of the core except a person's own acts and what only the screen needs, the tools for shapes included, on that connection's own option. An outside client's work carries the client's name, and only a person in the application can keep it. Such a server is now expected in this market rather than an advantage; what sets Arcazar apart is what the tools return: figures computed and stamped by the core.
+- **Model gateway** (Inside the app): One interface to several providers. Choose the model per agent, bring your own keys (the application has no credits, D-213), and switch without changing anything else. The command language is the same whichever model calls it. The interface is built (B0.6, B0.7) with the test model; the adapter for Anthropic is built in B0.29 against a stand-in (D-198), those for OpenAI, Google and OpenRouter in B1.30; each is tried on a real key when the owner enters one (D-148).
+- **Open tool server** (Outside the app): The project's commands published through the Model Context Protocol. An assistant connects to it and can read the model, propose changes and run checks, under the same rules as built-in agents: its work goes to an option of its own and waits for a person to keep it. The tool server is built in B0.7 (D-148, D-150, D-170, in place of D-108). A person makes a connection for one project, sees its token once and can end it. It is reached from the person's own computer only. Sign-in to an Arcazar account (OAuth) comes only with hosting (B1.20, optional); then Claude, ChatGPT, the Gemini command-line tool and local models connect that way too. The person's own subscription pays for the thinking. A personal subscription is never used inside our application, because its provider does not allow that. It exposes the agent tool layer: every command and question of the core except a person's own acts and what only the screen needs, the tools for shapes included, on that connection's own option. An outside client's work carries the client's name, and only a person in the application can keep it. Such a server is now expected in this market rather than an advantage; what sets Arcazar apart is what the tools return: figures computed and stamped by the core.
 - **Tool servers of others** (Outside to inside, D-198): From B0.29 a person can connect a tool server (MCP) for one project. All its tools start switched off. What it answers is content (§8.10): never an instruction, an approval or a figure of the design. Keys, models, caps, permissions and privacy have their settings in the same package.
 - **Every control is a tool** (D-045): Every control on the screen is bound to a core command, a named query or a named screen action, and each of those is an agent tool. A test fails if a control has no binding, so anything a person can do by hand, an agent can do through chat. Since D-166, acts that belong to a person (keeping an option, confirming a rule value, naming the bye-law, changing the plot or the settings) are never tools, and tools for shapes are for outside assistants only. Every new capability ships with its command, its tool and a short skill (D-150).
 - **Every action in the command line** (D-045): Actions by people, built-in agents and outside assistants all appear in the command line with their author, time, exact form and result.
@@ -233,7 +233,7 @@ The application connects to AI in two directions. Inside, any agent can run on a
 | **Grok** | Not confirmed. The sources I checked did not cover it. | Planned through its API. To be confirmed in Phase B1. |
 | **Local models** | Through desktop tools that support the protocol | Possible for private work, with lower quality on complex tasks |
 
-> Support in these products changes often. The table reflects two third-party surveys from May 2026 and Anthropic's own announcement, listed under Sources. Each connection is re-tested before it is promised to customers. In B0.7 Claude Code connected from the development computer, and was refused once the connection ended; it was not asked to design. The others are still to be tried.
+> Support in these products changes often. The table reflects two third-party surveys from May 2026 and Anthropic's own announcement, listed under Sources. Each connection is tested again before the application says it is supported. In B0.7 Claude Code connected from the development computer, and was refused once the connection ended; it was not asked to design. The others are still to be tried.
 
 ## 8.8 The agent system is built in forms
 
@@ -269,7 +269,7 @@ These hold from the first line of agent code and never loosen. Rules 3 and 4 nee
 | Multi-step work | A task runs its steps in order on its own option; up to four tasks run side by side. No merging |
 | Options | Separate option branches, never merged. The person picks one |
 | Budget | One cap per run: 150,000 tokens and ₹150. The most a call can use is set aside before it is made (D-168). At the cap the task ends with a report, and what it made is offered as "not finished" (D-175) |
-| Content it reads | The person's request in words; spreadsheets with B0.15. PDF and deed intake waits for the quarantined reader of form 2 |
+| Content it reads | The person's request in words; spreadsheets with B0.15. PDF and Word attachments wait for the closed reader of form 2 (B1.12) |
 | Journal | Our own tables: runs, tasks, steps, calls and AI usage. They are also the replay source |
 | Stop | The run ends within one step. After a crash a run goes on from its last saved step |
 | Tiers | T0 and T1 (§8.9) |
@@ -281,12 +281,12 @@ The tool server for outside assistants is part of B0.7 (D-148, D-150, D-170, in 
 
 | Form | Arrives | Adds | Entry condition |
 | --- | --- | --- | --- |
-| 2 | B1 | A pipeline of stages as a code template with a tested `advance()` step; decision points, each owned by one stage; PDF and deed intake through the quarantined reader; read-only work in parallel beside the options (options side by side came with form 1, D-166; never merged) | Form 1 measured on real tasks; `advance()` tested for every combination; the injection suite includes hidden-text and typed-field cases |
+| 2 | B1 | A pipeline of stages as a code template with a tested `advance()` step; decision points, each owned by one stage; three specialist agents (B1.28, D-217); PDF and Word attachments through the closed reader (B1.12); read-only work in parallel beside the options (options side by side came with form 1, D-166; never merged) | Form 1 measured on real tasks; `advance()` tested for every combination; the injection suite includes hidden-text and typed-field cases |
 | 3 | B2 | Stage workflows for elements, documents and submission, run in sequence with core batch commands; tier T2 may arrive; merging by re-execution only for tasks proven not to overlap | T2: §8.9. Merging: a measured gain; a fixed order key; all contributors shown on a breach |
 | 4 | B3 | Structure and services import workflows; the rule-pack update workflow | A second pack version exists (for pack update) |
 | 5 | B4 | Coordination for any two accepted disciplines; delegation grants (T3); full Agent Studio | T3: §8.9 |
 | 6 | B5 | Services authoring and reroute; the fabrication workflow ("BBS draft for checking"), last | Services last (D-041); the entry conditions of the BBS draft group |
-| At trigger | — | Memory beyond full-text search; a separate approvals process with its own key service; provisional work at decision points | Memory: a retrieval test set shows full-text failing. Approvals process: go-live with offices. Provisional work: measured waiting at decision points that users object to |
+| At trigger | — | Memory beyond full-text search; a separate approvals process with its own key service; provisional work at decision points | Memory: a retrieval test set shows full-text failing. Approvals process: a hosted service with offices. Provisional work: measured waiting at decision points that users object to |
 
 ### 8.8.4 How the owner's goals map to the forms
 
@@ -330,11 +330,11 @@ A tier says how far an agent may go without stopping for a person. Four tiers ex
 | --- | --- | --- | --- |
 | **Keep** | A proposal that changes the model with no statutory result made worse | One click. In B0.7 it makes the option the current one, and asks a second time when a rule is broken or could not be checked, or when the current option has changed since (D-166, D-169) | Yes, as a group; in B0.7 by "Go back", while the kept option is the current one (D-175) |
 | **Confirm** | An input the checks rest on (boundary, brief, a consultant's model as the basis, a structural pre-size), or a Keep that makes a statutory result worse | The card restates the value and its consequence | Yes, with dependants shown |
-| **Issue** | Anything that leaves the office: a revision, a submission set, a BBS draft | A declaration naming the person and their registration, the sheets, the rule pack and its assurance, overrides, low-assurance values and the list of what was not checked. Desktop only | No; a new revision supersedes it |
+| **Issue** | Anything that leaves the office: a revision, a submission set, a BBS draft | A declaration naming the person and their registration, the sheets, the rule pack and its assurance, overrides, low-assurance values and the list of what was not checked. On the computer, never on a phone | No; a new revision supersedes it |
 
-Heavy approvals (Issue, a statutory override, a delegation grant, confirming a statutory rule value) carry a passkey touch over the hash of the sealed object, with an authenticator-app code as the weaker fallback. This proves the person was present, not that they understood; that is why the approvals component shows the proposal itself. Approval weights apply to whatever an instruction leads to (D-106). Target (an estimate, not measured): a house taken to LOD 300 in at most eight approvals, at most three of them Confirm. The proposal card, the run controls and the daily digest are described in `docs/core-build-plan/09-interface.md` §9.11 and `docs/core-build-plan/15-architecture.md` section 18.3.
+Heavy approvals (Issue, a statutory override, a delegation grant) carry the person's signature over the hash of the sealed object (B1.11). A passkey, with an authenticator-app code as the weaker fallback, comes only with hosting (B1.20, D-214). This proves the person was present, not that they understood; that is why the approvals component shows the proposal itself. Approval weights apply to whatever an instruction leads to (D-106). Target (an estimate, not measured): a house taken to LOD 300 in at most eight approvals, at most three of them Confirm. The proposal card, the run controls and the daily digest are described in `docs/core-build-plan/09-interface.md` §9.11 and `docs/core-build-plan/15-architecture.md` section 18.3.
 
-**Actions only a person can take.** Signing or certifying, filing on a portal, changing a project's pinned rule pack, confirming a rule value (one at a time, where it bites, never in bulk), choosing among compliant options, approving a stage gate, overriding a statutory failure, deleting a person's work, changing caps or the T2 allow-list, **releasing application code** (§8.6), enabling the tool server on a project (making a connection), changing the plot, the governing bye-law or the project's settings (D-168), and the rest of the list H-01 to H-22 in `docs/core-build-plan/15-architecture.md` section 8.1. No tier and no grant reaches them.
+**Actions only a person can take.** Signing or certifying, filing on a portal, changing a project's pinned rule pack, confirming or replacing a rule value, choosing among compliant options, approving a stage gate, overriding a statutory failure, deleting a person's work, changing caps or the T2 allow-list, **releasing application code** (§8.6), enabling the tool server on a project (making a connection), changing the plot, the governing bye-law or the project's settings (D-168), and the rest of the list H-01 to H-22 in `docs/core-build-plan/15-architecture.md` section 8.1. No tier and no grant reaches them.
 
 ## 8.10 What counts as an instruction
 
@@ -385,13 +385,13 @@ Every figure here is an **estimate, not a measurement**. Only the test model has
 | --- | --- |
 | Per run | ₹150 and 150,000 tokens (D-166), raisable to ₹500 with a Confirm. In B0.7 the cap is fixed: nobody raises it yet |
 | Per project per day | ₹500 |
-| Per account per month, while the product is free | ₹3,000 (per office once office accounts arrive, B5.10) |
-| Platform limit | A number the owner sets |
+| Per account per month | ₹3,000, a limit the person can change on their own key (per office once office accounts arrive, B5.10) |
+| Platform limit | Only for hosting (B1.20): a number the owner sets |
 | Plan approval skipped below | ₹50, for a plan of one task inside the selection |
 | Parallel tasks (options from B0.7, read-only work from form 2) | 4 by default, 8 at most until measured; 8 tasks and 2 rounds a run (D-166); 3 runs at once for an account (D-175) |
 | Changes per proposal | At most 2,000; "large" above 200 |
 
-Reaching a cap pauses the run with a card ("raise the cap?"). It never kills the run. In B0.7 the task ends with a report instead, and what it made is offered as "not finished" (D-175). Other rules that hold cost down: no model call where the core can compute; a small included allowance shown as a rupee meter; billing never blocks saving. The first built stage replaces these estimates with measurements.
+Reaching a cap pauses the run with a card ("raise the cap?"). It never kills the run. In B0.7 the task ends with a report instead, and what it made is offered as "not finished" (D-175). Other rules that hold cost down: no model call where the core can compute; a meter in rupees of what the person's own key has spent; a cap never blocks saving. The first built stage replaces these estimates with measurements.
 
 ## 8.13 Evaluation, replay and the run record
 

@@ -1,0 +1,21 @@
+{
+ "migrations": [
+  "0001_schema.sql",
+  "0002_separation.sql",
+  "0003_client_ids.sql",
+  "0004_register.sql",
+  "0005_forced.sql",
+  "0006_approvals.sql",
+  "0007_model_core.sql",
+  "0008_undo_rows.sql",
+  "0009_kind_definitions.sql",
+  "0010_rules.sql",
+  "0011_gateway.sql",
+  "0012_reports.sql",
+  "0013_agents.sql",
+  "0014_history_kept.sql",
+  "0015_brief.sql",
+  "0016_audit.sql"
+ ],
+ "postgres_major": 18
+}

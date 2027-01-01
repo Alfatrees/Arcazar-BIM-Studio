@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Authorities | Awas Bandhu</title><meta charset="utf-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Awas Bandhu was created as an apex institution under the Housing and Urban Planning Dept. to oversee the performance of housing sector in Uttar Pradesh."><meta name="keywords" content="awas, bandhu, housing, application, planning, affordable housing, oversee participation, Urban Planning, housing sector, Country Planning,Private Sector, Development Authorities, Bhawan Manchitra, Pradhan Mantri Awas Yojana, RERA , Societies Registration, Housing Board, Ease of doing Business, MPR, PMAY Beneficiary, BRAP"><link rel="shortcut icon" href="https://www.awasbandhu.in/public/setting/69121138ablogo.png">    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&family=Poppins:wght@600;700&display=swap" rel="stylesheet"> 
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.10.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.4.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://www.awasbandhu.in/public/lib/animate/animate.min.css" rel="stylesheet">
+    <link href="https://www.awasbandhu.in/public/lib/owlcarousel/assets/owl.carousel.min.css" rel="stylesheet">
+    <link href="https://www.awasbandhu.in/public/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://www.awasbandhu.in/public/css/style.css" rel="stylesheet">  
+      <link rel="stylesheet" type="text/css" href="https://www.awasbandhu.in/public/assets/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
+<!-- Global site tag (gtag.js) - Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=UA-122485637-1"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    
+      gtag('config', 'UA-122485637-1');
+    </script>    
+</head>
+<body>
+    
+   <div class="container-fluid topnav p-0">
+    <button class="topnav-close" aria-label="Close Top Bar">×</button>
+
+    <div class="row gx-0 align-items-center">
+
+        <!-- Left info -->
+        <div class="col-lg-4 col-md-12 topnav-left">
+            <div class="topnav-item">
+                <i class="fa fa-phone"></i>
+                <span>+91-522-4070567</span>
+            </div>
+            <div class="topnav-item">
+                <i class="far fa-envelope-open"></i>
+                <span>awasbandhu@gmail.com</span>
+            </div>
+        </div>
+
+        <!-- Right links -->
+        <div class="col-lg-8 col-md-12 topnav-right">
+                <select class="language-box-otpl" onchange="changeLanguage(this.value)">
+        <option value="en" selected="selected">En</option>
+        <option value="hi" >Hi</option>
+    </select>
+    
+    <script>
+		function changeLanguage(type) {
+    const currentUrl = window.location.href;
+    
+    // Replace en or hi at the beginning of the path (with or without trailing slash)
+    let newUrl = currentUrl.replace(/\/(en|hi)(\/|$)/, '/' + type + '$2');
+    
+    // If no replacement happened, we need to add the language
+    if (newUrl === currentUrl) {
+        // Find where to insert the language (after domain)
+        const match = currentUrl.match(/^(https?:\/\/[^\/]+)/);
+        if (match) {
+            const domainPart = match[0];
+            const restOfUrl = currentUrl.substring(domainPart.length);
+            newUrl = domainPart + '/' + type + (restOfUrl.startsWith('/') ? '' : '/') + restOfUrl;
+        }
+    }
+    
+    window.location.href = newUrl;
+}
+   function changeLanguages(type) {
+    const currentUrl = window.location.href;
+
+
+	if (type=='en') {
+		window.location.href = currentUrl.replace('/hi/', '/en/');
+    }
+	 if (type=='hi') {
+        window.location.href = currentUrl.replace('/en/', '/hi/');
+    }
+}
+
+    </script>            <a class="topnav-link" href="https://www.awasbandhu.in/pages/tender-publication">Tender Publication</a>
+            <a class="topnav-link" href="https://www.awasbandhu.in/pages/pradhan-mantri-awas-yojana-state-govt-g-o">PM Awas Yojana</a>
+            <a class="topnav-link" href="https://www.awasbandhu.in/pages/manyavar-kanshiram-yojana-government-order">Kanshiram Yojana GO s</a>
+            <a class="topnav-link" href="https://upawas.up.gov.in/" target="_blank">Online Tenancy</a>
+            <a class="topnav-link" href="https://www.awasbandhu.in/public/pdf/Account-Manual2004.pdf" target="_blank">Accounts Manual</a>
+        </div>
+
+    </div>
+</div>
+
+    <nav class="navbar navbar-expand-lg bg-white navbar-light sticky-top py-lg-0">
+    <a href="https://www.awasbandhu.in/en" class="navbar-brand d-flex align-items-center"><img src="https://www.awasbandhu.in/public/images/logo.png" class="img-responsive logo" /></a>
+        <button class="navbar-toggler" type="button"
+        data-bs-toggle="collapse"
+        data-bs-target="#navbarSupportedContent"
+        aria-expanded="false">
+    <span class="navbar-toggler-icon"></span>
+</button>
+         <div class="collapse navbar-collapse" id="navbarSupportedContent"><ul class="navbar-nav Header-Menu-ul ms-auto mb-2 mb-lg-0"><li class=" menu-item-0">
+            <a class="nav-link" href="https://www.awasbandhu.in/en"  >
+			Home
+            </a>
+            
+			</li><li class="menu-item-has-children menu-item-1">
+            <a class="nav-link" href="https://www.awasbandhu.in"  data-bs-toggle="dropdown"  >
+			About Us
+            </a>
+            <ul class="dropdown-menu" id="sm-17012305715320842-2" role="group"  aria-expanded="false"><li class="menu-item menu-item-0">
+            <a class="nav-link" href="https://www.awasbandhu.in/en/pages/awas-bandhu"  >
+			About Awas Bandhu
+            </a>
+            
+			</li><li class=" menu-item-1">
+            <a class="nav-link" href="https://www.awasbandhu.in/en/pages/organization-2"  >
+			Organizational Structure
+            </a>
+            
+			</li><li class=" menu-item-2">
+            <a class="nav-link" href="https://www.awasbandhu.in/en/pages/authority"  >
+			Authorities
+            </a>
+            
+			</li></ul>
+			</li><li class=" menu-item-2">
+            <a class="nav-link" href="https://www.awasbandhu.in/en/pages/order-list"  >
+			Government Order List
+            </a>
+            
+			</li><li class="menu-item-has-children menu-item-3">
+            <a class="nav-link" href="https://www.awasbandhu.in"  data-bs-toggle="dropdown"  >
+			Legislative Framework
+            </a>
+            <ul class="dropdown-menu" id="sm-17012305715320842-2" role="group"  aria-expanded="false"><li class=" menu-item-0">
+            <a class="nav-link" href="https://www.awasbandhu.in/en/pages/act"  >
+			Acts
+            </a>
+            
+			</li><li class=" menu-item-1">
+            <a class="nav-link" href="https://www.awasbandhu.in/en/pages/policy"  >
+			Policy
+            </a>
+            
+			</li><li class=" menu-item-2">
+            <a class="nav-link" href="https://www.awasbandhu.in/en/pages/rules"  >
+			Rules
+            </a>
+            
+			</li><li class=" menu-item-3">
+            <a class="nav-link" href="https://www.awasbandhu.in/en/pages/regulations"  >
+			Regulations
+            </a>
+            
+			</li><li class=" menu-item-4">
+            <a class="nav-link" href="https://www.awasbandhu.in/en/pages/bye-laws"  >
+			Bye Laws
+            </a>
+            
+			</li></ul>
+			</li><li class="menu-item menu-item-4">
+            <a class="nav-link" href="https://www.awasbandhu.in/en/pages/brap"  >
+			BRAP
+            </a>
+            
+			</li><li class="menu-item-has-children menu-item-5">
+            <a class="nav-link" href="https://www.awasbandhu.in"  data-bs-toggle="dropdown"  >
+			Contact Us
+            </a>
+            <ul class="dropdown-menu" id="sm-17012305715320842-2" role="group"  aria-expanded="false"><li class="menu-item menu-item-0">
+            <a class="nav-link" href="https://www.awasbandhu.in/en/pages/contact-us"  >
+			Contact Us
+            </a>
+            
+			</li><li class="menu-item menu-item-1">
+            <a class="nav-link" href="https://www.awasbandhu.in/en/pages/nodal-officers"  >
+			Nodal Officers
+            </a>
+            
+			</li></ul>
+			</li><li class="menu-item menu-item-6">
+            <a class="nav-link" href="https://www.awasbandhu.in/en/pages/login"  >
+			Login
+            </a>
+            
+			</li>               </ul></div>        
+<!--<a href="https://yoga.ayush.gov.in/" target="_blank" rel="noopener" class="Yoga">
+ <img src="https://www.awasbandhu.in/public/images/international-yoga-day.png" class="img-responsive" />
+</a>-->
+
+        
+    </nav>
+<section class="breadcumb-wrapper feature-img-otpl-01">
+            <div class="breadcumb-banner"><img src="https://www.awasbandhu.in/public/item_asset/6191120020250206145105.png" class="feature-img-otpl" alt="Authorities"></div>
+            <div class="container">
+			<div class="row feature-img-otpl-02">
+			<div class="col-md-12">
+			<div class="breadcumb-content feature-img-otpl-03">
+			<h1 class="breadcumb-title">Authorities</h1>
+			<div aria-label="breadcrumb">
+			<ul class="breadcumb-menu">
+			<li class="breadcrumb-item"><a href="https://www.awasbandhu.in">Home</a></li>
+<li class="breadcrumb-item" aria-current="page">Authorities</li>
+			</ul>
+			</div>
+			</div>
+			</div>
+			</div>
+            </div>
+			</section>  <section class="contentarea">
+  <div class="container">
+<div class="incontent"><div class="row">
+<div class="col-md-12">
+
+ <div class="accordion accordion-flush" id="accordionFlushExample">
+<div class="accordion-item">
+<h2 class="accordion-header wow fadeInUp" data-wow-delay="0.1s" id="flush-headingOne"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#flush-collapseOne" aria-expanded="false" aria-controls="flush-collapseOne">Uttar Pradesh Housing and Development Board</button></h2>
+<div id="flush-collapseOne" class="accordion-collapse collapse" aria-labelledby="flush-headingOne" data-bs-parent="#accordionFlushExample">
+<div class="accordion-body">
+<table class="table table-striped table-bordered" width="100%">
+<thead>
+<tr class="info">
+<th class="text-center" width="10%">S.NO.</th>
+<th width="79%">Name</th>
+<th class="text-center" width="11%">Download</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="center">1.</td>
+<td>Avas Vikas</td>
+<td align="center"><a class="btn btn-danger btn-xs none external" href="https://upavp.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="accordion-item">
+<h2 class="accordion-header wow fadeInUp" data-wow-delay="0.2s" id="flush-headingTwo"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#flush-collapseTwo" aria-expanded="false" aria-controls="flush-collapseTwo">Development Authorities</button></h2>
+<div id="flush-collapseTwo" class="accordion-collapse collapse" aria-labelledby="flush-headingTwo" data-bs-parent="#accordionFlushExample">
+<div class="accordion-body">
+<table class="table table-striped table-bordered" width="100%">
+<thead>
+<tr class="info">
+<th class="text-center" width="10%">S.NO.</th>
+<th width="79%">Name</th>
+<th class="text-center" width="11%">View</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Agra</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://adaagra.org.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Aligarh</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://adaligarh.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Ayodhya</td>
+<td><a class="btn btn-danger btn-xs none external" href="https://ayodhyada.in/Default.aspx" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Azamgarh</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://www.adaazamgarh.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Baghpat</td>
+<td><a class="btn btn-danger btn-xs none external" href="https://bbkdabaghpat.org/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Banda</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://www.bdabanda.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Bareilly</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://www.bdainfo.org/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Basti</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://www.bdabasti.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Bulandshahar</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://www.bdabulandshahar.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>10</td>
+<td>Firozabad</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://fsdafirozabad.com/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>11</td>
+<td>Ghaziabad</td>
+<td><a class="btn btn-danger btn-xs none external" href="https://gdaghaziabad.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>12</td>
+<td>Gorakhpur</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://www.gdagkp.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>13</td>
+<td>Hapur</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://hpdaonline.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>14</td>
+<td>Jhansi</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://jdaup.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>15</td>
+<td>Kanpur</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://www.kdaindia.co.in/en/index.php" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>16</td>
+<td>Khurja</td>
+<td><a class="btn btn-danger btn-xs none external" href="https://kdakhurja.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>17</td>
+<td>Lucknow</td>
+<td><a class="btn btn-danger btn-xs none external" href="https://www.ldaonline.co.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>18</td>
+<td>Mathura</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://fa.mvdapms.com" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>19</td>
+<td>Meerut</td>
+<td><a class="btn btn-danger btn-xs none external" href="https://www.mdameerut.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>20</td>
+<td>Mirzapur</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://www.mvdamirzapur/com/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>21</td>
+<td>Moradabad</td>
+<td><a class="btn btn-danger btn-xs none external" href="https://moradabad.nic.in/divisions/mda/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>22</td>
+<td>Muzaffarnagar</td>
+<td><a class="btn btn-danger btn-xs none external" href="https://muzaffarnagar.nic.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>23</td>
+<td>Orai</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://odaorai.com/doa-en" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>24</td>
+<td>Prayagraj</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://pdaprayagraj.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>25</td>
+<td>Raebareli</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://rdaup.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>26</td>
+<td>Rampur</td>
+<td><a class="btn btn-danger btn-xs none external" href="https://rdarampur.com/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>27</td>
+<td>Saharanpur</td>
+<td><a class="btn btn-danger btn-xs none external" href="https://sdasaharanpur.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>28</td>
+<td>Unnao</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://usdaunnao.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>29</td>
+<td>Varanasi</td>
+<td><a class="btn btn-danger btn-xs none external" href="https://vdavns.com/" target="_blank" rel="noopener">View</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="accordion-item">
+<h2 class="accordion-header wow fadeInUp" data-wow-delay="0.3s" id="flush-headingThree"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#flush-collapseThree" aria-expanded="false" aria-controls="flush-collapseThree">Special Area Development Authority</button></h2>
+<div id="flush-collapseThree" class="accordion-collapse collapse" aria-labelledby="flush-headingThree" data-bs-parent="#accordionFlushExample">
+<div class="accordion-body">
+<table class="table table-striped table-bordered" width="100%">
+<thead>
+<tr class="info">
+<th class="text-center" width="10%">S.NO.</th>
+<th width="79%">Name</th>
+<th class="text-center" width="11%">View</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td width="16">1</td>
+<td width="268">Chitrakoot</td>
+<td width="432"><a class="btn btn-danger btn-xs none external" href="https://chitrakoot.nic.in/notice/chitrakoot-special-area-development-authority-ofiice-chitrakoot/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Kapilvastu</td>
+<td>-</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Kushinagar</td>
+<td><a class="btn btn-danger btn-xs none external" href="https://ksadakushinagar.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Sonbhadra</td>
+<td><a class="btn btn-danger btn-xs none external" href="http://ssada.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="accordion-item">
+<h2 class="accordion-header wow fadeInUp" data-wow-delay="0.4s" id="flush-headingfour"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#flush-collapsefour" aria-expanded="false" aria-controls="flush-collapsefour">Chief Town and Country Planning</button></h2>
+<div id="flush-collapsefour" class="accordion-collapse collapse" aria-labelledby="flush-headingfour" data-bs-parent="#accordionFlushExample">
+<div class="accordion-body">
+<table class="table table-striped table-bordered" width="100%">
+<thead>
+<tr class="info">
+<th class="text-center" width="10%">S.NO.</th>
+<th width="79%">Name</th>
+<th class="text-center" width="11%">Download</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="center">1.</td>
+<td>Chief Town &amp; Country Planner</td>
+<td align="center"><a class="btn btn-danger btn-xs none external" href="https://uptownplanning.gov.in/" target="_blank" rel="noopener">View</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+  </div>
+  </div>
+    </div>
+
+</section>
+
+
+
+<section id="bottom-bar">
+    	<div class="container-fluid">
+        	<div class="row">
+            	<div class="col-md-7">
+                	<p>© Copyright 2018 Awas Bandhu. | <a href="https://www.awasbandhu.in/pages/sitemap">Sitemap</a> | <a href="https://www.awasbandhu.in/pages/privacy-policy">Privacy Policy</a> | <a href="https://www.awasbandhu.in/pages/privacy-policy-pravartan-app">Privacy Policy – Pravartan App</a> | <a href="https://egazette.gov.in/">The Gazette of India</a></p>
+                </div>                
+                <div class="col-md-5">
+                	<p class="text-end">Powered by : <a href="#" target="_blank">Bestfluence  Techno Solutions Pvt. Ltd.</a></p>
+                </div>
+            </div>
+        </div>
+</section>
+<a href="#" class="btn btn-lg btn-primary btn-lg-square back-to-top"><i class="bi bi-arrow-up"></i></a>
+<script src="https://www.awasbandhu.in/public/jquery-3.4.1.min.js"></script>
+<script src="https://www.awasbandhu.in/public/js/bootstrap.bundle.min.js"></script>
+<script src="https://www.awasbandhu.in/public/lib/wow/wow.min.js"></script>
+<script src="https://www.awasbandhu.in/public/lib/easing/easing.min.js"></script>
+<script src="https://www.awasbandhu.in/public/lib/waypoints/waypoints.min.js"></script>
+<script src="https://www.awasbandhu.in/public/js/main.js"></script>
+<script src="https://www.awasbandhu.in/public/js/jquery.smartmenus.min.js"></script>
+
+<!-- DataTables JS -->
+<script src="https://www.awasbandhu.in/public/js/jquery.dataTables.min.js"></script>
+
+
+<script>
+    $(document).ready(function() {
+        $('#example').DataTable();
+        const parentUl = document.querySelector(
+            ".col-md-3.leftside.minusmargin.main-content-left .innermenu-static > ul.leftside-menu.dropdown-menu-otpl"
+            );
+
+        if (parentUl) {
+            // pehla li ka direct child anchor
+            const firstAnchor = parentUl.querySelector("li:first-child > a");
+            if (firstAnchor) {
+                firstAnchor.classList.add("my-custom-class");
+            }
+        }
+    });
+</script>
+<script>
+	
+$(document).ready(function() {
+new DataTable('#DataTable');
+//$("#sitmap-section ul").removeClass("dropdown-menu");
+
+var addSerialNumber = function () {
+			var i = 1
+			$('.serial > tbody tr').each(function(index) {
+			//alert("filmbandhu");
+			$(this).find('td:nth-child(1)').html(index+1);
+			});
+			};
+			addSerialNumber();		
+    $('.datatable').DataTable( {
+        //"scrollY":"200px",
+		//"ordering": false,
+        "scrollCollapse": true,
+        "paging":true,
+		aLengthMenu: [
+        [10, 25, 50, 100, 200, -1],
+        [10, 25, 50, 100, 200, "All"]
+    ],
+    iDisplayLength: 25
+		//"scrollX": true,
+    } );
+});
+
+</script>
+<script src="https://www.awasbandhu.in/public/lib/owlcarousel/owl.carousel.min.js"></script>
+
+
+<!-- Template Javascript -->
+<script>
+$(document).ready(function() {
+});
+</script>
+<script src="https://www.awasbandhu.in/public/js/jquery.uitablefilter.js" type="text/javascript"></script>
+
+<!--script>
+$.noConflict();
+jQuery(document).ready(function($) {
+  // Code that uses jQuery's $ can follow here.
+$("#sitmap-section ul").removeClass("dropdown-menu");
+$('#basicExampleModal').modal('show');
+  
+$(".close").one("click", function(){
+$("#basicExampleModal").hide();
+$(".modal-backdrop").hide();
+$("body").removeClass("modal-open");
+$("body").removeAttr("style");
+})
+
+});
+</script-->
+
+<script type="text/javascript">
+$(document).ready(function(){	
+ 
+	
+
+	$("#submit").click(function(){
+        var emailid=$("#email").val();
+        if($("#name").val()==""){
+                alert("Enter your name.");
+                return false;
+        } else if($("#email").val()==""){
+             alert("Enter e-mail id.");
+             return false;
+        } else if(!validateEmail(emailid)){            
+                alert("Enter valid e-mail id.");
+                return false;
+        } else if($("#mobile").val()==""){
+               alert("Enter mobile no.");
+               return false;
+        } else if($("#mobile").val().length <10){ 
+            alert("Please enter valid mobile no.");
+            return false;
+        } 
+         else if($("#sel1").val()==""){
+                alert("Please select grievance type.");
+                return false;
+        } 
+    });  
+   
+});
+function onlyNos(e, t) {
+    try {
+        if (window.event) {
+            var charCode = window.event.keyCode;
+        }
+        else if (e) {
+            var charCode = e.which;
+        }
+        else { return true; }
+        if (charCode > 31 && (charCode < 45 || charCode > 57)) {
+            return false;
+        }
+        return true;
+    }
+    catch (err) {
+        alert(err.Description);
+    }
+}
+function onlyAlpha(e, t) {
+    try {
+        if (window.event) {
+            var charCode = window.event.keyCode;
+        }
+        else if (e) {
+            var charCode = e.which;
+        }
+        else { return true; }
+        if ((charCode < 65 || charCode > 90)  && (charCode < 97 || charCode > 123) && charCode != 32 && charCode != 8 && charCode != 46) {
+            return false;
+        }
+        return true;
+    }
+    catch (err) {
+        alert(err.Description);
+    }
+} 
+function validateEmail($email) {
+  var emailReg = /^([\w-\.]+@([\w-]+\.)+[\w-]{2,4})?$/;
+  return emailReg.test( $email );
+}
+
+</script>
+<script>
+document.querySelector('.topnav-close').addEventListener('click', function () {
+    document.querySelector('.topnav').classList.add('closed');
+});
+</script>
+  <script>
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll("table").forEach(function (table) {
+
+    // agar already responsive div me nahi hai
+    if (!table.parentElement.classList.contains("table-responsive")) {
+      const div = document.createElement("div");
+      div.className = "table-responsive";
+
+      table.parentNode.insertBefore(div, table);
+      div.appendChild(table);
+    }
+
+  });
+});
+</script>
+
+
+</body>
+</html>

@@ -1,14 +1,14 @@
 ---
 name: phase-plan
-description: Plan a build phase. Turns the phase brief into one detailed specification per work package, against the code as it now stands, for the owner to approve. Used once at the start of each phase from B1 onward.
-argument-hint: "<phase, for example B1>"
+description: Plan a build phase. Turns the phase brief into one detailed specification per work package, against the code as it now stands, for the owner to approve. Used once at the start of each phase after Release 1 (B1), which is already specified.
+argument-hint: "<phase, for example B2>"
 disable-model-invocation: true
 metadata:
   pack-id: SKILL-PHASE-PLAN
   type: skill
   owner: Prakash
-  updated: "2026-12-14"
-  decision: "D-125 item 3 (the phase gate, approved by the owner on 2026-12-14)"
+  updated: "2027-01-02"
+  decision: "D-125 item 3 (the phase gate, approved by the owner on 2026-12-14); D-219 (who checks, 2027-01-02)"
 ---
 # Plan phase $ARGUMENTS
 
@@ -16,10 +16,10 @@ This writes specifications. It writes no product code.
 
 ## 1. Preconditions. Stop if any is not met.
 
-1. The phase before has passed its **phase gate** (D-118 item 3; rule 14 of `docs/core-build-plan/12-phases-and-packages.md` § 12.2, applied here by rule 10). Its status file must show all three, with evidence:
-   1. every package of that phase is `done`;
+1. The phase before has passed its **phase gate** (D-118 item 3, D-219; rule 14 of `docs/core-build-plan/12-phases-and-packages.md` § 12.2, applied here by rule 10). Its status file must show all three, with evidence:
+   1. every package of that phase is `done`, or waits only for a check that needs a hosted server or a key;
    2. its exit test has passed;
-   3. the owner has used its capabilities on real work in at least three sittings on three different days (for phase B0 they may follow each other on one day, D-202), with no serious fault left open.
+   3. no serious fault is open. Claude ran the exit test and the sittings on real work. A note "owner's review later" holds nothing back.
 
    If any of the three is missing, refuse. Write no specification for this phase. Tell the owner which condition is not met.
 2. `docs/phases/$ARGUMENTS.md` exists.
@@ -30,7 +30,7 @@ This writes specifications. It writes no product code.
 2. The plan sections the brief lists under `plan_refs`. Use one subagent per plan file, and ask each for what the phase must deliver from that file, with section numbers.
 3. `docs/decisions/decision-log.md` and the backlog of the previous phase's status file.
 4. The code as it stands: the crates, services and screens the phase will extend, and their public interfaces. Use subagents.
-5. `docs/process/templates/work-package.md`, including its rules for writing a specification, and two existing specifications in `docs/specs/B0/` as examples of the standard expected.
+5. `docs/process/templates/work-package.md`, including its rules for writing a specification, and two existing specifications in `docs/specs/B1/` as examples of the standard expected.
 
 ## 3. Check coverage before writing
 

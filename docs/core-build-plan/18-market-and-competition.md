@@ -5,8 +5,8 @@ type: plan
 section: 18
 status: approved
 owner: Prakash
-updated: 2026-12-24
-summary: "Snaptrude and the wider field of design tools in India and abroad, compared with Arcazar area by area; the positioning, the first paid product and what not to copy"
+updated: 2027-01-02
+summary: "Snaptrude and the wider field of design tools in India and abroad, compared with Arcazar area by area; the positioning, what the first release does and what not to copy"
 read_when: "When a choice depends on what competitors do or what buyers want"
 source: "Folded in from the Fable 5.2 Snaptrude analysis on 2026-12-12 (D-103); amended 2026-12-23 (D-179)"
 editable_by_agent: false
@@ -58,7 +58,7 @@ The real cost of agent work is credits and computing. The one large run describe
 3. **A shipped early-design chain** with sheets, renders and a Revit link.
 4. **People and money.**
 
-**Where Arcazar's plan is different.** Proof is how Arcazar is built: every figure is computed by the core and can be traced, and a language model chooses parameters and never produces geometry, areas, quantities or rule results. Proof is not, by itself, what a buyer pays for. What is sold first is one job done end to end for one authority. The distinct ground is:
+**Where Arcazar's plan is different.** Proof is how Arcazar is built: every figure is computed by the core and can be traced, and a language model chooses parameters and never produces geometry, areas, quantities or rule results. Proof is not, by itself, what a buyer pays for. What comes first is one job done end to end. The distinct ground is:
 
 - Indian rules on a rule sheet, each value with its clause, source, adoption status and assurance level.
 - Quantities measured to IS 1200, component by component.
@@ -66,11 +66,11 @@ The real cost of agent work is credits and computing. The one large run describe
 
 None of this is built yet. These differences are real only once they are built. This ground is neither unclaimed nor already sold. Section 18.6 shows who else stands near it.
 
-**The first paid product (proposal; owner item FO-4, `docs/core-build-plan/12-phases-and-packages.md` § 12.7).** The B1 site and concept studio, for one UP regulatory family and its authorities: plot in; the rule sheet with clause references; envelope and permissible area; a programme fitted against it; options compared; a feasibility report and a preliminary design set (scaled vector plans, site plan, area statement, FAR statement with any purchasable-FAR charge, approval-route note, area-rate estimate). This covers Council of Architecture fee stages 1 to 3. The second paid step is the B2a sanction set, for buildings up to 15 m and four storeys that are not special buildings, after the portal spike passes.
+**What comes first (D-213).** Release 1, the design application on the architect's own computer, for the whole state of Uttar Pradesh: plot in; the rule sheet with clause references; envelope and permissible area; a programme fitted against it; plans with real walls, openings, stairs, columns and furniture, and the 3D raised from them; options compared; a feasibility report and a preliminary design set (scaled vector plans, site plan, area statement, FAR statement with any purchasable-FAR charge, approval-route note, area-rate estimate). This covers Council of Architecture fee stages 1 to 3 and the plans of stage 4. Release 2 adds the sanction set, for buildings up to 15 m and four storeys that are not special buildings, after the portal spike passes, and then working drawings. Release 1 has no prices or billing.
 
 **No market evidence exists for either choice.** No user has been asked. The field study (section 18.8.5) is the test, and its result may change the order.
 
-**Decisions only the owner can take.** They are owner items FO-1 to FO-21 (`docs/core-build-plan/12-phases-and-packages.md` § 12.7). Those this analysis touches: what is sold first (FO-4); prices and caps (FO-7); the workspace layout (FO-8); the layout solver on the server (FO-13); when higher autonomy arrives (FO-14). Office accounts and share links are decided: they come in the last group of B5, after the whole pipeline has run with one account (D-110).
+**Decisions only the owner can take.** They are owner items FO-1 to FO-21 (`docs/core-build-plan/12-phases-and-packages.md` § 12.7). Those this analysis touches: prices, if the service is ever sold (FO-7); the workspace layout (FO-8); when higher autonomy arrives (FO-14). Office accounts and share links are decided: they come in the last group of B5, after the whole pipeline has run with one account (D-110).
 
 ---
 
@@ -205,7 +205,7 @@ Other signals:
 
 **This section is the state of 12 December 2026.** Since then the rules of the Uttar Pradesh bye-laws, the feasibility report and the agent team were built and tried by Claude in the browser (D-121, D-144, D-147, D-159, D-166). The state today is in `docs/status/B0.md`. The comparisons of 18.5 and 18.6 also stand as of that date; only their roadmap lines were brought up to date (D-179).
 
-**The plan.** The plan files in `docs/core-build-plan/` describe a design workflow in stages worked in three modes (`02`); a nested parametric model from Project down to Material (`05`); an element catalogue staged by LOD; IS 1200 and RICS NRM measurement from component formulas (`06`); discipline layers with ISO 19650 review states (`07`); one agent runtime with several profiles, deterministic referees, a context pack and self-audit (`08`); a workspace with one, two or four linked windows (`09`, D-040); renders guided by the 3D view (`10`, D-047); a Rust core compiled to WebAssembly, a Python server and PostgreSQL 18 (`11`, D-067); seven build phases B0 to B6 with the first paid product after B1 (`12`); and modules with contract cards (`14`). The plan names Snaptrude as a competitor and chooses to compete "where they are thin: Indian codes and rates, component-level quantities, open AI choice, price" (`12` §12.6). Section 18.8 re-examines that sentence.
+**The plan.** The plan files in `docs/core-build-plan/` describe a design workflow in stages worked in three modes (`02`); a nested parametric model from Project down to Material (`05`); an element catalogue staged by LOD; IS 1200 and RICS NRM measurement from component formulas (`06`); discipline layers with ISO 19650 review states (`07`); one agent runtime with several profiles, deterministic referees, a context pack and self-audit (`08`); a workspace with one, two or four linked windows (`09`, D-040); renders guided by the 3D view (`10`, D-047); a Rust core compiled to WebAssembly, a Python server and PostgreSQL 18 (`11`, D-067); seven build phases B0 to B6, of which B1 is Release 1, a desktop application (`12`, D-213); and modules with contract cards (`14`). The plan names Snaptrude as a competitor and chooses to compete "where they are thin: Indian codes and rates, component-level quantities, open AI choice, price" (`12` §12.6). Section 18.8 re-examines that sentence.
 
 **What is built** (measured, 12 December 2026):
 
@@ -238,9 +238,9 @@ Each area gives: what Snaptrude has (with its label); what Arcazar plans; the ga
 
 **Gap: High** for selling to practices; not urgent while the product is local only (D-061). A practice of ten cannot buy a one-person product.
 
-**Where the plan differs.** The isolation rule is testable: every record carries account and project, tools are bound to the project, row-level security is forced on every table (D-105), and a leak test with two separate accounts is a go-live gate (D-110). Snaptrude states that its AI queries are "ring-fenced" (vendor claim).
+**Where the plan differs.** The isolation rule is testable: every record carries account and project, tools are bound to the project, row-level security is forced on every table (D-105), and a leak test with two separate accounts runs on every change; it is a gate if the service is hosted (D-110, D-214). Snaptrude states that its AI queries are "ring-fenced" (vendor claim).
 
-**Roadmap.** One person per account (D-006) until the whole pipeline has run with one account, tested hands-on on this computer over an extended period. Office accounts (owner, editor, viewer, plus an export permission), all roles including Structural engineer, Licensed technical person and the six-role table, and share links come in the last group of B5: B5.10 Office accounts and roles, B5.11 Share links, B5.12 Comments and review by others (D-110).
+**Roadmap.** One person per account (D-006) until the whole pipeline has run with one account, tested hands-on in real use over an extended period. Office accounts (owner, editor, viewer, plus an export permission), all roles including Structural engineer, Licensed technical person and the six-role table, and share links come in the last group of B5: B5.10 Office accounts and roles, B5.11 Share links, B5.12 Comments and review by others (D-110).
 
 ### SF-02 Site, location and context
 
@@ -264,7 +264,7 @@ Each area gives: what Snaptrude has (with its label); what Arcazar plans; the ga
 
 **Where the plan differs.** The space-type library gives the programme meaning that labels do not have. The D-102 circulation rule is a real check.
 
-**Roadmap.** B0.15: programme import from CSV and XLSX and the brief panel (D-104). B0.15 also turns a typed brief into a programme and holds the agents' task for it, moved from B0.7 (D-166 item 3, D-172). Code parses the sheet; the model only maps columns. B1: PDF and deed intake through the quarantined reader, with extracted values shown beside their source.
+**Roadmap.** B0.15: programme import from CSV and XLSX and the brief panel (D-104). B0.15 also turns a typed brief into a programme and holds the agents' task for it, moved from B0.7 (D-166 item 3, D-172). Code parses the sheet; the model only maps columns. B1: PDF intake through the quarantined reader, with extracted values shown beside their source.
 
 ### SF-04 Sketching and concept
 
@@ -276,19 +276,19 @@ Each area gives: what Snaptrude has (with its label); what Arcazar plans; the ga
 
 **Where the plan differs.** One promotion path from bubble to room to plan in one kernel. Ghosts that never overwrite the designer's work.
 
-**Roadmap.** B1, the site and concept studio.
+**Roadmap.** B1, Release 1.
 
 ### SF-05 Massing and form
 
 **Snaptrude has** push-pull, booleans, split into storeys, edge and vertex editing (vendor claim), and AI envelope, core and massing options "from a handful to hundreds" (press relaying the vendor, AEC Magazine, 29 October 2026).
 
-**Arcazar has** blocks with floors and floor height and live FAR and coverage.
+**Arcazar has** blocks with floors and floor height, and FAR and coverage for the site.
 
 **Gap: High.** Massing options in quantity are Snaptrude's showcase.
 
 **Where the plan differs.** The model picks solver parameters; the solver and the core do the rest; the core's numbers appear on every option card; the person chooses.
 
-**Roadmap.** B0.7, built: the agent team makes massing options for a plot, side by side, each on its own option, and never merges them (D-166). B0.23: those options compared side by side. B1: options compared in full. Option scoring is a core batch job, not a set of agent copies. The solver is our own packer in the core (D-189).
+**Roadmap.** B0.7, built: the agent team makes massing options for a plot, side by side, each on its own option, and never merges them (D-166). B0.23: those options compared side by side. B1: options compared in full. Option scoring is a core batch job, not a set of agent copies. The layout engine is our own, in the core (D-189, D-217).
 
 ### SF-06 Space planning, stacking and blocking
 
@@ -300,7 +300,7 @@ Each area gives: what Snaptrude has (with its label); what Arcazar plans; the ga
 
 **Where the plan differs.** Published research supports caution with learned layout models and points to exact constraint solvers that can show their result is free of overlaps and inside the envelope ([GFLAN, arXiv 2512.16275](https://arxiv.org/html/2512.16275v1); [arXiv 2512.18034](https://arxiv.org/html/2512.18034v3); not re-read). The rule proposed is: the solver proposes, the core judges, and no room enters the model before the core re-checks it.
 
-**Roadmap.** The solver trial is done: our own packer, in the core (D-189). Space layout as an agent stage arrives at B1, sequential on one branch.
+**Roadmap.** The solver trial is done: our own engine, in the core (D-189). In B1 it works on shared walls, with columns, doors, windows and furniture placed by rule, and a judge that shares no code with it (D-217). Space layout as an agent stage arrives at B1, sequential on one branch.
 
 ### SF-07 Design options and variants
 
@@ -318,13 +318,13 @@ Each area gives: what Snaptrude has (with its label); what Arcazar plans; the ga
 
 **Snaptrude has** layered walls, slabs, flooring, ceilings and simple roofs; library doors, windows and stairs; simple columns and beams (confirmed in documentation). Curtain walls exist as a wall type; depth not documented. Railings and slab openings were not found. Walls stop being parametric when edited. Documented depth is about LOD 200 to 300; "LOD 400" is a vendor claim.
 
-**Arcazar plans** walls, slabs, openings and the rest from B2. Nothing is in code.
+**Arcazar plans** walls, slabs, openings, stairs, columns and furniture in B1 (D-216), and the rest from B2. Nothing is in code.
 
 **Gap: Critical in time** (they ship; Arcazar does not). **Medium in plan quality.**
 
 **Where the plan differs.** LOD is a label a named person assigns at a gate. The software reports "information completeness" against Arcazar's own checklists per deliverable (concept, preliminary, sanction, tender, construction, as built). Quantities are tied to measurable compositions.
 
-**Roadmap.** B1: plans with cores and typical floors as scaled vector PDF (label 200). B2a: a 3D raise with engineer-accepted frame and footing sizes (label 200). B2b: typed architecture, details and schedules (LOD 300 architecture). B4: LOD 350, meaning derived penetrations and sleeves only. B5, last group, on its entry conditions: LOD 400 only as a "BBS draft for checking". **Do not market any LOD level until a reference project passes a published audit.**
+**Roadmap.** B1: plans with real elements, the 3D raised from them, and schedules (label 200). B2, first part: engineer-accepted frame and footing sizes (label 200). B2, second part: checked typed architecture and details (LOD 300 architecture). B4: LOD 350, meaning derived penetrations and sleeves only. B5, last group, on its entry conditions: LOD 400 only as a "BBS draft for checking". **Do not market any LOD level until a reference project passes a published audit.**
 
 ### SF-09 Object library, families and materials
 
@@ -354,13 +354,13 @@ Each area gives: what Snaptrude has (with its label); what Arcazar plans; the ga
 
 **Snaptrude has** Present Mode sheets. What the help centre documents: no door or window schedules, no tags, no detail views, views that refresh only on "Update all views", a title block that is a picture, and program tables that paste in as static tables (confirmed in documentation, 29 October 2026). Plan views with BIM objects go into PDF as images. It also exports DWG and RVT; what a DWG export contains is not verified.
 
-**Arcazar plans** a B2 drawing set: sheet list, graphic standards, automatic dimensions, tags and schedules, and a sanction set. The plan 12 B2 test is a set that opens in AutoCAD with no clean-up, three working architects, and quantities that match a hand take-off.
+**Arcazar plans** drawing sheets in B1: sheet list, graphic standards, automatic dimensions, tags and schedules (B2.6), and a sanction set in B2. The plan 12 B2 test is a set that opens in AutoCAD with no clean-up, three working architects, and quantities that match a hand take-off.
 
 **Gap: High in time.** The plan is ahead; the product is not.
 
 **Where the plan differs.** Door and window schedules, tags and detail views from the model; a drawing is a view that stays bound to the model; vector output only.
 
-**Roadmap.** B1: the preliminary design set as scaled vector PDF. B2a: the sanction set as vector PDF and the format the portal spike proves. B2b: architectural working drawings. Until the spike passes, the claim is "vector PDF and DXF for the licensed person to finish and file". The words "portal-ready" are not used.
+**Roadmap.** B1: drawing sheets and the preliminary design set as scaled vector PDF and DXF. B2, first part: the sanction set as vector PDF and the format the portal spike proves. B2, second part: architectural working drawings. Until the spike passes, the claim is "vector PDF and DXF for the licensed person to finish and file". The words "portal-ready" are not used.
 
 ### SF-12 Schedules, quantities and cost
 
@@ -372,13 +372,13 @@ Each area gives: what Snaptrude has (with its label); what Arcazar plans; the ga
 
 **Where the plan differs.** A measured bill against a cost tracker. This is one of the three parts of Arcazar's distinct ground.
 
-**Roadmap.** B1: area statement, FAR statement with any purchasable-FAR charge, and an area-rate estimate. The term "super built-up" is not used. B2b: a tender BOQ with derived and declared items, formwork, a steel allowance and rate build-up.
+**Roadmap.** B1: area statement, FAR statement with any purchasable-FAR charge, and an area-rate estimate. The term "super built-up" is not used. B2, second part: a tender BOQ with derived and declared items, formwork, a steel allowance and rate build-up.
 
 ### SF-13 Analysis and rule checking
 
 **Snaptrude has** sun hours, shadow and solar path; zoning limits the user types in; and regulation look-up by web search with links to sources (vendor claim). No accessibility checks were found.
 
-**Arcazar plans** rule sheets in which every value has a clause, a source, an adoption status and an assurance level (A0 to A3). The rule engine computes; "the AI does no arithmetic" (D-007; `04` §4.3). The any-city rule sheet with community sheets stands, with the ten UP cities and Delhi of D-008, built in B1 (D-108). Verified packs in the extended rule format are a second layer.
+**Arcazar plans** rule sheets in which every value has a clause, a source, an adoption status and an assurance level (A0 to A3). The rule engine computes; "the AI does no arithmetic" (D-007; `04` §4.3). The any-city rule sheet stands. B1 covers the whole of Uttar Pradesh: the state's base, the differences of an authority and the overlays of a zone (D-215). Delhi comes in B2.5 (D-213). Verified packs in the extended rule format are a second layer.
 
 **Gap: Medium.** Sun analysis is missing until B1. The rule engine is not started.
 
@@ -396,7 +396,7 @@ Each area gives: what Snaptrude has (with its label); what Arcazar plans; the ga
 
 **Gap: Low** for renders. **Medium** for presentation.
 
-**Roadmap.** B1: client presentation. B3: the render studio. B5.11: share links (D-110).
+**Roadmap.** B1: the preliminary design set; boards only if the owner orders them (B1.17). B3: the render studio. B5.11: share links (D-110).
 
 ### SF-15 Collaboration, versions and review
 
@@ -414,13 +414,13 @@ Each area gives: what Snaptrude has (with its label); what Arcazar plans; the ga
 
 **Snaptrude has** a Revit round trip. The current import keeps stairs and roofs as real stairs and roofs; beams, framing, curtain panels, ducts, pipes, railings and ramps become Mass; MEP equipment becomes Furniture (confirmed in documentation, 29 October 2026). IFC export is claimed as IFC 2x3 and IFC 4; IFC import is not documented. DWG, RVT and IFC exports run on Autodesk Platform Services.
 
-**Arcazar has** DXF in (built). It plans DXF and PDF out in B2 and IFC in B3.
+**Arcazar has** DXF in (built). It plans DXF and PDF out in B1 (B2.6) and IFC in B3.
 
 **Gap: High.** Snaptrude's route into practices is that they keep their Revit families.
 
 **Where the plan differs.** Its own DXF reader and writer and its own IFC writer, with no dependence on Autodesk's service.
 
-**Roadmap.** B2: DXF is what Arcazar writes. The DWG route is decided at B2 entry by the portal spike; no document claims DWG before that. The evidence found so far points to a DWG prepared to the authority's own layers (section 18.6.2). B3: IFC export from an own Rust writer, browser import through web-ifc, validation with IfcOpenShell on the server. The plan 12 B3 test stands: quantities for one real building match and the IFC opens cleanly in Revit.
+**Roadmap.** B1: DXF is what Arcazar writes. The DWG route is decided at B2 entry by the portal spike; no document claims DWG before that. The evidence found so far points to a DWG prepared to the authority's own layers (section 18.6.2). B3: IFC export from an own Rust writer, browser import through web-ifc, validation with IfcOpenShell on the server. The plan 12 B3 test stands: quantities for one real building match and the IFC opens cleanly in Revit.
 
 ### SF-17 AI, agents and orchestration
 
@@ -535,13 +535,13 @@ Everything in the "AI story" and "Depth" columns is the vendor's own description
 | Difference | Against Snaptrude | Against the field (section 18.6) | Status in Arcazar |
 | --- | --- | --- | --- |
 | **Indian rules on a rule sheet**, each value with clause, source, adoption status and assurance, computed by the core | A real difference. Snaptrude has typed-in limits and AI look-up | ArchitectAI offers a free look-up for 8 cities, none in UP. The authority's own system is the final judge | Built in B0.6, B0.20 and B0.22; the values wait for a person's reading (D-172, D-173) |
-| **IS 1200 quantities**, component by component, each BOQ line traceable to elements | A real difference. Snaptrude has one figure per type | Not found in any tool in the field table. BRIXX claims a BOQ; method unknown | Not built. B2b |
-| **Authority drawings**: a sanction set in the form the authority accepts | A real difference. Snaptrude documents no door or window schedules, tags or detail views, and nothing for Indian authorities | The AutoCAD habit already produces these drawings, by hand. The portal's file rules are not yet known to this project | Not built. B2a, after the portal spike |
+| **IS 1200 quantities**, component by component, each BOQ line traceable to elements | A real difference. Snaptrude has one figure per type | Not found in any tool in the field table. BRIXX claims a BOQ; method unknown | Not built. B2, second part |
+| **Authority drawings**: a sanction set in the form the authority accepts | A real difference. Snaptrude documents no door or window schedules, tags or detail views, and nothing for Indian authorities | The AutoCAD habit already produces these drawings, by hand. The portal's file rules are not yet known to this project | Not built. B2, first part, after the portal spike |
 | **Every figure traceable**; command log; replay; proposals sealed before a person looks | A difference in degree. Snaptrude publishes no record format | **Contested.** Motif sells plan-first agents, restorable history, role limits and conflict handling | Command log and branches exist. The rest is design |
 | **No dependence on Autodesk's service for export** | A real difference | Not examined for others | DXF built; IFC at B3 |
-| **Open tool server for any AI model** | A difference against Snaptrude only | **Not a difference.** Qonic has it; Revit 2027 has it | Built in B0.7; reached from this computer only until go-live (D-148, D-170) |
+| **Open tool server for any AI model** | A difference against Snaptrude only | **Not a difference.** Qonic has it; Revit 2027 has it | Built in B0.7; reached from this computer only (D-148, D-170) |
 | **Version history and branches** | Snaptrude claims history; restore not documented | **Not a difference.** Motif sells restore | Branches exist in the core |
-| **Schedules** | **Not a difference for rooms.** Snaptrude has Custom Program Sheets. A difference for doors and windows | — | Not built. B2b |
+| **Schedules** | **Not a difference for rooms.** Snaptrude has Custom Program Sheets. A difference for doors and windows | — | Not built. B1 (B2.6) |
 
 ---
 
@@ -571,19 +571,19 @@ Snaptrude stays in this analysis as the **technology yardstick** for early desig
 
 ### 18.8.3 The conclusion
 
-**The product statement.** Arcazar BIM Studio is a browser application for architects, India first, that takes a building project from a brief and a plot to coordinated 3D BIM, drawings, quantities and renders, with AI agents working beside the designer and a person approving every step that matters. Every figure is computed by the core and can be traced; a language model chooses parameters and never produces geometry, areas, quantities or rule results.
+**The product statement.** Arcazar BIM Studio is a desktop application for architects, India first, that takes a building project from a brief and a plot to coordinated 3D BIM, drawings, quantities and renders, with AI agents working beside the designer and a person approving every step that matters. Every figure is computed by the core and can be traced; a language model chooses parameters and never produces geometry, areas, quantities or rule results.
 
-**Proof is how Arcazar is built. It is not, by itself, what a buyer pays for.** What is sold first is one job done end to end for one authority.
+**Proof is how Arcazar is built. It is not, by itself, what a buyer pays for.** What comes first is one job done end to end.
 
-**The first paid product is the B1 site and concept studio** (proposal; owner item FO-4, `docs/core-build-plan/12-phases-and-packages.md` § 12.7). For one UP regulatory family and its authorities: plot in; the rule sheet with clause references; envelope and permissible area; a programme fitted against it; options compared; a feasibility report and a preliminary design set (scaled vector plans, site plan, area statement, FAR statement with any purchasable-FAR charge, approval-route note, area-rate estimate). It covers Council of Architecture fee stages 1 to 3.
+**Release 1 is the design application** (D-213). For the whole of Uttar Pradesh: plot in; the rule sheet with clause references; envelope and permissible area; a programme fitted against it; options compared; a feasibility report and a preliminary design set (scaled vector plans, site plan, area statement, FAR statement with any purchasable-FAR charge, approval-route note, area-rate estimate). It covers Council of Architecture fee stages 1 to 3 and the plans of stage 4.
 
-**The second paid step is the B2a sanction set**, for buildings up to 15 m and four storeys that are not special buildings, after the portal spike passes.
+**Release 2 adds the sanction set**, for buildings up to 15 m and four storeys that are not special buildings, after the portal spike passes.
 
 **Arcazar's distinct ground** is verified Indian rules, IS 1200 quantities and authority drawings. Trust in general is contested ground. Proof is what makes the distinct ground believable: a rule value with its clause beside it, a quantity that traces to its elements, a drawing that stays bound to the model.
 
 **What changes in practice.**
 
-1. The benchmark for the first product is not Snaptrude's feature list. It is: does a UP architect get a feasibility report and a preliminary design set for a real plot faster and with fewer errors than with AutoCAD and Excel?
+1. The benchmark for Release 1 is not Snaptrude's feature list. It is: does a UP architect get a feasibility report and a preliminary design set for a real plot faster and with fewer errors than with AutoCAD and Excel?
 2. The benchmark for the second is: does the sanction set go through the authority's scrutiny with fewer returns?
 3. Snaptrude's agent count is not a target. Arcazar's first agents are a small team, at most four tasks at once, each on its own option (D-166).
 4. Public claims follow tests. No LOD level is marketed until a reference project passes a published audit. Evaluation scores are published when they exist; they are not the sales message.
@@ -592,7 +592,7 @@ Snaptrude stays in this analysis as the **technology yardstick** for early desig
 
 | Subject | Figure | Label |
 | --- | --- | --- |
-| Plausible Arcazar seat price | ₹2,500 to ₹3,500 a month before GST | Proposal, no market evidence |
+| Plausible Arcazar seat price, only if the service is ever sold (D-213) | ₹2,500 to ₹3,500 a month before GST | Proposal, no market evidence |
 | Cost of one "plot and brief to LOD 300" run, sequential design | About ₹90 to ₹250 | Estimate, not measured |
 | The same run, parallel design | About ₹1,100 to ₹2,500 | Estimate, not measured |
 | AI cost per architect per month, sequential design | About ₹1,300 to ₹1,900 | Estimate, not measured |
@@ -614,22 +614,22 @@ They are stated as strongly as the evidence allows. None is answered by argument
 5. **Trust will have been sold for years before Arcazar ships.** Motif and Qonic market plan-first agents, restore and conflict handling now. Autodesk has an assistant and MCP. Arcazar's stricter design is unbuilt and its first agent has not run.
 6. **Being Indian and in the browser has been tried.** Infurnia has offered cloud BIM from Bengaluru since 2014 without taking the market.
 7. **A government route exists that Arcazar does not have.** BRIXX grew from a central-government project and is aimed at institutions. If a state adopts a tool for plan scrutiny, that tool sets the format. This is not verified (U-01), which is itself a reason to check.
-8. **The first paid product may be the wrong one.** A feasibility report and preliminary set cover fee stages 1 to 3, where an architect may be least willing to pay for software. The sanction set may be the job with real pain. Or the reverse. No one has been asked.
+8. **The order of the releases may be wrong.** Release 1 covers fee stages 1 to 3, where an architect may gain least from new software. The sanction set may be the job with real pain. Or the reverse. No one has been asked.
 9. **Nothing here is tried.** No hands-on try-out of Arcazar by the owner, no hands-on use of Snaptrude or any other tool by anyone on the project, no user conversation. Every rating in section 18.5 is a judgement from documents.
 
 ### 18.8.5 What market evidence is missing, and how to get it
 
 | Missing | Why it matters | How to get it | Item |
 | --- | --- | --- | --- |
-| What small UP practices will pay, and for what first | It decides FO-4 and FO-7 | The field study; ten pricing conversations | U-24 |
+| What small UP practices will pay, and for what first | It decides the order of later releases, and FO-7 if the service is sold | The field study; ten pricing conversations | U-24 |
 | What they spend on software now; Indian prices of Revit, AutoCAD LT and Snaptrude | The real price comparison | Reseller quotes | U-25 |
-| The file format and layer rules of the UP development-authority portal | It decides whether the sanction set can be sold at all | The portal's drawing manual and one test upload by a licensed person (the portal spike). The UPSIDA Smart DCR scrutiny manual is on the reading list | U-03, U-04 |
+| The file format and layer rules of the UP development-authority portal | It decides whether the sanction set can be filed at all | The portal's drawing manual and one test upload by a licensed person (the portal spike). The UPSIDA Smart DCR scrutiny manual is on the reading list | U-03, U-04 |
 | What Snaptrude, ArchitectAI and BRIXX do on a UP plot | Every statement about them is second-hand | One hands-on hour each on one UP plot | U-39, U-25, U-01 |
 | Whether Motif's and Qonic's agent features work as described | "Contested" rests on trade press | A one-hour trial of each on a small model | U-02 |
 | How consultants serving small UP practices send information | It shapes B3 | The field study | U-21 |
 | Office machines, screens, shared logins, authenticators | It shapes the interface and the approval design | Measure five real office machines | U-23 |
 
-**The field study.** Five practising architects from small UP offices (the working architects who test every phase). Run now and at each phase end. It covers: six interface tasks on a paper or clickable prototype; what they would pay for first; how their consultants send information; shared logins and authenticators; their office machines; and a hands-on hour with Snaptrude's free plan, ArchitectAI and BRIXX on one UP plot. Its result may change the order of the paid products.
+**The field study.** Five practising architects from small UP offices (the working architects who test every phase). Run now and at each phase end. It covers: six interface tasks on a paper or clickable prototype; what they would pay for first; how their consultants send information; shared logins and authenticators; their office machines; and a hands-on hour with Snaptrude's free plan, ArchitectAI and BRIXX on one UP plot. Its result may change the order of the later releases.
 
 ---
 
@@ -690,7 +690,7 @@ Anthropic's own guidance is to use the simplest pattern that works. Its multi-ag
 
 | Form | Phase | Adds |
 | --- | --- | --- |
-| 2 | B1 | A pipeline of stages as a code template; decision points; PDF and deed intake through the quarantined reader; option branches in parallel (never merged) and read-only work in parallel |
+| 2 | B1 | A pipeline of stages as a code template; decision points; PDF intake through the quarantined reader; option branches in parallel (never merged) and read-only work in parallel |
 | 3 | B2 | Stage workflows for elements, documents and submission (space layout is already a sequential B1 stage), in sequence; merge by re-execution only for provably disjoint tasks with a measured gain |
 | 4 | B3 | Structure and services import workflows |
 | 5 | B4 | Coordination for any two accepted disciplines; delegation grants; Agent Studio |
@@ -702,7 +702,7 @@ Anthropic's own guidance is to use the simplest pattern that works. Its multi-ag
 
 ### 18.9.4 The layout solver: the proposer apart from the judge
 
-**Settled on 2026-12-24 (D-189).** The trial of B0.16 chose our own packer, in the core. What follows was written before it.
+**Settled on 2026-12-24 (D-189).** The trial of B0.16 chose our own engine, in the core; its method is now that of D-217. What follows was written before both.
 
 The solver turns the programme into room rectangles on the planning grid, with constraints for overlap, envelope, area band and adjacency. A fixed seed and a single search worker make it reproducible. The candidate is Google OR-Tools CP-SAT (Apache-2.0 per the technology list; the licence is re-read on the day it enters `docs/libraries.md`), running on the server. Its output is only a proposal. The Rust core re-checks every room before a command reaches the model, and every official number comes from the core.
 
@@ -753,10 +753,10 @@ The roadmap is `docs/core-build-plan/12-phases-and-packages.md`; each improvemen
 
 | Phase | What the user can do at the end | What it answers in the field |
 | --- | --- | --- |
-| **B0** Foundations and first working slice | Enter a plot in one UP authority; see the rule sheet with clauses; see the envelope and permissible area; fit a programme; plan rooms; get a feasibility report in which every number can be traced; ask the agent team for options and keep or discard them (D-166). Not for outside users | Nothing in the market yet. It is internal proof, tried by the owner |
-| **B1** Site and concept studio: first paid product | Site context, sun and shadow, options compared, feasibility report, preliminary design set, client presentation | Snaptrude's early-design chain (SF-02 to SF-07, SF-13, SF-14), for one UP regulatory family, with the rule sheet Snaptrude lacks. Against the status quo: the same job as AutoCAD and Excel, faster |
-| **B2a** Sanction set | A sanction set for buildings up to 15 m and four storeys that are not special buildings, as vector PDF and the format the portal spike proves | The authority scrutiny systems. No vendor in the field table documents this for UP |
-| **B2b** Working drawings and tender BOQ | Architectural working drawings and a tender BOQ for a house or small building | SF-08, SF-11, SF-12: where Snaptrude hands off to Revit |
+| **B0** Foundations and first working slice | Enter a plot in one UP authority; see the rule sheet with clauses; see the envelope and permissible area; fit a programme; plan rooms; get a feasibility report in which every number can be traced; ask the agent team for options and keep or discard them (D-166). Not for outside users | Nothing in the market yet. It is internal proof |
+| **B1** Release 1: the design application | On the architect's own computer: a building from plot to dimensioned plans with real elements, 3D, options compared, feasibility report, preliminary design set | Snaptrude's early-design chain (SF-02 to SF-08, SF-13) and its sheets (SF-11), for Uttar Pradesh, with the rule sheet Snaptrude lacks. Against the status quo: the same job as AutoCAD and Excel, faster |
+| **B2, first part** Sanction set | A sanction set for buildings up to 15 m and four storeys that are not special buildings, as vector PDF and the format the portal spike proves | The authority scrutiny systems. No vendor in the field table documents this for UP |
+| **B2, second part** Working drawings and tender BOQ | Architectural working drawings and a tender BOQ for a house or small building | SF-08, SF-11, SF-12: where Snaptrude hands off to Revit |
 | **B3** 3D BIM, element library, render studio | Work in 3D; exchange with consultants; export IFC; render; full tender set for a consultant-led building | SF-14, SF-16; Revit and Archicad |
 | **B4** Structure and review | Review with consultants; coordinate any two accepted disciplines | SF-15 (review); Motif's agent features |
 | **B5** Delivery, estimation, building services, then working together | Tender-ready package with cost plan; services authored last (D-041); a "BBS draft for checking"; then, as the last group, office accounts and roles, share links, comments and review by others (B5.10 to B5.12, D-110) | Snaptrude's "LOD 400" claim, taken literally and late; SF-01, SF-15 and Motif's team features, once the pipeline is proven with one account |
@@ -794,15 +794,15 @@ By theme only. Row by row, each item is a row of `docs/core-build-plan/17-improv
 | First slice of the design graph | B0.14 |
 | Re-scope of B0.7 to plan, approve, run, show the difference | B0.7, built as a supervised team (D-166) |
 | Interface prototype and stopwatch trial | The field study; D-040 stays current (FO-8) |
-| Layout solver | Our own packer in the core, after the trial (D-189) |
+| Layout solver | Our own engine in the core (D-189), on shared walls (D-217), B1 |
 | Option fan-out and scoreboard | B0.7: option branches in parallel, never merged (D-166). B1: scoring as a core batch job |
 | Value engine with provenance; salsa spike | Memo tables in B0.14; salsa at trigger |
 | Orchestrator with parallel workers and merge | Form 2 at B1 is a sequential pipeline. Merge is form 3 at B2, on a measured gain |
-| Present boards; share link | B1 client presentation; share links in B5.11 (D-110) |
+| Present boards; share link | Boards only if the owner orders them (B1.17); share links in B5.11 (D-110) |
 | Brief intake from PDF | B1, through the quarantined reader |
 | Sun hours and shadow | B1 |
 | Office workspaces with roles | B5.10, the last group of B5 (D-110) |
-| Rooms to walls; drawings exit test; LOD ladder | B2. The LOD ladder is the phase table of `docs/core-build-plan/15-architecture.md`; the software reports information completeness |
+| Rooms to walls; drawings exit test; LOD ladder | Walls and sheets in B1; the exit test of the sanction set in B2. The LOD ladder is the phase table of `docs/core-build-plan/15-architecture.md`; the software reports information completeness |
 | IFC export; Revit route | B3; the plan 12 B3 test stands |
 | Discipline agents in parallel | B4, sequential by default |
 | Live co-editing | B5.10, the last group of B5 (D-110) |
@@ -812,7 +812,7 @@ By theme only. Row by row, each item is a row of `docs/core-build-plan/17-improv
 
 - **The owner tries what exists first.** Nothing built has been tried hands-on. A cap on packages waiting for a try-out was proposed (O-13); the answer is no cap, and Claude may run a try-out (D-121).
 - **The model core is rebuilt once and first**, because 61% of the source lines of the model and core-api crates are marked "rewrite" and everything later stands on it.
-- **Rules, then the report, then the agent.** The rule sheet and the feasibility report are the first paid product's substance. The agent works beside them.
+- **Rules, then the report, then the agent.** The rule sheet and the feasibility report are the substance of Release 1. The agent works beside them.
 - **A foundation change enters only with a confirmed fault or a measured need.**
 
 **The main risks are two, not one.** Time: one owner, against funded teams that ship monthly. And evidence: no user has been asked anything. The answer to the first is a narrow first product. The answer to the second is the field study.
@@ -919,12 +919,12 @@ What Snaptrude does or does not do is set out in sections 18.2 to 18.5. Statemen
 | 8 | A new project for every import | Re-import updates in place |
 | 9 | A manual "update all views" | Views are live, or clearly marked stale |
 | 10 | One-shot generation that replaces your work | Ghost proposals beside your work, kept only when you choose |
-| 11 | Options locked behind a paid plan | Options are branches; pricing is the owner's (owner item FO-7) |
+| 11 | Options locked behind a paid plan | Options are branches, open to everyone; the application has no plans or prices (D-213) |
 | 12 | Non-standard shortcuts | The ones architects already know |
 | 13 | Hiding the cost of agent runs | The estimate before approval; caps on by default |
 | 14 | Silent defaults on import | A note for every blank |
 | 15 | Mandatory updates in the middle of a project | A project stays on its core version until the person moves it |
-| 16 | A marketplace or application builder now | Saved recipes. An open tool server is expected of any product and gives no edge; ours is built in B0.7 and reached from this computer only until go-live (D-148, D-170) |
+| 16 | A marketplace or application builder now | Saved recipes. An open tool server is expected of any product and gives no edge; ours is built in B0.7 and reached from this computer only (D-148, D-170) |
 | 17 | GPL code, including LibreDWG, Neo4j and topologicpy | The licence rule |
 | 18 | Sizing the first agent to a competitor's claim of about 100 parallel copies (claimed in a press interview, 8 December 2026) | A small team first: at most four tasks at once, each on its own option, and a person keeps one (D-166) |
 | 19 | A single global rule set | The rule sheet for any city; verified packs per regulatory family |

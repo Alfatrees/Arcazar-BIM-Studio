@@ -5,10 +5,10 @@ type: plan
 section: 10
 status: approved
 owner: Prakash
-updated: 2026-12-12
+updated: 2027-01-02
 summary: "Renders from image models guided by the live 3D view (D-047), render controls, walkthroughs and the reasons for the route"
-read_when: "Building the AI impression (B1), the render studio (B3) or high-resolution output and film (B5)"
-source: "Arcazar BIM Studio - Core Development Plan.html, section 10; revised 2026-12-12 to the adopted plan (D-103)"
+read_when: "Building the AI impression (B1.17, optional), the render studio (B3) or high-resolution output and film (B5)"
+source: "Arcazar BIM Studio - Core Development Plan.html, section 10; revised 2026-12-12 to the adopted plan (D-103); amended 2027-01-02 (D-213)"
 editable_by_agent: false
 ---
 # 10 Render studio
@@ -37,7 +37,7 @@ One render scene, stored in the project, feeds everything. The route has two par
 
 | Item | Phase | Note |
 | --- | --- | --- |
-| AI impression from a plain view | B1 | Part of the client presentation in the site and concept studio. Always labelled an impression. Several styles at once for boards; text edits of an image, labelled |
+| AI impression from a plain view | B1.17, optional (D-213) | Part of the boards for a client, built only if the owner orders them. Always labelled an impression. Several styles at once for boards; text edits of an image, labelled |
 | Live view with cameras, sun, materials and walkthrough paths; renders from image models guided by the live view | B3 | WebGL2 first; WebGPU only at a measured need (`docs/core-build-plan/11-technology.md` §11.7) |
 | Draft video | B3 | Recorded frame by frame from the live view |
 | Hand-off to other render tools: glTF, USD or IFC with materials, to Twinmotion, Unreal Engine, D5, Lumion, Enscape or V-Ray | B3 | Optional, for studios that keep their own tools |
@@ -59,7 +59,7 @@ Boards are report surfaces (`web.reports`), exported as vector PDF. Sharing a bo
 | **Prompt** | Prompts are templates filled from fields (style, time of day, people, materials). "Suggest a prompt" writes one from the model's own data (B3). No free text from uploaded or outside content reaches an image vendor. |
 | **Entourage** | People, trees, vehicles and furniture from the asset library, placed by hand or scattered by the agent. |
 | **Output** | Stills up to print size, 360 panoramas, video, a transparent background for presentation boards. Draft or high-resolution quality. |
-| **Queue** | Renders run as jobs on the server. Close the browser and come back. Each job shows its cost before it starts, and is checked against the spending caps; reaching a cap pauses the job with a card and never kills it. |
+| **Queue** | Renders run as jobs on the server. Close the browser and come back. Renders run on the person's own AI key. Each job shows its cost before it starts, and is checked against the spending caps; reaching a cap pauses the job with a card and never kills it. |
 | **Ask** | "A dusk view from the gate, warm interior lights, three people in the foreground." The agent sets the scene, and you adjust it. |
 
 Each image vendor's terms, data retention and price are recorded per vendor before it is used.

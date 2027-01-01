@@ -5,7 +5,7 @@ type: plan
 section: 5
 status: approved
 owner: Prakash
-updated: 2026-12-23
+updated: 2027-01-02
 summary: "The project model hierarchy, the design graph, compositions, level of development and information completeness, units, the shared component library, and project data with the pinned template library (D-117)"
 read_when: "Building the project model (B0.3, B0.14), project data and pins (B0.13, B0.14), the design graph, compositions and quantities (B2) or the shared library (B3)"
 source: "Arcazar BIM Studio - Core Development Plan.html, section 05; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
@@ -58,7 +58,7 @@ Repetition works at three scales: unit, floor and block. Edit a typical flat and
 | **Schedules** | Live tables of any element kind and any properties: doors, windows, finishes, rooms, reinforcement. |
 | **Quantities and cost** | Bill of quantities by trade, level, block or phase, linked back to elements. |
 | **Files** | IFC for other BIM tools, DXF and PDF for drawings, spreadsheets for tables, glTF and USD for rendering. |
-| **Tool interface** | The same commands the agents use, available to outside assistants and scripts in Python. The connection for outside assistants was built in B0.7; until go-live it is reached from this computer only (D-148, D-170). |
+| **Tool interface** | The same commands the agents use, available to outside assistants and scripts in Python. The connection for outside assistants was built in B0.7; it is reached from this computer only, unless hosting is ordered (D-148, D-170). |
 | **History** | Every change with its author, person or agent, the time and the reason. |
 
 ## 5.2 Element library
@@ -554,3 +554,70 @@ A project is a sealed container. It reads from a library that it can never chang
           |                                                               |
           +--- new version (v+1), stripped of project data <-- "Save to library"
 ```
+
+## 5.10 The building elements of Release 1
+
+Added 2 January 2027 (D-216, D-217). This is the one definition of the elements that the packages of Release 1 add to the model. A specification may add fields; it may not give an element, a command or a rule another meaning than here. Lengths are metres in the model. What is **computed** is worked out again at each change and never stored.
+
+### The elements
+
+| Element | Belongs to | What is stored | What is computed | Package |
+| --- | --- | --- | --- | --- |
+| **Storey** | The site | Name, elevation, floor-to-floor height, whether it is below ground | Order from bottom to top | B1.8 |
+| **Level** (exists) | A building element, and one storey | The storey it stands on; its own outline, height and use, each only where it differs from its building element; a height of its own only on the top floor | Floor area; what overhangs or steps back | B1.8 |
+| **Wall** | A level | Two ends, or an arc; type or thickness; which face the line is (centre, inner, outer); its height if not the storey's; whether it is outer, inner or only a room divider with no thickness | Joints, both faces, length, which rooms lie on each side | B2.2 |
+| **Room** (exists, Space) | A level | Name, type, number, and how it is bounded: a drawn outline, or the walls | With walls: its outline to the finished faces, net area, perimeter | B2.2 |
+| **Opening** | A wall | Door, window or plain opening; distance from the wall's first end; width, height, sill; type; hinge side and swing | Its place on the plan and in 3D, the rooms it joins | B2.3 |
+| **Slab** | A level | Outline if not the level's own; thickness; holes drawn by hand | Holes at stairs, lifts and shafts | B2.3 |
+| **Stair** | A level | Form (straight, dog-leg, L); start, direction, width, tread; the storey it reaches; the greatest riser wished for | Number of risers, riser height, landings, headroom | B2.3 |
+| **Core** | A building element | What it holds (stairs, lifts, shafts); outline; the storeys it runs through | Area on each level | B1.29 |
+| **Grid line** | A grid | Label, and whether the label is fixed; direction; position; whole or from where to where; main or secondary; bubbles; locked | Distances between lines | B2.9 |
+| **Column** | A building element | The two lines it stands on; offset from them; size; rotation; from which storey to which; locked; proposed or accepted by an engineer | Its place on each level | B2.9 |
+| **Beam** | A level | The line or wall it follows, from and to; width and depth; proposed or accepted | Span | B2.9 |
+| **Item** (furniture, fitting, appliance) | A room; it may be held by a wall or a counter | Family and size from the catalogue; place; rotation; mirrored; for a counter, its run | The free space it needs, and what stands in it | B1.24 |
+| **Dwelling** | A building element | Name, type, and the rooms that belong to it, on one level or several | Carpet and built-up area of the dwelling | B1.9 |
+| **Zone** (exists) | The site or a level | Use, and an outline if it has one | Area; spaces for parking; open space | B1.25, B1.29 |
+| **Sheet** | The project | Paper size, title block, and what is placed on it: views at a scale, schedules, texts | The drawing itself | B2.6 |
+
+Every element also carries two marks: **how it was made** (by hand, or by an agent and in which run), and, where a generator wrote it, **which generator and from what** (`made`). A change by hand ends the second mark for that part (B1.5). Each generator, B1.6, B1.27, B1.28 and B1.29 among them, is registered with B1.5.
+
+### Rules that hold for all of them
+
+1. **One wall between two rooms.** Moving it changes both. Walls that end on a moved wall go with it.
+2. **A room keeps its identity** when its walls change: it is followed to the room that covers most of it. If a room disappears, the person is told which.
+3. **An opening goes with its wall,** also when the wall is cut. A cut through an opening is refused with the reason. When the wall is deleted its openings go too, and the person is told which.
+4. **A chain of walls closes by itself up to 10 mm.** Beyond that the application says by how much it misses.
+5. **Area is measured to the finished wall face** and says so. Area to the wall centre is a second figure with its own name.
+6. **From room boxes to walls** is one step, "Make walls". It keeps every room's name, type and links, and can be undone.
+7. **Dragging a column** moves its grid line and every column on it, after a preview that shows the spans that change. With a modifier key only that column moves, up to 300 mm, as an offset from its line; beyond that a new partial line is offered. Walls on the line move only if the person says so.
+8. **A line put in between 2 and 3 is 2A.** Nothing is renumbered unless asked.
+9. **A column runs through every storey between its lowest and its highest.** One that stops in between is marked for the engineer.
+10. **Locked means locked** for people and agents alike: the move is refused and the reason is shown.
+11. **Several changes as one step.** A list of commands is stored whole or not at all, and undone in one step. B1.18 builds the sending of such a list; later packages use it.
+12. **Nothing here refuses an unusual building** (D-100). Only what cannot exist is refused, such as a door wider than its wall.
+
+### The commands
+
+Each is a command of the core, a tool on the screen with its parameters, and a tool of the agents (D-191). Names are fixed here so that packages agree.
+
+| Group | Commands | Package |
+| --- | --- | --- |
+| Storeys and levels | `storey.add`, `storey.set`, `storey.delete`, `level.set` | B1.8 |
+| Walls and rooms | `wall.add`, `wall.set`, `wall.move`, `wall.split`, `wall.delete`, `walls.make`, `room.set` | B2.2 |
+| Openings, slabs, stairs | `opening.place`, `opening.set`, `opening.delete`, `slab.set`, `stair.place`, `stair.set` | B2.3 |
+| Grid and structure | `gridline.add`, `gridline.set`, `gridline.move`, `gridline.delete`, `column.place`, `column.move`, `column.set`, `beam.place`, `beam.set`, `structure.accept` | B2.9 |
+| Items | `item.place`, `item.set`, `item.delete` | B1.24 |
+| Cores, and one grid for several buildings | `core.place`, `core.set`, `grid.share` | B1.29 |
+| Plot and surroundings | `context.bring`, `context.set`, `context.add`, `context.delete`, `feature.add`, `feature.set`, `feature.delete`, `ground.set`, `pad.set`, `pad.delete`, `plots.join`, `plots.part` | B1.1 |
+| Drawings underneath | `underlay.add`, `underlay.set`, `underlay.delete`, `trace.apply` | B2.13 |
+| Editing of any mix of elements | `elements.transform`, `elements.copy`, `elements.offset`, `elements.match`, `elements.lock`, `wall.trim`, `shape.edit`, `shape.combine`, `shape.split`, `group.set`, `group.delete`, `sketch.link`, `refline.add`, `refline.set`, `refline.delete`, `level.insert` | B1.25 |
+| Zones | `zone.add`, `zone.set`, with an outline, a level and a use | B1.25 |
+| Marks of made parts | `made.update`, `made.release` | B1.5 |
+| Dwellings and cost | `dwelling.set`, `dwelling.delete`, `cost.set_rates`, `cost.set_pro_forma` | B1.9 |
+| Sheets and drawing | `sheet.add`, `sheet.set`, `sheet.delete`, `sheet.place`, `sheet.take_off`, `drawing.annotate`, `drawing.unannotate`, `drawing.set_style` | B2.6 |
+
+Questions, which change nothing, are named in the specification that builds them. Those used across packages: `plan.brief` (B1.6), `options.propose` and `options.compare` (B1.7), `structure.check` and `structure.sizes` (B1.27), and the agents' tool `change.request` (B1.28). Joining two walls is `wall.set` with `join_with`; deleting a stair is `object.delete`.
+
+**Applying a proposal a second time** replaces what the same kind of generator wrote before in the same scope, in one step of undo. What a person made, changed or locked, and what an engineer accepted, stays. The one exception is a replacement that the person chose with the list of what goes in front of them; what is locked or accepted stays even then (B1.5). Furnishing takes over the items that the floor layout placed.
+
+What the core proposes comes as numbered candidates that an agent or a person applies, as massing does today: `plan.propose` and `plan.apply` (B1.6), `columns.propose` and `columns.apply` (B1.27), `furnish.propose` and `furnish.apply` (B1.28, on the templates of B1.24). `sheets.propose` and `sheets.apply` (B2.6). `plan.judge` (B1.26) measures a plan, whoever made it.

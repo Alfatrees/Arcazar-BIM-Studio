@@ -4,7 +4,7 @@ title: "Engineering rules"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-10
+updated: 2027-01-02
 summary: "The rules every change obeys: architecture, the three languages, libraries and licences, data and isolation, testing, security and performance budgets."
 read_when: "Before any design choice in a work package, and during the independent review."
 ---
@@ -103,10 +103,10 @@ Rules marked **[checked]** are enforced by the pipeline once work package B0.1 i
 ## 7. Security and privacy
 
 1. **Secrets never enter the repository, logs, prompts or error messages. [checked]** by the secrets scan. They are read from the environment.
-2. **Sign-in is delegated** to a hosted service. We never store passwords.
+2. **Sign-in.** The installed application has one simple local sign-in (D-213, B1.22). If the service is ever hosted (B1.20), sign-in is delegated to a hosted service. We never store passwords.
 3. **Every server route checks the session and the project** before doing anything.
 4. **Input from the browser, from files and from an AI model is validated** on the server before use.
-5. **Customer AI keys,** if allowed later, are stored encrypted and never returned to the browser.
+5. **A person's own AI keys** are stored encrypted and never returned to the browser.
 6. **Personal data** is kept to what the product needs, and a project can be exported in full and deleted on request.
 7. **Logs** carry identifiers, not content of drawings, briefs or chats.
 
@@ -127,7 +127,7 @@ Budgets are measured by the pipeline from the package that introduces them. A ch
 
 1. **Every session that writes a screen first loads the design skill and the design system file** named in the work package.
 2. **Design tokens only.** Colours, type sizes and spacing come from the design system. No literal values in components.
-3. **Keyboard and touch.** Every action reachable by pointer is reachable by keyboard. Touch targets are at least 44 px.
+3. **Keyboard and touch.** Every action reachable by pointer is reachable by keyboard. Touch targets are at least 44 px. Nothing may depend on hover or a right click alone, and no calculation, command or server answer may depend on the size of the screen, so that the mobile version can use it later (D-220).
 4. **Contrast** of text against its background is at least 4.5 to 1.
 5. **Screens are verified by looking at them:** a browser test with a screenshot, checked by the session and recorded as evidence.
 

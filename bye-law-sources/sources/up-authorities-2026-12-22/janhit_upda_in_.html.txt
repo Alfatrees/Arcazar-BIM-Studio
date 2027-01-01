@@ -1,0 +1,1442 @@
+
+
+<!DOCTYPE html>
+
+<html>
+<meta http-equiv="content-type" content="text/html;charset=UTF-8" />
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1" />
+
+    
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" type="text/css" href="https://janhit.upda.in/css/theme3.css">
+    <link rel="stylesheet" type="text/css" href="https://janhit.upda.in/css/internalpanelDesign3.css">
+
+    <link rel="stylesheet" type="text/css" href="https://janhit.upda.in/css/animate.css">
+
+    <title>HUPD</title>
+
+
+    
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+    <link href="css/sweetalert.css" rel="stylesheet" />
+    <script src="./js/sweetalert.min.js"></script>
+
+
+    <script>
+        var texts = ["Housing & Urban Planning Department, Uttar Pradesh", "आवास एवं शहरी नियोजन विभाग, उत्‍तर प्रदेश"];
+        var count = 0;
+        function changeText() {
+            $("#txtchng").text(texts[count]);
+            count < 3 ? count++ : count = 0;
+        }
+        setInterval(changeText, 1000);
+    </script>
+
+    <!-- <script>
+		$(document).ready(function(){
+			$("#hide").click(function(){
+				// $("#hidden_content").fadeOut("slow");
+				// $("#hidden_content").animate({width: "0px", height:"0px"}).fadeOut("slow");
+				// $("#showbutton").addClass("animated slideInRight displayblock").show(1000);
+				$("#hidden_content").toggleClass("animated fadeOutLeftBig").hide("slow");
+				$("#showbutton").toggleClass("animated slideInRight displayblock");
+				$("#authority").toggleClass("animated slideInRight displayblock");
+			});
+		});</script> -->
+
+
+
+    <script>
+        $(document).ready(function () {
+            $('input').attr('autocomplete', 'off');
+            $('form').attr('autocomplete', 'off');
+        });
+    </script>
+
+
+
+
+
+    <style>
+        /* start voucher popup */
+        .voucherpopup {
+        }
+
+            .voucherpopup .close {
+                margin-top: -50px;
+                background-color: #ec2028;
+                opacity: 0.9;
+                font-size: 35px;
+                padding: 0px 20px;
+                color: #fff;
+            }
+
+            .voucherpopup .modal-content {
+                border: 1px solid rgba(236,32,40,.9);
+                border: 2px solid #ec2028;
+            }
+
+            .voucherpopup .modal-body h2 {
+                text-align: center;
+                font-family: 'TondoCorp-Light';
+                font-size: 22px;
+                color: #ec2028;
+            }
+
+            .voucherpopup .modal-body label {
+                font-size: 16px;
+            }
+        /* end voucher popup */
+
+
+        p {
+            margin-bottom: 3px;
+        }
+
+
+        .btn-close {
+            color: #aaa;
+            font-size: 30px;
+            text-decoration: none;
+            position: absolute;
+            right: 5px;
+            top: 0;
+        }
+
+        .modal:before {
+            content: "";
+            display: none;
+            background: rgba(0, 0, 0, 0.6);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 10;
+        }
+
+        .modal:target:before {
+            display: block;
+        }
+
+        .modal:target .modal-dialog {
+            -webkit-transform: translate(0, 0);
+            -ms-transform: translate(0, 0);
+            transform: translate(0, 0);
+            top: 20%;
+        }
+
+        .modal-dialog {
+            background: #fefefe;
+            border: #333 solid 1px;
+            border-radius: 5px;
+            margin-left: -200px;
+            position: fixed;
+            left: 50%;
+            top: -100%;
+            z-index: 11;
+            width: 360px;
+            -webkit-transform: translate(0, -500%);
+            -ms-transform: translate(0, -500%);
+            transform: translate(0, -500%);
+            -webkit-transition: -webkit-transform 0.3s ease-out;
+            -moz-transition: -moz-transform 0.3s ease-out;
+            -o-transition: -o-transform 0.3s ease-out;
+            transition: transform 0.3s ease-out;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .modal-header,
+        .modal-footer {
+            padding: 10px 20px;
+        }
+
+        .modal-header {
+            border-bottom: #eee solid 1px;
+        }
+
+            .modal-header h2 {
+                font-size: 20px;
+            }
+
+        .modal-footer {
+            border-top: #eee solid 1px;
+            text-align: right;
+        }
+        /*ADDED TO STOP SCROLLING TO TOP*/
+        #close {
+            display: none;
+        }
+
+
+
+
+        .content-wraper {
+            width: 98%;
+            margin: auto;
+            color: #333333;
+            height: auto;
+            min-height: 300px;
+        }
+
+        .content-footer {
+            width: 100%;
+            margin: auto;
+        }
+    </style>
+
+
+
+      <style>
+    .navbar {
+    display: block;
+    padding-top: .0rem;
+    padding-bottom: .0rem;
+
+    }
+    </style>
+
+
+
+
+</head>
+<body oncontextmenu="return false">
+
+
+    <div class="topheader">
+        <div class="time">
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<noscript>
+                Javascript Required
+            </noscript>
+
+            <script type="text/javascript">// <![CDATA[
+                var d = new Date()
+                var weekday = new Array("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+                var monthname = new Array("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+                document.write(weekday[d.getDay()] + ", ")
+                document.write(d.getDate() + " ")
+                document.write(monthname[d.getMonth()] + ", ")
+                document.write(d.getFullYear())
+                // ]]></script>
+
+            <i class="fa fa-clock-o">&nbsp;&nbsp;</i><span id="clockDisplay">
+                <script type="text/javascript">// <![CDATA[
+                    function renderTime() {
+                        var currentTime = new Date();
+                        var diem = "AM";
+                        var h = currentTime.getHours();
+                        var m = currentTime.getMinutes();
+                        var s = currentTime.getSeconds();
+                        setTimeout('renderTime()', 1000);
+                        if (h == 0) {
+                            h = 12;
+                        } else if (h > 12) {
+                            h = h - 12;
+                            diem = "PM";
+                        }
+                        if (h < 10) {
+                            h = "0" + h;
+                        }
+                        if (m < 10) {
+                            m = "0" + m;
+                        }
+                        if (s < 10) {
+                            s = "0" + s;
+                        }
+                        var myClock = document.getElementById('clockDisplay');
+                        myClock.textContent = h + ":" + m + ":" + s + " " + diem;
+                        myClock.innerText = h + ":" + m + ":" + s + " " + diem;
+                    }
+                    renderTime();</script>
+            </span>
+
+        </div>
+        <div style="position: absolute; float: right; right: 0px; margin-top: 130px;z-index:1000;">
+            <a href="https://janhit.upda.in/usertutorials.html">
+                <img src="https://janhit.upda.in/img/video.jpg" width="100" /></a>
+        </div>
+        <div class="yogidiv animated fadeInRightBig">
+            <div class="yogiimg" style="background-image: url(https://janhit.upda.in/img/upgov-logo.png);">&nbsp;</div>
+            <div class="yogitext">à¤¶à¥à¤°à¥ à¤¯à¥à¤à¥ à¤à¤¦à¤¿à¤¤à¥âà¤¯à¤¨à¤¾à¤¥,
+                <br />
+                à¤®à¤¾à¤¨à¤¨à¥à¤¯ à¤®à¥à¤à¥âà¤¯ à¤®à¤à¤¤à¥à¤°à¥,
+                <br />
+                à¤à¤¤à¥âà¤¤à¤° à¤ªà¥à¤°à¤¦à¥à¤¶</div>
+
+        </div>
+    </div>
+    <section class="header">
+        <img class="animated pulse" src="https://janhit.upda.in/img/yogi.png" />
+        <img src="https://janhit.upda.in/img/seprator.png" />
+        <img style="width: 280px; float: left; position: absolute; margin-left: -50px;" src="https://janhit.upda.in/img/upmap.png" />
+        <div class="heading animated zoomIn" id="txtchng">Housing & Urban Planning Department, Uttar Pradesh</div>
+
+    </section>
+
+    <div style="width: 100%;">
+        <div class="navbartrf">
+            <div class="navbar">
+                <a href="https://janhit.upda.in/default.aspx">Home</a>
+                
+                
+                <div id="Report_1" class="dropdown">
+                    <button class="dropbtn">
+                       Documents
+                       <i class="fa fa-caret-down"></i>
+                    </button>
+                    <div class="dropdown-content" style="position:fixed;">
+                       <a href="https://janhit.upda.in/doc/go.pdf" target="_blank">G.O./SOP</a>
+                       <a href="https://janhit.upda.in/doc/UTTAR_PRADESH_MUTATION_NOTIFICATION_2022.pdf" target="_blank">New Notification for mutation</a>
+                    </div>
+                </div>
+
+                
+
+                
+                <a href="https://janhit.upda.in/Allfivereports.aspx">DASHBOARD</a>
+                <a href="https://janhit.upda.in/doc/SHULK.pdf">SHULK</a>
+                <a href="https://janhit.upda.in/doc/DOCUMENTS.pdf" style="display: none;">DOCUMENTS REQUIRED</a>
+                <a href="https://janhit.upda.in/doc/CERTIFICATE.pdf" style="display: none;">CERTIFICATE/LETTER FORMAT</a>
+                <a href="https://janhit.upda.in/doc/APPLICATION.pdf" style="display: none;">APPLICATION FORMAT</a>
+                
+                
+
+                <div style="display: none;" class="dropdown">
+                    <button class="dropbtn">
+                        Dropdown 
+      <i class="fa fa-caret-down"></i>
+                    </button>
+                    <div class="dropdown-content">
+                        <a href="#">Link 1</a>
+                        <a href="#">Link 2</a>
+                        <a href="#">Link 3</a>
+                    </div>
+                </div>
+                <a style="display: none;" href="#news">Create Account</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-back">
+        <div class="content-wraper">
+            <form method="post" action="./" id="form1">
+<div class="aspNetHidden">
+<input type="hidden" name="__EVENTTARGET" id="__EVENTTARGET" value="" />
+<input type="hidden" name="__EVENTARGUMENT" id="__EVENTARGUMENT" value="" />
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="/wEPDwUKLTYxMjUyMTI3Mg9kFgJmD2QWBgIBDxYCHgRocmVmBRJqYXZhc2NyaXB0OnZvaWQoKTtkAgIPFgIfAAUSamF2YXNjcmlwdDp2b2lkKCk7ZAIDD2QWAgIBD2QWAgIEDxYCHgtfIUl0ZW1Db3VudAIjFkYCAQ9kFgQCAQ8PFgIeD0NvbW1hbmRBcmd1bWVudAUEMDkzM2QWAmYPFQE3Li8uL0RvY3MvUERGTG9nby9QREZMb2dvXzIwMTcxMDA5MTYzNzI3ODA1XzQ2ODMxMjRlLnBuZ2QCAg8VBSBBLlYuUCAoQXZhcyBFdmFtIFZpa2FzIFBhcmlzaGFkKSBBLlYuUCAoQXZhcyBFdmFtIFZpa2FzIFBhcmlzaGFkKQVVUEFWUAphY3RpdmF0aW9uBkFjdGl2ZWQCAg9kFgQCAQ8PFgIfAgUEMDkwMWQWAmYPFQE3Li8uL0RvY3MvUERGTG9nby9QREZMb2dvXzIwMTcwOTI5MDAyMTA4NDUyXzQ3ZGVkNjgzLmpwZ2QCAg8VBRpBZ3JhIERldmVsb3BtZW50IEF1dGhvcml0eRpBZ3JhIERldmVsb3BtZW50IEF1dGhvcml0eQNBREEKYWN0aXZhdGlvbgZBY3RpdmVkAgMPZBYEAgEPDxYCHwIFBDA5MTBkFgJmDxUBNy4vLi9Eb2NzL1BERkxvZ28vUERGTG9nb18yMDE3MDkyOTIwMjIwMzc1Nl8zYzFlMWJhMC5wbmdkAgIPFQUdQWxpZ2FyaCBEZXZlbG9wbWVudCBBdXRob3JpdHkdQWxpZ2FyaCBEZXZlbG9wbWVudCBBdXRob3JpdHkDQURBCmFjdGl2YXRpb24GQWN0aXZlZAIED2QWBAIBDw8WAh8CBQQwOTE1ZBYCZg8VATcuLy4vRG9jcy9QREZMb2dvL1BERkxvZ29fMjAxNzA5MjkyMDI2MjI5NjNfNDAyZWJjYzMucG5nZAICDxUFHUF5b2RoeWEgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5HUF5b2RoeWEgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5A0ZEQQphY3RpdmF0aW9uBkFjdGl2ZWQCBQ9kFgQCAQ8PFgIfAgUEMDkyNmQWAmYPFQE3Li8uL0RvY3MvUERGTG9nby9QREZMb2dvXzIwMTcwOTI5MjAzNDQ3NjAyXzljZjk4MWY2LnBuZ2QCAg8VBR5BemFtZ2FyaCBEZXZlbG9wbWVudCBBdXRob3JpdHkeQXphbWdhcmggRGV2ZWxvcG1lbnQgQXV0aG9yaXR5A0FEQQphY3RpdmF0aW9uBkFjdGl2ZWQCBg9kFgQCAQ8PFgIfAgUEMDkyN2QWAmYPFQE3Li8uL0RvY3MvUERGTG9nby9QREZMb2dvXzIwMTcxMjEzMTQwMjExODczX2RkZTQ3ZTk1LnBuZ2QCAg8VBStCYWdocGF0LUJhZGF1dC1LaGVrcmEgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5K0JhZ2hwYXQtQmFkYXV0LUtoZWtyYSBEZXZlbG9wbWVudCBBdXRob3JpdHkFQkJLREEKYWN0aXZhdGlvbgZBY3RpdmVkAgcPZBYEAgEPDxYCHwIFBDA5MTNkFgJmDxUBNy4vLi9Eb2NzL1BERkxvZ28vUERGTG9nb18yMDE3MTAwNzExMzQ0MzIzMl8zM2E0YTNjMC5wbmdkAgIPFQUbQmFuZGEgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5G0JhbmRhIERldmVsb3BtZW50IEF1dGhvcml0eQNCREEKYWN0aXZhdGlvbgZBY3RpdmVkAggPZBYEAgEPDxYCHwIFBDA5MTFkFgJmDxUBNy4vLi9Eb2NzL1BERkxvZ28vUERGTG9nb18yMDE3MDkyOTIwMjI1MjExNF9jZDA0MmFlNy5qcGdkAgIPFQUeQmFyZWlsbHkgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5HkJhcmVpbGx5IERldmVsb3BtZW50IEF1dGhvcml0eQNCREEKYWN0aXZhdGlvbgZBY3RpdmVkAgkPZBYEAgEPDxYCHwIFBDA5MzVkFgJmDxUBNy4vLi9Eb2NzL1BERkxvZ28vUERGTG9nb18yMDE5MDYyMjE0MjM0MDEzNl9kNjU5ZmU3OS5wbmdkAgIPFQUbQmFzdGkgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5G0Jhc3RpIERldmVsb3BtZW50IEF1dGhvcml0eQNCREEKYWN0aXZhdGlvbgZBY3RpdmVkAgoPZBYEAgEPDxYCHwIFBDA5MTRkFgJmDxUBNy4vLi9Eb2NzL1BERkxvZ28vUERGTG9nb18yMDE3MDkyOTIwMjUxMjY5NF8xY2U1MWExZi5wbmdkAgIPFQUhQnVsYW5kc2hhaHIgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5IUJ1bGFuZHNoYWhyIERldmVsb3BtZW50IEF1dGhvcml0eQNCREEKYWN0aXZhdGlvbgZBY3RpdmVkAgsPZBYEAgEPDxYCHwIFBDA5MzBkFgJmDxUBNy4vLi9Eb2NzL1BERkxvZ28vUERGTG9nb18yMDE3MTAwNzExMzUzNDIwNl8wNDEzZTA5MC5wbmdkAgIPFQUgQ2hpdHJha29vdCBEZXZlbG9wbWVudCBBdXRob3JpdHkgQ2hpdHJha29vdCBEZXZlbG9wbWVudCBBdXRob3JpdHkDQ0RBCmFjdGl2YXRpb24GQWN0aXZlZAIMD2QWBAIBDw8WAh8CBQQwOTE2ZBYCZg8VATcuLy4vRG9jcy9QREZMb2dvL1BERkxvZ29fMjAxNzA5MjkyMDI3MTE5NjRfYzZiNmM0YjcucG5nZAICDxUFK0Zpcm96YWJhZC1TaGlraG9oYWJhZCBEZXZlbG9wbWVudCBBdXRob3JpdHkrRmlyb3phYmFkLVNoaWtob2hhYmFkIERldmVsb3BtZW50IEF1dGhvcml0eQNGREEKYWN0aXZhdGlvbgZBY3RpdmVkAg0PZBYEAgEPDxYCHwIFBDA5MDVkFgJmDxUBNy4vLi9Eb2NzL1BERkxvZ28vUERGTG9nb18yMDE3MDkyOTIwMTYyMzA0MF9lYzM0ZWFlYS5wbmdkAgIPFQUfR2hhemlhYmFkIERldmVsb3BtZW50IEF1dGhvcml0eR9HaGF6aWFiYWQgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5A0dEQQphY3RpdmF0aW9uBkFjdGl2ZWQCDg9kFgQCAQ8PFgIfAgUEMDkwNGQWAmYPFQE3Li8uL0RvY3MvUERGTG9nby9QREZMb2dvXzIwMTcwOTI5MTczNTUwNjk2X2FhZGYxNTdjLnBuZ2QCAg8VBR9Hb3Jha2hwdXIgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5H0dvcmFraHB1ciBEZXZlbG9wbWVudCBBdXRob3JpdHkDR0RBCmFjdGl2YXRpb24GQWN0aXZlZAIPD2QWBAIBDw8WAh8CBQQwOTE3ZBYCZg8VATcuLy4vRG9jcy9QREZMb2dvL1BERkxvZ29fMjAxNzA5MjkyMDI3NTEwMjdfZmI0YjRkYWQucG5nZAICDxUFJEhhcHVyLVBpbGtodXdhIERldmVsb3BtZW50IEF1dGhvcml0eSRIYXB1ci1QaWxraHV3YSBEZXZlbG9wbWVudCBBdXRob3JpdHkESFBEQQphY3RpdmF0aW9uBkFjdGl2ZWQCEA9kFgQCAQ8PFgIfAgUEMDkxOGQWAmYPFQE3Li8uL0RvY3MvUERGTG9nby9QREZMb2dvXzIwMTcwOTI5MjAyODM5ODc4X2ZhZTllMzgyLnBuZ2QCAg8VBRxKaGFuc2kgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5HEpoYW5zaSBEZXZlbG9wbWVudCBBdXRob3JpdHkDSkRBCmFjdGl2YXRpb24GQWN0aXZlZAIRD2QWBAIBDw8WAh8CBQQwOTAzZBYCZg8VATcuLy4vRG9jcy9QREZMb2dvL1BERkxvZ29fMjAxNzA5MjkxMzQ1NTA4MDVfMGM4YmE1MTcucG5nZAICDxUFHEthbnB1ciBEZXZlbG9wbWVudCBBdXRob3JpdHkcS2FucHVyIERldmVsb3BtZW50IEF1dGhvcml0eQNLREEKYWN0aXZhdGlvbgZBY3RpdmVkAhIPZBYEAgEPDxYCHwIFBDA5MzFkFgJmDxUBNy4vLi9Eb2NzL1BERkxvZ28vUERGTG9nb18yMDE3MTAwNzExMzY1MjUxM181MjhmOWFiMy5wbmdkAgIPFQUhS2FwaWxhdmFzdHUgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5IUthcGlsYXZhc3R1IERldmVsb3BtZW50IEF1dGhvcml0eQNLREEKYWN0aXZhdGlvbgZBY3RpdmVkAhMPZBYEAgEPDxYCHwIFBDA5MjVkFgJmDxUBNy4vLi9Eb2NzL1BERkxvZ28vUERGTG9nb18yMDE3MTAyODExMjUxMjU4OV9jMjM4NDdiMC5qcGdkAgIPFQUcS2h1cmphIERldmVsb3BtZW50IEF1dGhvcml0eRxLaHVyamEgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5A0tEQQphY3RpdmF0aW9uBkFjdGl2ZWQCFA9kFgQCAQ8PFgIfAgUEMDkyOGQWAmYPFQE3Li8uL0RvY3MvUERGTG9nby9QREZMb2dvXzIwMTgwMzA3MTYzNDQ4NDg4XzY0ZjczMWM2LnBuZ2QCAg8VBSBLdXNoaW5hZ2FyIERldmVsb3BtZW50IEF1dGhvcml0eSBLdXNoaW5hZ2FyIERldmVsb3BtZW50IEF1dGhvcml0eQNLREEKYWN0aXZhdGlvbgZBY3RpdmVkAhUPZBYEAgEPDxYCHwIFBDA5MDZkFgJmDxUBNy4vLi9Eb2NzL1BERkxvZ28vUERGTG9nb18yMDE3MDkyOTIwMTczMjM2Ml9kMWYwMmM4Zi5wbmdkAgIPFQUdTHVja25vdyBEZXZlbG9wbWVudCBBdXRob3JpdHkdTHVja25vdyBEZXZlbG9wbWVudCBBdXRob3JpdHkDTERBCmFjdGl2YXRpb24GQWN0aXZlZAIWD2QWBAIBDw8WAh8CBQQwOTAyZBYCZg8VATcuLy4vRG9jcy9QREZMb2dvL1BERkxvZ29fMjAxNzA5MjkxMjI3MTEzOTJfYmE1ZDU3YTcucG5nZAICDxUFJ01hdGh1cmEgVnJpbmRhdmFuIERldmVsb3BtZW50IEF1dGhvcml0eSdNYXRodXJhIFZyaW5kYXZhbiBEZXZlbG9wbWVudCBBdXRob3JpdHkETVZEQQphY3RpdmF0aW9uBkFjdGl2ZWQCFw9kFgQCAQ8PFgIfAgUEMDkwOGQWAmYPFQE3Li8uL0RvY3MvUERGTG9nby9QREZMb2dvXzIwMTcwOTI5MjAxOTQxMjI0XzE0NzMzYjhiLnBuZ2QCAg8VBRxNZWVydXQgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5HE1lZXJ1dCBEZXZlbG9wbWVudCBBdXRob3JpdHkDTURBCmFjdGl2YXRpb24GQWN0aXZlZAIYD2QWBAIBDw8WAh8CBQQwOTMyZBYCZg8VATcuLy4vRG9jcy9QREZMb2dvL1BERkxvZ29fMjAxNzEwMDcxMTM4NDEzMzRfMDYzODE5MzAucG5nZAICDxUFKk1pcnphcHVyLVZpbmRoeWFjaGFsIERldmVsb3BtZW50IEF1dGhvcml0eSpNaXJ6YXB1ci1WaW5kaHlhY2hhbCBEZXZlbG9wbWVudCBBdXRob3JpdHkETVZEQQphY3RpdmF0aW9uBkFjdGl2ZWQCGQ9kFgQCAQ8PFgIfAgUEMDkwOWQWAmYPFQE3Li8uL0RvY3MvUERGTG9nby9QREZMb2dvXzIwMTcwOTI5MjAyMDM4NDQ4XzM5MzBmYTk1LnBuZ2QCAg8VBR9Nb3JhZGFiYWQgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5H01vcmFkYWJhZCBEZXZlbG9wbWVudCBBdXRob3JpdHkDTURBCmFjdGl2YXRpb24GQWN0aXZlZAIaD2QWBAIBDw8WAh8CBQQwOTE5ZBYCZg8VATcuLy4vRG9jcy9QREZMb2dvL1BERkxvZ29fMjAxNzA5MjkyMDI5MTUzMzBfYjc3ODE4YTYucG5nZAICDxUFI011emFmZmFybmFnYXIgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5I011emFmZmFybmFnYXIgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5A01EQQphY3RpdmF0aW9uBkFjdGl2ZWQCGw9kFgQCAQ8PFgIfAgUEMDkyNGQWAmYPFQE3Li8uL0RvY3MvUERGTG9nby9QREZMb2dvXzIwMTcxMDA3MTEzOTA2NzU1XzIxZjcxMWUxLnBuZ2QCAg8VBRpPcmFpIERldmVsb3BtZW50IEF1dGhvcml0eRpPcmFpIERldmVsb3BtZW50IEF1dGhvcml0eQNPREEKYWN0aXZhdGlvbgZBY3RpdmVkAhwPZBYEAgEPDxYCHwIFBDA5MDdkFgJmDxUBNy4vLi9Eb2NzL1BERkxvZ28vUERGTG9nb18yMDE3MDkyOTIwMTg0NTA0OV84ZTc5ZDljOS5wbmdkAgIPFQUfUHJheWFncmFqIERldmVsb3BtZW50IEF1dGhvcml0eR9QcmF5YWdyYWogRGV2ZWxvcG1lbnQgQXV0aG9yaXR5A1BEQQphY3RpdmF0aW9uBkFjdGl2ZWQCHQ9kFgQCAQ8PFgIfAgUEMDkyMGQWAmYPFQE3Li8uL0RvY3MvUERGTG9nby9QREZMb2dvXzIwMTcwOTI5MjAzMDAyNTYxX2E2NTUyYTM0LnBuZ2QCAg8VBR9SYWViYXJlbGkgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5H1JhZWJhcmVsaSBEZXZlbG9wbWVudCBBdXRob3JpdHkEUkJEQQphY3RpdmF0aW9uBkFjdGl2ZWQCHg9kFgQCAQ8PFgIfAgUEMDkyM2QWAmYPFQE3Li8uL0RvY3MvUERGTG9nby9QREZMb2dvXzIwMTcxMDA3MTEzOTMxMTY1X2JmN2RkNmU2LnBuZ2QCAg8VBRxSYW1wdXIgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5HFJhbXB1ciBEZXZlbG9wbWVudCBBdXRob3JpdHkDUkRBCmFjdGl2YXRpb24GQWN0aXZlZAIfD2QWBAIBDw8WAh8CBQQwOTIxZBYCZg8VATcuLy4vRG9jcy9QREZMb2dvL1BERkxvZ29fMjAxNzA5MjkyMDMwNTY1MjNfOGU2ODQ1OGUucG5nZAICDxUFIFNhaGFyYW5wdXIgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5IFNhaGFyYW5wdXIgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5A1NEQQphY3RpdmF0aW9uBkFjdGl2ZWQCIA9kFgQCAQ8PFgIfAgUEMDkyOWQWAmYPFQE3Li8uL0RvY3MvUERGTG9nby9QREZMb2dvXzIwMTcxMDA3MTE0MDAxNDY0X2UzNWNkOGFjLnBuZ2QCAg8VBSFTaGFrdGluYWdhciBEZXZlbG9wbWVudCBBdXRob3JpdHkhU2hha3RpbmFnYXIgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5A1NEQQphY3RpdmF0aW9uBkFjdGl2ZWQCIQ9kFgQCAQ8PFgQfAgUEMDkzNB4HRW5hYmxlZGhkFgJmDxUBNy4vLi9Eb2NzL1BERkxvZ28vUERGTG9nb18yMDE4MDIxMzIwNDAwMTMyMV9hNzdiOGUzMy5qcGdkAgIPFQUaVGVzdCBEZXZlbG9wbWVudCBBdXRob3JpdHkaVGVzdCBEZXZlbG9wbWVudCBBdXRob3JpdHkDVERBDGRlYWN0aXZhdGlvbghJbmFjdGl2ZWQCIg9kFgQCAQ8PFgIfAgUEMDkyMmQWAmYPFQE3Li8uL0RvY3MvUERGTG9nby9QREZMb2dvXzIwMTcwOTI5MjAzMTI2NjIxXzgwOTdkNzA2LnBuZ2QCAg8VBSZVbm5hby1TaHVrbGFnYW5qIERldmVsb3BtZW50IEF1dGhvcml0eSZVbm5hby1TaHVrbGFnYW5qIERldmVsb3BtZW50IEF1dGhvcml0eQNVREEKYWN0aXZhdGlvbgZBY3RpdmVkAiMPZBYEAgEPDxYCHwIFBDA5MTJkFgJmDxUBNy4vLi9Eb2NzL1BERkxvZ28vUERGTG9nb18yMDE3MDkyOTIwMjM0Mjg1N19mZTEyOWRjMC5wbmdkAgIPFQUeVmFyYW5hc2kgRGV2ZWxvcG1lbnQgQXV0aG9yaXR5HlZhcmFuYXNpIERldmVsb3BtZW50IEF1dGhvcml0eQNWREEKYWN0aXZhdGlvbgZBY3RpdmVkZOFFvj87Y76SYDqbseYPrNw5NMYt" />
+</div>
+
+<script type="text/javascript">
+//<![CDATA[
+var theForm = document.forms['form1'];
+if (!theForm) {
+    theForm = document.form1;
+}
+function __doPostBack(eventTarget, eventArgument) {
+    if (!theForm.onsubmit || (theForm.onsubmit() != false)) {
+        theForm.__EVENTTARGET.value = eventTarget;
+        theForm.__EVENTARGUMENT.value = eventArgument;
+        theForm.submit();
+    }
+}
+//]]>
+</script>
+
+
+<div class="aspNetHidden">
+
+	<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="CA0B0334" />
+	<input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="/wEdACXxMg4FVuJ08THvgdbdy+PGpsqnokyrKP1oPPgIGE2Q+FASAHC0M7diSX79qM9rpVNQo1dDIlsujwKvBX8vonHBiYhAzDpdxTynCRKo60tBURhwofjwkXAPN1laWV57GlcRBDq/yuCweg0yc+mAaIvkr5oTSylggJavOmJ89Byj24JyLqcSeEpr6BS+fdVOygyi3gw2jTwsT6N+eEa4G38d5OYocCeWBb6Y0sI79AC7SnVptDZU74rofUkbAoru0oQJ0rJwZ/J/kOpZISKmCv36BzKDBPZqtixZ+YqT6KLtz7n8+/lCjlWe5FW4f4+hhqOtpZ1H2nBEilWDyKBUXZuyxaOJ6wUrGrBNEmi7O1zEHSYqTBjg1Vd9yP+TgJ2fmf9MVd7A9ReuAFXLVMM/txHj7xcFlqG6NVkkKbKsQpgZcVuxXZ3BGvj9OrlxC5WTSe/mjH8w6NOhcNwD7Ez1bxMIFa3bs+dp+WnHZsZk8zkPjOznkuovEnmxHWt4nOeokOlGJwMz10mDMqT5yHogWAsIeOQ/dE17jyhxndGt+Xcsq0awYnk3JFF06mKezlmzUL4Civ8R+QD98//MS8zbk7n8k9ReOVi6AyS8PkvGuSZhIiRpzSGaD5u1T7BE3Q5BDcXVM0CAz7Esm2FGrFDIT6zY5Cl6nPmHW1F/O36iAzZKCSIIY7DJXWTA1mtaCiNokGHZ1QcKiw4R8Dj/JRNt41CdxoAzpFhXtyleeOFQZIRwRby2DTSmUDA0s4o589swzxR4zbicT6aCS/h9zW6VxbY60YeBZT/p/qsme5ymppQqi9Zrxqk=" />
+</div>
+
+                
+    <script>
+        function hideme(id, apptypeid) {
+            $("#hidden_content").toggleClass("animated fadeOutLeftBig").toggle("slow");
+            $("#showbutton").toggleClass("animated slideInRight displayblock");
+            $("#authority").toggleClass("animated slideInRight displayblock");
+            document.getElementById('ContentPlaceHolder1_apptypeid').value = apptypeid;
+        }
+    </script>
+    <script>
+        function hideauth(id, apptypeid) {
+            debugger;
+            $("#hidden_content").toggleClass("animated fadeOutLeftBig").toggle("slow");
+            $("#showbutton").toggleClass("animated slideInRight displayblock");
+            $("#authority").toggleClass("animated slideInRight displayblock");
+            document.getElementById('apptypeid').value = apptypeid;
+        }
+    </script>
+    <input type="hidden" name="ctl00$ContentPlaceHolder1$apptypeid" id="ContentPlaceHolder1_apptypeid" />
+    <input type="hidden" id="dacode" name="dacode">
+
+    
+
+    <div class="content-back">
+        <!--content div start-->
+
+        <div id="hidden_content" class="card-holder">
+            <div id="ContentPlaceHolder1_div_portal_selection">
+                <!--Cards Start -->
+                <div class="card-container">
+                    <div class="card">
+                        <div class="front">
+                            <h2 class="sub-title">ORDO</h2>
+                            <h1 class="title">Duplicate Order Request
+                            </h1>
+                            <img class="image" src="img/duplicateico.png" alt="">
+                        </div>
+                        <div class="back">
+                            <h3 class="synopsis">ORDO</h3>
+                            
+                            <p>For Govt.Orders click on <a style="color: bisque;" href="http://awas.up.nic.in">awas.up.nic.in</a></p>
+
+                            <p>Proceed to Get Duplicate Order</p>
+                            <span onclick="hideme(this,'1_DOR');">
+                                <div class="btnf"><i class="fa fa-play"></i>Proceed</div>
+                            </span>
+                            <!--      <div class="btnf secondary"><i class="fa fa-heart "></i>Add to list</div>-->
+                        </div>
+                    </div>
+                </div>
+                <!--card-container-->
+                <div class="card-container">
+                    <div class="card">
+                        <div class="front">
+                            <h2 class="sub-title">ORMS</h2>
+                            <h1 class="title">Refund Management System
+                            </h1>
+                            <img class="image" src="img/refundico.png" alt="">
+                        </div>
+                        <div class="back">
+                            <h3 class="synopsis">ORMS</h3>
+                            <p>Online Refund Management System</p>
+                            <span onclick="hideme(this,'2_ORM');">
+                                <div class="btnf"><i class="fa fa-play"></i>Proceed</div>
+                            </span>
+                            <div style="width: 200px; text-align: start; margin-top: 10px;">
+                                <b>Refund for :</b>
+                                <ul style="margin: -5px 0px 0px -18px;">
+                                    <li>Money deposited before possession</li>
+                                    <li>After possession no refund is allowed</li>
+                                    
+                                </ul>
+                            </div>
+
+                            <!--      <div class="btnf secondary"><i class="fa fa-heart "></i>Add to list</div>-->
+                        </div>
+                    </div>
+                </div>
+                <!--card-container2-->
+                <div class="card-container">
+                    <div class="card">
+                        <div class="front">
+                            <h2 class="sub-title">OFHS</h2>
+                            <h1 class="title">Application for Freehold
+                            </h1>
+                            <img class="image" src="img/freeholdico.png" alt="">
+                        </div>
+                        <div class="back">
+                            <h3 class="synopsis">OFHS</h3>
+                            <p>Conversion of LeaseHold Property into FreeHold Property</p>
+                            <div class="btnf" onclick="hideme(this,'3_OFHS');"><i class="fa fa-play"></i>Proceed</div>
+                            <!--      <div class="btnf secondary"><i class="fa fa-heart "></i>Add to list</div>-->
+                        </div>
+                    </div>
+                </div>
+                <!--card-container3-->
+                <div class="card-container">
+                    <div class="card">
+                        <div class="front">
+                            <h2 class="sub-title">OMMS</h2>
+                            <h1 class="title">Mutation Management
+                            </h1>
+                            <!--<img class="image" src="https://pre14.deviantart.net/0aef/th/pre/f/2014/015/2/f/look_at_that_thing_morty____rick_and_morty_by_kory226-d72a6ub.png" alt="">-->
+                            <img class="image" src="img/mutationico.png" alt="">
+                        </div>
+                        <div class="back">
+                            <h3 class="synopsis">OMMS</h3>
+                            <p>Online Mutation Management System</p>
+                            <span onclick="hideme(this,'4_OMS');">
+                                <div class="btnf"><i class="fa fa-play"></i>Proceed</div>
+                            </span>
+                            <!--      <div class="btnf secondary"><i class="fa fa-heart "></i>Add to list</div>-->
+                        </div>
+                    </div>
+                </div>
+                <!--card-container4-->
+                <div class="card-container">
+                    <div class="card">
+                        <div class="front">
+                            <h2 class="sub-title">ORA</h2>
+                            <h1 class="title">Registration for Allotment
+                            </h1>
+                            <img class="image" src="img/allotmentico.png" alt="">
+                        </div>
+                        <div class="back">
+                            <h3 class="synopsis">ORA</h3>
+                            <p>Online Registration for Allotment</p>
+                            <div class="btnf" onclick="hideme(this,'5_ORA');"><i class="fa fa-play"></i>Proceed</div>
+                            <!-- 	<a href="#"><div class="btnf"><i class="fa fa-play"></i>Wait</div></a>-->
+                            <!--      <div class="btnf secondary"><i class="fa fa-heart "></i>Add to list</div>-->
+                        </div>
+                    </div>
+                </div>
+                <!--card-container5-->
+            </div>
+
+
+
+        </div>
+        <div class="authority-wrapper">
+            <div id="showbutton">
+                <input type="button" value="&rarr;" onclick="hideme(this, 0);" />
+            </div>
+            <div id="authority">
+                <div style="width: 90%; height: 80px;">
+                    <input name="ctl00$ContentPlaceHolder1$txt_DASearch" type="text" id="ContentPlaceHolder1_txt_DASearch" class="flexsearch--input" placeholder=" ENTER TEXT TO SEARCH AUTHORITY" onkeyup="ch(this)" />
+                </div>
+
+                <div id="datadiv">
+
+                    <!--list-->
+                    <div id="ContentPlaceHolder1_dynamically4">
+
+                        
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_0" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl01$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20171009163727805_4683124e.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">A.V.P (Avas Evam Vikas Parishad)</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">A.V.P (Avas Evam Vikas Parishad) UPAVP</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_1" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl02$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929002108452_47ded683.jpg' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Agra Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Agra Development Authority ADA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_2" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl03$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929202203756_3c1e1ba0.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Aligarh Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Aligarh Development Authority ADA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_3" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl04$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929202622963_402ebcc3.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Ayodhya Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Ayodhya Development Authority FDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_4" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl05$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929203447602_9cf981f6.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Azamgarh Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Azamgarh Development Authority ADA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_5" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl06$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20171213140211873_dde47e95.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Baghpat-Badaut-Khekra Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Baghpat-Badaut-Khekra Development Authority BBKDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_6" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl07$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20171007113443232_33a4a3c0.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Banda Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Banda Development Authority BDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_7" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl08$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929202252114_cd042ae7.jpg' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Bareilly Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Bareilly Development Authority BDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_8" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl09$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20190622142340136_d659fe79.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Basti Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Basti Development Authority BDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_9" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl10$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929202512694_1ce51a1f.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Bulandshahr Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Bulandshahr Development Authority BDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_10" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl11$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20171007113534206_0413e090.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Chitrakoot Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Chitrakoot Development Authority CDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_11" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl12$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929202711964_c6b6c4b7.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Firozabad-Shikhohabad Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Firozabad-Shikhohabad Development Authority FDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_12" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl13$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929201623040_ec34eaea.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Ghaziabad Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Ghaziabad Development Authority GDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_13" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl14$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929173550696_aadf157c.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Gorakhpur Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Gorakhpur Development Authority GDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_14" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl15$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929202751027_fb4b4dad.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Hapur-Pilkhuwa Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Hapur-Pilkhuwa Development Authority HPDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_15" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl16$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929202839878_fae9e382.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Jhansi Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Jhansi Development Authority JDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_16" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl17$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929134550805_0c8ba517.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Kanpur Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Kanpur Development Authority KDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_17" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl18$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20171007113652513_528f9ab3.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Kapilavastu Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Kapilavastu Development Authority KDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_18" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl19$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20171028112512589_c23847b0.jpg' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Khurja Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Khurja Development Authority KDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_19" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl20$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20180307163448488_64f731c6.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Kushinagar Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Kushinagar Development Authority KDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_20" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl21$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929201732362_d1f02c8f.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Lucknow Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Lucknow Development Authority LDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_21" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl22$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929122711392_ba5d57a7.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Mathura Vrindavan Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Mathura Vrindavan Development Authority MVDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_22" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl23$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929201941224_14733b8b.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Meerut Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Meerut Development Authority MDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_23" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl24$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20171007113841334_06381930.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Mirzapur-Vindhyachal Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Mirzapur-Vindhyachal Development Authority MVDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_24" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl25$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929202038448_3930fa95.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Moradabad Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Moradabad Development Authority MDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_25" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl26$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929202915330_b77818a6.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Muzaffarnagar Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Muzaffarnagar Development Authority MDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_26" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl27$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20171007113906755_21f711e1.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Orai Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Orai Development Authority ODA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_27" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl28$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929201845049_8e79d9c9.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Prayagraj Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Prayagraj Development Authority PDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_28" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl29$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929203002561_a6552a34.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Raebareli Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Raebareli Development Authority RBDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_29" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl30$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20171007113931165_bf7dd6e6.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Rampur Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Rampur Development Authority RDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_30" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl31$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929203056523_8e68458e.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Saharanpur Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Saharanpur Development Authority SDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_31" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl32$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20171007114001464_e35cd8ac.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Shaktinagar Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Shaktinagar Development Authority SDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_32" class="aspNetDisabled">
+        <img src='././Docs/PDFLogo/PDFLogo_20180213204001321_a77b8e33.jpg' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Test Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Test Development Authority TDA</div>
+
+                                    <div class="deactivation">Inactive</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_33" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl34$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929203126621_8097d706.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Unnao-Shuklaganj Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Unnao-Shuklaganj Development Authority UDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                                
+
+                                
+
+
+                                <div class="datadivdata">
+                                    <div class="img">
+
+                                        <a id="ContentPlaceHolder1_repReport_lbtnSelectDA_34" href="javascript:__doPostBack(&#39;ctl00$ContentPlaceHolder1$repReport$ctl35$lbtnSelectDA&#39;,&#39;&#39;)">
+        <img src='././Docs/PDFLogo/PDFLogo_20170929202342857_fe129dc0.png' align="center" width="120" height="105"/>
+                                        </a>
+                                        <div class="tip">Varanasi Development Authority</div>
+                                    </div>
+
+                                    <div class="movieTitle" style="display: none">Varanasi Development Authority VDA</div>
+
+                                    <div class="activation">Active</div>
+                                </div>
+
+
+
+                            
+
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-wraper" style="display: none;">
+            <!--content-wraper start-->
+            
+
+        </div>
+        <!--content-wraper end-->
+    </div>
+
+    <!--content div end-->
+
+
+
+
+
+    <script>
+
+        function ch(obj) {
+            var filter = obj.value;
+            if (filter) {
+                $(datadiv).find(".movieTitle:not(:Contains(" + filter + "))").parent().slideUp();
+                $(datadiv).find(".movieTitle:Contains(" + filter + ")").parent().slideDown();
+
+            } else {
+                $(datadiv).find(".datadivdata").show();
+                $(datadiv).find(".activation").show();
+
+
+            }
+        }
+
+        (function ($) {
+            jQuery.expr[':'].Contains = function (a, i, m) {
+                return (a.textContent || a.innerText || "").toUpperCase().indexOf(m[3].toUpperCase()) >= 0;
+            };
+
+            function listFilter(header, datadiv) {
+                //var form = $("<form>").attr({ "class": "flexsearch--form", "action": "#" }),
+                //    input = $("<input>").attr({ "id": "hc", "class": "flexsearch--input", "type": "search", "placeholder": "SEARCH YOUR AUTHORITY" });
+                //$(form).append(input).appendTo(header);
+
+                $('input')
+                    .change(function () {
+                        var filter = $(this).val();
+                        if (filter) {
+                            $(datadiv).find(".movieTitle:not(:Contains(" + filter + ")").parent().slideUp();
+                            $(datadiv).find(".movieTitle:Contains(" + filter + ")").parent().slideDown();
+
+                        } else {
+                            $(datadiv).find(".datadivdata").show();
+                            $(datadiv).find(".activation").show();
+
+
+                        }
+                        return false;
+                    })
+                    .keyup(function () {
+                        $(this).change();
+                    });
+            }
+
+            $(function () {
+                listFilter($("#header"), $("#datadiv"));
+            });
+        }(jQuery));
+
+    </script>
+    
+
+
+            </form>
+        </div>
+    </div>
+
+
+
+    <div class="content-footer" style="text-align: center; color: white;">
+
+        <footer>
+            <div>Design & Developed by Computer Kendra through UPDESCO</div>
+ <div style="text-align: center; color: white;">
+            <a style="color:#acceff" href="Doc/PaymentPolicy.pdf" target="_blank">Refund/Cancellation Policy</a>&nbsp;&nbsp;&nbsp;&nbsp;
+            <a style="color:#acceff" href="Doc/Disclaimer.pdf" target="_blank">Disclaimer and Privacy Policy Policy</a>
+        </div>
+
+    <!--<script type="text/javascript" src="https://cdn.ywxi.net/js/1.js" async></script>-->
+        </footer>
+    </div>
+
+
+    
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-YN0DVNJD2R"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-YN0DVNJD2R');
+</script>
+</body>
+
+    <script type="text/javascript">
+        $(function () {
+            var controls = $("input[type='text'], textarea, input[type='password'], input[type='file']")
+            controls.bind("paste", function () {
+                return false;
+            });
+            controls.bind("drop", function () {
+                return false;
+            });
+            controls.bind("cut", function () {
+                return false;
+            });
+            controls.bind("copy", function () {
+                return false;
+            });
+        });
+    </script>
+</html>

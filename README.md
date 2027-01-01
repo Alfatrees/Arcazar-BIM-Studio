@@ -4,24 +4,24 @@ title: "Arcazar BIM Studio: project folder"
 type: index
 status: living
 owner: Prakash
-updated: 2026-12-06
+updated: 2027-01-02
 summary: "What is in this folder and how to start building with Claude Code."
 ---
 # Arcazar BIM Studio
 
-This folder holds the development pack for Arcazar BIM Studio. The application is built from it with Claude Code, one work package at a time.
+This folder holds Arcazar BIM Studio, a desktop application for architects, and the development pack it is built from with Claude Code, one work package at a time. Phase B0 is built. The work now is **Release 1** (phase B1): the design application, installed on the architect's own computer (D-213).
 
 ## What is here
 
 | Item | What it is |
 | --- | --- |
-| `Arcazar BIM Studio - Core Development Plan.html` | The approved plan, for reading in a browser. It is the visual master. |
+| `Arcazar BIM Studio - Core Development Plan.html` | A picture of the plan as it was in December 2026. It is not updated (D-131); the plan in force is `docs/core-build-plan/`. |
 | `CLAUDE.md` | The short rules Claude Code loads at the start of every session. |
 | `docs/00-START-HERE.md` | The map of every document, and the reading order. |
-| `docs/core-build-plan/` | The plan as Markdown, one file per section. Reference only. |
+| `docs/core-build-plan/` | The plan in force, one file per section. Start with `docs/core-build-plan/00-core-build-plan.md`. |
 | `docs/process/` | How the work is done: workflow, quality gates, engineering rules, session protocol, templates. |
 | `docs/phases/` | One brief per build phase, B0 to B6, with its work packages and exit test. |
-| `docs/specs/B0/` | The nine detailed specifications for phase B0. Later phases get theirs when they start. |
+| `docs/specs/B1/` | The specifications of Release 1. Those of phase B0 are in `docs/specs/B0/`. Later phases get theirs when they begin. |
 | `docs/status/` | What is done, what is in progress, what is next. |
 | `docs/decisions/decision-log.md` | Every decision already taken, with its reason. |
 | `docs/libraries.md` | The register of third-party libraries and their licences. |
@@ -33,10 +33,10 @@ This folder holds the development pack for Arcazar BIM Studio. The application i
 
 1. Open a terminal in this folder and start Claude Code.
 2. Type `/project-status`. Claude reports where the project stands and what comes next.
-3. Type `/wp-start B0.1`. Claude reads the specification, asks any questions, writes a plan and waits for your approval.
-4. When the work is built, type `/wp-verify B0.1`. Claude runs every acceptance check and shows the results.
-5. When all checks pass and you have seen the evidence, type `/wp-close B0.1`.
-6. Repeat with the next work package in `docs/status/B0.md`.
+3. Type `/wp-start B1.22`, or the package that comes next. Claude reads the specification, asks any questions, writes a plan and waits for your approval.
+4. When the work is built, type `/wp-verify` with its number. Claude runs every acceptance check and shows the results.
+5. When all checks pass, `/wp-close` with its number closes it.
+6. Repeat with the next work package in `docs/status/B1.md`.
 
 ## What you do, and what Claude does
 
@@ -44,9 +44,9 @@ This folder holds the development pack for Arcazar BIM Studio. The application i
 | --- | --- |
 | Approve each plan before code is written | Reads the specification and writes the plan |
 | Answer questions and take decisions | Writes tests first, then the code |
-| Provide inputs listed in each phase brief, such as reference sites and bye-law documents | Runs every check and records the output |
-| Try each finished package yourself where the specification says so | Has a second, fresh session review the work |
-| Approve closing each package | Updates the status file and the decision log |
+| Provide the inputs listed at the top of the status file, if you wish; nothing in Release 1 waits for them | Runs every check, makes the hand calculations and records the output |
+| Try any finished package whenever you like; what you find is logged as a fault | Tries each package on the screen, and has a second, fresh session review the work |
+| Say yes before anything is bought or signed up for | Closes each package, and updates the status file and the decision log |
 
 ## If something goes wrong
 

@@ -5,10 +5,10 @@ type: plan
 section: 2
 status: approved
 owner: Prakash
-updated: 2026-12-24
+updated: 2027-01-02
 summary: "The free design workflow: eleven stages with all sub-steps, the fourteen pipeline stages P0 to P13, design phases, gates, approval weights and the sanction path"
 read_when: "Building any stage of the design pipeline, the gate logic, approval weights, guided and autopilot modes, or the sanction set"
-source: "Arcazar BIM Studio - Core Development Plan.html, section 02; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
+source: "Arcazar BIM Studio - Core Development Plan.html, section 02; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179) and 2027-01-02 (D-213 to D-219)"
 editable_by_agent: false
 ---
 # 02 Design workflow
@@ -51,7 +51,7 @@ The three ways of working stand (D-005). Autopilot arrives in steps, by build ph
 | | T2: changes of a few listed kinds, with nothing depending on them, are applied without asking, each listed in a daily digest with one-click undo | From B2, as a short allow-list |
 | | T3: full automation on request, inside a signed delegation grant; a delegated change is applied only if every check passes | From B4, on its entry conditions (FO-14) |
 
-Whatever the tier, some acts stay a person's: naming the authority, confirming the boundary and statutory rule values, choosing the option, accepting pre-sizes, and every Issue.
+Whatever the tier, some acts stay a person's: choosing the authority, confirming the boundary, confirming or replacing a statutory rule value, choosing the option, accepting pre-sizes, and every Issue.
 
 ## 2.2 Design pipeline
 
@@ -81,7 +81,7 @@ Turn a conversation and a pile of documents into a structured brief that every l
 - **1.8 Assumptions**: A list of everything assumed, each one open for correction.
 - **1.9 Charter sheet**: A one-page summary to confirm with the client.
 
-- **Takes in:** Conversation or voice, a pasted table, a spreadsheet or a typed brief (B0.15), a template from a past project; PDF briefs from B1. Spreadsheets are read by code and a model only maps their columns. Documents are read in a sealed reader, and their text is information, never instruction (D-106).
+- **Takes in:** Conversation or voice, a pasted table, a spreadsheet or a typed brief (B0.15), a template from a past project; PDF and Word briefs as attachments (B1.12). Spreadsheets are read by code and a model only maps their columns. Documents are read in a sealed reader, and their text is information, never instruction (D-106).
 - **Passes on:** Charter, space programme, adjacency matrix, gate settings.
 - **The AI does:** Extracts the programme from documents, proposes areas from space standards, asks about what is missing, drafts the charter sheet.
 - **You do:** Correct areas and priorities, settle the targets, confirm assumptions.
@@ -96,22 +96,22 @@ Fix the project to a real place, bring in its surroundings, find out what the ru
 
 **Sub-steps**
 
-- **2.1 Locate**: Search an address, type coordinates or drop a pin. Country and state follow from it. The nearest authority is proposed from the pin and you confirm it (D-162). Until you do, no rule sheet governs and no envelope is computed.
+- **2.1 Locate**: Search an address, type coordinates or drop a pin. Country and state follow from it. The authority is the body that notified or allotted the land. The application proposes it and you choose it; distance never decides (D-215).
 - **2.2 Context layers**: Choose how much of the surroundings to bring in: terrain, roads, buildings, water, trees and imagery, each with its source and licence.
 - **2.3 Boundary**: Trace it on the map, type sides and angles or bearings and distances, sketch it to scale, or import a survey drawing as DXF.
 - **2.4 Edges**: For each side: its role (you name the front, the core proposes the side and rear edges, B0.22), the abutting road with its existing and master-plan widths, frontage type, access points and neighbours; and whether the plot is a corner plot. Plot facts the rules need are added: built-up or non-built-up area, layout approval status, allotment date and conditions, and nearby constraints such as electric lines, monuments and riverbanks.
 - **2.5 Levels**: Contours and spot levels. Pads with cut and fill are computed by the core once elements exist (stage S4 onward), not at the site step.
 - **2.6 Rule sheet**: The governing bye-laws come from the database, chosen by the site and the use; nobody attaches a sheet (D-156). For a place the database does not hold, the AI researches the bye-laws and fills a rule sheet: land use, setbacks per edge, FAR, ground coverage, height and parking, each with its clause, source, adoption status, assurance and recheck date. Where a verified rule pack exists for the authority, it is used instead (`docs/core-build-plan/04-site-location-and-rules.md` § 4.6).
-- **2.7 Confirm**: Check the rule sheet against the bye-law and confirm or correct each value, with the clause from the official source beside it. Statutory values are confirmed one by one where they bite, never all at once. A verified sheet needs no research.
+- **2.7 Confirm or replace**: Every value is a default, with the clause from the official source beside it. You may confirm or replace any of them at any time while designing. An unconfirmed value is used and marked, and stops nothing (D-215).
 - **2.8 Climate**: Sun path, prevailing wind, rainfall and orientation.
 - **2.9 Existing features**: Trees, structures, utilities and easements to keep or remove.
 - **2.10 Site report**: Buildable envelope in plan and volume, permissible built-up area, a constraints plan.
 
 - **Takes in:** Location, survey or title information, charter targets.
-- **Passes on:** Site and context model, confirmed rule sheet, buildable envelope, permissible area, site analysis sheet.
+- **Passes on:** Site and context model, rule sheet with the status of each value, buildable envelope, permissible area, site analysis sheet.
 - **The AI does:** Fetches the context data, suggests a boundary from a trace, researches the rules with their sources, and explains every rule that was applied. The core computes the envelope.
-- **You do:** Confirm the authority, verify the boundary against the title or survey, confirm edge roles, road widths and the rule sheet, override any rule with a reason.
-- **Checks that run:** Boundary closes and its area matches the deed. No envelope without a confirmed authority and a front edge. Whether the use is permitted, not permitted or not known (D-173). Every rule value has a source and a status. Unconfirmed and approximate data is flagged on every output.
+- **You do:** Choose the authority, verify the boundary against the title or survey, confirm edge roles and road widths, confirm or replace rule values where you wish, override any rule with a reason.
+- **Checks that run:** Boundary closes, and its area is shown beside the area of the title where you typed it. No envelope without an authority and a front edge. Whether the use is permitted, not permitted or not known (D-173). Every rule value has a source and a status. Unconfirmed and approximate data is flagged on every output.
 - **Decisions:** DP-BOUNDARY (the boundary, the authority and the site facts, together) and DP-RULES, both Confirm (2.5.1).
 
 ### Stage 3 of 11: Pre-design studies
@@ -167,16 +167,16 @@ Turn the diagrams into real building blocks on the site, in several versions, an
 
 ### Stage 5 of 11: Floor plans (2D)
 
-Design phase D3 · Schematic design · Built in phase B2 · Level of development: 2D with data · 10 sub-steps · AI autonomy at launch: medium with templates, low free-form
+Design phase D3 · Schematic design · Built in phase B1 · Level of development: 2D with data · 10 sub-steps · AI autonomy at launch: medium with templates, low free-form
 
 Design each floor in plan. Every line drawn is already a building element with a type and properties.
 
 **Sub-steps**
 
 - **5.1 Level table**: Names, elevations, floor-to-floor heights and uses.
-- **5.2 Grid**: The structural and planning grid for the block.
+- **5.2 Grid**: The structural and planning grid of the building. Each line has its own identity; lines may be unequal, close, partial or turned, and a moved column moves its line (D-216).
 - **5.3 Cores**: Lifts, stairs, lobbies and shafts, sized from occupancy and rules.
-- **5.4 Space layout**: Floors assembled from unit, core and corridor templates, or rooms subdivided from the bubble diagram. A layout solver, our own packer in the core, proposes room layouts, and the core judges every room (D-189).
+- **5.4 Space layout**: Floors assembled from unit, core and corridor templates, or rooms subdivided from the bubble diagram. The layout engine, our own code in the core, arranges rooms on shared walls with doors, windows and furniture, and a separate judge in the core measures every plan (D-217).
 - **5.5 Walls and openings**: Walls with types, doors and windows placed in plan.
 - **5.6 Typical unit and floor**: Define once, place and stack many times.
 - **5.7 Circulation and escape**: Corridor widths, travel distances, accessible routes.
@@ -192,7 +192,7 @@ Design each floor in plan. Every line drawn is already a building element with a
 
 ### Stage 6 of 11: 2D drawing set
 
-Design phase D3 · Schematic design · Built in phase B1 (the concept drawing set, as scaled vector PDF and DXF in the preliminary design set) and B2 · Level of development: drawings · 8 sub-steps · AI autonomy at launch: high, with manual tidy-up
+Design phase D3 · Schematic design · Built in phase B1 (drawing sheets in B2.6 and the preliminary design set in B1.10, as scaled vector PDF and DXF, made on request) and B2 · Level of development: drawings · 8 sub-steps · AI autonomy at launch: high, with manual tidy-up
 
 Produce drawings a consultant or authority would accept, straight from the plan model.
 
@@ -203,7 +203,7 @@ Produce drawings a consultant or authority would accept, straight from the plan 
 - **6.3 Dimensions**: Grid, overall and opening dimensions placed automatically.
 - **6.4 Tags and schedules**: Room, door and window tags with their schedules.
 - **6.5 Sheet furniture**: Title block, north point, scale bar, key plan, revision table.
-- **6.6 Submission set**: The sheets and formats a particular authority asks for. The sanction set itself is its own pipeline stage, P7, built in B2a after the 3D model (2.6).
+- **6.6 Submission set**: The sheets and formats a particular authority asks for. The sanction set itself is its own pipeline stage, P7, built in the first part of B2, after the 3D model (2.6).
 - **6.7 Export**: DXF and PDF, with layers intact. The DWG route is decided at B2 entry by the portal trial; no DWG claim before then.
 - **6.8 Issue**: Send the set to Gate 1 (SG-1) for concept approval.
 
@@ -215,7 +215,7 @@ Produce drawings a consultant or authority would accept, straight from the plan 
 
 ### Stage 7 of 11: 3D generation
 
-Design phase D4 · Design development · Built in phase B2a (the raise from plans that the sanction set needs) and B3 · Level of development: LOD 200 · 10 sub-steps · AI autonomy at launch: high
+Design phase D4 · Design development · Built in phase B1 (the raise from plans, B2.3) and B3 · Level of development: LOD 200 · 10 sub-steps · AI autonomy at launch: high
 
 Stand the whole building up from its plans in one step, and get the first quantities.
 
@@ -240,7 +240,7 @@ Stand the whole building up from its plans in one step, and get the first quanti
 
 ### Stage 8 of 11: Detailed design
 
-Design phase D4 · Design development · Built in phase B2b (typed architecture for a house or small building) and B3 · Level of development: LOD 300 · 10 sub-steps · AI autonomy at launch: medium to high
+Design phase D4 · Design development · Built in phase B2, second part (typed architecture for a house or small building) and B3 · Level of development: LOD 300 · 10 sub-steps · AI autonomy at launch: medium to high
 
 Give every element its real construction and finish, so the model can be drawn, measured and rendered properly.
 
@@ -252,7 +252,7 @@ Give every element its real construction and finish, so the model can be drawn, 
 - **8.4 Surfaces**: Define special surfaces such as feature walls and tiled areas.
 - **8.5 Facade**: Cladding, shading, balconies, railings and screens.
 - **8.6 Doors and windows**: Frames, shutters, glazing and hardware sets.
-- **8.7 Wet areas**: Waterproofing, sunken slabs and falls. The architect's own electrical and plumbing layouts (symbols, schematic runs, legend and point schedule) are a drawing feature here in B2b, not services modelling.
+- **8.7 Wet areas**: Waterproofing, sunken slabs and falls. The architect's own electrical and plumbing layouts (symbols, schematic runs, legend and point schedule) are a drawing feature here in B2 (B2.11), not services modelling.
 - **8.8 Sections and elevations**: Generated from the model, with wall sections.
 - **8.9 Materials**: Appearance of every material for the viewport and renders.
 - **8.10 Quantities and renders**: LOD 300 quantities, a cost check and the first proper images.
@@ -282,7 +282,7 @@ Add structure and building services in their own layers and coordinate them with
 
 - **Takes in:** Approved or provisional architectural model, engineers' criteria. Consultant information is imported, not re-designed, by one of three paths: referenced sheets, an underlay whose sizes a person confirms, or an IFC reference model.
 - **Passes on:** Coordinated discipline models, clash report, discipline quantities.
-- **The AI does:** Proposes grids, rule-of-thumb sizes, and riser and shaft positions as starting points, and groups clashes. Automatic routing of services comes after the first six phases.
+- **The AI does:** Proposes grids, rule-of-thumb sizes, and riser and shaft positions as starting points, and groups clashes. Automatic routing of services comes after phase B6.
 - **You do:** Engineers own their content: it comes in by the three paths and is never re-designed in Arcazar. Once office accounts exist (B5.10), engineers can sign in and edit their own layers. The architect resolves conflicts.
 - **Checks that run:** Clashes, clearances, structure under every load path, services reaching every room that needs them.
 
@@ -318,7 +318,7 @@ Issue everything the project needs from the one model.
 
 - **11.1 Drawing packages**: Tender and good-for-construction sets, with a drawing issue register. The statutory set is the sanction set of stage P7 (2.6). The completion and as-built set follows construction (P13).
 - **11.2 Schedules**: Doors, windows, finishes, rooms and reinforcement. A reinforcement schedule exists only as a "BBS draft for checking", from the engineer's detailed bar data, in the last group of B5.
-- **11.3 Bill of quantities**: Measured to the chosen standard, by trade, level or phase. A tender BOQ for a small building arrives in B2b (`docs/core-build-plan/06-quantities-and-estimation.md`).
+- **11.3 Bill of quantities**: Measured to the chosen standard, by trade, level or phase. A tender BOQ for a small building arrives in B2.12 (`docs/core-build-plan/06-quantities-and-estimation.md`).
 - **11.4 Cost plan**: Rates applied, totals, cost per square metre, comparison with budget.
 - **11.5 Programme**: Activities linked to elements, with a playback of the construction sequence.
 - **11.6 Specification outline**: Materials and workmanship clauses collected from the compositions.
@@ -349,7 +349,7 @@ The design track follows the way architects already structure a commission: D1 B
 | **D6 Documentation and tender** | S11 | What is issued | LOD 350, with LOD 400 where needed | Working drawings, schedules, bill of quantities, cost plan, programme, project report, IFC | CoA working drawings and tender documents |
 | **D7 Construction and handover** | After S11 | Progress against plan, changes on site, what was actually built | As built | Progress tracking against the 4D programme, variations, as-built model, handover data | RIBA 5 to 7, AIA construction administration |
 
-> D7 is in the plan so the model is designed to carry through construction. It is not part of the six web phases. The equivalents in the last column are approximate and given from general professional knowledge of the RIBA Plan of Work, the AIA phases and the Council of Architecture stages. Each build phase is planned to end where a Council of Architecture fee stage ends, so an architect can finish a stage of work without another tool (2.4.1).
+> D7 is in the plan so the model is designed to carry through construction. It is not part of phases B0 to B5. The equivalents in the last column are approximate and given from general professional knowledge of the RIBA Plan of Work, the AIA phases and the Council of Architecture stages. Each build phase is planned to end where a Council of Architecture fee stage ends, so an architect can finish a stage of work without another tool (2.4.1).
 
 ### 2.4.1 The fourteen pipeline stages, P0 to P13
 
@@ -358,16 +358,16 @@ The eleven stages above are grouped into fourteen pipeline stages under the desi
 | Pipeline stage | Plan stage; design phase | CoA fee stage | First built | Decision or approval |
 | --- | --- | --- | --- | --- |
 | **P0 Brief** | S1; D1 | 1 | B0 (programme), B1 | DP-BRIEF (Confirm) |
-| **P1 Site and rules** | S2; D1 | 1 | B0 (the Uttar Pradesh development authorities, D-147), B1 | DP-BOUNDARY, DP-RULES (both Confirm) |
+| **P1 Site and rules** | S2; D1 | 1 | B0 (the Uttar Pradesh development authorities, D-147), B1 (every major city of the state, D-215) | DP-BOUNDARY, DP-RULES (both Confirm) |
 | **P2 Studies** | S3; D2 | 2 | B1 | Direction, by a person |
 | **P3 Layout options** | S4; D2 | 2 | B0 (elements), B1 | DP-OPTION; exit provision always to a person |
-| **P4 Plans** | S5, S6; D3 | 3 | B0 (rooms), B1 (concept drawing set) | SG-1 concept approval |
-| **P5 3D model** | S7; D4 | — | B2a | DP-PRESIZE: the engineer accepts, edits or replaces the sizes |
-| **P7 Statutory submission** | S6 in part; D3 to D4 | 4 | B2a (low-rise), B3 (taller and special) | Issue to the licensed person; marking the set sanctioned |
-| **P6 Detailed architecture** | S8; D4 | 5 in part | B2b | SG-2 design development |
+| **P4 Plans** | S5, S6; D3 | 3 | B0 (rooms), B1 (walls, doors, windows, columns and furniture; concept drawing set) | SG-1 concept approval |
+| **P5 3D model** | S7; D4 | — | B1 (the raise from plans; first sizes), B2 (sizes for sanction) | DP-PRESIZE: the engineer accepts, edits or replaces the sizes |
+| **P7 Statutory submission** | S6 in part; D3 to D4 | 4 | B2, first part (low-rise), B3 (taller and special) | Issue to the licensed person; marking the set sanctioned |
+| **P6 Detailed architecture** | S8; D4 | 5 in part | B2, second part | SG-2 design development |
 | **P8 Discipline information** | S9; D5 | 5 | B2 (sheets), B3 | Accept as basis (Confirm) |
 | **P9 Coordination** | S9, S10; D5 | 5 | B3 (clash list), B4 | Keep derived openings and sleeves; SG-3 |
-| **P10 Delivery documents** | S11; D6 | 5 | B2b (small building), B3, B5 | Issue |
+| **P10 Delivery documents** | S11; D6 | 5 | B2, second part (small building), B3, B5 | Issue |
 | **P11 Fabrication outputs** | After S11; D6 | Not a fee stage | Last group of B5 | A named engineer's recorded check; Issue |
 | **P12 Construction records** (person-led) | D7 | Construction | B5 | Re-sanction decision |
 | **P13 Completion and as-built set** (person-led) | D7 | Completion | B5 | A person |
@@ -386,36 +386,36 @@ A gate records a decision. It does not stand in the path. You can keep designing
 
 | Behaviour | How it works |
 | --- | --- |
-| **Three modes per gate** | Off, Advisory or Required to issue. Advisory is the default. A solo designer can switch gates off entirely. |
+| **Three modes per gate** | Off, Advisory or Required to issue. Off is the default (D-213). |
 | **Work is never locked out** | Every stage is always open. Work done ahead of an approval is marked provisional, in the model and on every sheet. |
 | **Only issuing is controlled** | In Required mode the one thing a pending gate holds back is the approved stamp on an official issue. Draft exports are always available, clearly marked as drafts. |
 | **Checks run all the time** | Rule checks run continuously, not at the gate. The gate shows their current state as a checklist, so there are no surprises on the day. |
 | **Partial approval** | Approve one block, one level or one layer, and leave the rest open. Approve with noted exceptions. |
 | **Changes after approval** | The affected stages regenerate. Approvals they invalidate show as needing a re-check, with a visual comparison of what changed. |
 | **One-click sign-off** | When you are the client, the architect and the reviewer, approval of a stage gate is a single action with a note. |
-| **Three approval weights** | Every approval is a **Keep** (an ordinary yes to a proposal, with undo as the safety net), a **Confirm** (a stated value and its consequence, such as the boundary or a rule value) or an **Issue** (something leaves the project). A passkey is asked only for the heavy ones: confirming a statutory rule value and issuing. Target: a house to LOD 300 in no more than eight approvals, at most three of them Confirm. |
+| **Three approval weights** | Every approval is a **Keep** (an ordinary yes to a proposal, with undo as the safety net), a **Confirm** (a stated value and its consequence, such as the boundary or a rule value) or an **Issue** (something leaves the project). Only an Issue is heavy: it asks for a named signature. Target: a house to LOD 300 in no more than eight approvals, at most three of them Confirm. |
 | **Statutory acknowledgement at Issue** | An Issue that carries a statutory breach or an unmet obligation records a named person's acknowledgement on the Issue declaration. This applies whatever the gate mode. It never blocks design (D-100 stands). |
 | **Agent approvals are separate** | Approving an agent's proposal is not a stage gate and is not switched off by gate mode. |
 
 ### 2.5.1 Stage gates and decision points
 
-The three gates of the diagram are named **SG-1** (concept approval, after the concept drawing set, step 6.8), **SG-2** (design development approval) and **SG-3** (approved layers, after coordination and review). Each has a mode: Off, Advisory (the default) or Required. Any further gate would be a recorded change.
+The three gates of the diagram are named **SG-1** (concept approval, after the concept drawing set, step 6.8), **SG-2** (design development approval) and **SG-3** (approved layers, after coordination and review). Each has a mode: Off (the default), Advisory () or Required. Any further gate would be a recorded change.
 
 An agent run also stops at five **decision points**, each owned by one stage: DP-BRIEF, DP-BOUNDARY, DP-RULES, DP-OPTION and DP-PRESIZE. In a run, the inputs (brief, boundary, rule values) are confirmed once, together, at the start. Decision points are where a person decides; they are not gates and are not switched off by gate mode. Work past an undecided decision point is not done in the first agent forms.
 
 ## 2.6 The sanction set and after
 
-The sanction set is pipeline stage P7, built in B2a. It follows the Uttar Pradesh law as read at source; the detail and the sources are in `docs/core-build-plan/15-architecture.md` section 7.5.
+The sanction set is pipeline stage P7, built in the first part of B2. It follows the Uttar Pradesh law as read at source; the detail and the sources are in `docs/core-build-plan/15-architecture.md` section 7.5.
 
 | Part | How it works |
 | --- | --- |
-| **Which rules** | The rules come from the regulatory family of the authority the person confirmed at the site step (development authorities, or industrial development authorities), never from a guess |
+| **Which rules** | The rules come from the regulatory family of the authority the person chose at the site step (development authorities, or industrial development authorities), never from a guess |
 | **Approval route** | Computed from the pack: low, medium or high risk, standard design, or deemed approval. The route selects the sheet list, and the named signatory's class is checked against its limits |
 | **Fire certificate** | A rule result, "required: yes or no, by which limb", from occupancy, height, floor areas and basements; not a height test alone |
-| **What it covers first** | Buildings up to 15 m and four storeys that are not special buildings (B2a). Taller and special buildings follow in B3, with consultants' services and fire sheets |
+| **What it covers first** | Buildings up to 15 m and four storeys that are not special buildings (B2). Taller and special buildings follow in B3, with consultants' services and fire sheets |
 | **Gate** | A sanction information checklist per element class: plan geometry, heights, openings, sanitary fittings, engineer-accepted frame sizes, footing size, parking, and the fire layout where required |
 | **What it holds** | Plans, sections, elevations; site, terrace, parking and key plans; sanction-level water, drainage and rainwater lines; existing, proposed and demolished notation; area, FAR and parking statements; statutory forms for the named professionals to sign |
-| **File format** | Until a trial upload to the portal by a licensed person has passed, the claim is: sanction drawings as vector PDF and DXF for the licensed person to finish and file. The trial decides the DWG route, before any B2a drawing work |
+| **File format** | Until a trial upload to the portal by a licensed person has passed, the claim is: sanction drawings as vector PDF and DXF for the licensed person to finish and file. The trial decides the DWG route, before any work on the sanction set |
 | **Never automated** | The licensed person's certificate and signature, portal filing, fee payment and replies to objections (drafts are allowed) |
 | **After submission** | Objections are recorded as issues against elements. A revised set is a new revision with a table of what changed |
 | **Sanction drift** | Once the set is marked sanctioned, the core compares the model with the sanctioned figures after every change, and raises a re-sanction decision when a threshold is crossed |

@@ -7,8 +7,8 @@ metadata:
   pack-id: SKILL-WP-CLOSE
   type: skill
   owner: Prakash
-  updated: "2026-12-14"
-  decision: "D-125 item 3 (try-out and phase gate, approved by the owner on 2026-12-14)"
+  updated: "2027-01-02"
+  decision: "D-125 item 3 (try-out and phase gate, approved by the owner on 2026-12-14); D-219 (who checks, 2027-01-02)"
 ---
 # Close a work package: $ARGUMENTS
 
@@ -20,7 +20,7 @@ Follow `docs/process/development-workflow.md`, step 7.
 2. The log's evidence table has a pass for every acceptance check: a green pipeline run on the verified commit, or a run in the verification session (D-131).
 3. The pipeline is green on the branch.
 4. The review has no open finding.
-5. Owner acceptance is recorded where the specification requires it.
+5. Owner acceptance is recorded where the specification requires it. A note "owner's review later" in the status row holds nothing back (D-219).
 6. **The try-out.** For a package that changes a screen, the log records either a passed try-out (Claude's browser try-out under D-121 item 1, or the owner's own) or the owner's written waiver for this package. A passed try-out means every step of the script could be done and no critical or high fault is open in the package's own scope. If neither is recorded, refuse to record "done": the package stays `in-review`, and say what is missing (D-107, D-121 item 1, D-125 item 3).
 7. Every item of the specification's "Done when" list can be ticked. Tick them now, one by one, checking each.
 
@@ -54,10 +54,10 @@ In plain words: what now exists and how to try it, what was checked, what was de
 
 ## 6. The last package of a phase
 
-If this was the last package of the phase, the phase does not end here. It ends only at its phase gate (D-118 item 3; rule 14 of `docs/core-build-plan/12-phases-and-packages.md` § 12.2). Write in `docs/status/<phase>.md`, and tell the owner, what the gate still needs:
+If this was the last package of the phase, the phase does not end here. It ends only at its phase gate (D-118 item 3, D-219; rule 14 of `docs/core-build-plan/12-phases-and-packages.md` § 12.2). Write in `docs/status/<phase>.md`, and tell the owner, what the gate still needs:
 
-1. every package of the phase is `done`;
+1. every package of the phase is `done`, or waits only for a check that needs a hosted server or a key;
 2. the phase's exit test, in `docs/phases/<phase>.md`, has passed;
-3. the owner has used the phase's capabilities on real work in at least three sittings on three different days (for phase B0 they may follow each other on one day, D-202), with no serious fault left open.
+3. no serious fault is open. Claude runs the exit test and the sittings on real work; the owner may look at any time.
 
 For each, say whether it is met and what is missing. Do not start the next phase, and do not run `/phase-plan` for it, until the gate has passed. Faults found in a sitting are fixed in the same or the next session, inside their module, with a test.

@@ -4,7 +4,7 @@ title: "Development workflow: the seven steps of a work package"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-18
+updated: 2027-01-02
 summary: "The fixed sequence every work package follows, with the stop conditions. No step is skipped, shortened or reordered."
 read_when: "Starting, verifying or closing any work package."
 ---
@@ -27,7 +27,7 @@ There are no other planning files. Anything that would otherwise become a new do
 
 ## Step 0. Select
 
-- Read `docs/status/<phase>.md`. Take the first package whose status is `ready` and whose `depends_on` packages are all `done`. The owner may name a different one.
+- Read `docs/status/<phase>.md`. Take the first package whose status is `ready`, whose `depends_on` packages are all `done`, and whose group has begun (plan § 12.2). The owner may name a different one.
 - Never start a second package in the same session.
 - **Output:** the package id, stated to the owner.
 - **Gate G0:** specification status is `ready`, dependencies are `done`, the owner's inputs listed under `human_inputs` are available or the package says they are needed only later.
@@ -46,7 +46,7 @@ There are no other planning files. Anything that would otherwise become a new do
 - Break the work into tasks small enough to finish and test one at a time. Each task names the requirement (`R…`) and the check (`V…`) it serves. Every requirement and every check is covered by at least one task.
 - List risks and the choice made for each. A choice inside the package goes in the log's decisions table. A decision record is written only for architecture and data formats, security and project isolation, licences, the owner's product choices, any change to a test, check or expected value, and process changes; a detail goes in the commit message (D-150 P1). Read `docs/decisions/index.md` first and open only the records that bear on the work (D-150 P2).
 - **Output:** log sections "Plan", "Tasks" and "Risks".
-- **Gate G1:** the owner approves the plan. For packages marked `plan_approval: required` nothing is built before this.
+- **Gate G1:** the owner approves the plan. For packages marked `plan_approval: required` nothing is built before this. For the 32 packages of Release 1 his approval of the plan on 2027-01-02 is this approval; a package asks again only when its scope, a check or a cost changes (D-221).
 
 ## Step 3. Tests first
 
@@ -58,12 +58,12 @@ There are no other planning files. Anything that would otherwise become a new do
 
 ## Step 4. Build
 
-- Work through the tasks in order. After each task: run the relevant tests (tier 1), format, lint, and commit with a message that names the task. The commit check runs the quick tests of the modules touched and of the modules that depend on them (D-077).
+- Work through the tasks in order. After each task: run the relevant tests (tier 1), format, lint, and commit with a message that names the task. The commit check runs the quick tests of the modules touched (D-221, from B1.31 on; until then also those of the modules that depend on them, D-077). The modules that depend on them are tested once, on the pull request.
 - **Agent parity (D-150).** Every new capability ships in one pull request as its core command, its agent tool (the same command through the connector server, the same checks, author mark and undo, with a test that screen and agent make the same change) and a short skill beside it. Its screen may start thin.
 - Build module by module, as the specification divides the package into the modules of `docs/core-build-plan/14-modules.md`, each with its contract card (D-076). A module's code stays inside the paths the module register gives it (`tools/modules/modules.toml`); a new file is added to the register in the same commit. A module reaches another only through that module's interface, never into its data.
 - Fixing a fault: reproduce it with a test in the module where it lies, fix it there, and run `just test-module <id>`. If the fix changes the module's interface, update its contract card and run `just test-module` for each module that depends on it.
 - Each module has its own branch (`wp/<id>-<module>`), its own tests and checks, and merges into main through its own pull request when they and the pipeline are green. Open the pull request when the module has a complete, tested piece of work, not for each fix; modules that change the same crate and are reviewed together may share one pull request (D-150 P7); all faults of one module found in one try-out sitting go into one pull request. The log and status changes ride in the pull request of the work they describe (D-131).
-- Before the pull request, run once locally: `just test-module <id> --own` for each module touched, the module's own browser files (`just e2e <files>`), format, lint and type check. The modules that depend on it are tested once, in the complete suite on GitHub (D-150 P4). Then push: the pipeline runs the complete suite once. Green there means done (D-131). Bring the branch up to date with main before the pull request. A shared file (a migration number, the route cases, the library register) belongs to the module that claims it in the plan (D-066).
+- Before the pull request, run once in the session's own machine: `just test-module <id> --own` for each module touched, the module's own browser files (`just e2e <files>`), format, lint and type check. The modules that depend on it are tested once, in the complete suite on GitHub (D-150 P4). Then push: the pipeline runs the complete suite once. Green there means done (D-131). Bring the branch up to date with main before the pull request. A shared file (a migration number, the route cases, the library register) belongs to the module that claims it in the plan (D-066).
 - Keep to the scope. An idea outside it goes to the phase's backlog, `docs/status/<phase>-backlog.md`.
 - Follow `engineering-rules.md` and the path rules in `.claude/rules/`.
 - If a task turns out to need a change to the specification, stop and go to "When the specification is wrong" below.
@@ -89,7 +89,7 @@ There are no other planning files. Anything that would otherwise become a new do
 - Helper agents work in the main folder: reviewers and searches only read. An agent gets its own working copy (a worktree) only when two agents change files at the same time, and `just clean-local` removes the copy once its work is merged (D-149).
 - The reviewer answers three questions: does the change meet every requirement and check, does it break any engineering rule, and is anything in the change not asked for by the specification. It reports gaps in correctness, not style.
 - Fix every finding or record why it is not a defect. Re-run the checks and tests of what each fix touched (tiers 1 and 2), not the whole of step 5. The pipeline runs everything on the pull request.
-- Where the specification says `human_acceptance: required`, give the owner the exact steps to try the result, and wait for his answer.
+- Where the specification says `human_acceptance: required`, give the owner the exact steps to try the result, and wait for his answer. If his look is only wanted later, the status row carries the note "owner's review later", and the note holds nothing back (D-219).
 - Run the package's try-out (see "The try-out" below).
 - **Output:** log section "Review", with findings and their resolution, and the try-out's results.
 - **Gate G5:** no open finding, the try-out has passed or the owner has waived it in writing, and owner acceptance where required.
@@ -102,7 +102,7 @@ Adopted by the owner on 2026-12-14 (D-125 item 3), from D-107 and D-121 item 1.
 - Claude runs the script in the browser, as a person would. The session takes five to ten minutes. Use only the controls on the screen: no hidden command, test hook or direct server call. Try every feature the package touches. Look at the layout too: where each panel sits, what it covers, and whether the model stays in view.
 - Write in the log, for each step: what was done and what happened. Check each number shown by hand calculation, and write the expected value beside the shown one. Save a screenshot of every fault, and give its path in the log.
 - The try-out **passes** when every step can be done and no critical or high fault is open in the package's own scope.
-- A fault found is logged with its severity and fixed inside its module, with a test that fails first. Then the try-out is run again.
+- A fault found is logged with its severity and fixed inside its module, with a test that fails first. Then the failed step is done again, with those after it that build on it, and nothing else (D-221).
 - Until the try-out has passed, or the owner has waived it in writing, the package is `in-review`, not `done`. There is no limit on how many packages may wait for a try-out (D-121 item 2).
 - The owner may try any package at any time. What he finds is logged as a fault in the same way.
 

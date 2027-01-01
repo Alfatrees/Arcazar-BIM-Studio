@@ -7,7 +7,7 @@ metadata:
   pack-id: SKILL-WP-START
   type: skill
   owner: Prakash
-  updated: "2026-12-06"
+  updated: "2027-01-02"
 ---
 # Start a work package: $ARGUMENTS
 
@@ -19,7 +19,7 @@ Follow `docs/process/development-workflow.md`, steps 0 to 4, exactly. Do not ski
 2. Find the specification: `docs/specs/<phase>/$ARGUMENTS-*.md`. If there is none, stop and say so.
 3. Check, and report each result:
    - the specification's `status` is `ready` or `in-progress`;
-   - every package in `depends_on` is settled (D-114 item 1, with D-121 and D-122 item 1): its status is `done`, or it is `in-review` and its front matter's `pending` lists only `try-out` and checks that wait for the go-live server, each written `go-live check V<n>` (D-145: a go-live check never holds back later work; it stays pending until the owner orders go-live). A dependency `in-review` whose `pending` lists anything else (such as `[check V13]` or `[try-out, check V13]`), or that has no `pending`, is not settled. `just next-package` applies the same rule;
+   - every package in `depends_on` is settled (D-114 item 1, with D-121 and D-122 item 1): its status is `done`, or it is `in-review` and its front matter's `pending` lists only `try-out` and checks that wait for a hosted server, each written `go-live check V<n>` (D-145, D-219: such a check never holds back later work; it is run with B1.20, if the owner orders hosting). A dependency `in-review` whose `pending` lists anything else (such as `[check V13]` or `[try-out, check V13]`), or that has no `pending`, is not settled. `just next-package` applies the same rule;
    - every item in `human_inputs` that is needed before the first step is available.
 4. If any check fails, stop. Tell the owner what is missing. Change nothing.
 5. If the status is `in-progress`, open the log at `docs/records/<phase>/$ARGUMENTS.log.md`, read its tasks and session notes, and continue from the first unticked task. Skip to section 4 below.
@@ -55,7 +55,7 @@ Follow `docs/process/development-workflow.md`, steps 0 to 4, exactly. Do not ski
 ## 4. Build
 
 1. Work through the tasks in order. After each: run the relevant tests, format, lint, commit with a message such as `$ARGUMENTS T3: <task>`, and tick the task in the log.
-2. One pull request per module (or one for modules that change the same crate, D-150 P7), opened when the module's work is complete and tested, with its agent tool and skill beside each new command (agent parity, D-150): run once locally `just test-module <id> --own`, the module's own browser files, format, lint and type check, then push; the dependents run in the complete suite on GitHub (D-150 P4), once, and green there means done. Put all faults of one module from one try-out sitting into one pull request. The log and status changes ride in that pull request (D-131).
+2. One pull request per module (or one for modules that change the same crate, D-150 P7), opened when the module's work is complete and tested, with its agent tool and skill beside each new command (agent parity, D-150): run once in the session's own machine `just test-module <id> --own`, the module's own browser files, format, lint and type check, then push; the dependents run in the complete suite on GitHub (D-150 P4), once, and green there means done. Put all faults of one module from one try-out sitting into one pull request. The log and status changes ride in that pull request (D-131).
 3. A fresh review (a new subagent) for each pull request that changes the Rust core, the server, data and migrations, security or sign-in; at most two rounds. Other pull requests wait for the package's close review (D-131).
 4. Browser tests start from a prepared model (`openPrepared` in `apps/web/tests/canvas.ts`, models in `apps/web/tests/fixtures/`, `just record-fixtures` after a command changes) unless they test a tool's own clicks, drags or typing, or are a try-out walk (D-131). New browser test files go in `apps/web/tests/walks/`, `tools/` or `screens/`, as R32 of B0.18 lists them.
 5. Stay inside the specification's scope and `paths`. Put other ideas in the backlog of the status file.

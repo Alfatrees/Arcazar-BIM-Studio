@@ -5,7 +5,7 @@ type: status
 phase: B0
 status: living
 owner: Prakash
-updated: 2026-12-20
+updated: 2027-01-02
 summary: "History of phase B0 moved out of the status file (B0.6a): earlier hand-off notes and the try-out records of 2026-12-12 and 13. Read only when a past step is needed."
 ---
 # Status archive: phase B0
@@ -286,3 +286,26 @@ Waiting on owner: nothing for backlog 13, B0.3 or B0.4 to start. Items 2 to 6 be
 ## State line replaced on 2026-12-20 (B0.6a)
 
 **Next:** B0.14 is done (2026-12-20, D-141 to D-143): the model core is rebuilt once (`core-model`, `core-graph`, `core-authority`, `core-api`) and the old crates are deleted. Before B0.6 starts, the packages still in review are settled (B0.5, B0.11, B0.12, below). Then B0.6 (rules for one authority), whose specification is first revised to the plan (D-103). What B0.6 should know from B0.14: every model change goes through the authority and carries its base, its epoch and the hash of its values; free texts are stored apart by reference; each project computes from its pinned catalogue and layers; projects saved before B0.14 are refused with a clear message, and the owner's local projects of that kind are kept in the backup `data/backups/20261219-205204`; backlog 107 (the server's own base and engine checks for agents) belongs before the first agent writes. D-131 items 1–4, 6 and 7 remain in force.
+
+## The owner inputs of phase B0, as they stood at its end (moved here 2027-01-02)
+
+From `docs/core-build-plan/12-phases-and-packages.md` § 12.12, which also lists the outside people needed later. "Needed by" dates are proposals.
+
+| # | Input | Blocks | Needed by | What goes ahead without it |
+| --- | --- | --- | --- | --- |
+| 1 | One real DXF survey of a plot, with one dimension you know | Script A of B0.18 (the survey step only) | 16 Dec 2026 | The rest of B0.18, and all of B0.13 |
+| 2 | Claude's browser try-out (D-121): the B0.18 try-out of scripts A, B and C is run by Claude, not in an owner sitting; you may try any package at any time. Still yours: starting `/wp-verify B0.12` (its close follows the try-out, D-114) | The close of B0.12 | 19 Dec 2026 | Everything: B0.13 and B0.18 go on |
+| 3 | **Done 2026-12-14** (worded by Claude on his instruction; D-124): `SECURITY.md` wording and the correction of `docs/process/automation.md` | Part of B0.13 | 19 Dec 2026 | All else |
+| 4 | **Answered (D-147).** The one UP authority and building category (the build session proposes it, with reasons), and the bye-law document in force (O-3) | B0.6 | 26 Dec 2026 | B0.13, B0.14, B0.16 |
+| 5 | A Claude API key with a monthly spending limit, in the host's secret store (O-8) | The research step of B0.6; all of B0.7 | 2 Jan 2027 | B0.13, B0.14, the engine part of B0.6 |
+| 6 | Five reference sites with your own hand calculations (O-4) | B0.6 acceptance; the B0 exit test | 9 Jan 2027 | B0.6 is built on synthetic sites; holds back no package, only the phase gate (D-153) |
+| 7 | Three written briefs in your own words, for three of the sites | B0.15, B0.7 | 16 Jan 2027 | Built and tested on synthetic briefs; holds back no package, only the phase gate (D-153) |
+| 8 | Any reversal of the defaults FO-1, FO-2 (rules) | The B0.6 amendments | 26 Dec 2026 | Work proceeds on the defaults |
+| 9 | **Taken under your authority of 2026-12-24 (D-189): our own packer.** Decision on FO-13 (solver), after the B0.16 report; you may still change it | B1.6 | B0 exit | All of B0 |
+| 10 | Decision on FO-7 (cap per run, platform valve) | B0.7 (cap per run) | 2 Jan 2027 | Work proceeds on the defaults |
+| 12 | O-13 (try-out cap): **answered, no cap (D-121, 2026-12-13).** Still open: the other process proposals of FO-20 (D-114 item 3); not blocking | The process changes in B0.18 | 19 Dec 2026 | Work proceeds without the tiers |
+| 13 | **Answered 2026-12-17: yes (D-130).** **B0.18 V9 set-up.** V9 (dragging a room through the screen) is now set up with Snap turned off, because with Snap on the room would now snap and land somewhere else. Every expected value and check of V9 is unchanged; it reproduces the old result exactly. Because it changes how a check is set up, it needs your approval. | Owner |
+| 14 | **Answered 2026-12-17: yes (D-130).** **B0.18 C4 test.** The walk found that two rooms can overlap without a warning (C4). Because an overlap check is a new feature, it went to the backlog (item 64), and the walk's test for it was taken out of pull request 110 before merging; the failing run is kept as evidence. Taking a test out needs your approval: approve, or ask for it to be kept (it would then keep the walks red until the overlap check is built). | Owner |
+| 15 | **Answered 2026-12-17: yes (D-130).** **Leftover test databases.** 102 test database processes left by earlier test runs are still running (none is your permanent database; none accepts connections). They make local browser tests fail at random. May Claude stop them? | Owner |
+| 16 | **Answered 2026-12-18: yes, 17.98 m² (D-130).** **B0.18 script C, step C2: the Study's expected area.** After the F14 decision (B0.12 R7 kept: the wall centre on the grid line, 230 mm walls), a room drawn in a 4 × 5 m bay is 3.77 × 4.77 = 17.98 m². Script C's check expected 19.08 m². The change (in pull request 146, merged) sets it to 17.98 m². Every other value is unchanged. Please answer yes or no. | The close of B0.18 | 19 Dec 2026 | If no, 146's check value is put back and the room size rule is decided again |
+| 13 | The floor-to-floor height you would call usual (D-119 item 6): **answered, 3.0 m, usual range 2.7 m to 4.5 m (D-121, 2026-12-13)** | Nothing now; B0.18 applies it | — | — |

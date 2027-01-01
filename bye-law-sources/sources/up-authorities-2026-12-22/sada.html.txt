@@ -1,0 +1,473 @@
+
+
+
+<!DOCTYPE html>
+
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head><meta http-equiv="Content-Type" content="text/html;&#32;charset=utf-8" /><meta http-equiv="X-UA-Compatible" content="IE=Edge,chrome=1" /><meta name="viewport" content="width=device-width,&#32;initial-scale=1.0" />
+
+    <!-- Include all below css library for Dynamic Work and should not be removed from here. -->
+
+    
+
+    <meta name="title" content="Special Area Development Authorities | Official Website of Housing and Urban Planning Department, Government of Uttar Pradesh, India" />
+
+    <base href='https://awas.upsdc.gov.in' />
+    <!--<link href="../../Scripts/bootstrap.min.css" rel="stylesheet" type="text/css" />-->
+    <style type="text/css">
+        /*@import url("Scripts/source/jquery.fancybox.css?v=2.1.5");*/
+        @import url("Scripts/source/jquery.fancybox.css");
+        @import url("Scripts/jquery-ui.min.css");
+        @import url("Scripts/grid-layout/gridstack.min.css");
+        @import url("site/writereaddata/config/sitecss.css");
+
+        .grid-stack {
+            background: lightgoldenrodyellow;
+        }
+
+        .grid-stack-item-content {
+            color: #2c3e50;
+            text-align: center;
+            background-color: #18bc9c;
+        }
+    </style>
+
+    
+
+    <!-- Include all below css library for Dynamic Work and should not be removed from here. -->
+    <link href="../../css/bootstrap.min.css" rel="stylesheet" /><link href="../../css/jquery.smartmenus.bootstrap.css" rel="stylesheet" /><link href="../../css/font-awesome.min.css" rel="stylesheet" /><link rel="stylesheet" type="text/css" href="../../engine1/style.css" /><link href="../../css/breaking-news-ticker.css" rel="stylesheet" /><link href="../../css/nanoscroller.css" rel="stylesheet" /><link href="../../css/owl.carousel.css" rel="stylesheet" /><link href="../../css/hover.css" rel="stylesheet" /><link href="../../css/font.css" rel="stylesheet" /><link href="en_Themes/style.css" rel="stylesheet" id="theme" /><link href="../../css/buttons.css" rel="stylesheet" /><link href="../../css/responsive.css" rel="stylesheet" />
+
+
+
+    <!-- Designer Should paste all required css here only. -->
+
+    
+
+    <!--<link href="en_Themes/style.css" rel="stylesheet" />-->
+
+    
+
+    
+
+    <!-- Designer Should paste all required css here only. -->
+
+
+
+<title>
+	Special Area Development Authorities | Official Website of Housing and Urban Planning Department, Government of Uttar Pradesh, India
+</title></head>
+<body class="pagebody  ">
+    <form method="post" action="/en/page/special-area-development-authorities" id="form1">
+<div class="aspNetHidden">
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="s2DPQERiumBtyWfVnBsUCQJVIdeIXMlET2xgqBo2vNmS6bF74ZO0IIG2Kypwp5udDZj+PMxqvi04bGLFVufB38uWrvIqJZBPem/uVSeKyd0=" />
+</div>
+
+<div class="aspNetHidden">
+
+	<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="CA0B0334" />
+	<input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="n9M7tCIbaomqXs8CdoFmf+Ckx8toCkq0RkrHt1tmXD0dS/sN8DFoCTJXHnkoGyRWNKLLVR6KSduZOS5172YyCyIMTPlxzn81SLWJ+OyQNnWvaOmoeqLa9CG1JNJVzvMpz7i6CohyO7Mb3xunU7vNbL+ABguCNSidw6K5TyZkYR6crqzzA+UmivXmf8I92xsV" />
+</div>
+        <input type="hidden" name="hdnWbDept" id="hdnWbDept" value="1" />
+        <input type="hidden" name="hdnContLang" id="hdnContLang" value="1" />
+        <input type="hidden" name="hdnVerId" id="hdnVerId" value="1" />
+        <input type="hidden" name="hdnchk" id="hdnchk" />
+
+        
+
+        <div class="pagecontent">
+            <!-- Include all below Javascript library for Dynamic Work and should not be removed from here. -->
+ <p style="display: none;">&nbsp;</p>
+<header>
+<div class="top-nav">
+<div class="container-fluid">
+<div class="row">
+<div class="col-md-3">
+<div class="datetime"><span class="fa fa-clock-o"></span> <span id="datetime" class="time"></span></div>
+</div>
+<div class="col-md-9">
+<ul id="textresizer" class="pwdarea"><!--<li><a href="en" title="Home" tabindex="1"> <img src="images/home.png" alt="Home" title="Home" /> </a></li>-->
+<li><a class="skiper local" title="Skip to Main Content" href="#main-content" tabindex="0">Skip to Main Content </a></li>
+<li><a href="en/article/screen-reader-access" title="Screen Reader Access" style="line-height: 23px;" tabindex="0">Screen Reader Access</a></li>
+<li><a title="Sitemap" href="en/article/sitemap" class="" tabindex="3">Sitemap</a></li>
+<li class="textresizer"><a class="fontresize decreaseFont" title="Smaller Font" href="#" tabindex="0">A-</a></li>
+<li class="textresizer"><a class="fontresize  resetFont" title="Medium Font" href="#" tabindex="0">A</a></li>
+<li class="textresizer"><a class="fontresize increaseFont" title="Larger Font" href="#" tabindex="0">A+</a></li>
+<li><a class="theame defTheme default yellow  " title="Default Theme" href="en_Themes/style.css" tabindex="0"> T </a></li>
+<li><a href="en_Themes/contrast.css" class="theame defTheme contrast " title="Black Theme" tabindex="0"> T </a></li>
+<li class="language"><a title="Click here to view in Hindi" href="https://awas.upsdc.gov.in/hi/page/special-area-development-authorities" class="local hi-btn" tabindex="0"> Hindi</a></li>
+<li class="search">
+<div class="searchbar"><input class="search-input" placeholder="Search here..." name="q" id="searchinput" type="text"> <button type="submit" name="dynsearch" id="s1" value="v1" class="search-btn">Submit</button></div>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div class="container-fluid min-height">
+<div class="row">
+<div class="col-md-12">
+<div class="logo">
+<div class="logo-colm"><a href="en"> <img src="images/logo.png" alt="Housing and Urban Planning Department" title="Housing and Urban Planning Department"> </a></div>
+<div class="logoname">
+<h4 class="hindi-name">Housing and Urban Planning Department</h4>
+<h4 class="eng-name">Government of Uttar Pradesh</h4>
+</div>
+</div>
+</div>
+<!--<div class="col-md-2"><a href="https://yoga.ayush.gov.in/" target="_blank" rel="noopener"><img src="downloadmedia/siteContent/202606121057552439international-yoga-day.jpg" class="img-responsive Yoga"></a></div>--></div>
+</div>
+</header>
+<div class="primarymenu "><nav class="navbar navbar-expand-lg container-fluid"><button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation"> <i class="fa fa-bars"></i> </button>
+<div class="collapse navbar-collapse" id="navbarSupportedContent"><ul class="navbar-nav me-auto"><li class=""><a class="active"    href="en">Home</a></li><li class="dropdown"><a class="dropdown-toggle"    href="JavaScript:void(0);">About Us</a><ul class="dropdown-menu"><li class=""><a class=""    href="./en/page/objectives">Objectives</a></li><li class=""><a class=""    href="./en/page/organizational-structure">Organizational Structure</a></li><li class="dropdown"><a class="dropdown-toggle"    href=":VOID0;">Profile</a><ul class="dropdown-menu"><li class=""><a class=""   target="_blank" href="https://niyuktionline.upsdc.gov.in/ias-posting-detail.htm?387">Principal Secretary</a></li><li class=""><a class=""    href="https://niyuktionline.upsdc.gov.in/ias-posting-detail.htm?456">Secretary</a></li></ul></li></ul></li><li class="dropdown"><a class="dropdown-toggle"    href="JavaScript:void(0);">Projects</a><ul class="dropdown-menu"><li class=""><a class=""    href="./en/page/metro-project">Metro Project</a></li><li class=""><a class=""    href="./en/page/delhi-ghaziabad-meerut-corridor">Delhi-Ghaziabad-Meerut Corridor</a></li><li class=""><a class=""    href="./en/page/development-of-ayodhya">Development of Ayodhya</a></li><li class=""><a class=""    href="./en/page/pmay-urban-ahp-component">PMAY Urban AHP Component</a></li><li class=""><a class=""    href="./en/page/development-of-kunds">Development of Kunds</a></li><li class=""><a class=""    href="./en/page/other-projects">Other Projects</a></li><li class=""><a class=""   target="_blank" href="http://upawas.up.gov.in/?cd=NAAxAA%3D%3D">Online Tenancy Registration</a></li><li class=""><a class=""   target="_blank" href="https://pravartan.awasbandhu.in/?cd=NAAzAA%3D%3D">Online Unauthorized Construction Case Disposal System (Pravartan)</a></li><li class=""><a class=""   target="_blank" href="https://janhit.upda.in/?cd=NAA1AA%3D%3D">Janhit Guarantee Adhiniyam</a></li><li class=""><a class=""   target="_blank" href="https://upobpas.in/BPAMSClient/Home.aspx?cd=NAA3AA%3D%3D">Online Building Plan Approval System</a></li></ul></li><li class="dropdown"><a class="dropdown-toggle"    href="JavaScript:void(0);">Organization</a><ul class="dropdown-menu"><li class=""><a class=""    href="./en/page/development-authorities">Development Authorities</a></li><li class=""><a class=""    href="./en/page/special-area-development-authorities">Special Area Development Authorities</a></li><li class=""><a class=""   target="_blank" href="https://www.awasbandhu.in/?cd=NQA1AA%3D%3D">Awas Bandhu</a></li><li class=""><a class=""    href="https://upavp.in/?cd=NQA3AA%3D%3D">U.P. Housing  Development Board</a></li><li class=""><a class=""   target="_blank" href="https://uptownplanning.gov.in/?cd=NQA5AA%3D%3D">Chief Town & Country Planner</a></li><li class=""><a class=""   target="_blank" href="https://www.lmrcl.com/?cd=NgAxAA%3D%3D">Uttar Pradesh Metro Rail Corporation</a></li><li class=""><a class=""   target="_blank" href="https://www.up-rera.in/index?cd=NgAzAA%3D%3D">U.P. RERA</a></li></ul></li><li class="dropdown"><a class="dropdown-toggle"    href="JavaScript:void(0);">Legislative Framework</a><ul class="dropdown-menu"><li class=""><a class=""    href="./en/page/acts">Acts</a></li><li class=""><a class=""    href="./en/page/policies">Policies</a></li><li class=""><a class=""    href="./en/page/rules">Rules</a></li><li class=""><a class=""    href="./en/page/regulations">Regulations</a></li><li class=""><a class=""    href="./en/page/bye-laws">Bye Laws</a></li></ul></li><li class=""><a class=""    href="./en/page/available-property">Available Property</a></li><li class=""><a class=""    href="./en/page/pm-awas-yojana">PM Awas Yojana</a></li><li class="dropdown"><a class="dropdown-toggle"    href="JavaScript:void(0);">Notice Board</a><ul class="dropdown-menu"><li class=""><a class=""    href="en/feature/latest-news">News and Updates</a></li><li class=""><a class=""    href="en/governmentorders?cd=MQAwADEA">Government Orders</a></li></ul></li><li class=""><a class=""    href="./en/page/go-booklet">GO Booklet</a></li><li class="dropdown"><a class="dropdown-toggle"    href="JavaScript:void(0);">Gallery</a><ul class="dropdown-menu"><li class=""><a class=""    href="./en/page/photo-gallery">Photo Gallery</a></li><li class=""><a class=""    href="./en/page/video-gallery">Video Gallery</a></li><li class=""><a class=""    href="./en/page/press-releases">Press Releases</a></li></ul></li><li class="dropdown"><a class="dropdown-toggle"    href="JavaScript:void(0);">Contact Us</a><ul class="dropdown-menu"><li class=""><a class=""    href="./en/page/reach-us">Reach Us</a></li><li class=""><a class=""    href="./en/page/contact-list">Contact List</a></li><li class=""><a class=""    href="./en/page/nodal-officers">Nodal Officers</a></li><li class=""><a class=""    href="en/feedback">Feedback</a></li></ul></li></ul></div>
+</nav></div>
+<p><button class="accessibility hidden_xs" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasRight" aria-controls="offcanvasRight"><img alt="accessibility"></button></p>
+<div class="offcanvas hidden_xs offcanvas-end accessibility-offcanvas" id="offcanvasRight" aria-labelledby="offcanvasRightLabel" tabindex="-1">
+<div class="text-white offcanvas-header bg-primary">
+<h5>Accessibility Options</h5>
+<button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button></div>
+<div class="offcanvas-body">
+<div id="accessibility">
+<ul id="textresizer" class="pwdarea">
+<li><a class="skiper local" title="Skip to Main Content" href="#main-content" tabindex="1"><svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" fill="#000000"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"><path fill="#000000" d="M128 320v576h576V320H128zm-32-64h640a32 32 0 0 1 32 32v640a32 32 0 0 1-32 32H96a32 32 0 0 1-32-32V288a32 32 0 0 1 32-32zM960 96v704a32 32 0 0 1-32 32h-96v-64h64V128H384v64h-64V96a32 32 0 0 1 32-32h576a32 32 0 0 1 32 32zM256 672h320v64H256v-64zm0-192h320v64H256v-64z"></path></g></svg>Skip to Main Content</a></li>
+<li><a href="en/article/screen-reader-access" title="Screen Reader Access" tabindex="2"><span class="icon icon-speaker"> </span> Screen Reader Access</a></li>
+<li><a title="Sitemap" tabindex="3"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path d="M13.5 9.75H10.5C10.0367 9.74738 9.59309 9.56216 9.26546 9.23454C8.93784 8.90691 8.75263 8.46332 8.75 8V5C8.75263 4.53668 8.93784 4.09309 9.26546 3.76546C9.59309 3.43784 10.0367 3.25263 10.5 3.25H13.5C13.9633 3.25263 14.4069 3.43784 14.7345 3.76546C15.0622 4.09309 15.2474 4.53668 15.25 5V8C15.2474 8.46332 15.0622 8.90691 14.7345 9.23454C14.4069 9.56216 13.9633 9.74738 13.5 9.75ZM10.5 4.75C10.4337 4.75 10.3701 4.77634 10.3232 4.82322C10.2763 4.87011 10.25 4.9337 10.25 5V8C10.25 8.0663 10.2763 8.12989 10.3232 8.17678C10.3701 8.22366 10.4337 8.25 10.5 8.25H13.5C13.5663 8.25 13.6299 8.22366 13.6768 8.17678C13.7237 8.12989 13.75 8.0663 13.75 8V5C13.75 4.9337 13.7237 4.87011 13.6768 4.82322C13.6299 4.77634 13.5663 4.75 13.5 4.75H10.5Z" fill="#000000"></path> <path d="M6 19.75H4C3.53668 19.7474 3.09309 19.5622 2.76546 19.2345C2.43784 18.9069 2.25263 18.4633 2.25 18V16C2.25263 15.5367 2.43784 15.0931 2.76546 14.7655C3.09309 14.4378 3.53668 14.2526 4 14.25H6C6.46332 14.2526 6.90691 14.4378 7.23454 14.7655C7.56216 15.0931 7.74738 15.5367 7.75 16V18C7.74738 18.4633 7.56216 18.9069 7.23454 19.2345C6.90691 19.5622 6.46332 19.7474 6 19.75ZM4 15.75C3.9337 15.75 3.87011 15.7763 3.82322 15.8232C3.77634 15.8701 3.75 15.9337 3.75 16V18C3.75 18.0663 3.77634 18.1299 3.82322 18.1768C3.87011 18.2237 3.9337 18.25 4 18.25H6C6.0663 18.25 6.12989 18.2237 6.17678 18.1768C6.22366 18.1299 6.25 18.0663 6.25 18V16C6.25 15.9337 6.22366 15.8701 6.17678 15.8232C6.12989 15.7763 6.0663 15.75 6 15.75H4Z" fill="#000000"></path> <path d="M13 19.75H11C10.5367 19.7474 10.0931 19.5622 9.76546 19.2345C9.43784 18.9069 9.25263 18.4633 9.25 18V16C9.25263 15.5367 9.43784 15.0931 9.76546 14.7655C10.0931 14.4378 10.5367 14.2526 11 14.25H13C13.4633 14.2526 13.9069 14.4378 14.2345 14.7655C14.5622 15.0931 14.7474 15.5367 14.75 16V18C14.7474 18.4633 14.5622 18.9069 14.2345 19.2345C13.9069 19.5622 13.4633 19.7474 13 19.75ZM11 15.75C10.9337 15.75 10.8701 15.7763 10.8232 15.8232C10.7763 15.8701 10.75 15.9337 10.75 16V18C10.75 18.0663 10.7763 18.1299 10.8232 18.1768C10.8701 18.2237 10.9337 18.25 11 18.25H13C13.0663 18.25 13.1299 18.2237 13.1768 18.1768C13.2237 18.1299 13.25 18.0663 13.25 18V16C13.25 15.9337 13.2237 15.8701 13.1768 15.8232C13.1299 15.7763 13.0663 15.75 13 15.75H11Z" fill="#000000"></path> <path d="M20 19.75H18C17.5367 19.7474 17.0931 19.5622 16.7655 19.2345C16.4378 18.9069 16.2526 18.4633 16.25 18V16C16.2526 15.5367 16.4378 15.0931 16.7655 14.7655C17.0931 14.4378 17.5367 14.2526 18 14.25H20C20.4633 14.2526 20.9069 14.4378 21.2345 14.7655C21.5622 15.0931 21.7474 15.5367 21.75 16V18C21.7474 18.4633 21.5622 18.9069 21.2345 19.2345C20.9069 19.5622 20.4633 19.7474 20 19.75ZM18 15.75C17.9337 15.75 17.8701 15.7763 17.8232 15.8232C17.7763 15.8701 17.75 15.9337 17.75 16V18C17.75 18.0663 17.7763 18.1299 17.8232 18.1768C17.8701 18.2237 17.9337 18.25 18 18.25H20C20.0663 18.25 20.1299 18.2237 20.1768 18.1768C20.2237 18.1299 20.25 18.0663 20.25 18V16C20.25 15.9337 20.2237 15.8701 20.1768 15.8232C20.1299 15.7763 20.0663 15.75 20 15.75H18Z" fill="#000000"></path> <path d="M19 15.75C18.8019 15.7474 18.6126 15.6676 18.4725 15.5275C18.3324 15.3874 18.2526 15.1981 18.25 15V13C18.25 12.9337 18.2237 12.8701 18.1768 12.8232C18.1299 12.7763 18.0663 12.75 18 12.75H6C5.9337 12.75 5.87011 12.7763 5.82322 12.8232C5.77634 12.8701 5.75 12.9337 5.75 13V15C5.75 15.1989 5.67098 15.3897 5.53033 15.5303C5.38968 15.671 5.19891 15.75 5 15.75C4.80109 15.75 4.61032 15.671 4.46967 15.5303C4.32902 15.3897 4.25 15.1989 4.25 15V13C4.25263 12.5367 4.43784 12.0931 4.76546 11.7655C5.09309 11.4378 5.53668 11.2526 6 11.25H18C18.4633 11.2526 18.9069 11.4378 19.2345 11.7655C19.5622 12.0931 19.7474 12.5367 19.75 13V15C19.7474 15.1981 19.6676 15.3874 19.5275 15.5275C19.3874 15.6676 19.1981 15.7474 19 15.75Z" fill="#000000"></path> <path d="M12 15.75C11.8019 15.7474 11.6126 15.6676 11.4725 15.5275C11.3324 15.3874 11.2526 15.1981 11.25 15V9C11.25 8.80109 11.329 8.61032 11.4697 8.46967C11.6103 8.32902 11.8011 8.25 12 8.25C12.1989 8.25 12.3897 8.32902 12.5303 8.46967C12.671 8.61032 12.75 8.80109 12.75 9V15C12.7474 15.1981 12.6676 15.3874 12.5275 15.5275C12.3874 15.6676 12.1981 15.7474 12 15.75Z" fill="#000000"></path> </g></svg>Sitemap</a></li>
+<li class="textresizer"><a class="fontresize decreaseFont" title="Smaller Font" href="#" tabindex="4"><svg fill="#000000" height="200px" width="200px" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 591.804 591.804" xml:space="preserve"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <g> <g> <path d="M581.541,285.6h-163.2c-5.712,0-10.2,4.488-10.2,10.2s4.488,10.2,10.2,10.2h163.2c5.712,0,10.2-4.488,10.2-10.2 S587.049,285.6,581.541,285.6z"></path> <path d="M244.125,6.324C242.697,2.448,238.821,0,234.741,0c-4.08,0-7.956,2.652-9.588,6.528l-224.4,571.2 c-2.04,5.304,0.612,11.22,5.712,13.26c5.304,2.04,11.22-0.612,13.26-5.712l77.52-197.472h274.584l77.52,197.472 c1.632,4.08,5.508,6.528,9.588,6.528c1.224,0,2.448-0.204,3.672-0.612c5.304-2.04,7.752-7.956,5.712-13.26L244.125,6.324z M105.405,367.2L234.741,37.944L364.077,367.2H105.405z"></path> <path d="M230.049,112.2l-87.108,221.544c-1.02,2.652,0.204,5.508,2.856,6.528c0.612,0.204,1.224,0.408,1.836,0.408 c2.04,0,3.876-1.224,4.692-3.264l87.108-221.544c1.02-2.652-0.204-5.508-2.856-6.528 C233.925,108.12,231.069,109.548,230.049,112.2z"></path> <path d="M116.829,414.12c-2.652-1.02-5.508,0.204-6.528,2.856L46.449,579.36c-1.02,2.652,0.204,5.508,2.856,6.528 c0.612,0.204,1.224,0.408,1.836,0.408c2.04,0,3.876-1.224,4.692-3.264l63.852-162.384 C120.705,418.2,119.277,415.14,116.829,414.12z"></path> </g> </g> </g></svg> Decrease Font Size</a></li>
+<li class="textresizer"><a class="fontresize resetFont" title="Default Font" href="#" tabindex="5"><svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <rect width="48" height="48" fill="white" fill-opacity="0.01"></rect> <path d="M4 44L24 4L44 44" stroke="#000000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M12 28H36" stroke="#000000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path> </g></svg> Reset Font Size</a></li>
+<li class="textresizer"><a class="fontresize increaseFont" title="Larger Font" href="#" tabindex="6"><svg viewBox="0 0 24 24" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" fill="#000000"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier">  
+<title>ic_fluent_text_font_24_regular</title>
+<desc>Created with Sketch.</desc> <g id="🔍-System-Icons" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd"> <g id="ic_fluent_text_font_24_regular" fill="#212121" fill-rule="nonzero"> <path d="M14.5033,5.99999992 C14.8108,5.99999992 15.0871,6.18799 15.2003,6.47391 L20.7552,20.5042 L21.2492,20.5042 C21.6634,20.5042 21.9992,20.84 21.9992,21.2542 C21.9992,21.6684 21.6634,22.0043 21.2492,22.0043 L18.75,22.0041 C18.3358,22.0041 18,21.6683 18,21.2541 C18,20.8399 18.3358,20.5041 18.75,20.5041 L19.1419,20.5041 L17.9525,17.4999999 L11.0426,17.4999999 L9.85007,20.5042 L10.2492,20.5042 C10.6634,20.5042 10.9992,20.84 10.9992,21.2542 C10.9992,21.6684 10.6634,22.0043 10.2492,22.0043 L7.74998,22.0041 C7.33577,22.0041 7,21.6683 7,21.2541 C7,20.8399 7.3358,20.5041 7.75002,20.5041 L8.23622,20.5041 L13.8059,6.47329 C13.9193,6.18746 14.1958,5.99999992 14.5033,5.99999992 Z M14.5021,8.78508 L11.638,16 L17.3586,16 L14.5021,8.78508 Z M7.00005,2 C7.31395,2 7.59464,2.19551 7.70349,2.48994 L10.8898,11.109 L10.0618,13.195 L9.43546,11.5008 L4.5638,11.5008 L3.45103,14.5101 C3.30737,14.8986 2.87596,15.0971 2.48746,14.9534 C2.09896,14.8098 1.90047,14.3784 2.04413,13.9899 L6.29657,2.48988 C6.40544,2.19546 6.68615,2 7.00005,2 Z M6.99993,4.91271 L5.11847,10.0008 L8.88093,10.0008 L6.99993,4.91271 Z" id="🎨-Color"> </path> </g> </g> </g></svg> Increase Font Size</a></li>
+<li><a class="theame defTheme default" title="Default Theme" tabindex="7"><span class="icon icon-moon"></span>Default Theme</a></li>
+<li><a class="theame defTheme contrast" title="Contrast Theme" tabindex="8"><span class="icon icon-invert"></span>Contrast Theme</a></li>
+</ul>
+</div>
+</div>
+</div>
+<div class="inner-banner"><img src="images/inner-page.jpg" />
+<div class="description">
+<h1>Special Area Development Authorities</h1>
+<div class='breed-crum-div'><ol class='breadcrumb'><li><a href='en'>Home</a></li><li> | </li><li><a href='JavaScript:void(0);?brd=1'>Organization</a></li><li> | </li><li tabindex='0' class='active'>Special Area Development Authorities</li></ol></div></div>
+</div>
+<div class="inner-content">
+<div class="container content-area"><div class="row">
+<div class="col-md-3">
+<div class="card-wrap">
+<div class="cards-header three"><img class="w-30" src="images/logo.png" alt="Housing and Urban Planning Department" title="Housing and Urban Planning Department" /></div>
+<div class="card-content">
+<h1 class="card-title">Chitrakoot Development Authority</h1>
+<a href="https://chitrakoot.nic.in/" target="_blank" class="card-btn three" rel="noopener">Know More</a></div>
+</div>
+</div>
+<div class="col-md-3">
+<div class="card-wrap">
+<div class="cards-header three"><img class="w-30" src="images/logo.png" alt="Housing and Urban Planning Department" title="Housing and Urban Planning Department" /></div>
+<div class="card-content">
+<h1 class="card-title">Kapilvastu Development Authority</h1>
+<a href="#" target="_blank" class="card-btn three" rel="noopener">Know More</a></div>
+</div>
+</div>
+<div class="col-md-3">
+<div class="card-wrap">
+<div class="cards-header three"><img class="w-30" src="images/logo.png" alt="Housing and Urban Planning Department" title="Housing and Urban Planning Department" /></div>
+<div class="card-content">
+<h1 class="card-title">Kushinagr Development Authority</h1>
+<a href="https://ksadakushinagar.in/" target="_blank" class="card-btn three" rel="noopener">Know More</a></div>
+</div>
+</div>
+<div class="col-md-3">
+<div class="card-wrap">
+<div class="cards-header three"><img class="w-30" src="images/logo.png" alt="Housing and Urban Planning Department" title="Housing and Urban Planning Department" /></div>
+<div class="card-content">
+<h1 class="card-title">Sonbhadra Development Authority</h1>
+<a href="https://sonbhadra.nic.in/" target="_blank" class="card-btn three" rel="noopener">Know More</a></div>
+</div>
+</div>
+</div></div>
+</div>
+<section class="Important section">
+<div class="container">
+<div class="title text-center">
+<h1>Important Links</h1>
+</div>
+<ul class="brand-items">
+<li class="news-thumb">
+<div class="brand-img"><a href="https://www.mygov.in/group/digital-india/" target="_blank" rel="noopener"> <img src="images/digital-India-logo.jpg" alt="Digital-India" title="Digital-India" /> </a></div>
+</li>
+<li class="news-thumb">
+<div class="brand-img"><a href="http://up.gov.in/" target="_blank" rel="noopener"> <img src="downloadmedia/siteContent/202406061052140250202201201411460250upgov.jpg" alt="State Portal of Uttar Pradesh" title="State Portal of Uttar Pradesh" /> </a></div>
+</li>
+<li class="news-thumb">
+<div class="brand-img"><a href="https://egazette.gov.in/" target="_blank" rel="noopener"> <img src="images/e-gazette_0.jpg" alt="e-gazette" title="e-gazette" /> </a></div>
+</li>
+<li class="news-thumb">
+<div class="brand-img"><a href="https://eci.gov.in/" target="_blank" rel="noopener"> <img src="images/eci.jpg" alt="Election Commission of India" title="Election Commission of India" /> </a></div>
+</li>
+<li class="news-thumb">
+<div class="brand-img"><a href="https://www.india.gov.in/" target="_blank" rel="noopener"> <img src="images/india-gov.jpg" alt="National Portal Of India" title="National Portal Of India" /> </a></div>
+</li>
+<li class="news-thumb">
+<div class="brand-img"><a href="https://www.makeinindia.com/" target="_blank" rel="noopener"> <img src="images/makeinindia.jpg" alt="Make in India" title="Make in India" /> </a></div>
+</li>
+<li class="news-thumb">
+<div class="brand-img"><a href="https://www.mygov.in/" target="_blank" rel="noopener"> <img src="images/mygov.jpg" alt="MyGov" title="MyGov" /> </a></div>
+</li>
+<li class="news-thumb">
+<div class="brand-img"><a href="https://evisitors.nic.in/" target="_blank" rel="noopener"> <img src="images/myvisit-logo_0.jpg" alt="My Visit" title="My Visit" /> </a></div>
+</li>
+<li class="news-thumb">
+<div class="brand-img"><a href="https://pmnrf.gov.in/en" target="_blank" rel="noopener"> <img src="images/pmnrf.jpg" alt="Prime Minister's National Relief Fund" title="Prime Minister's National Relief Fund" /> </a></div>
+</li>
+</ul>
+</div>
+</section> <footer class="foot-bottom">
+<div class="container-fluid">
+<div class="row"><!--<div class="col-xs-4 col-sm-4  col-md-4 col-lg-4">
+<div class="contact_new text-center">
+<p class="mb-3"><a href="#"><img src="images/logo.png" alt="Housing and Urban Planning Department" title="Housing and Urban Planning Department" /></a></p>
+<h2>Housing and Urban Planning Department</h2>
+<p class="mb-4">Government of Uttar Pradesh, India</p>
+<p><a href="en/feedback" class="feedbackbtn btn btn-warning"> <img src="images/feedback.png" alt="Feedback" title="Feedback" /> Feedback</a> <a class="feedbackbtn btn btn-secondary"> <img src="images/helpline.png" alt="Helplines" title="Helplines" /> Helplines</a></p>
+</div>
+</div>-->
+<div class="col-md-12">
+<div class="Useful">
+<div class="row">
+<div class="col-md-9">
+<div class="row foot_add">
+<div class="col-md-6">
+<h5 class="widget-title">Website Policies</h5>
+<ul class="policies"><li class=""><a class=""    href="./en/page/copyright-policy">Copyright Policy</a></li><li class=""><a class=""    href="./en/page/terms-conditions">Terms & Conditions</a></li><li class=""><a class=""    href="./en/page/privacy-policy">Privacy Policy</a></li><li class=""><a class=""    href="./en/page/hyperlinking-policy">Hyperlinking Policy</a></li><li class=""><a class=""    href="./en/page/help">Help</a></li><li class=""><a class=""    href="./en/page/disclaimer">Disclaimer</a></li><li class=""><a class=""    href="./en/page/accessibility-statement">Accessibility Statement</a></li><li class=""><a class=""    href="./en/page/cyber-security">Cyber Security</a></li><li class=""><a class=""    href="./en/page/security-policy">Security Policy</a></li></ul></div>
+<div class="col-md-6">
+<h5 class="widget-title">Contact Info</h5>
+<ul class="connect_new">
+<li class="widget_contacts_address">
+<div class="icon"><img src="images/f_icon1.png" /></div>
+<div class="text">RWRV+2RW, Sarojini Naidu Marg, Raj Bhavan Colony,<br />The Mall Avenue, Lucknow, Uttar Pradesh 226027</div>
+</li>
+<li>
+<div class="icon"><img src="images/f_icon2.png" /></div>
+<div class="text">+91-522- 2237161, 2215045</div>
+</li>
+<li>
+<div class="icon"><img src="images/f_icon3.png" /></div>
+<div class="text">awas[at]up[dot]nic[dot]in</div>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="col-md-3">
+<h5 class="widget-title">Follow Us</h5>
+<ul class="social_icons">
+<li><a href="#" rel="noopener" class="facebook "> <i class="fa fa-facebook"></i></a></li>
+<li><a href="#" rel="noopener" class="twitter "><i class="fa fa-twitter"></i></a></li>
+<li><a href="#" rel="noopener" class="instagram "><i class="fa fa-instagram"></i></a></li>
+<li><a href="https://www.youtube.com/%40awasbandhuu.p.7943" target="_blank" rel="noopener" class="youtube "><i class="fa fa-youtube-play"></i></a></li>
+</ul>
+<a href="en/feedback" class="feedbackbtn btn btn-warning local"> <img src="images/feedback.png" alt="Feedback" title="Feedback" /> Feedback</a></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="level-three section">
+<div class="row">
+<div class="col-md-8">
+<div class="footer_name">
+<p>Copyright &copy; 2024 - All Rights Reserved - Official Website of Housing and Urban Planning Department, Government of Uttar Pradesh, India<br /> Content on this website is published and managed by Housing and Urban Planning Department, Government of Uttar Pradesh<br /> For any query regarding this website, please contact the "<a href="en/article/web-information-manager" title="Web Information Manager">Web Information Manager</a>".</p>
+</div>
+</div>
+<div class="col-md-4 text-end">
+<p class="design">Last Updated On : <span class="time">Tuesday, May 28 2024 11:37AM</span></p>
+<p class="design" tabindex="0">VISITORS No. : <span><img class="statcounter" src="https://c.statcounter.com/13024809/0/86260b2f/0/" alt="Web Analytics" referrerpolicy="no-referrer-when-downgrade" /></span></p>
+</div>
+</div>
+</div>
+<div class="linecircle"><img src="images/linecircle.png" /></div>
+</footer>
+        </div>
+            <script src="Scripts/jquery.min.js"></script>
+            <noscript class="hidden">Javascipt has been disabled.</noscript>
+            
+            <script src="Scripts/jquery-ui.min.js"></script>
+            <noscript class="hidden">Javascipt has been disabled.</noscript>
+           <!-- <script src="Scripts/bootstrap.min.js"></script>
+            <noscript class="hidden">Javascipt has been disabled.</noscript>-->
+            
+            <script src="Scripts/source/jquery.fancybox.min.js"></script>
+            <noscript class="hidden">Javascipt has been disabled.</noscript>
+            
+            <script src="site/writereaddata/config/sitejs.js"></script>
+            <noscript class="hidden">Javascipt has been disabled.</noscript>
+            
+
+            <!-- Include all below Javascript library for Dynamic Work and should not be removed from here. -->
+
+            <!-- Designer Should paste all required scripts here only. -->
+
+            
+
+  <script src="js/bootstrap.min.js"></script>
+  <script type="text/javascript" src="engine1/wowslider.js"></script>
+  <script type="text/javascript" src="engine1/script.js"></script>
+  <script type="text/javascript" src="js/jquery.smartmenus.js"></script>
+  <script type="text/javascript" src="js/jquery.smartmenus.bootstrap.js"></script>
+  <script type="text/javascript" src="js/jquery.nanoscroller.min.js"></script>
+  <script src="js/breaking-news-ticker.min.js"></script>
+  <script src="js/jquery.easing.min.js"></script>
+  <script src="js/jquery.easy-ticker.js"></script>
+  <script src="js/news-scroller.js"></script>
+  <script type="text/javascript" src="js/jquery.cookie.js"></script>
+  <script type="text/javascript" src="js/font-resize.js"></script>
+  <script type="text/javascript">
+    jQuery(document).ready(function ($) {
+      //$('#newsTicker1').breakingNews();
+      $('#newsTicker').breakingNews({
+        direction: "ltr",
+        play: true,
+        delayTimer: 4000,
+        scrollSpeed: 2,
+        stopOnHover: true
+      });
+      $(".bn-controls button").click(function (e) {
+        e.preventDefault();
+      });
+    });
+  </script>
+  <script type="text/javascript">
+    const counters = document.querySelectorAll(".counter");
+    counters.forEach((counter) => {
+      counter.innerText = "0";
+      const updateCounter = () => {
+        const target = +counter.getAttribute("data-target");
+        const count = +counter.innerText;
+        const increment = target / 200;
+        if (count < target) {
+          counter.innerText = `${Math.ceil(count + increment)}`;
+          setTimeout(updateCounter, 1);
+        } else counter.innerText = target;
+      };
+      updateCounter();
+    });
+  </script>
+  <script src="js/owl.carousel.min.js"></script>
+ <script src="en_Themes/myscript.js"></script>
+  <script type="text/javascript">
+    $(document).ready(function () {
+      if (typeof myContentLoad == 'function') {
+        myContentLoad();
+      }
+      var mk = $(location).attr('href')
+      $('.skiper').attr('href', mk + "#main-content");
+	   $('.skiper').click(function(){
+        $('html, body').animate({scrollTop : 250},800);
+        return false;
+        });	
+    });
+  </script>  
+
+            <!-- Designer Should paste all required scripts here only. -->
+ 
+        <noscript class="hidden">Javascipt has been disabled.</noscript>
+        <script type="text/javascript">
+            $(function () {
+                $('[data-fancybox="images"]').fancybox({
+                    protect: true,
+                    slideClass: 'images',
+                    buttons: [
+                    'slideShow',
+                    'share',
+                    'zoom',
+                    'fullScreen',
+                    'close'
+                    ],
+                    thumbs: {
+                        autoStart: true
+                    }
+                });
+            });
+        </script>
+        <noscript class="hidden">Javascipt has been disabled.</noscript>
+        <script type="text/javascript">
+            $(document).ready(function () {
+
+                $('input[name="q"]').keypress(function (event) {
+
+                    debugger;
+                    var keycode = (event.keyCode ? event.keyCode : event.which);
+                    if (keycode == '13') {
+
+                        var v = $('input[name="q"]').val();
+                        if (v == "") {
+
+
+                            return false;
+                        }
+                        event.stopPropagation();
+                    }
+                });
+
+                $('input[name="Subscribe"]').click(function () {
+                    //debugger;
+                    fnSubscribe();
+                });
+
+                function fnSubscribe() {
+                    var emailid = $('input[name="newsletteremail"]').val();
+                    var webdept = $('#hdnWbDept').val();
+                    var vridval = $('#hdnVerId').val();
+
+                    chk = /\w+([-+.']\w+)*@\w+([-.]\w+)*\.\w+([-.]\w+)*/;
+                    if (emailid == "") {
+                        isC = false;
+                        alert("Email Address is required.");
+                        return false;
+                    }
+                    if (chk.test(emailid)) {
+
+                    }
+                    else {
+                        alert("Invalid Email Address.");
+                        return false;
+                    }
+
+
+                    var data = { email: emailid, flag: 'en', wd: webdept, vrid: vridval };
+
+                    $.ajax({
+                        type: "POST",
+                        url: "./index.aspx/Insertnewsletter",
+                        data: JSON.stringify(data),
+                        contentType: "application/json; charset=utf-8",
+                        dataType: "json",
+                        success: function (response) {
+                            alert("Subscribed successfully.");
+                            $('input[name="newsletteremail"]').val('');
+                        },
+                        failure: function (response) {
+                            alert(response.d);
+                        }
+                    });
+                }
+            });
+        </script>
+        <noscript class="hidden">Javascipt has been disabled.</noscript>
+        
+        <script type="text/javascript">
+
+        </script>
+        <noscript class="hidden">Javascipt has been disabled.</noscript>
+        
+
+        <script type="text/javascript">
+            $(function () {
+                var options = {
+
+                };
+
+                $('.grid-stack').gridstack(options);
+            });
+        </script>
+        <noscript class="hidden">Javascipt has been disabled.</noscript>
+    </form>
+</body>
+</html>

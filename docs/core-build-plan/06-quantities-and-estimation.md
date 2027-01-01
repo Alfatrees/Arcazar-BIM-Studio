@@ -5,10 +5,10 @@ type: plan
 section: 6
 status: approved
 owner: Prakash
-updated: 2026-12-23
+updated: 2027-01-02
 summary: "How quantities, bills of quantities, estimates and cost come from the model, what a tender BOQ carries, with a worked wall take-off"
 read_when: "Building the composition schema, measurement rules, the area-rate estimate (B1) or the bill of quantities (B2 onward)"
-source: "Arcazar BIM Studio - Core Development Plan.html, section 06; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179)"
+source: "Arcazar BIM Studio - Core Development Plan.html, section 06; revised 2026-12-12 to the adopted plan (D-103); amended 2026-12-23 (D-179) and 2027-01-02 (D-213 to D-219)"
 editable_by_agent: false
 ---
 # 06 Quantities and estimation
@@ -62,13 +62,13 @@ A tender BOQ is more than a take-off of what is modelled.
 
 | Part | What it is | How "the core computes" is kept | Phase |
 | --- | --- | --- | --- |
-| **Measured items** | Quantities taken off modelled elements under the measurement pack | As in 6.1 | B2b |
-| **Derived and declared items** | Items never modelled: excavation with working space, plain concrete under footings, anti-termite treatment, damp-proof course, waterproofing, curing, painting coats, provisional sums | A formula over model results, written in the pack or by the office (for example footing plan area × thickness), evaluated by the core. Marked "allowance" with its basis. A lump sum is a declared item with quantity 1 and a stated basis | B2b |
-| **Formwork** | Area of formwork in contact with concrete | Taken off the faces of concrete elements, by member type | B2b |
-| **Steel allowance** | Reinforcement by weight before any bar schedule exists | Concrete volume × a ratio per member type, from office data with its source. Marked "allowance, not a design". Replaced and compared once an engineer's bar data exists | B2b |
-| **Level-dependent items** | Schedule items that change with floor level or height | Each element carries its level; the pack maps element and level to the item | B2b |
-| **Rate build-up** | Schedule edition, cost index, lead and lift, contractor's profit and overheads, labour cess, taxes | Each is office data with date and source. The core multiplies; the working shows every factor | B2b |
-| **Waste** | Ordering allowance per component, kept separate from the net quantity | From the rate library | B2b |
+| **Measured items** | Quantities taken off modelled elements under the measurement pack | As in 6.1 | B2, second part |
+| **Derived and declared items** | Items never modelled: excavation with working space, plain concrete under footings, anti-termite treatment, damp-proof course, waterproofing, curing, painting coats, provisional sums | A formula over model results, written in the pack or by the office (for example footing plan area × thickness), evaluated by the core. Marked "allowance" with its basis. A lump sum is a declared item with quantity 1 and a stated basis | B2, second part |
+| **Formwork** | Area of formwork in contact with concrete | Taken off the faces of concrete elements, by member type | B2, second part |
+| **Steel allowance** | Reinforcement by weight before any bar schedule exists | Concrete volume × a ratio per member type, from office data with its source. Marked "allowance, not a design". Replaced and compared once an engineer's bar data exists | B2, second part |
+| **Level-dependent items** | Schedule items that change with floor level or height | Each element carries its level; the pack maps element and level to the item | B2, second part |
+| **Rate build-up** | Schedule edition, cost index, lead and lift, contractor's profit and overheads, labour cess, taxes | Each is office data with date and source. The core multiplies; the working shows every factor | B2, second part |
+| **Waste** | Ordering allowance per component, kept separate from the net quantity | From the rate library | B2, second part |
 
 ## 6.4 Estimates through the stages
 
@@ -77,12 +77,12 @@ A tender BOQ is more than a take-off of what is modelled.
 | **Rough estimate** | Layout options (P3), B1 | Core areas × office area rates by use, shown as a range with the rates named |
 | **Preliminary estimate** | Plans (P4), B1, part of the preliminary design set | As above, on the plan areas |
 | **Purchasable-FAR charge** | Wherever an option uses purchasable FAR | A rule result with a money unit, shown as its own line. Above the share that can be bought no charge is shown, and the reason is (D-173 item 16) |
-| **Tender BOQ** | B2b for a house or small building; B3 for a consultant-led building | 6.3 |
+| **Tender BOQ** | B2, second part, for a house or small building; B3 for a consultant-led building | 6.3 |
 | **Cost plan, cash flow and cost over time** | B5 | BOQ × rates with contingencies and escalation; rates carry their dates; cash flow against the 4D programme |
 
-The Council of Architecture fee stages ask for a rough estimate at stage 2 and a preliminary estimate at stage 3, so both are part of the first paid product. Cost scenarios are option branches, each with its own BOQ, compared side by side.
+The Council of Architecture fee stages ask for a rough estimate at stage 2 and a preliminary estimate at stage 3, so both are part of Release 1 (B1.9, B1.10). Cost scenarios are option branches, each with its own BOQ, compared side by side.
 
-Embodied carbon is not built in the web phases: it waits for a measured trigger, listed in `docs/core-build-plan/12-phases-and-packages.md`. Materials keep a field for it (`docs/core-build-plan/05-model-and-library.md` § 5.1).
+Embodied carbon is not built in phases B0 to B6: it waits for a measured trigger, listed in `docs/core-build-plan/12-phases-and-packages.md`. Materials keep a field for it (`docs/core-build-plan/05-model-and-library.md` § 5.1).
 
 ## 6.5 Issue and reconciliation
 

@@ -4,7 +4,7 @@ title: "Automation: repository, pipeline and scripted runs"
 type: process
 status: approved
 owner: Prakash
-updated: 2026-12-14
+updated: 2027-01-02
 summary: "How the repository, the automated pipeline and the front matter let the build be driven and checked by scripts, and what stays with the owner."
 read_when: "During work package B0.1, and when adding any automation."
 ---
@@ -18,9 +18,9 @@ The pack is written so that scripts can read it. Work package B0.1 builds the au
 | --- | --- |
 | Build, format, lint, type checks and tests on every change | Approving a plan (gate G1) |
 | Licence check, forbidden source scan, secrets scan, register check | Accepting a result where the specification asks for it (gate G5) |
-| Size and speed budgets | The phase exit test |
-| Checking that every file has valid front matter and that references resolve | Choosing paid services and paying for them |
-| A preview copy of the web application for each change, from B0.5 | Supplying bye-law documents, reference sites and hand calculations |
+| Size and speed budgets | Looking at any result, whenever he wishes (D-219) |
+| Checking that every file has valid front matter and that references resolve | A yes before anything is bought or signed up for (D-213) |
+| A preview copy of the web application for each change, from B0.5 | Supplying the inputs listed at the top of the status file |
 | The status summary (`/project-status`) | Any change to a rule, a check or an expected value |
 
 ## The repository
@@ -59,7 +59,7 @@ Claude Code can be run from a script, and from the repository host's automation.
 | --- | --- | --- |
 | The independent review at gate G5 | A scripted run that receives the specification and the diff, and writes its findings as a comment on the pull request | It reports. It does not change code. |
 | The nightly status report | A scripted run of `/project-status` | Read-only |
-| A long, well-specified package | A cloud session started by the owner with `/wp-start <id>` after the plan is approved | It stops at any stop condition and at gate G5 |
+| Building the packages (D-220) | One cloud session for each package, started with `/wp-start <id>`, side by side by the groups of plan § 12.2 | Each stops alone at a stop condition |
 
 Scripted runs are given only the tools they need, and never the permission to merge, to change a check, or to edit `docs/core-build-plan/` or `docs/process/`.
 
