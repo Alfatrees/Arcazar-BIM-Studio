@@ -1,0 +1,677 @@
+[
+ {
+  "no": 76,
+  "verdict": "OPEN",
+  "value": "6 or 9",
+  "condition": "built-up area, plot under 100 m²",
+  "why": "5.2.3 row 1 (S1 p92) and 3.2.1 II-1a (S1 p49) print 6 m for built-up areas, but zoning row 2.1 (S1 p163) also names retail shops under 100 m² and prints 9 m with no exception in its built-up column; S5 item 1 points to 3.2.1 while S5 items 19 and 21 (p5-6) rely on 15.3.2, so nothing decides.",
+  "other": "9 m: 15.3.2 row 2.1, S1 p163, printed again unchanged in S3 Annexure-B p7",
+  "stricter": 9
+ },
+ {
+  "no": 77,
+  "verdict": "AGREE",
+  "value": 10.5,
+  "condition": "road from 24 m to below 45 m, non-built-up area",
+  "why": "Both operative tables, 3.2.2.3 row 5(b) (S1 p53) and 5.2.5 (S1 p93), print 10.50; the 9.00 is only in a worked example.",
+  "other": "9.00: Appendix-16 case 4, S1 p234",
+  "stricter": null
+ },
+ {
+  "no": 78,
+  "verdict": "AGREE",
+  "value": 9,
+  "condition": "building up to 15 m high; above that 3.2.4.9",
+  "why": "Table 3.2.4.4 (S1 p65) has a row that names shopping malls and prints 9 m, while the heading of 3.2.4.3 does not name malls.",
+  "other": "12 m: 3.2.4.3, plots of 3000 m² and more, S1 p65",
+  "stricter": null
+ },
+ {
+  "no": 79,
+  "verdict": "AGREE",
+  "value": 18,
+  "condition": "7 m in agriculture and highway facility zones",
+  "why": "Reader B is right: the notification of 15 May 2026 (S3 item 3 p1, Annexure-C p8) says warehouses are allowed only on 18 m roads and reprints row 3.3 with 18 m, and S5 item 19 (p5), asked about warehouses, makes 15.3.2 override on permissibility.",
+  "other": "12 m: 3.2.1 II-10, S1 p49 (older; reader A left the point open)",
+  "stricter": null
+ },
+ {
+  "no": 80,
+  "verdict": "AGREE",
+  "value": 12,
+  "condition": "24 m in a mixed-use zone",
+  "why": "3.2.1 II-11 (S1 p49) and zoning row 2.7 (S1 p163) both print 12 m, and row 2.7 adds condition 3 (24 m) only in the mixed-use column.",
+  "other": "24 m in a mixed-use zone: 15.3.2 row 2.7 with 15.3.3 condition 3, S1 p163 and p167",
+  "stricter": null
+ },
+ {
+  "no": 81,
+  "verdict": "AGREE",
+  "value": 2000,
+  "condition": "road of 24 m or wider",
+  "why": "6.4.3 (S1 p107) fixes the plot by the width of the road and prints 2000 m² for 24 m; nothing printed lets the smaller plot of an 18 m road stand on a 24 m road.",
+  "other": "1500 m² on an 18 m road: 6.4.3, S1 p107",
+  "stricter": null
+ },
+ {
+  "no": 82,
+  "verdict": "AGREE",
+  "value": 24,
+  "condition": "non-built-up area",
+  "why": "6.4.2 (S1 p107) is made for auditoriums and prints 24 m for non-built-up areas; 3.2.1 prints 18 and 24 m without saying where.",
+  "other": "18 m: 3.2.1 III-C-2, S1 p50",
+  "stricter": null
+ },
+ {
+  "no": 83,
+  "verdict": "AGREE",
+  "value": 24,
+  "condition": "non-built-up area",
+  "why": "6.4.2 (S1 p107) is made for auditoriums and prints 24 m for non-built-up areas; 3.2.1 prints 18 and 24 m without saying where.",
+  "other": "18 m: 3.2.1 III-C-2, S1 p50",
+  "stricter": null
+ },
+ {
+  "no": 84,
+  "verdict": "AGREE",
+  "value": 18,
+  "condition": "24 m for a technical, management or similar institute in a built-up or residential zone",
+  "why": "6.2.3 row 4 (S1 p104) and zoning rows 5.3 and 5.4 (S1 p164) all print 18 m, and row 5.4 adds condition 3 (24 m) only in the built-up and residential columns.",
+  "other": "24 m: 15.3.2 row 5.4, condition 3, S1 p164 and p167",
+  "stricter": null
+ },
+ {
+  "no": 85,
+  "verdict": "AGREE",
+  "value": 2.0,
+  "condition": "road from 12 m to below 24 m, exactly 12 m included; built-up area",
+  "why": "Chapter 3 ends the lower band at \"<12m\" and starts the next at \"≥12\" (3.2.2.5 row 1(a), S1 p57), and 9.2.1(ii) (S1 p119) allows buying on roads of \"12m and above\", so a road of exactly 12 m gets the higher figure.",
+  "other": "1.40: 6.2.4, column \"Upto 12m\", S1 p105",
+  "stricter": null
+ },
+ {
+  "no": 86,
+  "verdict": "AGREE",
+  "value": 1.4,
+  "condition": "road below 12 m; non-built-up area; a primary school there needs a 12 m road, so in practice this is for nurseries",
+  "why": "3.2.2.5 row 1(b) (S1 p57) and 6.2.4 (S1 p105), both made for schools, print 1.40 as the maximum, and 9.2.3 Note-1 (S1 p119) lets chapter figures prevail over a computed one.",
+  "other": "1.60 as the sum of the parts in 6.2.4, S1 p105 (not printed); 1.20 if the general 9.2.1(ii), S1 p119, which bars buying below 12 m, were put before the school tables",
+  "stricter": null
+ },
+ {
+  "no": 87,
+  "verdict": "AGREE",
+  "value": 2.4,
+  "condition": "road from 12 m to below 24 m, exactly 12 m included; non-built-up area",
+  "why": "Chapter 3 ends the lower band at \"<12m\" and starts the next at \"≥12\" (3.2.2.5 row 1(b), S1 p57), and 9.2.1(ii) (S1 p119) allows buying on roads of \"12m and above\", so a road of exactly 12 m gets the higher figure.",
+  "other": "1.40: 6.2.4, column \"Upto 12m\", S1 p105",
+  "stricter": null
+ },
+ {
+  "no": 88,
+  "verdict": "AGREE",
+  "value": 12,
+  "condition": "non-built-up area",
+  "why": "6.2.3 row 2 (S1 p104) and 3.2.1 III-B-2 (S1 p50) are made for primary schools and print 12 m for non-built-up areas; the 9 m of the zoning row is a lower general floor that does not lift this.",
+  "other": "9 m: 15.3.2 row 5.1, S1 p164",
+  "stricter": null
+ },
+ {
+  "no": 89,
+  "verdict": "AGREE",
+  "value": 12,
+  "condition": "18 m in agriculture and highway facility zones",
+  "why": "6.2.3 row 3 (S1 p104), 3.2.1 III-B-3 (S1 p50) and zoning row 5.2 (S1 p164) all print 12 m, and row 5.2 adds condition 2 (18 m) only in the agriculture and highway columns.",
+  "other": "18 m: 15.3.2 row 5.2, condition 2, S1 p164 and p167",
+  "stricter": null
+ },
+ {
+  "no": 90,
+  "verdict": "AGREE",
+  "value": "9 up to 20 rooms; 12 above 20 rooms",
+  "condition": "by number of rooms",
+  "why": "Reader A is right: zoning rows 5.12(a) and 5.12(b) (S1 p165) are the only lines made for each room count, and the flat 9 m of 3.2.1 III-D-2 (S1 p50) says nothing about rooms.",
+  "other": "9 m whatever the rooms: 3.2.1 III-D-2, S1 p50 (reader B left more than 20 rooms open)",
+  "stricter": null
+ },
+ {
+  "no": 91,
+  "verdict": "AGREE",
+  "value": 3.0,
+  "condition": "road from 12 m to below 24 m, exactly 12 m included",
+  "why": "Chapter 3 ends the lower band at \"<12m\" and starts the next at \"≥12\" (3.2.2.4 row 1, S1 p56), and 9.2.1(ii) (S1 p119) allows buying on roads of \"12m and above\", so a road of exactly 12 m gets the higher figure. The note that barred buying on roads up to 12 m was deleted (S2 item 14, p10).",
+  "other": "2.10: 6.1.4, column \"Upto12m\", S1 p103",
+  "stricter": null
+ },
+ {
+  "no": 92,
+  "verdict": "OPEN",
+  "value": "18 or 24",
+  "condition": "open only in built-up and residential zones; 18 m elsewhere",
+  "why": "The zoning matrix names nursing institutes twice: row 5.8 (S1 p165) with plain 18 m, and row 5.4 (S1 p164) with 24 m in the built-up and residential columns; 6.1.3 row 4 (S1 p102) prints 18 m and no clause says which matrix row goes first.",
+  "other": "24 m in built-up and residential zones: 15.3.2 row 5.4, condition 3, S1 p164",
+  "stricter": "24 in built-up and residential zones"
+ },
+ {
+  "no": 93,
+  "verdict": "OPEN",
+  "value": "12 or 18/24",
+  "condition": "plot up to 3000 m²",
+  "why": "6.3.3 (S1 p106) and 3.2.1 III-C-1 (S1 p50) print 12 m for this plot size, but zoning row 5.10 (S1 p165) also names marriage and banquet halls and prints 18/24 m for every zone where they are allowed; nothing decides between them.",
+  "other": "18/24 m: 15.3.2 row 5.10, S1 p165 (it does not say when 24 applies)",
+  "stricter": 18
+ },
+ {
+  "no": 94,
+  "verdict": "OPEN",
+  "value": "no restriction or 12",
+  "condition": "18 m in agriculture and highway zones on the stricter reading",
+  "why": "3.2.1 III-D-1 (S1 p50) prints no restriction, but zoning row 5.2 (S1 p164) asks 12 m for a religious centre and 3.2.2.6 (S1 p57) prints no ratio below 12 m; no clause says which goes first.",
+  "other": "12 m (18 m in agriculture and highway zones): 15.3.2 row 5.2, S1 p164",
+  "stricter": 12
+ },
+ {
+  "no": 95,
+  "verdict": "AGREE",
+  "value": 6.0,
+  "condition": "road from 12 m to below 24 m, exactly 12 m included",
+  "why": "Chapter 3 ends the lower band at \"<12m\" and starts the next at \"≥12\" (3.2.2.7 Industrial 2, S1 p58), and 9.2.1(ii) (S1 p119) allows buying on roads of \"12m and above\", so a road of exactly 12 m gets the higher figure.",
+  "other": "3.00: 7.1.5, column \"Upto 12m\", S1 p110",
+  "stricter": null
+ },
+ {
+  "no": 96,
+  "verdict": "AGREE",
+  "value": 0.5,
+  "condition": "road from 12 m to below 24 m, exactly 12 m included",
+  "why": "9.2.1(ii) (S1 p119) allows buying on roads of \"12m and above\" and the \"≥12 to <24m\" row of 9.2.3 (S1 p119) prints 50 %, as does the \"≥12\" column of 7.1.5 (S1 p110).",
+  "other": "NA: 7.1.5, column \"Upto 12m\", S1 p110; 20 %: 9.2.3, row \"Up to 12m\", S1 p119",
+  "stricter": null
+ },
+ {
+  "no": 97,
+  "verdict": "OPEN",
+  "value": 2.5,
+  "condition": "plain above 12 m and below 24 m; open only for a road of exactly 12 m",
+  "why": "For exactly 12 m, 3.2.2.7 Industrial 1 (S1 p58) prints 2.50 (\"≥12\") and 7.1.5 (S1 p109) prints 2.00 (\"≤12m\"); both are tables for this use and no clause ranks them for the base ratio.",
+  "other": "2.00 at exactly 12 m: 7.1.5, S1 p109",
+  "stricter": "2.0 at exactly 12 m"
+ },
+ {
+  "no": 98,
+  "verdict": "OPEN",
+  "value": 5.0,
+  "condition": "plain above 12 m and below 24 m; open only for a road of exactly 12 m",
+  "why": "Reader A is right: 3.2.2.7 (S1 p58) prints 5.00 from 12 m, but 7.1.5 (S1 p109) expressly puts a 12 m road in its lower base (\"≤12m\") and prints 2.00 for \"Upto 12m\", so the maximum is as open as the base it is built on.",
+  "other": "2.00 at exactly 12 m: 7.1.5, column \"Upto 12m\", S1 p109",
+  "stricter": "2.0 at exactly 12 m"
+ },
+ {
+  "no": 99,
+  "verdict": "AGREE",
+  "value": 0.5,
+  "condition": "road from 12 m to below 24 m, exactly 12 m included; at exactly 12 m the base it is taken from is open (see 97)",
+  "why": "9.2.1(ii) (S1 p119) allows buying on roads of \"12m and above\" and the \"≥12 to <24m\" row of 9.2.3 (S1 p119) prints 50 %, as does the \"≥12\" column of 7.1.5 (S1 p109; 1.25 on 2.50).",
+  "other": "NA: 7.1.5, column \"Upto 12m\", S1 p109; 20 %: 9.2.3, row \"Up to 12m\", S1 p119",
+  "stricter": null
+ },
+ {
+  "no": 100,
+  "verdict": "AGREE",
+  "value": 6.0,
+  "condition": "road from 12 m to below 24 m, exactly 12 m included",
+  "why": "Chapter 3 ends the lower band at \"<12m\" and starts the next at \"≥12\" (3.2.2.7 Industrial 2, S1 p58), and 9.2.1(ii) (S1 p119) allows buying on roads of \"12m and above\", so a road of exactly 12 m gets the higher figure.",
+  "other": "3.00: 7.1.5, column \"Upto 12m\", S1 p109",
+  "stricter": null
+ },
+ {
+  "no": 101,
+  "verdict": "AGREE",
+  "value": 0.5,
+  "condition": "road from 12 m to below 24 m, exactly 12 m included",
+  "why": "9.2.1(ii) (S1 p119) allows buying on roads of \"12m and above\" and the \"≥12 to <24m\" row of 9.2.3 (S1 p119) prints 50 %, as does the \"≥12\" column of 7.1.5 (S1 p109).",
+  "other": "NA: 7.1.5, column \"Upto 12m\", S1 p109; 20 %: 9.2.3, row \"Up to 12m\", S1 p119",
+  "stricter": null
+ },
+ {
+  "no": 102,
+  "verdict": "AGREE",
+  "value": 4.0,
+  "condition": "road from 12 m to below 24 m, exactly 12 m included; built-up area; mixed-use zone or mixed-use plot of an approved layout (8.1.2 a, b); along 18/24 m roads (8.1.2 d) the ratio of the principal use applies",
+  "why": "The \"≥12\" column of 8.1.3.1 (S1 p114) prints 4.00, and 9.2.1(ii) (S1 p119), which allows buying on roads of \"12m and above\", settles the overlap with \"Upto12m\".",
+  "other": "2.00: 8.1.3.1, column \"Upto12m\", S1 p114",
+  "stricter": null
+ },
+ {
+  "no": 103,
+  "verdict": "AGREE",
+  "value": 5.0,
+  "condition": "road from 12 m to below 24 m, exactly 12 m included; non-built-up area; mixed-use zone or mixed-use plot of an approved layout (8.1.2 a, b); along 18/24 m roads (8.1.2 d) the ratio of the principal use applies",
+  "why": "The \"≥12\" column of 8.1.3.1 (S1 p114) prints 5.00, and 9.2.1(ii) (S1 p119), which allows buying on roads of \"12m and above\", settles the overlap with \"Upto12m\".",
+  "other": "2.50: 8.1.3.1, column \"Upto12m\", S1 p114",
+  "stricter": null
+ },
+ {
+  "no": 104,
+  "verdict": "AGREE",
+  "value": 0.45,
+  "condition": "mixed-use zones and mixed-use plots of approved layouts; on layout plots along 18/24 m roads (8.1.2 d) the factor of the highest use, 0.50 with commerce",
+  "why": "9.2.5 row 2 (S1 p121) prints 0.45 for mixed use, and 8.1.3 Note-4 (S1 p114) sends only the plots along 18/24 m roads to the highest use.",
+  "other": "0.50: 8.1.3 Note-4, S1 p114, with 9.2.5 row 1 and Appendix-16 case 5, S1 p237",
+  "stricter": null
+ },
+ {
+  "no": 105,
+  "verdict": "AGREE",
+  "value": 0.5,
+  "condition": "road from 12 m to below 24 m, exactly 12 m included; mixed-use zone or mixed-use plot of an approved layout (8.1.2 a, b); along 18/24 m roads (8.1.2 d) the ratio of the principal use applies",
+  "why": "9.2.1(ii) (S1 p119) allows buying on roads of \"12m and above\" and the \"≥12 to <24m\" row of 9.2.3 (S1 p119) prints 50 %, as does the \"≥12\" column of 8.1.3.1 (S1 p114).",
+  "other": "NA: 8.1.3.1, column \"Upto12m\", S1 p114; 20 %: 9.2.3, row \"Up to 12m\", S1 p119",
+  "stricter": null
+ },
+ {
+  "no": 106,
+  "verdict": "AGREE",
+  "value": 9,
+  "condition": "only in a mixed-use zone of the Master Plan; approved layouts and other roads 18 m, or 24 m in a city above ten lakh people; bazaar streets and TOD zones 12 m; each use must also meet its own least width in 3.2.1 (8.1.3 Note-1)",
+  "why": "The Means of Access row of 8.1.3 (S1 p113) prints 9 m for plots up to 100 m² in a mixed-use zone, and 3.2.1 VI refers to Chapter 8.",
+  "other": "18/24 m by population: 3.2.1 VI, S1 p51, and the other columns of 8.1.3, S1 p113",
+  "stricter": null
+ },
+ {
+  "no": 107,
+  "verdict": "AGREE",
+  "value": 12,
+  "condition": "only in a mixed-use zone of the Master Plan; approved layouts and other roads 18 m, or 24 m in a city above ten lakh people; bazaar streets and TOD zones 12 m; each use must also meet its own least width in 3.2.1 (8.1.3 Note-1)",
+  "why": "The Means of Access row of 8.1.3 (S1 p113) prints 12 m for other plots in a mixed-use zone, and 3.2.1 VI refers to Chapter 8.",
+  "other": "18/24 m by population: 3.2.1 VI, S1 p51, and the other columns of 8.1.3, S1 p113",
+  "stricter": null
+ },
+ {
+  "no": 108,
+  "verdict": "AGREE",
+  "value": 1.5,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); on a bazaar street below 18 m the front of 5.1.5",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints 1.5 m for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113; front by road width on bazaar streets: 5.1.5, S1 p92",
+  "stricter": null
+ },
+ {
+  "no": 109,
+  "verdict": "AGREE",
+  "value": 3,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); on a bazaar street below 18 m the front of 5.1.5",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints 3 m for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113; front by road width on bazaar streets: 5.1.5, S1 p92",
+  "stricter": null
+ },
+ {
+  "no": 110,
+  "verdict": "AGREE",
+  "value": 4.5,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); on a bazaar street below 18 m the front of 5.1.5",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints 4.5 m for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113; front by road width on bazaar streets: 5.1.5, S1 p92",
+  "stricter": null
+ },
+ {
+  "no": 111,
+  "verdict": "AGREE",
+  "value": 6,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); on a bazaar street below 18 m the front of 5.1.5",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints 6 m for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113; front by road width on bazaar streets: 5.1.5, S1 p92",
+  "stricter": null
+ },
+ {
+  "no": 112,
+  "verdict": "AGREE",
+  "value": 12,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); on a bazaar street below 18 m the front of 5.1.5",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints 12 m for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113; front by road width on bazaar streets: 5.1.5, S1 p92",
+  "stricter": null
+ },
+ {
+  "no": 113,
+  "verdict": "AGREE",
+  "value": 0,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); light and air ensured and ground floor up to 500 m² (3.2.4.3 Note-1); on a corner plot the road side follows Note-1 and Note-4",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints a dash (no setback) for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113",
+  "stricter": null
+ },
+ {
+  "no": 114,
+  "verdict": "AGREE",
+  "value": 0,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); light and air ensured and ground floor up to 500 m² (3.2.4.3 Note-1); on a corner plot the road side follows Note-1 and Note-4",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints a dash (no setback) for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113",
+  "stricter": null
+ },
+ {
+  "no": 115,
+  "verdict": "AGREE",
+  "value": 3,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); may be dropped if the ground floor covers up to 500 m² and light and air are ensured (3.2.4.3 Note-1)",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints 3 m for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113",
+  "stricter": null
+ },
+ {
+  "no": 116,
+  "verdict": "AGREE",
+  "value": 3,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); may be dropped if the ground floor covers up to 500 m² and light and air are ensured (3.2.4.3 Note-1)",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints 3 m for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113",
+  "stricter": null
+ },
+ {
+  "no": 117,
+  "verdict": "AGREE",
+  "value": 6,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); may be dropped if the ground floor covers up to 500 m² and light and air are ensured (3.2.4.3 Note-1)",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints 6 m for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113",
+  "stricter": null
+ },
+ {
+  "no": 118,
+  "verdict": "AGREE",
+  "value": 0,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); light and air ensured and ground floor up to 500 m² (3.2.4.3 Note-1); on a corner plot the road side follows Note-1 and Note-4",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints a dash (no setback) for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113",
+  "stricter": null
+ },
+ {
+  "no": 119,
+  "verdict": "AGREE",
+  "value": 0,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); light and air ensured and ground floor up to 500 m² (3.2.4.3 Note-1); on a corner plot the road side follows Note-1 and Note-4",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints a dash (no setback) for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113",
+  "stricter": null
+ },
+ {
+  "no": 120,
+  "verdict": "AGREE",
+  "value": 1.5,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); may be dropped if the ground floor covers up to 500 m² and light and air are ensured (3.2.4.3 Note-1); on a corner plot the road side follows Note-1 and Note-4",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints 1.5 m for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113",
+  "stricter": null
+ },
+ {
+  "no": 121,
+  "verdict": "AGREE",
+  "value": 3,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); may be dropped if the ground floor covers up to 500 m² and light and air are ensured (3.2.4.3 Note-1); on a corner plot the road side follows Note-1 and Note-4",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints 3 m for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113",
+  "stricter": null
+ },
+ {
+  "no": 122,
+  "verdict": "AGREE",
+  "value": 6,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); may be dropped if the ground floor covers up to 500 m² and light and air are ensured (3.2.4.3 Note-1); on a corner plot the road side follows Note-1 and Note-4",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints 6 m for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113",
+  "stricter": null
+ },
+ {
+  "no": 123,
+  "verdict": "AGREE",
+  "value": 0,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); light and air ensured and ground floor up to 500 m² (3.2.4.3 Note-1); on a corner plot the road side follows Note-1 and Note-4",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints a dash (no setback) for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113",
+  "stricter": null
+ },
+ {
+  "no": 124,
+  "verdict": "AGREE",
+  "value": 0,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); light and air ensured and ground floor up to 500 m² (3.2.4.3 Note-1); on a corner plot the road side follows Note-1 and Note-4",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints a dash (no setback) for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113",
+  "stricter": null
+ },
+ {
+  "no": 125,
+  "verdict": "AGREE",
+  "value": 1.5,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); may be dropped if the ground floor covers up to 500 m² and light and air are ensured (3.2.4.3 Note-1); on a corner plot the road side follows Note-1 and Note-4",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints 1.5 m for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113",
+  "stricter": null
+ },
+ {
+  "no": 126,
+  "verdict": "AGREE",
+  "value": 3,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); may be dropped if the ground floor covers up to 500 m² and light and air are ensured (3.2.4.3 Note-1); on a corner plot the road side follows Note-1 and Note-4",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints 3 m for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113",
+  "stricter": null
+ },
+ {
+  "no": 127,
+  "verdict": "AGREE",
+  "value": 6,
+  "condition": "building up to 15 m high; commerce is the highest use, otherwise the table of the highest use (8.1.3); may be dropped if the ground floor covers up to 500 m² and light and air are ensured (3.2.4.3 Note-1); on a corner plot the road side follows Note-1 and Note-4",
+  "why": "8.1.3 (S1 p113) gives a mixed-use building the setbacks of its higher use, and 3.2.4.3 (S1 p64-65), confirmed by S4 item 7 (p4) as the table for mixed-use buildings up to 15 m, prints 6 m for this plot size.",
+  "other": "table of the highest use where that is not commerce: 8.1.3, S1 p113",
+  "stricter": null
+ },
+ {
+  "no": 128,
+  "verdict": "AGREE",
+  "value": 18,
+  "condition": "",
+  "why": "3.2.1 VII (S1 p51) prints 18 m for both uses and S5 item 1 (p1) says the least existing road is the one in 3.2.1; the \"≥12m\" in 3.2.2.7 only heads a ratio.",
+  "other": "12 m as the start of a ratio row: 3.2.2.7 Recreational, S1 p59",
+  "stricter": null
+ },
+ {
+  "no": 129,
+  "verdict": "AGREE",
+  "value": 18,
+  "condition": "",
+  "why": "3.2.1 VII (S1 p51) prints 18 m for both uses and S5 item 1 (p1) says the least existing road is the one in 3.2.1; the \"≥12m\" in 3.2.2.7 only heads a ratio.",
+  "other": "12 m as the start of a ratio row: 3.2.2.7 Recreational, S1 p59",
+  "stricter": null
+ },
+ {
+  "no": 130,
+  "verdict": "AGREE",
+  "value": 0.1,
+  "condition": "built-up area, road from 9 m to below 12 m; nothing can be bought in non-built-up areas (NA)",
+  "why": "4.4.3(iii) (S1 p89), made for affordable group housing, prints 0.20 on a base of 2.00, and its maximum of 2.40 is repeated in 3.2.2.2 row 2(c) (S1 p52).",
+  "other": "20 %: 9.2.3, row \"Up to 12m\", S1 p119",
+  "stricter": null
+ },
+ {
+  "no": 131,
+  "verdict": "AGREE",
+  "value": 17.5,
+  "condition": "built-up area",
+  "why": "4.4.5(ii) (S1 p90) is made for affordable group housing and prints 17.5 m for built-up areas; \"No Restriction\" in 3.2.3 is for group housing in general.",
+  "other": "no restriction: 3.2.3 I-3, S1 p62, and 4.2.4, S1 p84",
+  "stricter": null
+ },
+ {
+  "no": 132,
+  "verdict": "AGREE",
+  "value": 5.0,
+  "condition": "kitchen without dining and with a separate store; 3.30 in an EWS/LIG unit",
+  "why": "3.3.1.2 row ii (S1 p69) prints 5.00 m² for a kitchen without dining.",
+  "other": "4.50 without a separate store: 3.3.1.2 row iii, S1 p69",
+  "stricter": null
+ },
+ {
+  "no": 133,
+  "verdict": "AGREE",
+  "value": 4.5,
+  "condition": "kitchen without a separate store; 3.30 in an EWS/LIG unit",
+  "why": "3.3.1.2 row iii (S1 p69) is the line made for a kitchen without a separate store and prints 4.50 m².",
+  "other": "5.00 without dining: 3.3.1.2 row ii, S1 p69",
+  "stricter": null
+ },
+ {
+  "no": 134,
+  "verdict": "AGREE",
+  "value": 9,
+  "condition": "built-up area, a single group housing plot; a layout of group housing projects needs 12 m above 1000 m² (3.1.1.3 Note a), and a scheme of 4 ha or more must have a layout approved (4.2.1 ii)",
+  "why": "4.2.3 (S1 p84), 3.2.1 I-2 (S1 p48) and zoning row 1.2(a) (S1 p162) all print 9 m for a group housing plot in a built-up area.",
+  "other": "12 m for layouts above 1000 m²: 3.1.1.3 Note (a), S1 p42",
+  "stricter": null
+ },
+ {
+  "no": 135,
+  "verdict": "OPEN",
+  "value": 1.75,
+  "condition": "ratio of this slice of the plot only, never of the whole plot",
+  "why": "The 1.75 of this row is plain (3.2.2.1, S1 p51-52), but 3.2.2 (S1 p51) says both \"telescopically\" and \"beginning from one level below\", and its only example has two slices, so how the first 300 m² count is not decided.",
+  "other": "first 300 m² slice by slice from 2.0: 3.2.2, word \"telescopically\", S1 p51",
+  "stricter": "first 300 m² all at 1.8, the rest at 1.75"
+ },
+ {
+  "no": 136,
+  "verdict": "OPEN",
+  "value": 1.5,
+  "condition": "ratio of this slice of the plot only, never of the whole plot",
+  "why": "The 1.5 of this row is plain (3.2.2.1, S1 p51-52), but 3.2.2 (S1 p51) says both \"telescopically\" and \"beginning from one level below\", and its only example has two slices, so how the first 500 m² count is not decided.",
+  "other": "first 500 m² slice by slice from 2.0: 3.2.2, word \"telescopically\", S1 p51",
+  "stricter": "first 500 m² all at 1.75, the rest at 1.5"
+ },
+ {
+  "no": 137,
+  "verdict": "OPEN",
+  "value": 1.25,
+  "condition": "ratio of this slice of the plot only, never of the whole plot",
+  "why": "The 1.25 of this row is plain (3.2.2.1, S1 p51-52), but 3.2.2 (S1 p51) says both \"telescopically\" and \"beginning from one level below\", and its only example has two slices, so how the first 1200 m² count is not decided.",
+  "other": "first 1200 m² slice by slice from 2.0: 3.2.2, word \"telescopically\", S1 p51",
+  "stricter": "first 1200 m² all at 1.5, the rest at 1.25"
+ },
+ {
+  "no": 138,
+  "verdict": "AGREE",
+  "value": 2.25,
+  "condition": "road of at least 9 m to buy (9.2.1 ii), below that only the base ratio; an affordable plotted scheme is held to 2.0 by 4.4.3(ii)",
+  "why": "3.2.2.1 (S1 p51-52), 4.1.6 (S1 p83-84) and the table under 9.2.3 Note-3 itself (S1 p120) print 2.25, and 9.2.3 Note-1 (S1 p119) lets the chapter figures prevail.",
+  "other": "2.0: sentence of 9.2.3 Note-3, S1 p119; 4.4.3(ii) for affordable plotted schemes, S1 p89",
+  "stricter": null
+ },
+ {
+  "no": 139,
+  "verdict": "AGREE",
+  "value": 2.5,
+  "condition": "road of at least 9 m to buy (9.2.1 ii), below that only the base ratio; an affordable plotted scheme is held to 2.0 by 4.4.3(ii)",
+  "why": "3.2.2.1 (S1 p51-52), 4.1.6 (S1 p83-84) and the table under 9.2.3 Note-3 itself (S1 p120) print 2.5, and 9.2.3 Note-1 (S1 p119) lets the chapter figures prevail.",
+  "other": "2.0: sentence of 9.2.3 Note-3, S1 p119; 4.4.3(ii) for affordable plotted schemes, S1 p89",
+  "stricter": null
+ },
+ {
+  "no": 140,
+  "verdict": "AGREE",
+  "value": 2.5,
+  "condition": "road of at least 9 m to buy (9.2.1 ii), below that only the base ratio; an affordable plotted scheme is held to 2.0 by 4.4.3(ii)",
+  "why": "3.2.2.1 (S1 p51-52), 4.1.6 (S1 p83-84) and the table under 9.2.3 Note-3 itself (S1 p120) print 2.5, and 9.2.3 Note-1 (S1 p119) lets the chapter figures prevail.",
+  "other": "2.0: sentence of 9.2.3 Note-3, S1 p119; 4.4.3(ii) for affordable plotted schemes, S1 p89",
+  "stricter": null
+ },
+ {
+  "no": 141,
+  "verdict": "AGREE",
+  "value": 2.5,
+  "condition": "road of at least 9 m to buy (9.2.1 ii), below that only the base ratio; an affordable plotted scheme is held to 2.0 by 4.4.3(ii)",
+  "why": "3.2.2.1 (S1 p51-52), 4.1.6 (S1 p83-84) and the table under 9.2.3 Note-3 itself (S1 p120) print 2.5, and 9.2.3 Note-1 (S1 p119) lets the chapter figures prevail.",
+  "other": "2.0: sentence of 9.2.3 Note-3, S1 p119; 4.4.3(ii) for affordable plotted schemes, S1 p89",
+  "stricter": null
+ },
+ {
+  "no": 142,
+  "verdict": "AGREE",
+  "value": 2.5,
+  "condition": "road of at least 9 m to buy (9.2.1 ii), below that only the base ratio; an affordable plotted scheme is held to 2.0 by 4.4.3(ii)",
+  "why": "3.2.2.1 (S1 p51-52), 4.1.6 (S1 p83-84) and the table under 9.2.3 Note-3 itself (S1 p120) print 2.5, and 9.2.3 Note-1 (S1 p119) lets the chapter figures prevail.",
+  "other": "2.0: sentence of 9.2.3 Note-3, S1 p119; 4.4.3(ii) for affordable plotted schemes, S1 p89",
+  "stricter": null
+ },
+ {
+  "no": 143,
+  "verdict": "AGREE",
+  "value": "no percentage; up to the maximum ratio of the plot",
+  "condition": "road of at least 9 m (9.2.1 ii); at most the maximum ratio less the base ratio",
+  "why": "9.2.3 Note-3 and its table (S1 p119-120) replace the percentages by road with a maximum ratio by plot size for plotted houses.",
+  "other": "20 %, 50 % or 100 % by road: 9.2.3 table, S1 p119",
+  "stricter": null
+ },
+ {
+  "no": 144,
+  "verdict": "OPEN",
+  "value": "15 or 17.5",
+  "condition": "multi-unit house on a plot under 300 m²",
+  "why": "3.2.4.1 (S1 p64) allows three floors with stilts up to 15 m on plots under 300 m², while 4.1.4 (S1 p83) and 3.2.3 I-2 (S1 p62) print 17.5 m for every multi-unit; S4 item 7 (p4) says 3.2.4 only fixes setbacks but answers another question and does not grant 17.5 m here.",
+  "other": "17.5 m: 4.1.4, S1 p83, and 3.2.3 I-2, S1 p62",
+  "stricter": 15
+ },
+ {
+  "no": 145,
+  "verdict": "AGREE",
+  "value": 9,
+  "condition": "",
+  "why": "4.1.3(ii), printed again by the amendment of 21 Nov 2025 (S2 item 13, p10), asks 9 m for multi-units, and 3.2.1 I-1 (S1 p48) prints the same.",
+  "other": "4 m for single and multi-units together: 15.3.2 row 1.1(a), S1 p162",
+  "stricter": null
+ },
+ {
+  "no": 146,
+  "verdict": "AGREE",
+  "value": "4; a narrower road is allowed on the condition",
+  "condition": "built-up area; under 4 m only if the front of the plot is 2 m from the road centre line",
+  "why": "4.1.3(i) as amended (S2 item 13, p10) and 3.2.1 Note 2 (S2 item 7, p8) print 4 m and allow a permit on a narrower road on this condition, with no lower limit printed.",
+  "other": "9 m for semi-detached and detached plots: 3.2.1 I-1, S1 p48",
+  "stricter": null
+ },
+ {
+  "no": 147,
+  "verdict": "AGREE",
+  "value": 4,
+  "condition": "built-up area, single unit",
+  "why": "4.1.3(i) as amended (S2 item 13, p10) prints 4.0 m for single units in built-up areas without regard to type, and zoning row 1.1(a) (S1 p162) agrees.",
+  "other": "9 m for semi-detached and detached plots: 3.2.1 I-1, S1 p48",
+  "stricter": null
+ },
+ {
+  "no": 148,
+  "verdict": "AGREE",
+  "value": "6 for a road up to 150 m long; 7.5 up to 300 m; otherwise 9",
+  "condition": "non-built-up area; plots on one side of the road only, or road beside a park or open space",
+  "why": "4.1.3(i) as reprinted by the amendment (S2 item 13, p10) gives both widths with the length of road for each.",
+  "other": "7.5 m for plots on one side, no length given: 3.2.1 I-1, S1 p48",
+  "stricter": null
+ },
+ {
+  "no": 149,
+  "verdict": "OPEN",
+  "value": "750 or 800",
+  "condition": "built-up area",
+  "why": "3.3.4.12(i) (S1 p81) prints 750 m² and 3.2.1 VIII-1 (S1 p51) prints 800 m²; both name multi-level parking and both name the built-up area, so neither is the more special and nothing ranks them.",
+  "other": "800 m²: 3.2.1 VIII-1, S1 p51",
+  "stricter": 800
+ },
+ {
+  "no": 150,
+  "verdict": "OPEN",
+  "value": "750 or 800",
+  "condition": "built-up area; no effect on a plot of 800 m² or more, which meets both",
+  "why": "3.3.4.12(i) (S1 p81) prints 750 m² and 3.2.1 VIII-1 (S1 p51) prints 800 m²; both name multi-level parking and both name the built-up area, so neither is the more special and nothing ranks them.",
+  "other": "800 m²: 3.2.1 VIII-1, S1 p51",
+  "stricter": 800
+ }
+]

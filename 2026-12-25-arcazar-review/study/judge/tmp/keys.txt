@@ -1,0 +1,89 @@
+===== A
+ move rules plan still | chat still
+ move programme plan still | chat still
+ move report plan still | chat still
+ move after Esc plan still | chat still
+ move choose plan still | chat still
+ move chat open plan still | chat 500,856,440,44 -> 390,554,660,346
+ move chat Esc plan still | chat still
+ type "8.25" -> 8.25 m | says 
+ type "850cm" -> 850cm | says 850cm / Type a length such as 14.00
+ type "abc" -> abc | says abc / Type a length such as 14.00
+ type "0" -> 0 | says 0 / It must be more than zero
+ type "-3" -> -3 | says -3 / It must be more than zero
+ type "26'-6 1/2\"" -> 8.09 m | says 
+ type "26'-6 1/2\"" -> 26′-6 1/2″ | says 
+ type "25 6" -> 25 6 | says 25 6 / Type a length such as 12′-6 1/2″
+ type "25.5" -> 25′-6″ | says 
+ decimal feet? null feet seen 31′-6″ ; 49′-2 1/2″ ; 17′-8 5/8″ ; 14′-9 1/8″ ; 4′-11″
+ tab stops 64 Plan of Ground. Arrow keys p > Main house, 168.00 m² > Parking, two cars, 24.20 m² > Garden pavilion, 24.00 m² > Garden court, 14.00 m² > Living room, 30.00 m² > Store, 10.00 m² > Powder room, 5.00 m² > Family lounge, 20.00 m² > Guest bedroom, 20.00 m² > Guest toilet, 10.00 m² > Puja room, 5.00 m² > Staircase, 16.00 m² > Foyer, 8.00 m² > Kitchen, 12.50 m² > Dining, 24.00 m² > Utility, 7.50 m² > Villa at Gomti Nagar > Light theme > Settings and account > Keys and help > Select > Measure > Box > Bubble > Shape > Room > Grid > Site > Programme > Elements > Rules > Issues 6 > Report > Layers > Views > History > Plan > Both > 3D > Ask Arcazar AI > Open the conversation > Attach a file > Agents > Earlier work > Settings of the AI > Fold the chat > Make the options > Number of elements > Floors > Read the brief > Explain > Make report > Ask Arcazar AI > Send > Permitted, unverified 528.00 > Level > Zoom out > Zoom in > Fit > Snap > Names > Units: metres > (page)
+ no ring: [
+  'INPUT:Ask Arcazar AI nonergb(169, 189, 242) 0px -2px 0px 0px insetrgb(239, 234, 222)',
+  'INPUT:Ask Arcazar AI nonergb(169, 189, 242) 0px -2px 0px 0px insetrgb(239, 234, 222)'
+]
+ key 4 focus at Rules in ph
+ tab -> Hold open in panel
+ Esc -> open? 0 focus Rules in wall
+ chat key focus Ask Arcazar AI in chat
+ no Keep in 14 tabs, at Garden pavilion, 24.00 m² in canvas
+ errs []
+ touch folded 33 controls, under 44: 0 
+ touch rules 40 controls, under 44: 1 Width of the p 24x615 overflow 1024x768
+===== B
+ move rules plan still | chat still
+ move programme plan still | chat still
+ move report plan still | chat still
+ move after Esc plan still | chat still
+ move choose plan still | chat still
+ move chat open plan 501,313,333,286 -> 567,216,233,201 | chat still
+ move chat Esc plan still | chat still
+ type "8.25" -> 8.25 m | says 
+ type "850cm" -> 850.00 m | says 
+ type "abc" -> abc | says abc / Type a length above zero.
+ type "0" -> 0 | says 0 / Type a length above zero.
+ type "-3" -> -3 | says -3 / Type a length above zero.
+ type "26'-6 1/2\"" -> 8.09 m | says Type a length above zero.
+ B account menu: Signed in as a test person Settings Your projects Sign out
+ info page:,units:metric,units:imperial,grouping:1,234,567,grouping:12,34,567
+ type "26'-6 1/2\"" -> 26′-6 1/2″ | says Type a length above zero.
+ type "25 6" -> 25′-0″ | says Type a length above zero.
+ type "25.5" -> 25′-6″ | says Type a length above zero.
+ decimal feet? null feet seen 31′-6″ ; 49′-2 1/2″ ; 17′-8 5/8″ ; 14′-9 1/8″ ; 4′-11″
+ tab stops 38 Villa at Gomti Nagar > Undo > Redo > Plan > 3D > Both > Ground > Zoom out > Zoom in > Fit: the drawing keeps itsel > Snap > Annotations > Light theme > Help and keys > Account and settings > Plan. Arrow keys move the vi > Parking, two cars, sketch > Garden court, sketch > Main house, element > Garden pavilion, element > Edit > Site > Massing > Rooms > Programme > Open the chat > Ask Arcazar AI > Attach a file > Agents > History: requests, and every > AI settings > Send > Layers > Values > Rules: Permitted > Issues 2 > Report > (page)
+ no ring: [
+  'g:Parking, two cars, sketch nonenonergb(232, 237, 241)',
+  'g:Garden court, sketch nonenonergb(232, 237, 241)',
+  'g:Main house, element nonenonergb(232, 237, 241)',
+  'g:Garden pavilion, element nonenonergb(232, 237, 241)'
+]
+ key 8 focus at Check them in deckR
+ tab -> Figures Floor area ratio 0.92 in deckR
+ Esc -> open? 0 focus Rules: Permitted in boxesR
+ chat key focus Ask Arcazar AI in ask
+ no Keep in 14 tabs, at Undo in top
+ errs []
+ touch folded 21 controls, under 44: 3 Plan 44x42, 3D 44x42, Both 44x42
+ touch rules 26 controls, under 44: 3 Plan 44x42, 3D 44x42, Both 44x42 overflow 1024x768
+===== C
+ move rules plan still | chat 487,822,520,42 -> 637,822,520,42
+ move programme plan still | chat 487,822,520,42 -> 722,822,520,42
+ move report plan still | chat 487,822,520,42 -> 637,822,520,42
+ move after Esc plan still | chat still
+ move choose plan still | chat 487,822,520,42 -> 351,822,520,42
+ move chat open plan still | chat 487,822,520,42 -> 467,628,560,236
+ move chat Esc plan still | chat still
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('[data-k="val:e2:w"]').first()[22m
+
+    at ty (C:\Users\arpra\claude-api-apps\apps\2026-12-25-arcazar-review\study\judge\keys.mjs:17:58)
+    at C:\Users\arpra\claude-api-apps\apps\2026-12-25-arcazar-review\study\judge\keys.mjs:18:68 {
+  log: [ `  - waiting for locator('[data-k="val:e2:w"]').first()` ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.21.0

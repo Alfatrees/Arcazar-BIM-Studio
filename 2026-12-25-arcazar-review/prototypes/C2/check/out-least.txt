@@ -1,0 +1,2 @@
+== least light: 111 states, 0 findings, errors 0
+still: folded 353,142,374 > 353,78,374; model 78.3%; folded 86.2%

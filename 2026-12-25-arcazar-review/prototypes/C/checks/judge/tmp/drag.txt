@@ -1,0 +1,8 @@
+== C house [ 524, 329, 340, 293 ] pav [ 535, 240, 198, 79 ] [ 'Permitted, unverified Built-up 528.00' ]
+handles [["c0",539,315,24],["c1",729,315,24],["c2",729,244,24],["c3",539,244,24],["s0",634,315,24],["s1",729,280,24],["s2",634,244,24],["s3",539,280,24],["rot",634,225,26]]
+after body drag 60px right [ 594, 239, 200, 81 ]
+after east side drag 47px [ 594, 239, 247, 81 ] [ 'Permitted, unverified Built-up 534.00' ]
+undo1 [ 594, 239, 200, 81 ]
+undo2 [ 534, 239, 200, 81 ]
+pushed 140px over the left plot line [ 392, 239, 200, 81 ] Ground Plan 3D Side by side 1:159 Fit Snap on Labels m, m² Element over the plot line Built-up 528.00 of 1,028.00 m²
+errs []

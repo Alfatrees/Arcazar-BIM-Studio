@@ -1,0 +1,59 @@
+{
+ "quotes": {
+  "road_9": "Purchasable FAR shall be allowed on minimum 9-m for residential plotted development",
+  "road_12": "Purchasable and premium purchasable FAR shall be allowed only on roads with ROW 12m and above",
+  "high_rise": "a building exceeding 15 meters or more in height (without stilt) and 17.5 meters (including stilt)",
+  "built_up_front": "Note 2: For built up areas, if road width less than 4 meters is available then Building permit can be sanctioned if the front of the plot is 2 meters from road centre line.",
+  "office_road": "\"(≥12 से <24मी)\" पढ़ा जाये",
+  "marriage_hall": "≥750 to 1000 6 3 3 0",
+  "other_commercial": "Note 3: Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3.",
+  "petrol_pump_road": "8(b) Petrol Filling Station w/o service station (Non Built up) 10% ≥18m 0.15 -",
+  "below_35": "Note-2: For residential plots less than 35 square meters in built-up area, base FAR of 2.0 shall be allowed",
+  "one_side_road": "park/open space or roads with abutting plots proposed only on one side shall be 6.0-meter-wide",
+  "three_floors": "for all single/multi-units less than 300 square meters plot size, three floors with stilts up to 15 meter is allowed",
+  "four_storeys": "on plots 300 square meters and above, four storeys with stilts up to 17.5-meter height is allowed",
+  "affordable_scheme": "case of Group Housing, the minimum area of the scheme in built-up area shall be 1000 square meters and 1500 square meters in non-built-up area",
+  "mixed_plot": "Minimum Plot Size No restriction No restriction",
+  "mixed_road": "9m (plots upto 100 sqm); 12m (other plots)",
+  "corner_side": "The side setback in a corner plot in the new layouts shall be the same as the front setback of the concerned plot.",
+  "affordable_share": "Group Housing (Built-up Area) 2.00 0.20 0.20 2.40 1.00 1.00 4.00 2.00 3.00 7.00 2.00 UR UR"
+ },
+ "plain": [
+  [
+   " (entry all-occupancies-height-above-15m)",
+   ""
+  ],
+  [
+   " - see unclear",
+   ""
+  ],
+  [
+   "JSON stores plot band + 'condition' typology.",
+   "The sheet takes each row by its plot-area band."
+  ],
+  [
+   "9.2.3 Note-1 says chapter figures prevail. JSON values carry 3.2.2.3 figures.",
+   "§ 9.2.3 Note-1 settles differences with the § 9.2.3 table, not between two chapters, so neither figure is applied."
+  ],
+  [
+   " (flag 'applied_by_inference')",
+   ""
+  ],
+  [
+   "Both values recorded.",
+   "Both are shown; neither is applied."
+  ],
+  [
+   "stored as [null,2000] and [2000,null]",
+   "the sheet counts exactly 2000 sqm in the lower band"
+  ],
+  [
+   "(750 BU; '1000 - 3000 (Non-built up area) 12'; '>3000 24')",
+   "(750 m² built-up; 1000 to 3000 m² non-built-up with a 12 m road; above 3000 m² with 24 m)"
+  ],
+  [
+   "'7.5 (plots on one side) / 9 (both sides)'",
+   "7.5 m for plots on one side and 9 m for both sides"
+  ]
+ ]
+}

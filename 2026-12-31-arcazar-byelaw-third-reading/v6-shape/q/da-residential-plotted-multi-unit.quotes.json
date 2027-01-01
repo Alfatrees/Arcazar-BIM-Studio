@@ -1,0 +1,238 @@
+{
+ "4b6824f1970521083e10f920200d1e41f6e6de17812ef597c3eb5904abb09afa": {
+  "text": "Note 2: For built up areas, if road width less than 4 meters is available then Building permit can be sanctioned if the front of the plot is 2 meters from road centre line.",
+  "clause": "3.2.1 Note 2",
+  "pdf_page": 8,
+  "printed_page": 8,
+  "source": "S2",
+  "transcribed": true
+ },
+ "4ae778b84f8f5c3172545d5c242708beb9212e01f760f4fbecec6849b66dc24c": {
+  "text": "Note-2: For residential plots less than 35 square meters in built-up area, base FAR of 2.0 shall be allowed",
+  "clause": "4.1.6 Note-2",
+  "pdf_page": 84,
+  "printed_page": 81
+ },
+ "d26a26b68235cc9dca56eccd91b31eb1b70fabd54d2a26d5938431c75e3fa7dc": {
+  "text": "The minimum plot size for multi units shall be 150 square meters.",
+  "clause": "4.1.2",
+  "pdf_page": 83,
+  "printed_page": 80
+ },
+ "c53f2a1fc2e4add8c23545df5234ebcb25e309a3482a1793956396a63f284df4": {
+  "text": "For multi-units, the minimum width of road shall be 9-meters.",
+  "clause": "4.1.3",
+  "pdf_page": 83,
+  "printed_page": 80
+ },
+ "a0a95556cf2bb8d8ba8b41c7418700b40c50f07b8f1d21fff229f4e959caab30": {
+  "text": "Single Unit/Multi-Unit (Built-up/Non-Built-up) Max. coverage after ensuring setbacks",
+  "clause": "3.2.2.1",
+  "pdf_page": 51,
+  "printed_page": 48
+ },
+ "96dbff0e0be393fa78c16ddf6f7e276f95b9f68406064db58367ab2dc6a1ab1e": {
+  "text": "≥35 to <150 2.0 2.25",
+  "clause": "3.2.2.1",
+  "pdf_page": 51,
+  "printed_page": 48
+ },
+ "784cc57937a40640d66caa149ba6b12dc72bdf87dc18de12e5d7e5ccec25fa41": {
+  "text": "≥150 to <300 1.8 2.50",
+  "clause": "3.2.2.1",
+  "pdf_page": 51,
+  "printed_page": 48
+ },
+ "8ec3926055f3032dc39bd9b94e00552355c0b08a646c868cdf7a91e17a4cd5c9": {
+  "text": "≥300 to <500 1.75 2.50",
+  "clause": "3.2.2.1",
+  "pdf_page": 51,
+  "printed_page": 48
+ },
+ "934aaaa2e1af6c366dc149bd27f482109b81d3e42407437d4f40bbaa05b4afc6": {
+  "text": "≥500 to <1200 1.5 2.50",
+  "clause": "3.2.2.1",
+  "pdf_page": 52,
+  "printed_page": 49
+ },
+ "63ea218edf7bdcc23f03b1870b6fbb45d4511aa251f4f54d2683dc11d297e1bf": {
+  "text": "≥1200 1.25 2.50",
+  "clause": "3.2.2.1",
+  "pdf_page": 52,
+  "printed_page": 49
+ },
+ "bad82bb6c706ffd7489166e24a783f73d27e2151379e1f82cc1c91349f0787a1": {
+  "text": "for all single/multi-units less than 300 square meters plot size, three floors with stilts up to 15 meter is allowed",
+  "clause": "3.2.4.1",
+  "pdf_page": 64,
+  "printed_page": 61
+ },
+ "8249b3ac3fbf970be1867e50b62b9d4f12d44e94e36fe09984f6526c8f02ae36": {
+  "text": "on plots 300 square meters and above, four storeys with stilts up to 17.5-meter height is allowed",
+  "clause": "3.2.4.1",
+  "pdf_page": 64,
+  "printed_page": 61
+ },
+ "be7024bbc81fa5af6e0b8eac10be77b0859d36b2c8103de7fbffe0b11c34cc67": {
+  "text": "Up to <150 1 0 0 0",
+  "clause": "3.2.4.1",
+  "pdf_page": 64,
+  "printed_page": 61
+ },
+ "8169222bba1ae96b644099e610a6148ce319f10ec36f215c42895ca871d858b5": {
+  "text": "≥150 to <300 3 1.5 0 0",
+  "clause": "3.2.4.1",
+  "pdf_page": 64,
+  "printed_page": 61
+ },
+ "26a53539d9c091480777e8911b275e07cf06b402c1bfed23a4e8c1f23a3394e4": {
+  "text": "≥300 to <500 3 3 0 0",
+  "clause": "3.2.4.1",
+  "pdf_page": 64,
+  "printed_page": 61
+ },
+ "82f769d3725bae8e180bc2a8cfa7189c011646d145c1def3629a5abbc7fb1c7c": {
+  "text": "≥500 to <1200 4.5 4.5 1.5 0",
+  "clause": "3.2.4.1",
+  "pdf_page": 64,
+  "printed_page": 61
+ },
+ "b228b0339f64c18d849241dfb63b57ab834e0dd9e2d79562cbee8caa7584b80b": {
+  "text": "≥1200 6 6 1.5 1.5",
+  "clause": "3.2.4.1",
+  "pdf_page": 64,
+  "printed_page": 61
+ },
+ "efcbd660363dcb5b0d80b9da6dabc28ee18c48df6d8380647246b51a04f511e5": {
+  "text": "150 (Row Housing – Multi Unit) 9",
+  "clause": "3.2.1",
+  "pdf_page": 48,
+  "printed_page": 45
+ },
+ "a39bab399cb8687bcd672ffd895d9211db1fddcac5eff8c857880ce90634c600": {
+  "text": "5 Residential (Plotted) 0.40 -",
+  "clause": "9.2.5",
+  "pdf_page": 121,
+  "printed_page": 118
+ },
+ "aef82b1041ebd2d374b6932255c8554738fa19daffae105ed6fdd4fe7955fad3": {
+  "text": "Purchasable FAR shall be allowed on minimum 9-m for residential plotted development",
+  "clause": "9.2.1(ii)",
+  "pdf_page": 119,
+  "printed_page": 116
+ },
+ "0e60e372047604e5e2784b9d1ce6ed7d4f286a34e66ac028814b24b143d7bac8": {
+  "text": "The side setback in a corner plot in the new layouts shall be the same as the front setback of the concerned plot.",
+  "clause": "3.2.4.1 Note 2",
+  "pdf_page": 64,
+  "printed_page": 61
+ },
+ "cd979c1284f3f077b867a49daf2341c1c83f9ea87c4d191841fe61ebbbe4bd57": {
+  "text": "a building exceeding 15 meters or more in height (without stilt) and 17.5 meters (including stilt)",
+  "clause": "1.2(m)",
+  "pdf_page": 12,
+  "printed_page": 9
+ },
+ "5850fe437a0585cb484bd96ae9f277dff0f75755155bbfb5bb65ccee904603b4": {
+  "text": "a) Single room 9.5 2.4 2.75",
+  "clause": "3.3.1.1",
+  "pdf_page": 68,
+  "printed_page": 65
+ },
+ "3f366600f24cfc6dc6c3265365f2c2692c697a7df555d622660912863657e8a4": {
+  "text": "b) EWS/LIG unit with one multipurpose room 12.5 2.4 2.75",
+  "clause": "3.3.1.1",
+  "pdf_page": 68,
+  "printed_page": 65
+ },
+ "f9ff8d1fd6872497e8dbfce222c52b9cb12f03455e3b6affe9f6a0f53b398fd1": {
+  "text": "a) First room 9.5 2.4 2.75",
+  "clause": "3.3.1.1",
+  "pdf_page": 68,
+  "printed_page": 65
+ },
+ "6c92923710229749d31539d8f6b8ee6d6f1274a78c9d701129bbd60d51e45b16": {
+  "text": "b) Second room 7.5 2.1 2.75",
+  "clause": "3.3.1.1",
+  "pdf_page": 68,
+  "printed_page": 65
+ },
+ "deb50d8436c259bd1eadeec0fee7e1d828f56bddce5b4f20bdcb8b7d3f4d5ea0": {
+  "text": "1) First room 9 2.4 2.75",
+  "clause": "3.3.1.1",
+  "pdf_page": 68,
+  "printed_page": 65
+ },
+ "34068723cb21bb394cad213dac527b992c3f39a4e1523d31fed718b885cf2d32": {
+  "text": "2) Second room 6.5 2.1 2.75",
+  "clause": "3.3.1.1",
+  "pdf_page": 68,
+  "printed_page": 65
+ },
+ "961beb09e81ce4497c7e9c794c1108740250694bc7fd637c5dbd0bc53421a089": {
+  "text": "1) Single bedded room 7.5 2.4 2.75",
+  "clause": "3.3.1.1",
+  "pdf_page": 68,
+  "printed_page": 65
+ },
+ "7ee88deb6edc98c81038e45d0c7894bd4e6ec47c3f3f5d73308398f0442905c9": {
+  "text": "2) Double bedded room 12.5 3 2.75",
+  "clause": "3.3.1.1",
+  "pdf_page": 68,
+  "printed_page": 65
+ },
+ "f54a5a44e17b98c9502c3b94867df9b091e55008232d5ecf98f0a92f332c5d08": {
+  "text": "i) Kitchen with dining 7.50 2.10 2.75",
+  "clause": "3.3.1.2",
+  "pdf_page": 69,
+  "printed_page": 66
+ },
+ "ddc6a4245280ca759b2ed1b18fa10d6fb70bb1f5aed593dc3ec3013ad476f226": {
+  "text": "ii) Kitchen without dining 5.00 1.80 2.75",
+  "clause": "3.3.1.2",
+  "pdf_page": 69,
+  "printed_page": 66
+ },
+ "24e40da9b4b45e7101322731e29221242ecec94b17d224de4f4c3c94c5342a05": {
+  "text": "iii) Kitchen without a separate store 4.50 1.80 2.75",
+  "clause": "3.3.1.2",
+  "pdf_page": 69,
+  "printed_page": 66
+ },
+ "9c7668bcddeaf3c48a3dac344badccb848eb114b7fb349253c4affee4d489323": {
+  "text": "iv) Kitchen in an EWS/LIG unit 3.30 1.80 2.75",
+  "clause": "3.3.1.2",
+  "pdf_page": 69,
+  "printed_page": 66
+ },
+ "23e62d1da37f1d9624740c701e8afd9a9fa3c7ee96b3832f7ba819c71136cf7f": {
+  "text": "v) Pantry 3.00 1.40 2.40",
+  "clause": "3.3.1.2",
+  "pdf_page": 69,
+  "printed_page": 66
+ },
+ "349c9f5c65835a76d193d1e1f21571b1544cf866b10991d14b351e75c4065ba9": {
+  "text": "Minimum area of an independent bathroom shall be 1.5 square meters, and its minimum width shall be 1.0 meters",
+  "clause": "3.3.1.3",
+  "pdf_page": 69,
+  "printed_page": 66
+ },
+ "75f622bd0b32cf88ee21863280f9bafdcf7ed2609970a111458a6b471c79dde3": {
+  "text": "Minimum area of an independent water closet/powder room shall be 1.1 square meter, and its minimum width shall be 0.9 meters",
+  "clause": "3.3.1.3",
+  "pdf_page": 69,
+  "printed_page": 66
+ },
+ "1efcfa8e70262903cab4a88c8b27788a12b6754953ce5385e884ad8fb8754833": {
+  "text": "The height of a bathroom or water closet measured from floor surface to the bottom of ceiling shall not be less than 2.2 meter",
+  "clause": "3.3.1.3",
+  "pdf_page": 69,
+  "printed_page": 66
+ },
+ "5de5c76515ee5b942160cc3dda93a08629e5038355140100189bfd82a6652836": {
+  "text": "Minimum floor area of a combined bathroom and water closet shall be at least 2.8 square meters, and its minimum width shall be at least 1.2 meters",
+  "clause": "3.3.1.3",
+  "pdf_page": 69,
+  "printed_page": 66
+ }
+}

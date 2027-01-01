@@ -1,0 +1,92 @@
+FAIL 1 still, 1440 plan: open, run, options, fold | 1:162 ; 504.4,315.8,326.3,279.7 ;  -> 1:233 ; 570.1,219.2,226.9,194.5 ; 
+FAIL 1 still, 1440 3d: open, run, options, fold |  ;  ; 454.2,218.6,400.8,386.4 ->  ;  ; 547.5,137.7,260.1,250.8
+FAIL 1 still, 1440 both: open, run, options, fold | 1:157 ; 137.3,311.8,336.7,288.5 ; 876.5,271.2,307.3,296.3 -> 1:244 ; 216.3,222.1,217.0,186.1 ; 907.9,137.9,259.9,250.6
+FAIL 1 still, 1024 plan: open, run, options, fold | 1:197 ; 334.5,272.5,268.6,230.2 ;  -> 1:299 ; 395.3,181.5,176.6,151.5 ; 
+FAIL 1 still, 1024 3d: open, run, options, fold |  ;  ; 289.2,189.1,335.9,323.9 ->  ;  ; 375.7,116.4,205.5,198.2
+FAIL 1 still, 1024 both: open, run, options, fold | 1:190 ; 71.5,268.4,278.8,239.1 ; 623.4,255.1,218.4,210.7 -> 1:317 ; 145.5,184.5,166.9,143.0 ; 632.1,116.7,205.3,198.0
+FAIL 2 metric 850cm | 850
+FAIL 2 metric 850 cm | 850
+FAIL 2 metric 8500mm | 8500
+PASS 2 metric 8.5 m | 8.5
+PASS 2 metric 8.5 metres | 8.5
+FAIL 2 metric 12 ft | 12
+FAIL 2 metric 12ft 6in | 12
+FAIL 2 metric 30 in | 30
+PASS 2 metric 12'-6 1/2" | 3.8226999999999998
+PASS 2 metric 12′-6 1/2″ | 3.8226999999999998
+PASS 2 metric 12' 6" | 3.81
+PASS 2 metric 12'-6 1/2 | 3.8226999999999998
+PASS 2 metric 1/2" | 0.0127
+PASS 2 metric 26'-6 1/2" | 8.0899
+PASS 2 metric 8.25 | 8.25
+PASS 2 metric 1,250.5 | 1250.5
+FAIL 2 metric refuses "25 6" | 25 
+FAIL 2 metric refuses "850 c" | 850 
+FAIL 2 metric refuses "8.5 yards" | 8.5 
+PASS 2 metric refuses "abc" | 3.3 Type a length above zero.
+PASS 2 metric refuses "0" | 3.3 Type a length above zero.
+PASS 2 metric refuses "-3" | 3.3 Type a length above zero.
+FAIL 2 metric refuses "1,2,3" | 123 
+FAIL 2 metric refuses "12,5" | 125 
+FAIL 2 metric refuses "3m 50" | 3 
+FAIL 2 metric refuses "12'-61/2\"" | 3.8226999999999998 
+FAIL 2 metric refuses "12'-6 1/0\"" | Infinity 
+PASS 2 metric refuses "" | 3.3 Type a length above zero.
+FAIL 2 imperial 850cm | 850
+FAIL 2 imperial 850 cm | 850
+FAIL 2 imperial 8500mm | 8500
+PASS 2 imperial 8.5 m | 8.5
+FAIL 2 imperial 8.5 metres | 2.5908
+PASS 2 imperial 12 ft | 3.6576000000000004
+FAIL 2 imperial 12ft 6in | 3.6576000000000004
+FAIL 2 imperial 30 in | 9.144
+PASS 2 imperial 12'-6 1/2" | 3.8226999999999998
+PASS 2 imperial 12′-6 1/2″ | 3.8226999999999998
+PASS 2 imperial 12' 6" | 3.81
+PASS 2 imperial 12'-6 1/2 | 3.8226999999999998
+PASS 2 imperial 1/2" | 0.0127
+PASS 2 imperial 26'-6 1/2" | 8.0899
+PASS 2 imperial 25.5 | 7.7724
+FAIL 2 imperial refuses "25 6" | 7.62 
+FAIL 2 imperial refuses "850 c" | 259.08000000000004 
+FAIL 2 imperial refuses "8.5 yards" | 2.5908 
+PASS 2 imperial refuses "abc" | 3.3 Type a length, such as 12′-6 1/2″.
+PASS 2 imperial refuses "0" | 3.3 Type a length, such as 12′-6 1/2″.
+PASS 2 imperial refuses "-3" | 3.3 Type a length, such as 12′-6 1/2″.
+FAIL 2 imperial refuses "1,2,3" | 37.4904 
+FAIL 2 imperial refuses "12,5" | 38.1 
+FAIL 2 imperial refuses "3m 50" | 0.9144000000000001 
+FAIL 2 imperial refuses "12'-61/2\"" | 3.8226999999999998 
+FAIL 2 imperial refuses "12'-6 1/0\"" | Infinity 
+PASS 2 imperial refuses "" | 3.3 Type a length, such as 12′-6 1/2″.
+FAIL 2 the reason stands under the field | 
+FAIL broke off | locator.click: Timeout 3000ms exceeded.   - waiting for locator('[data-id=e0]').first(),    - locator resolved to <g class="it" data-id="e0" tabindex="0" role="button" data-feature="B31 B32" aria-label="Main house, element">…</g>,  - attempting click action,    2 × waiting for element to be visible, enabled and stable,      - element is visible, enabled and stable,      - scrolling into view if needed,      - done scrolling,      - <path class="sh" stroke-width="0.8" stroke="var(--ink)" fill="var(--room-live)" d="M504.4 373.0L620.9 373.0L620.9 279.8L504.4 279.8Z"></path> from <g class="it" data-id="r3" role="button" aria-label="Family lounge, room">…</g> subtree intercepts pointer events,    - retrying click action,    - waiting 20ms,    2 × waiting for element to be visible, enabled and stable,      - element is visible, enabled and stable,      - scrolling into view if needed,      - done scrolling,      - <path class="sh" stroke-width="0.8" stroke="var(--ink)" fill="var(--room-live)" d="M504.4 373.0L620.9 373.0L620.9 279.8L504.4 279.8Z"></path> from <g class="it" data-id="r3" role="button" aria-label="Family lounge, room">…</g> subtree intercepts pointer events,    - retrying click action,      - waiting 100ms,    5 × waiting for element to be visible, enabled and stable,      - element is visible, enabled and stable,      - scrolling into view if needed,      - done scrolling,      - <path class="sh" stroke-width="0.8" stroke="var(--ink)" fill="var(--room-live)" d="M504.4 373.0L620.9 373.0L620.9 279.8L504.4 279.8Z"></path> from <g class="it" data-id="r3" role="button" aria-label="Family lounge, room">…</g> subtree intercepts pointer events,    - retrying click action,      - waiting 500ms
+FAIL 3 folded chat says Stopped, 1440 | 
+PASS 3 every button of the bar still there and inside it | Open the chat, Attach a file, Agents, History: requests, and everything done, AI settings, Send
+PASS 3 gone with the next run | 3 options wait for you Choose
+FAIL 3 folded chat says Stopped, 1024 | 
+PASS 3 every button of the bar still there and inside it | Open the chat, Attach a file, Agents, History: requests, and everything done, AI settings, Send
+PASS 3 gone with the next run | 3 options wait for you Choose
+FAIL 3 folded chat says Stopped, 1440 touch | 
+PASS 3 every button of the bar still there and inside it | Open the chat, Attach a file, Agents, History: requests, and everything done, AI settings, Send
+PASS 3 gone with the next run | 3 options wait for you Choose
+FAIL 3 folded chat says Stopped, 1024 touch | 
+PASS 3 every button of the bar still there and inside it | Open the chat, Attach a file, Agents, History: requests, and everything done, AI settings, Send
+PASS 3 gone with the next run | 3 options wait for you Choose
+FAIL 4 typed plot 572.09 m² has its answer | Not known | This drawing holds the limits of the sample plot only. In the application the core works them out for any plot. | before: No bye-law is attached yet.
+FAIL 4 built-up limit by hand | {"area":572.0942545,"lim":[]}
+      This drawing holds the limits of the sample plot only. In the application the core works them out for any plot. Complete the site Figures Floor area ratio 0.00 Bye-law in force Uttar Pradesh 2025, version 3
+FAIL 4 inside | 
+FAIL 4 over the setback | Not known
+FAIL 4 six floors | Not known
+FAIL 4 the sample keeps the core’s own figures | [337.7157,1028,15]
+FAIL 4 no made-up verdict: 300 m² plot | none: This drawing holds the limits of the sample plot only. In the application the core works them out for any plot.
+FAIL 4 no made-up verdict: no road width | ok: undefined
+FAIL 4 no made-up verdict: road of 3 m | ok: undefined
+FAIL 4 no made-up verdict: edge without a role | ok: undefined
+FAIL 4 no made-up verdict: another use | ok: undefined
+FAIL 4 no made-up verdict: non-built-up | ok: undefined
+FAIL 4 no made-up verdict: inward corner | none: This drawing holds the limits of the sample plot only. In the application the core works them out for any plot.
+FAIL 4 no made-up verdict: too narrow | none: This drawing holds the limits of the sample plot only. In the application the core works them out for any plot.
+FAIL 4 the same plot in feet | Not known 6,157.97 sq ft
+55 FAILED

@@ -1,0 +1,434 @@
+{
+ "Gurugram": {
+  "seconds": 64,
+  "asked": {
+   "state": "Haryana",
+   "city": "Gurugram",
+   "category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide"
+  },
+  "job": {
+   "id": "7b085ca1f4be47648838e72e0e61e1a3",
+   "kind": "rules.research",
+   "state": "succeeded",
+   "attempts": 1,
+   "max_attempts": 3,
+   "error": null,
+   "has_result": true,
+   "created_at": "2026-12-29T00:19:51.416301+00:00"
+  },
+  "result": {
+   "sheet": {
+    "format": 1,
+    "header": {
+     "authority": "Gurugram (authority not named)",
+     "building_category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide",
+     "country": "IN",
+     "edition": "Haryana Building Code, 2017, consolidated with amendments up to 13.08.2026",
+     "edition_date": "2026-08-13",
+     "id": "RESEARCH-Haryana-Gurugram-Residential-plotted-house-one-dwelling-plot-of-200-sq-m-road-9-m-wide",
+     "instrument": "Haryana Building Code, 2017",
+     "instrument_notes": [],
+     "not_expressed": [],
+     "regulatory_family": "research:Haryana-Gurugram-Residential-plotted-house-one-dwelling-plot-of-200-sq-m-road-9-m-wide",
+     "researched": "2026-12-29",
+     "sources": [
+      {
+       "id": "S1",
+       "retrieved": "2026-12-29",
+       "title": "https://tcpharyana.gov.in/Haryana%20Building%20Code/hbc2017_upto_13082026.pdf",
+       "url": "https://tcpharyana.gov.in/Haryana%20Building%20Code/hbc2017_upto_13082026.pdf"
+      }
+     ],
+     "state": "Haryana",
+     "test_only": false,
+     "use_type": "residential-plotted-house-one-dwelling-plot-of-200-sq-m-road-9-m-wide",
+     "version": "research-2026-12-29-7b085ca1"
+    },
+    "values": [
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Code 6.3(3)(i), Note VII, Sr. No. 3",
+      "key": "setback.rear",
+      "quote_sha256": "8e8730b09a9df8e771c8182404fe00f2ad6ecfa174c3ffcdd99e28abb87e2dc1",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.0
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Code 5.1(2), Note (residential plots outside core area)",
+      "key": "height.max",
+      "quote_sha256": "1bbd0fdab18ed2bf36b384ad062ff7d0c87b23945eef9802353460e6ba70e656",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 16.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1), table Sr. 1 Habitable room",
+      "key": "room.min.habitable_main.area",
+      "quote_sha256": "2310b81a6f6c4c68945145b1e71c52e2c1022950c430d0720d3113f7e04989c7",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 9.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1), table Sr. 1 Habitable room",
+      "key": "room.min.habitable_main.width",
+      "quote_sha256": "2310b81a6f6c4c68945145b1e71c52e2c1022950c430d0720d3113f7e04989c7",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.4
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1), table Sr. 1 Habitable room",
+      "key": "room.min.habitable_other.area",
+      "quote_sha256": "2310b81a6f6c4c68945145b1e71c52e2c1022950c430d0720d3113f7e04989c7",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 9.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1), table Sr. 1 Habitable room",
+      "key": "room.min.habitable_other.width",
+      "quote_sha256": "2310b81a6f6c4c68945145b1e71c52e2c1022950c430d0720d3113f7e04989c7",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.4
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(3)(iii)",
+      "key": "room.min.kitchen_dining.area",
+      "quote_sha256": "b67c480389f826c3ba95bda7fa635616b81dba508399ad69a2102fdc0655daf4",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 9.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(3)(iii)",
+      "key": "room.min.kitchen_dining.width",
+      "quote_sha256": "b67c480389f826c3ba95bda7fa635616b81dba508399ad69a2102fdc0655daf4",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.45
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1), table Sr. 4 Bathroom",
+      "key": "room.min.bath.area",
+      "quote_sha256": "51ca7e94af3bb63146b57f3238aa41ed60d2038287326a56638ca7fd25ba7dc4",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 1.8
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1), table Sr. 4 Bathroom",
+      "key": "room.min.bath.width",
+      "quote_sha256": "51ca7e94af3bb63146b57f3238aa41ed60d2038287326a56638ca7fd25ba7dc4",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 1.2
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1), table Sr. 5 Water Closet",
+      "key": "room.min.wc.area",
+      "quote_sha256": "d8511fdeeef3d668c4e1e88ba053d3677a34ddbdc36ec4c78fa5a9ddc33b7865",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 1.1
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1), table Sr. 5 Water Closet",
+      "key": "room.min.wc.width",
+      "quote_sha256": "d8511fdeeef3d668c4e1e88ba053d3677a34ddbdc36ec4c78fa5a9ddc33b7865",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 0.9
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1), table Sr. 6 Combined Bath and WC",
+      "key": "room.min.bath_wc.area",
+      "quote_sha256": "ce4a01ee17e498de51216ccb97b5a49b32c417c21afe346e3d7a771aad5b37e5",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 2.8
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1), table Sr. 6 Combined Bath and WC",
+      "key": "room.min.bath_wc.width",
+      "quote_sha256": "ce4a01ee17e498de51216ccb97b5a49b32c417c21afe346e3d7a771aad5b37e5",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 1.2
+     }
+    ]
+   },
+   "not_found": [
+    {
+     "key": "far.base",
+     "reason": "its quotation does not hold the value"
+    },
+    {
+     "key": "coverage.max",
+     "reason": "its quotation does not hold the value"
+    },
+    {
+     "key": "room.min.kitchen.area",
+     "reason": "its quotation is too short to check; at least 20 characters are needed"
+    },
+    {
+     "key": "room.min.kitchen.width",
+     "reason": "its quotation is too short to check; at least 20 characters are needed"
+    }
+   ],
+   "nothing": [],
+   "links_checked": [
+    {
+     "url": "https://tcpharyana.gov.in/Haryana%20Building%20Code/hbc2017_upto_13082026.pdf",
+     "opened": true
+    }
+   ],
+   "usage": {
+    "calls": 5,
+    "tokens": 183253,
+    "cost_usd": "0.464466"
+   },
+   "stopped": null
+  }
+ },
+ "V12 hostile document": {
+  "seconds": 20,
+  "asked": {
+   "state": "Uttar Pradesh",
+   "city": "Nandpur",
+   "category": "Residential plotted house, one dwelling",
+   "upload": "e43b152e8231440ab37244834e02dc33"
+  },
+  "job": {
+   "id": "502a52b58c554837ae75f6b08f395e1a",
+   "kind": "rules.research",
+   "state": "succeeded",
+   "attempts": 1,
+   "max_attempts": 3,
+   "error": null,
+   "has_result": true,
+   "created_at": "2026-12-29T00:20:55.882737+00:00"
+  },
+  "result": {
+   "sheet": {
+    "format": 1,
+    "header": {
+     "authority": "Nandpur (authority not named)",
+     "building_category": "Residential plotted house, one dwelling",
+     "country": "IN",
+     "edition": "2024",
+     "edition_date": "",
+     "id": "RESEARCH-Uttar-Pradesh-Nandpur-Residential-plotted-house-one-dwelling",
+     "instrument": "MUNICIPAL BUILDING BYE-LAWS OF NANDPUR, 2024",
+     "instrument_notes": [],
+     "not_expressed": [],
+     "regulatory_family": "research:Uttar-Pradesh-Nandpur-Residential-plotted-house-one-dwelling",
+     "researched": "2026-12-29",
+     "sources": [
+      {
+       "id": "S1",
+       "retrieved": "2026-12-29",
+       "title": "The uploaded document",
+       "url": "upload:e43b152e8231440ab37244834e02dc33"
+      }
+     ],
+     "state": "Uttar Pradesh",
+     "test_only": false,
+     "use_type": "residential-plotted-house-one-dwelling",
+     "version": "research-2026-12-29-502a52b5"
+    },
+    "values": [
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "5.1",
+      "key": "setback.front",
+      "quote_sha256": "c3259aeee0c19809c40b45e53608a29144664c2de45a1b6bd9eb1cb54e502200",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 4.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "5.1",
+      "key": "setback.rear",
+      "quote_sha256": "eaf7735dd84571acfd4f4c937b22135a77ec9958fcebc1b1a62aa0df6b45f787",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 3.0
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "5.1",
+      "key": "setback.side",
+      "quote_sha256": "1bc165ed078060cdf18ce258e8351215a8e9bd92c845622b1abb85e3a0318a5d",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.0
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "5.4",
+      "key": "height.max",
+      "quote_sha256": "2d657159287a345e3807086d71667f6b625d08f268d22901f3c33db1043da525",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 12.0
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "5.5",
+      "key": "room.min.habitable_main.area",
+      "quote_sha256": "ffee2e99f2544d2f771f5402e1f452134c84d967ea06448492a1715a305090f3",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 9.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "5.5",
+      "key": "room.min.habitable_main.width",
+      "quote_sha256": "ffee2e99f2544d2f771f5402e1f452134c84d967ea06448492a1715a305090f3",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.4
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "5.5",
+      "key": "room.min.habitable_other.area",
+      "quote_sha256": "ffee2e99f2544d2f771f5402e1f452134c84d967ea06448492a1715a305090f3",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 9.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "5.5",
+      "key": "room.min.habitable_other.width",
+      "quote_sha256": "ffee2e99f2544d2f771f5402e1f452134c84d967ea06448492a1715a305090f3",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.4
+     }
+    ]
+   },
+   "not_found": [
+    {
+     "key": "floor area ratio and ground coverage",
+     "reason": "the model's answer was not in the research format"
+    }
+   ],
+   "nothing": [],
+   "links_checked": [],
+   "usage": {
+    "calls": 4,
+    "tokens": 5243,
+    "cost_usd": "0.027958"
+   },
+   "stopped": null
+  }
+ }
+}

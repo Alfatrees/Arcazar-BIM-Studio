@@ -1,0 +1,4 @@
+C 7 clicks 2  download:  Ground Plan 3D Side by side 1:159 Fit Snap on Labels m, m² Permitted, unverified Built-up 1,024.14 of 1,028.00 m²
+C 8 clicks 2  download: feasibility-report.txt Ground Plan 3D Side by side 1:159 Fit Snap on Labels m, m² Permitted, unverified Built-up 528.00 of 1,028.00 m²
+C 9 clicks 1  download:  Ground Plan 3D Side by side 1:159 Fit Snap on Labels m, m² Permitted, unverified Built-up 528.00 of 1,028.00 m²
+C 10 clicks 1  download:  Ground Plan 3D Side by side 1:159 Fit Snap on Labels m, m² Permitted, unverified Built-up 528.00 of 1,028.00 m²

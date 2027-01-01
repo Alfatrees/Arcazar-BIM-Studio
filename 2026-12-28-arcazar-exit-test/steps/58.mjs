@@ -1,0 +1,1 @@
+export default async ({ page, shot, text, say }) => { say(page.url(), (await text("body")).slice(0, 500)); say(JSON.stringify(await page.evaluate(() => (window.__w || ["none"]).slice(0, 6)), null, 1)); await shot("74-now"); };

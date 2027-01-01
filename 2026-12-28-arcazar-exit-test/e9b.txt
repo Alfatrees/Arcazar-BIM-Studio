@@ -1,0 +1,19 @@
+FAULT 7: A change is missing from the history High. Issue 1, open
+   says: A change is missing from the history High. Issue 1, open. In the application itself. Found change 2 missing Expected Every change from 1 to 3 It cannot be repaired here. It would take: The history cannot be made again from itself. The design as it was before the gap can be opened as a new option. Closing the gap is a repair of the application itself Open the design as it was before Dismiss What happened
+   no repair offered
+FAULT 11: A source of the bye-law does not open: Synthetic test source, stands for no authority Medium. Issue 1, open
+   says: A source of the bye-law does not open: Synthetic test source, stands for no authority Medium. Issue 1, open. In the bye-laws and other content. Found The site answers that the page is not there: https://example.invalid/gone Expected A page that opens It cannot be repaired here. It would take: A working source for 6 values of the bye-law Dismiss
+   no repair offered
+FAULT 16: The report does not mark every unverified value High. Issue 1, open
+   says: The report does not mark every unverified value High. Issue 1, open. In your project. Found 0 in the PDF; 0 in the spreadsheet Expected 4 marks “unverified” in the PDF; 4 marks “unverified” in the spreadsheet Fix and report Dismiss What happened
+   proposes: Makes the report again; the old files stay stored. | state before Keep: proposed
+   log: Issues Issues Ready to submit Repairs Found 1, fixed 1, 1 at the first try. Opened again: 0. Time to fix, on average: 8 seconds. Makes the report again; the old files stay stored Kept, issue 1. Dec 29, 2026, 4:06 AM Step by step
+   still open: none
+FAULT 18: An agent run went past its limit High. Issue 1, open
+   says: An agent run went past its limit High. Issue 1, open. In the application itself. Found 1,000,310 tokens and ₹0.00 Expected At most 150,000 tokens and ₹150 It cannot be repaired here. It would take: A repair of the application itself. It is reported here, with its evidence. Dismiss What happened
+   no repair offered
+FAULT 19: An agent run says something other than what it did Medium. Issue 1, open
+   says: An agent run says something other than what it did Medium. Issue 1, open. In your project. Found Its summary says: Three elements were added. Expected The history holds of this run: 1 element added, 4 levels added. Fix and report Dismiss What happened
+   proposes: Writes the summary again from the history. | state before Keep: proposed
+   log: Issues Issues Ready to submit Repairs Found 1, fixed 1, 1 at the first try. Opened again: 0. Time to fix, on average: 8 seconds. Writes the summary again from the history Kept, issue 1. Dec 29, 2026, 4:06 AM Step by step
+   still open: none

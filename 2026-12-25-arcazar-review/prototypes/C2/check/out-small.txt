@@ -1,0 +1,2 @@
+== small light: 111 states, 0 findings, errors 0
+still: folded 470,142,396 > 470,78,396; model 79.8%; folded 87.5%

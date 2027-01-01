@@ -1,0 +1,1 @@
+export default async ({ page, shot, text, names, wait, say }) => { say(await names('[data-panel="ai"]').catch(() => "-"), "||", (await text('[data-panel="ai"]').catch(() => "-")).slice(0, 500)); await shot("56b-now"); };

@@ -1,0 +1,9 @@
+1440 dark refused {"cut":[],"small":[],"contrast":[],"out":[],"covered":[],"scroll":false,"errs":[]}
+1440 dark stopped {"cut":[],"small":[],"contrast":[],"out":[],"covered":[],"scroll":false,"errs":[]}
+1440 light refused {"cut":[],"small":[],"contrast":[],"out":[],"covered":[],"scroll":false,"errs":[]}
+1440 light stopped {"cut":[],"small":[],"contrast":[],"out":[],"covered":[],"scroll":false,"errs":[]}
+1024 dark refused {"cut":[],"small":[],"contrast":[],"out":[],"covered":[],"scroll":false,"errs":[]}
+1024 dark stopped {"cut":[],"small":[],"contrast":[],"out":[],"covered":[],"scroll":false,"errs":[]}
+1024 light refused {"cut":[],"small":[],"contrast":[],"out":[],"covered":[],"scroll":false,"errs":[]}
+1024 light stopped {"cut":[],"small":[],"contrast":[],"out":[],"covered":[],"scroll":false,"errs":[]}
+phone 390x844, page is 390x844 and with the chat key pressed 390x844

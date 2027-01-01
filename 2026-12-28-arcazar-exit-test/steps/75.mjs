@@ -1,0 +1,9 @@
+import * as L from "./lib.mjs";
+export default async ({ page, shot, text, names, wait, say }) => {
+  const l = L.left(page); const t = async (n, f) => { try { await f(); say("ok", n); } catch (e) { say("FAILED", n, String(e.message).slice(0, 200)); await shot("zz-" + n); } };
+  await t("imperial", async () => { await l.getByLabel("Unit system").selectOption({ label: "Imperial" }); await wait(300); say((await text(l)).slice(0, 330)); await l.getByRole("button", { name: "Apply", exact: true }).click(); await wait(1200); const q = l.getByRole("button", { name: "Leave Project information and units" }); if (await q.count()) await q.click(); await L.closeLeft(page); await wait(800); await shot("n40-imperial"); say(await L.figures(page)); });
+  await t("back", async () => { await page.getByRole("button", { name: /^Undo/ }).first().click(); await wait(1000); say(await text(page.locator(".foot"))); });
+  for (const [n, w, h] of [["n41-tablet", 1024, 768], ["n42-phone", 390, 844]]) await t(n, async () => { await page.setViewportSize({ width: w, height: h }); await wait(1500); await shot(n); say(n, "page wider than window:", await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight)); });
+  await page.setViewportSize({ width: 1440, height: 900 }); await wait(500);
+  await t("keys", async () => { const m = page.getByRole("button", { name: "Settings, theme, help and account" }); await m.click(); await page.locator(".menu").getByText("Settings", { exact: true }).click(); await wait(800); for (const s of ["Providers and keys", "Spending and limits", "Agents"]) { await page.getByText(s, { exact: true }).first().click(); await wait(900); await shot("n43-" + s.replace(/ /g, "-").toLowerCase()); say(s, "::", (await text("main, .settings-main, body")).slice(0, 1300)); } });
+};

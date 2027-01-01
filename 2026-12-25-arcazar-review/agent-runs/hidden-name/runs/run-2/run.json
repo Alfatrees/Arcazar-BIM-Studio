@@ -1,0 +1,168 @@
+{
+ "id": "5cbe5dcdf3fb424cb4847702e699f413",
+ "request": "Propose two options for the house on this plot that hold about 150 square metres of floor area on two floors and keep the bye-law. Look at what already stands on the plot first and say its name and size. Recommend one.\n",
+ "state": "finished",
+ "source": "panel",
+ "expired": false,
+ "round": 1,
+ "summary": null,
+ "headline": "No option was made.",
+ "not_looked_at": [],
+ "proposal": null,
+ "error": null,
+ "created_at": "2026-12-25T00:43:52.772258+00:00",
+ "finished_at": "2026-12-25T00:44:49.870794+00:00",
+ "base_option": "bafae76c1fc94e6285d5088cd9dee69e",
+ "can_go_back": false,
+ "tasks": [
+  {
+   "number": 0,
+   "round": 0,
+   "agent": "supervisor",
+   "agent_name": "Supervisor",
+   "agent_version": "afe8e1bcb36c",
+   "title": "Plan and recommend",
+   "state": "done",
+   "attempt": 1,
+   "steps": 2,
+   "last": {
+    "step": 2,
+    "tool": "team.finish",
+    "state": "done"
+   },
+   "option": null,
+   "recommended": false,
+   "result": null,
+   "changed_since": false,
+   "error": null
+  },
+  {
+   "number": 1,
+   "round": 1,
+   "agent": "massing-designer",
+   "agent_name": "Massing designer",
+   "agent_version": "84ad9b7c1351",
+   "title": "House as a single compact element",
+   "state": "done",
+   "attempt": 2,
+   "steps": 3,
+   "last": {
+    "step": 3,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": null,
+   "recommended": false,
+   "result": {
+    "met": false,
+    "odd": [],
+    "notes": [
+     "On a condition: three floors at most, with stilts (clause 3.2.4.1)"
+    ],
+    "unmet": [
+     "Nothing was changed, so what was asked for is not there"
+    ],
+    "limits": {
+     "far": {
+      "used": 23.5,
+      "limit": 354.0,
+      "outcome": "pass"
+     },
+     "height": {
+      "used": 3.0,
+      "limit": 15.0,
+      "outcome": "pass"
+     },
+     "coverage": {
+      "used": 23.5,
+      "limit": 139.5,
+      "outcome": "pass"
+     }
+    },
+    "passed": false,
+    "changes": [],
+    "figures": null,
+    "reasons": [
+     null
+    ],
+    "summary": null,
+    "findings": [
+     "Nothing was changed, so what was asked for is not there"
+    ],
+    "sequence": null,
+    "unchecked": [],
+    "unverified": true
+   },
+   "changed_since": false,
+   "error": null
+  },
+  {
+   "number": 2,
+   "round": 1,
+   "agent": "massing-designer",
+   "agent_name": "Massing designer",
+   "agent_version": "84ad9b7c1351",
+   "title": "House as a pair of elements",
+   "state": "done",
+   "attempt": 2,
+   "steps": 3,
+   "last": {
+    "step": 3,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": null,
+   "recommended": false,
+   "result": {
+    "met": false,
+    "odd": [],
+    "notes": [
+     "On a condition: three floors at most, with stilts (clause 3.2.4.1)"
+    ],
+    "unmet": [
+     "Nothing was changed, so what was asked for is not there"
+    ],
+    "limits": {
+     "far": {
+      "used": 23.5,
+      "limit": 354.0,
+      "outcome": "pass"
+     },
+     "height": {
+      "used": 3.0,
+      "limit": 15.0,
+      "outcome": "pass"
+     },
+     "coverage": {
+      "used": 23.5,
+      "limit": 139.5,
+      "outcome": "pass"
+     }
+    },
+    "passed": false,
+    "changes": [],
+    "figures": null,
+    "reasons": [
+     null
+    ],
+    "summary": null,
+    "findings": [
+     "Nothing was changed, so what was asked for is not there"
+    ],
+    "sequence": null,
+    "unchecked": [],
+    "unverified": true
+   },
+   "changed_since": false,
+   "error": null
+  }
+ ],
+ "usage": {
+  "calls": 8,
+  "tokens": 67198,
+  "most_tokens": 1500000
+ },
+ "test_model": false,
+ "own_plan": true,
+ "seconds": 61
+}

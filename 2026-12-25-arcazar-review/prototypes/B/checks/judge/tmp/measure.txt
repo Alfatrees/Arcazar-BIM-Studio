@@ -1,0 +1,24 @@
+B 1440 dark 4s
+B 1440 light 58s
+B 1280 dark 116s
+B 1280 light 142s
+B 1024 dark 172s
+B 1024 light 206s
+===== B
+1440 free folded 90.4/90.4  rules 79.2/79.2  programme 60.7/60.7  chat 76.5/76.5
+1280 free folded 88.9/88.9  rules 75/75  programme 55.6/55.6  chat 72.5/72.5
+1024 free folded 88.6/88.6  rules 70.2/70.2  programme 49.3/49.3  chat 75.4/75.4
+-- covered 4
+   Rules <- deckR:Change the size of this box. Arrow keys | 6 1440 dark rules; 1440 light rules; 1280 dark rules
+   Layers <- deckR:Change the size of this box. Arrow keys | 6 1440 dark layers; 1440 light layers; 1280 dark layers
+   Issues <- deckR:Change the size of this box. Arrow keys | 6 1440 dark issues; 1440 light issues; 1280 dark issues
+   Report <- deckR:Change the size of this box. Arrow keys | 6 1440 dark report; 1440 light report; 1280 dark report
+-- cut 0
+-- small 0
+-- contrast 1
+   Change the size of this box. Arrow keys 3.99 | 18 1440 dark rules; 1440 dark programme; 1440 dark site
+-- out 0
+-- lab 0
+-- tiny 0
+-- errs 0
+scroll []

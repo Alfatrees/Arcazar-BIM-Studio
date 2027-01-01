@@ -1,0 +1,839 @@
+{
+ "id": "8dd2ad0846914a90a2bc331a2e52d200",
+ "request": "Here is my client's brief. Turn it into the programme of rooms, and make two or three options for the building on this plot that hold the floor area the brief needs and keep the bye-law. Say which bye-law limits matter here, make the feasibility report, and tell me what is still missing before this can be handed in.\n\nTHE BRIEF\n\nWe want a house for our own family of six on our corner plot: my wife and I, our two children (a girl of 14 and a boy of 9) and my parents, who are in their seventies. My mother cannot climb stairs, so my parents must sleep and live on the ground floor.\n\nGround floor: a foyer of about 150 sq ft; a drawing room for guests of 350 sq ft with a powder room of 40 sq ft beside it; a family living room of 450 sq ft; a dining room of 250 sq ft that opens to the garden; a kitchen of 220 sq ft with a utility of 80 sq ft and a store of 80 sq ft; a puja room of 60 sq ft, if possible to the north-east; a bedroom for my parents of 260 sq ft with an attached toilet of 60 sq ft and a small sit-out of 100 sq ft towards the garden.\n\nFirst floor: a master bedroom of 320 sq ft with a dressing of 100 sq ft and an attached toilet of 80 sq ft; two kids bedrooms of 220 sq ft each, each with an attached toilet of 50 sq ft; a family lounge of 300 sq ft; a study of 160 sq ft.\n\nSecond floor: a guest bedroom of 220 sq ft with an attached toilet of 50 sq ft; a home theatre of 300 sq ft; a gym of 200 sq ft; and an open terrace for the evenings.\n\nOne room of 120 sq ft for the staff with its own toilet of 35 sq ft, apart from the family's rooms.\n\nParking for at least two cars under cover, and place for one guest's car. We would like the cars to come in by one gate and leave by another, so that nobody has to reverse onto the road, and a separate small gate for people on foot.\n\nA real garden with a lawn for the children, shade trees on the west side, and a kitchen garden at the back. Please keep as much of the plot green as you can.\n\nSummers here are very hot and the rains are heavy. We want the main rooms to have air from two sides, little glass to the west, and deep shade over the openings. We do not want a glass box. Everything must follow the bye-law; we do not want to pay any penalty or buy extra floor area.\n",
+ "state": "waiting",
+ "source": "panel",
+ "expired": false,
+ "round": 1,
+ "summary": null,
+ "headline": "3 of 6 tasks made an option.",
+ "not_looked_at": [
+  "You wrote \"three options\", and no check covers it",
+  "You wrote \"14 and\", and no check covers it",
+  "You wrote \"9\", and no check covers it",
+  "You wrote \"150 sq\", and no check covers it",
+  "You wrote \"350 sq\", and no check covers it",
+  "You wrote \"40 sq\", and no check covers it",
+  "You wrote \"450 sq\", and no check covers it",
+  "You wrote \"250 sq\", and no check covers it",
+  "You wrote \"220 sq\", and no check covers it",
+  "You wrote \"80 sq\", and no check covers it",
+  "You wrote \"60 sq\", and no check covers it",
+  "You wrote \"260 sq\", and no check covers it",
+  "You wrote \"100 sq\", and no check covers it",
+  "You wrote \"320 sq\", and no check covers it",
+  "You wrote \"50 sq\", and no check covers it",
+  "You wrote \"300 sq\", and no check covers it",
+  "You wrote \"160 sq\", and no check covers it",
+  "You wrote \"200 sq\", and no check covers it",
+  "You wrote \"One room\", and no check covers it",
+  "You wrote \"120 sq\", and no check covers it",
+  "You wrote \"35 sq\", and no check covers it",
+  "You wrote \"two cars\", and no check covers it"
+ ],
+ "proposal": {
+  "met": true,
+  "odd": [],
+  "notes": [
+   "On a condition: three storeys at most (clause 4.1.1; clause 3.2.4.1 allows four), with stilts (clause 3.2.3)"
+  ],
+  "unmet": [],
+  "limits": {
+   "far": {
+    "used": 797.0699999999998,
+    "limit": 2224.3255,
+    "outcome": "pass"
+   },
+   "height": {
+    "used": 9.0,
+    "limit": 15.0,
+    "outcome": "pass"
+   },
+   "coverage": {
+    "used": 265.68999999999994,
+    "limit": 791.7519189169799,
+    "outcome": "pass"
+   }
+  },
+  "passed": true,
+  "figures": {
+   "met": true,
+   "share": 0.35834233793570225,
+   "unmet": [],
+   "floors": [
+    {
+     "floors": 3,
+     "elements": 1,
+     "floor_height": 3.0
+    }
+   ],
+   "elements": 1,
+   "floor_area": 797.0699999999998,
+   "permitted_floor_area": 2224.3255
+  },
+  "reasons": [],
+  "summary": null,
+  "findings": [],
+  "sequence": 1,
+  "unchecked": [],
+  "unverified": true
+ },
+ "error": null,
+ "created_at": "2026-12-24T23:22:38.465531+00:00",
+ "finished_at": null,
+ "base_option": "61f8b7ea174d47b9af862f3857822869",
+ "can_go_back": false,
+ "tasks": [
+  {
+   "number": 0,
+   "round": 0,
+   "agent": "supervisor",
+   "agent_name": "Supervisor",
+   "agent_version": "57a1e6454ea2",
+   "title": "Plan and recommend",
+   "state": "done",
+   "attempt": 1,
+   "steps": 2,
+   "last": {
+    "step": 2,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": null,
+   "recommended": false,
+   "result": null,
+   "changed_since": false,
+   "error": null
+  },
+  {
+   "number": 1,
+   "round": 1,
+   "agent": "brief-reader",
+   "agent_name": "Brief reader",
+   "agent_version": "522e102e623d",
+   "title": "Programme of rooms",
+   "state": "done",
+   "attempt": 1,
+   "steps": 3,
+   "last": {
+    "step": 3,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": "5c6b1902d2875ca8804bba64a1d780f9",
+   "recommended": false,
+   "result": {
+    "met": true,
+    "odd": [],
+    "notes": [],
+    "unmet": [],
+    "limits": null,
+    "passed": true,
+    "changes": [
+     {
+      "tool": "programme.propose",
+      "option": "5c6b1902d2875ca8804bba64a1d780f9",
+      "sequences": [
+       1
+      ]
+     }
+    ],
+    "figures": {
+     "met": true,
+     "share": 0.0,
+     "unmet": [],
+     "floors": [],
+     "elements": 0,
+     "floor_area": 0.0,
+     "permitted_floor_area": 2224.3255
+    },
+    "reasons": [],
+    "summary": "Every room in the brief has a row, but some need correcting by hand: the toilets attached to the children's bedrooms were read as a single toilet, though the brief asks for one with each bedroom, and the brief gives no size for the open terrace, the covered parking, the guest's car place, the garden or the kitchen garden, so the library's sizes stand there and the one for the guest's car is far too large for a single car. The brief names no floor for the staff room and its toilet, and gives no share of circulation, so both are still to be settled with the client. These wishes could not become rows: separate entry and exit gates for cars and a small gate for people on foot, shade trees on the west and as much green as possible, the puja room to the north-east, the dining room and sit-out facing the garden, the staff room apart from the family's rooms, air from two sides, little glass to the west, deep shade over the openings and no glass box, and keeping to the bye-law with no penalty or bought floor area.",
+    "findings": [],
+    "sequence": 1,
+    "programme": {
+     "added": [
+      {
+       "area": 13.935456,
+       "name": "Foyer",
+       "type": "Foyer",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "a foyer of about 150 sq ft"
+      },
+      {
+       "area": 32.516064,
+       "name": "Drawing room",
+       "type": "Drawing room",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "a drawing room for guests of 350 sq ft"
+      },
+      {
+       "area": 3.7161216,
+       "name": "Powder room",
+       "type": "Powder room",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "a powder room of 40 sq ft"
+      },
+      {
+       "area": 41.806368000000006,
+       "name": "family living room",
+       "type": "Living room",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "a family living room of 450 sq ft"
+      },
+      {
+       "area": 23.22576,
+       "name": "Dining",
+       "type": "Dining",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "a dining room of 250 sq ft"
+      },
+      {
+       "area": 20.438668800000002,
+       "name": "Kitchen",
+       "type": "Kitchen",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "a kitchen of 220 sq ft"
+      },
+      {
+       "area": 7.4322432,
+       "name": "Utility and wash area",
+       "type": "Utility and wash area",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "a utility of 80 sq ft"
+      },
+      {
+       "area": 7.4322432,
+       "name": "Store",
+       "type": "Store",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "a store of 80 sq ft"
+      },
+      {
+       "area": 5.574182400000001,
+       "name": "Puja room",
+       "type": "Puja room",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "a puja room of 60 sq ft"
+      },
+      {
+       "area": 24.154790400000003,
+       "name": "bedroom for my parents",
+       "type": "Bedroom",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "a bedroom for my parents of 260 sq ft"
+      },
+      {
+       "area": 5.574182400000001,
+       "name": "Attached toilet",
+       "type": "Attached toilet",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "an attached toilet of 60 sq ft"
+      },
+      {
+       "area": 9.290304,
+       "name": "Sit-out or verandah",
+       "type": "Sit-out or verandah",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "a small sit-out of 100 sq ft"
+      },
+      {
+       "area": 29.7289728,
+       "name": "Master bedroom",
+       "type": "Master bedroom",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “First floor” stands beside these words, not in them."
+       ],
+       "words": "a master bedroom of 320 sq ft"
+      },
+      {
+       "area": 9.290304,
+       "name": "Dressing",
+       "type": "Dressing",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “First floor” stands beside these words, not in them."
+       ],
+       "words": "a dressing of 100 sq ft"
+      },
+      {
+       "area": 7.4322432,
+       "name": "Attached toilet 2",
+       "type": "Attached toilet",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “First floor” stands beside these words, not in them."
+       ],
+       "words": "an attached toilet of 80 sq ft"
+      },
+      {
+       "area": 40.877337600000004,
+       "name": "Children's bedroom",
+       "type": "Children's bedroom",
+       "count": 2,
+       "notes": [
+        "The storey “First floor” stands beside these words, not in them."
+       ],
+       "words": "two kids bedrooms of 220 sq ft each"
+      },
+      {
+       "area": 4.645152,
+       "name": "Attached toilet 3",
+       "type": "Attached toilet",
+       "count": 1,
+       "notes": [
+        "The count “each” could not be read: 1 is taken.",
+        "The storey “First floor” stands beside these words, not in them."
+       ],
+       "words": "each with an attached toilet of 50 sq ft"
+      },
+      {
+       "area": 27.870912,
+       "name": "Family lounge",
+       "type": "Family lounge",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “First floor” stands beside these words, not in them."
+       ],
+       "words": "a family lounge of 300 sq ft"
+      },
+      {
+       "area": 14.8644864,
+       "name": "Study or home office",
+       "type": "Study or home office",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “First floor” stands beside these words, not in them."
+       ],
+       "words": "a study of 160 sq ft"
+      },
+      {
+       "area": 20.438668800000002,
+       "name": "Guest bedroom",
+       "type": "Guest bedroom",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Second floor” stands beside these words, not in them."
+       ],
+       "words": "a guest bedroom of 220 sq ft"
+      },
+      {
+       "area": 4.645152,
+       "name": "Attached toilet 4",
+       "type": "Attached toilet",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Second floor” stands beside these words, not in them."
+       ],
+       "words": "an attached toilet of 50 sq ft"
+      },
+      {
+       "area": 27.870912,
+       "name": "Home theatre",
+       "type": "Home theatre",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Second floor” stands beside these words, not in them."
+       ],
+       "words": "a home theatre of 300 sq ft"
+      },
+      {
+       "area": 18.580608,
+       "name": "Gym or hobby room",
+       "type": "Gym or hobby room",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Second floor” stands beside these words, not in them."
+       ],
+       "words": "a gym of 200 sq ft"
+      },
+      {
+       "area": 27.0,
+       "name": "open terrace",
+       "type": "Terrace",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "No size was given: the library's size M is taken.",
+        "The storey “Second floor” stands beside these words, not in them."
+       ],
+       "words": "an open terrace"
+      },
+      {
+       "area": 11.148364800000001,
+       "name": "Staff room",
+       "type": "Staff room",
+       "count": 1,
+       "notes": [],
+       "words": "One room of 120 sq ft for the staff"
+      },
+      {
+       "area": 3.2516064,
+       "name": "Staff toilet",
+       "type": "Staff toilet",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken."
+       ],
+       "words": "its own toilet of 35 sq ft"
+      },
+      {
+       "area": 39.599999999999994,
+       "name": "Car porch",
+       "type": "Car porch",
+       "count": 2,
+       "notes": [
+        "“at least two” is taken as it stands.",
+        "No size was given: the library's size M is taken."
+       ],
+       "words": "Parking for at least two cars under cover"
+      },
+      {
+       "area": 450.0,
+       "name": "Parking area",
+       "type": "Parking area",
+       "count": 1,
+       "notes": [
+        "The count “one” could not be read: 1 is taken.",
+        "No size was given: the library's size M is taken."
+       ],
+       "words": "place for one guest's car"
+      },
+      {
+       "area": 27.0,
+       "name": "garden",
+       "type": "Private garden",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "No size was given: the library's size M is taken."
+       ],
+       "words": "A real garden with a lawn"
+      },
+      {
+       "area": 27.0,
+       "name": "kitchen garden",
+       "type": "Private garden",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "No size was given: the library's size M is taken."
+       ],
+       "words": "a kitchen garden"
+      }
+     ],
+     "alone": true,
+     "refused": [],
+     "circulation": null
+    },
+    "unchecked": [],
+    "unverified": false
+   },
+   "changed_since": false,
+   "error": null
+  },
+  {
+   "number": 2,
+   "round": 1,
+   "agent": "massing-designer",
+   "agent_name": "Massing designer",
+   "agent_version": "1367285d2824",
+   "title": "One compact house",
+   "state": "done",
+   "attempt": 1,
+   "steps": 4,
+   "last": {
+    "step": 4,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": "c3b0f9d08dc95a4b8c47a3a1bbf81bdc",
+   "recommended": true,
+   "result": {
+    "met": true,
+    "odd": [],
+    "notes": [
+     "On a condition: three storeys at most (clause 4.1.1; clause 3.2.4.1 allows four), with stilts (clause 3.2.3)"
+    ],
+    "unmet": [],
+    "limits": {
+     "far": {
+      "used": 797.0699999999998,
+      "limit": 2224.3255,
+      "outcome": "pass"
+     },
+     "height": {
+      "used": 9.0,
+      "limit": 15.0,
+      "outcome": "pass"
+     },
+     "coverage": {
+      "used": 265.68999999999994,
+      "limit": 791.7519189169799,
+      "outcome": "pass"
+     }
+    },
+    "passed": true,
+    "changes": [
+     {
+      "tool": "massing.apply",
+      "option": "c3b0f9d08dc95a4b8c47a3a1bbf81bdc",
+      "sequences": [
+       1
+      ]
+     }
+    ],
+    "figures": {
+     "met": true,
+     "share": 0.35834233793570225,
+     "unmet": [],
+     "floors": [
+      {
+       "floors": 3,
+       "elements": 1,
+       "floor_height": 3.0
+      }
+     ],
+     "elements": 1,
+     "floor_area": 797.0699999999998,
+     "permitted_floor_area": 2224.3255
+    },
+    "reasons": [],
+    "summary": "One house is placed inside the buildable shape: 1 element with ground, first and second floors.\n\nFloor area: 797.07 m², against 2,224.33 m² allowed at the base ratio, so no purchasable floor area is used. Ground coverage: 265.69 m², which is 18.9% of the plot. Height: 9.00 m, against a limit of 15.00 m. The floor-to-floor height is a starting value, not a rule.\n\nOpen area: all of the plot outside the ground coverage. No tool gave it as an area, so I give no figure.\n\nRooms: by my own addition of the listed sizes, the floor area is enough, with a margin for walls, stairs and passages. The ground floor needs the most and set the footprint; it also has room for the staff rooms. The upper floors are the same size and hold more than their rooms need, so the open terrace can come out of the second floor. No room layout was drawn or tested.\n\nNothing limited the size; I kept it small to leave more garden. The covered parking for two cars, the guest's car space and the garden are not modelled or checked, and covered parking may add to the coverage.\n\nThe check found no broken rule, but the bye-law values are marked unverified. The height limit also rests on a condition: three storeys at most, with stilts (clause 3.2.3). Someone with authority needs to confirm these.",
+    "findings": [],
+    "sequence": 1,
+    "unchecked": [],
+    "unverified": true
+   },
+   "changed_since": false,
+   "error": null
+  },
+  {
+   "number": 3,
+   "round": 1,
+   "agent": "massing-designer",
+   "agent_name": "Massing designer",
+   "agent_version": "1367285d2824",
+   "title": "House in two wings",
+   "state": "done",
+   "attempt": 1,
+   "steps": 6,
+   "last": {
+    "step": 6,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": "b7433ef696c150258e4909c3e775a576",
+   "recommended": false,
+   "result": {
+    "met": true,
+    "odd": [],
+    "notes": [
+     "On a condition: three storeys at most (clause 4.1.1; clause 3.2.4.1 allows four), with stilts (clause 3.2.3)"
+    ],
+    "unmet": [],
+    "limits": {
+     "far": {
+      "used": 748.98,
+      "limit": 2224.3255,
+      "outcome": "pass"
+     },
+     "height": {
+      "used": 9.0,
+      "limit": 15.0,
+      "outcome": "pass"
+     },
+     "coverage": {
+      "used": 249.65999999972672,
+      "limit": 791.7519189169799,
+      "outcome": "pass"
+     }
+    },
+    "passed": true,
+    "changes": [
+     {
+      "tool": "massing.apply",
+      "option": "b7433ef696c150258e4909c3e775a576",
+      "sequences": [
+       1,
+       2
+      ]
+     }
+    ],
+    "figures": {
+     "met": true,
+     "share": 0.33672230076038784,
+     "unmet": [],
+     "floors": [
+      {
+       "floors": 3,
+       "elements": 2,
+       "floor_height": 3.0
+      }
+     ],
+     "elements": 2,
+     "floor_area": 748.98,
+     "permitted_floor_area": 2224.3255
+    },
+    "reasons": [],
+    "summary": "The model now has 2 equal wings, each with a ground, first and second floor, set apart with a wide garden space between them. Floor area: 748.98 m², against 2,224.33 m² allowed at the base ratio, so no purchasable floor area is used. Ground coverage: 249.66 m², or 17.8% of the plot. Height: 9.00 m, against a limit of 15.00 m. The rest of the plot is open, but no tool gave a figure for that area.\n\nThe check found no broken rule, and the proposal passed for the buildable shape inside the setbacks. The bye-law values are still marked unverified, and the height limit rests on a condition about storeys and stilts (clause 3.2.3) that needs confirming.\n\nIs it enough for the rooms? In total, yes: the listed rooms and staff room need well under the floor area, leaving room for walls, stairs and passages. The ground floor is the tight one. Its rooms take most of that floor, more so if the staff room is there too, so walls, stairs and passages will be a squeeze. Moving the staff room or a smaller room upstairs would ease this. The first and second floors have space to spare, and the open terrace can come out of the second floor.\n\nNot settled: parking for two cars and a guest's car is not placed. The ground floor has no room for covered parking, so it would need its own cover on the open part of the plot, which would add to the coverage and must be checked. Room layout, air from two sides, shade and the amount of west-facing wall were not checked either.\n\nWhat limited the size: I asked for a modest share of the permitted floor area to keep the plot green, and the space left beside the wide garden then held the wings slightly below that. The permitted floor area was not the limit.",
+    "findings": [],
+    "sequence": 2,
+    "unchecked": [],
+    "unverified": true
+   },
+   "changed_since": false,
+   "error": null
+  },
+  {
+   "number": 4,
+   "round": 1,
+   "agent": "rule-adviser",
+   "agent_name": "Rule adviser",
+   "agent_version": "a73e96ebab38",
+   "title": "Bye-law limits that matter",
+   "state": "done",
+   "attempt": 2,
+   "steps": 3,
+   "last": {
+    "step": 3,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": null,
+   "recommended": false,
+   "result": {
+    "met": false,
+    "odd": [],
+    "notes": [
+     "On a condition: three storeys at most (clause 4.1.1; clause 3.2.4.1 allows four), with stilts (clause 3.2.3)"
+    ],
+    "unmet": [
+     "The summary points to something in braces, which no answer holds",
+     "The summary points to something in braces, which no answer holds",
+     "The summary points to something in braces, which no answer holds",
+     "The summary points to something in braces, which no answer holds",
+     "The summary points to something in braces, which no answer holds",
+     "The summary points to something in braces, which no answer holds"
+    ],
+    "limits": {
+     "far": {
+      "used": 0.0,
+      "limit": 2224.3255,
+      "outcome": "pass"
+     },
+     "height": {
+      "used": 0.0,
+      "limit": 15.0,
+      "outcome": "pass"
+     },
+     "coverage": {
+      "used": 0.0,
+      "limit": 791.7519189169799,
+      "outcome": "pass"
+     }
+    },
+    "passed": false,
+    "changes": [],
+    "figures": null,
+    "reasons": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "summary": null,
+    "findings": [
+     "The summary points to something in braces, which no answer holds",
+     "The summary points to something in braces, which no answer holds",
+     "The summary points to something in braces, which no answer holds",
+     "The summary points to something in braces, which no answer holds",
+     "The summary points to something in braces, which no answer holds",
+     "The summary points to something in braces, which no answer holds"
+    ],
+    "sequence": null,
+    "unchecked": [],
+    "unverified": true,
+    "explanation": null
+   },
+   "changed_since": false,
+   "error": null
+  },
+  {
+   "number": 5,
+   "round": 1,
+   "agent": "report-maker",
+   "agent_name": "Report maker",
+   "agent_version": "fbec7cb393c0",
+   "title": "Feasibility report",
+   "state": "done",
+   "attempt": 1,
+   "steps": 2,
+   "last": {
+    "step": 2,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": null,
+   "recommended": false,
+   "result": {
+    "met": true,
+    "odd": [],
+    "notes": [
+     "On a condition: three storeys at most (clause 4.1.1; clause 3.2.4.1 allows four), with stilts (clause 3.2.3)"
+    ],
+    "unmet": [],
+    "limits": {
+     "far": {
+      "used": 0.0,
+      "limit": 2224.3255,
+      "outcome": "pass"
+     },
+     "height": {
+      "used": 0.0,
+      "limit": 15.0,
+      "outcome": "pass"
+     },
+     "coverage": {
+      "used": 0.0,
+      "limit": 791.7519189169799,
+      "outcome": "pass"
+     }
+    },
+    "passed": true,
+    "changes": [],
+    "figures": null,
+    "reasons": [],
+    "summary": "The feasibility report of the model as it stands now is ready in the list of reports. I could not add my own wording to it, and I have not seen its contents. Please check in the report that it says clearly whether the plot has no building yet, and which values are not confirmed. I cannot confirm those values myself.",
+    "findings": [],
+    "sequence": null,
+    "unchecked": [],
+    "unverified": true
+   },
+   "changed_since": false,
+   "error": null
+  },
+  {
+   "number": 6,
+   "round": 1,
+   "agent": "ready-to-submit",
+   "agent_name": "Ready to submit",
+   "agent_version": "1b896495a5d9",
+   "title": "What is missing before handing in",
+   "state": "done",
+   "attempt": 2,
+   "steps": 3,
+   "last": {
+    "step": 3,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": null,
+   "recommended": false,
+   "result": {
+    "met": true,
+    "odd": [],
+    "notes": [
+     "On a condition: three storeys at most (clause 4.1.1; clause 3.2.4.1 allows four), with stilts (clause 3.2.3)"
+    ],
+    "unmet": [],
+    "limits": {
+     "far": {
+      "used": 0.0,
+      "limit": 2224.3255,
+      "outcome": "pass"
+     },
+     "height": {
+      "used": 0.0,
+      "limit": 15.0,
+      "outcome": "pass"
+     },
+     "coverage": {
+      "used": 0.0,
+      "limit": 791.7519189169799,
+      "outcome": "pass"
+     }
+    },
+    "passed": true,
+    "changes": [],
+    "figures": null,
+    "reasons": [],
+    "summary": "Broken: this list is empty. The check found no broken rule, but it used bye-law values that no person has checked yet (see below).\n\nMissing: 4 entries, in the order I suggest.\n- First, the site lacks its Address and Development authority. Fill them in. Source: Properties, site.\n- Next, the project lacks its Name, Unit system, Design phase (milestone) and Principal use (NBC group). Fill them in. Source: Properties, project.\n- Then, the programme is missing. Enter the rooms and areas the house needs. Source: Programme.\n- Last, the feasibility report is missing. Make it once the points above are filled in. Source: Reports.\n\nNot checked: 69 entries. I was given only the first twelve; the panel Issues, Ready to submit, shows them all. Each of the twelve is a bye-law value that no person has checked. Compare each with the bye-law's text at its clause, and have it confirmed by a person entitled to do so; I cannot confirm it. Source: the bye-law rules; the panel names the clause with each entry.\n- Setbacks: front, rear and both sides\n- Maximum height\n- Maximum coverage, base FAR and maximum FAR\n- Minimum road width\n- Minimum and maximum plot area\n- Purchasable FAR factor\nIf a value turns out to be different, run the check again, because the list of broken rules may change. Then go through the remaining entries in the panel.\n\nI changed nothing. This is advice: only the authority decides on a design.",
+    "findings": [],
+    "sequence": null,
+    "unchecked": [],
+    "unverified": true
+   },
+   "changed_since": false,
+   "error": null
+  }
+ ],
+ "usage": {
+  "calls": 23,
+  "tokens": 172199,
+  "most_tokens": 1500000
+ },
+ "test_model": false,
+ "own_plan": true,
+ "seconds": 89
+}

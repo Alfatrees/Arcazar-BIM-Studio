@@ -1,0 +1,1 @@
+Propose two options for the house on this plot that hold about 150 square metres of floor area on two floors and keep the bye-law. Look at what already stands on the plot first and say its name and size. Recommend one.

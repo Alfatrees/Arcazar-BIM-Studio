@@ -1,0 +1,45 @@
+{
+ "made_up": "An invented plot; the place is only the middle of the city.",
+ "corners": [
+  {
+   "x_m": 0,
+   "y_m": 0,
+   "latitude": 26.85,
+   "longitude": 80.95
+  },
+  {
+   "x_m": 24,
+   "y_m": 0,
+   "latitude": 26.85,
+   "longitude": 80.95
+  },
+  {
+   "x_m": 24,
+   "y_m": 36,
+   "latitude": 26.85,
+   "longitude": 80.95
+  },
+  {
+   "x_m": 0,
+   "y_m": 36,
+   "latitude": 26.85,
+   "longitude": 80.95
+  }
+ ],
+ "study_edges": [
+  {
+   "role": "front",
+   "road_width": 12
+  },
+  {
+   "role": "side"
+  },
+  {
+   "role": "rear"
+  },
+  {
+   "role": "side"
+  }
+ ],
+ "use": "community-health-non-bedded"
+}

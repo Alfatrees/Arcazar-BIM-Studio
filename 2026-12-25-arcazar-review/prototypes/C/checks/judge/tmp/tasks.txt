@@ -1,0 +1,6 @@
+C 1 today 2 now 2 fields 1 "Ground Plan 3D Side by side 1:154 Fit Snap on Labels m, m² No plot yet 0.00 m² built"
+C 2 today 18 now 8 fields 6 "572.00"
+C 3 today 8 now 5 fields 1 "Ground Plan 3D Side by side 1:159 Fit Snap on Labels m, m² Not known: the area class is missing 0.00 m² built"
+C 4 today 12 now 6 fields 3 "Ground Plan 3D Side by side 1:159 Fit Snap on Labels m, m² Not known: the area class is missing 504.00 m² built"
+C 5 today 1 now 0 fields 0 "Ground Plan 3D Side by side 1:159 Fit Snap on Labels m, m² Not known: the area class is missing 504.00 m² built"
+C 6 today 10 now 8 fields 2 "Ground Plan 3D Side by side 1:159 Fit Snap on Labels m, m² Not known: the area class is missing 504.00 m² built"

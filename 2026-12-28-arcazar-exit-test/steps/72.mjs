@@ -1,0 +1,9 @@
+import * as L from "./lib.mjs";
+export default async ({ page, shot, text, names, wait, say }) => {
+  await page.keyboard.press("Escape"); const t = async (n, f) => { try { await f(); say("ok", n); } catch (e) { say("FAILED", n, String(e.message).slice(0, 200)); await shot("zz-" + n); await page.keyboard.press("Escape"); } };
+  await t("elevation", async () => { await L.shelf(page, "Views"); await L.left(page).getByText("Front elevation A", { exact: true }).first().click(); await wait(1500); await shot("n30-elevation"); });
+  await t("section", async () => { await L.left(page).getByRole("button", { name: "Draw a section line" }).click(); await wait(900); await L.clickAt(page, -1, 7); await L.clickAt(page, 13, 7); await wait(1500); await shot("n31-section-line"); say((await page.locator(".status-message").allTextContents()).join("|"), (await text(L.left(page))).slice(0, 420)); await L.shelf(page, "Views"); await L.left(page).getByText(/^Section A/).first().click(); await wait(1500); await shot("n32-section"); });
+  await t("plan", async () => { await L.closeLeft(page); await L.view(page, "plan"); });
+  await t("dark", async () => { await page.getByRole("button", { name: "Settings, theme, help and account" }).click(); await wait(300); await page.locator(".menu").getByText("Dark", { exact: true }).click(); await wait(900); await shot("n33-dark"); await page.keyboard.press("Escape"); });
+  await t("settings", async () => { const m = page.getByRole("button", { name: "Settings, theme, help and account" }); if (!(await page.locator(".menu").count())) await m.click(); await page.locator(".menu").getByText("Light", { exact: true }).click(); await wait(400); if (!(await page.locator(".menu").count())) await m.click(); await page.locator(".menu").getByText("Settings", { exact: true }).click(); await wait(1200); say((await names("body")).slice(0, 900)); await shot("n34-settings"); });
+};

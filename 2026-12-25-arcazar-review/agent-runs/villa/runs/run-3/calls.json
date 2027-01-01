@@ -1,0 +1,971 @@
+{
+ "brief-reader": [
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 1,
+   "title": "Programme of rooms from the brief",
+   "step": 1,
+   "call": 1,
+   "tool": "space_types",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:16:27.153776+00:00",
+   "ended_at": "2026-12-25T00:16:27.244677+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 1,
+   "title": "Programme of rooms from the brief",
+   "step": 2,
+   "call": 1,
+   "tool": "programme.propose",
+   "state": "done",
+   "arguments": {
+    "rows": [
+     {
+      "area": "150 sq ft",
+      "type": "foyer",
+      "level": "Ground floor",
+      "words": "a foyer of about 150 sq ft"
+     },
+     {
+      "area": "350 sq ft",
+      "type": "drawing_room",
+      "level": "Ground floor",
+      "words": "a drawing room for guests of 350 sq ft"
+     },
+     {
+      "area": "40 sq ft",
+      "type": "powder_room",
+      "level": "Ground floor",
+      "words": "a powder room of 40 sq ft"
+     },
+     {
+      "area": "450 sq ft",
+      "name": "family living room",
+      "type": "living_room",
+      "level": "Ground floor",
+      "words": "a family living room of 450 sq ft"
+     },
+     {
+      "area": "250 sq ft",
+      "type": "dining",
+      "level": "Ground floor",
+      "words": "a dining room of 250 sq ft"
+     },
+     {
+      "area": "220 sq ft",
+      "type": "kitchen",
+      "level": "Ground floor",
+      "words": "a kitchen of 220 sq ft"
+     },
+     {
+      "area": "80 sq ft",
+      "type": "utility",
+      "level": "Ground floor",
+      "words": "a utility of 80 sq ft"
+     },
+     {
+      "area": "80 sq ft",
+      "type": "store",
+      "level": "Ground floor",
+      "words": "a store of 80 sq ft"
+     },
+     {
+      "area": "60 sq ft",
+      "type": "puja_room",
+      "level": "Ground floor",
+      "words": "a puja room of 60 sq ft"
+     },
+     {
+      "area": "260 sq ft",
+      "name": "bedroom for my parents",
+      "type": "bedroom",
+      "level": "Ground floor",
+      "words": "a bedroom for my parents of 260 sq ft"
+     },
+     {
+      "area": "60 sq ft",
+      "type": "attached_toilet",
+      "level": "Ground floor",
+      "words": "an attached toilet of 60 sq ft"
+     },
+     {
+      "area": "100 sq ft",
+      "type": "sit_out",
+      "level": "Ground floor",
+      "words": "a small sit-out of 100 sq ft"
+     },
+     {
+      "area": "320 sq ft",
+      "type": "master_bedroom",
+      "level": "First floor",
+      "words": "a master bedroom of 320 sq ft"
+     },
+     {
+      "area": "100 sq ft",
+      "type": "dressing",
+      "level": "First floor",
+      "words": "a dressing of 100 sq ft"
+     },
+     {
+      "area": "80 sq ft",
+      "type": "attached_toilet",
+      "level": "First floor",
+      "words": "an attached toilet of 80 sq ft"
+     },
+     {
+      "area": "220 sq ft",
+      "type": "kids_bedroom",
+      "count": "two",
+      "level": "First floor",
+      "words": "two kids bedrooms of 220 sq ft each"
+     },
+     {
+      "area": "50 sq ft",
+      "type": "attached_toilet",
+      "count": "each",
+      "level": "First floor",
+      "words": "each with an attached toilet of 50 sq ft"
+     },
+     {
+      "area": "300 sq ft",
+      "type": "family_lounge",
+      "level": "First floor",
+      "words": "a family lounge of 300 sq ft"
+     },
+     {
+      "area": "160 sq ft",
+      "type": "study",
+      "level": "First floor",
+      "words": "a study of 160 sq ft"
+     },
+     {
+      "area": "220 sq ft",
+      "type": "guest_bedroom",
+      "level": "Second floor",
+      "words": "a guest bedroom of 220 sq ft"
+     },
+     {
+      "area": "50 sq ft",
+      "type": "attached_toilet",
+      "level": "Second floor",
+      "words": "an attached toilet of 50 sq ft"
+     },
+     {
+      "area": "300 sq ft",
+      "type": "home_theatre",
+      "level": "Second floor",
+      "words": "a home theatre of 300 sq ft"
+     },
+     {
+      "area": "200 sq ft",
+      "type": "gym",
+      "level": "Second floor",
+      "words": "a gym of 200 sq ft"
+     },
+     {
+      "name": "open terrace",
+      "type": "terrace",
+      "level": "Second floor",
+      "words": "an open terrace"
+     },
+     {
+      "area": "120 sq ft",
+      "type": "staff_room",
+      "count": "One",
+      "words": "One room of 120 sq ft for the staff"
+     },
+     {
+      "area": "35 sq ft",
+      "type": "staff_toilet",
+      "words": "its own toilet of 35 sq ft"
+     },
+     {
+      "type": "car_porch",
+      "count": "two",
+      "words": "Parking for at least two cars under cover"
+     },
+     {
+      "type": "car_porch",
+      "count": "one",
+      "words": "place for one guest's car"
+     },
+     {
+      "type": "private_open_space",
+      "words": "A real garden with a lawn"
+     },
+     {
+      "name": "kitchen garden",
+      "type": "private_open_space",
+      "words": "a kitchen garden"
+     }
+    ]
+   },
+   "error": null,
+   "option": "c60d20444ccd5e3088374460b2de2530",
+   "sequences": [
+    1
+   ],
+   "at": "2026-12-25T00:16:45.317813+00:00",
+   "ended_at": "2026-12-25T00:16:45.826593+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 1,
+   "title": "Programme of rooms from the brief",
+   "step": 3,
+   "call": 1,
+   "tool": "task.finish",
+   "state": "done",
+   "arguments": {
+    "summary": "Every room the brief names is now a row. The brief gives no size for the open terrace, the covered parking, the guest's car place, the lawn garden or the kitchen garden, so those rows hold the library's medium size as a stand-in and the client should confirm them; it also names no floor for the staff room and its toilet, and gives no share for circulation. These wishes could not become rows: the separate entry and exit gates for cars and the small gate for people on foot, the shade trees on the west side, keeping the plot green, the puja room to the north-east, the dining room and sit-out facing the garden, the staff room apart from the family's rooms, air from two sides, little glass to the west, deep shade over the openings, and following the bye-law with no penalty or bought floor area. The building options, the bye-law limits, the feasibility report and the list of what is missing before handing in are not part of this task and were not done here."
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:16:50.448361+00:00",
+   "ended_at": "2026-12-25T00:16:50.455549+00:00"
+  }
+ ],
+ "massing-designer": [
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 2,
+   "title": "Single compact house",
+   "step": 1,
+   "call": 1,
+   "tool": "rules.permissible",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:16:53.381080+00:00",
+   "ended_at": "2026-12-25T00:16:53.397082+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 2,
+   "title": "Single compact house",
+   "step": 1,
+   "call": 2,
+   "tool": "programme.totals",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:16:53.416312+00:00",
+   "ended_at": "2026-12-25T00:16:53.429433+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 2,
+   "title": "Single compact house",
+   "step": 1,
+   "call": 3,
+   "tool": "programme.comparison",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:16:53.445136+00:00",
+   "ended_at": "2026-12-25T00:16:53.459303+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 2,
+   "title": "Single compact house",
+   "step": 1,
+   "call": 4,
+   "tool": "children",
+   "state": "done",
+   "arguments": {
+    "id": "site"
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:16:53.480202+00:00",
+   "ended_at": "2026-12-25T00:16:53.501047+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 3,
+   "title": "House in two wings",
+   "step": 1,
+   "call": 1,
+   "tool": "rules.permissible",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:16:53.665909+00:00",
+   "ended_at": "2026-12-25T00:16:53.686960+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 3,
+   "title": "House in two wings",
+   "step": 1,
+   "call": 2,
+   "tool": "programme.totals",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:16:53.704773+00:00",
+   "ended_at": "2026-12-25T00:16:53.724553+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 3,
+   "title": "House in two wings",
+   "step": 1,
+   "call": 3,
+   "tool": "programme.comparison",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:16:53.751682+00:00",
+   "ended_at": "2026-12-25T00:16:53.770328+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 3,
+   "title": "House in two wings",
+   "step": 1,
+   "call": 4,
+   "tool": "children",
+   "state": "done",
+   "arguments": {
+    "id": "site"
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:16:53.802277+00:00",
+   "ended_at": "2026-12-25T00:16:53.820591+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 3,
+   "title": "House in two wings",
+   "step": 2,
+   "call": 1,
+   "tool": "massing.propose",
+   "state": "done",
+   "arguments": {
+    "share": 0.37,
+    "blocks": 2,
+    "floors": 3
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:16:59.869731+00:00",
+   "ended_at": "2026-12-25T00:16:59.879768+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 2,
+   "title": "Single compact house",
+   "step": 2,
+   "call": 1,
+   "tool": "massing.propose",
+   "state": "done",
+   "arguments": {
+    "share": 0.34,
+    "blocks": 1,
+    "floors": 3
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:17:01.290795+00:00",
+   "ended_at": "2026-12-25T00:17:01.302127+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 2,
+   "title": "Single compact house",
+   "step": 3,
+   "call": 1,
+   "tool": "massing.apply",
+   "state": "done",
+   "arguments": {
+    "candidate": 1
+   },
+   "error": null,
+   "option": "b7ae47a2f6515c4690f1e241feb476c7",
+   "sequences": [
+    1
+   ],
+   "at": "2026-12-25T00:17:06.304929+00:00",
+   "ended_at": "2026-12-25T00:17:06.594997+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 2,
+   "title": "Single compact house",
+   "step": 3,
+   "call": 2,
+   "tool": "option.check",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:17:06.611965+00:00",
+   "ended_at": "2026-12-25T00:17:06.630789+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 2,
+   "title": "Single compact house",
+   "step": 3,
+   "call": 3,
+   "tool": "massing.met",
+   "state": "done",
+   "arguments": {
+    "blocks": 1,
+    "floors": 3
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:17:06.646968+00:00",
+   "ended_at": "2026-12-25T00:17:06.661322+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 3,
+   "title": "House in two wings",
+   "step": 3,
+   "call": 1,
+   "tool": "massing.propose",
+   "state": "done",
+   "arguments": {
+    "gap": 18,
+    "share": 0.37,
+    "blocks": 2,
+    "floors": 3
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:17:10.728288+00:00",
+   "ended_at": "2026-12-25T00:17:10.739817+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 2,
+   "title": "Single compact house",
+   "step": 4,
+   "call": 1,
+   "tool": "task.finish",
+   "state": "done",
+   "arguments": {
+    "summary": "The house is one compact element with a ground, a first and a second floor, inside the setbacks. Floor area: {option.check used.far}, against {rules.permissible base_floor_area.value} allowed at the base ratio, so it does not draw on floor area above the base ratio. Coverage: {option.check used.coverage}, which is {option.check shares.coverage} of the plot; the limit is {option.check limits.coverage.limit}. Height: {option.check used.height}, against a limit of {option.check limits.height.limit}. The floor-to-floor height is a starting value, not a rule.\n\nThe check gave no findings. It carries this note: {option.check notes.0}. The bye-law values are still marked unverified, so a person should confirm them.\n\nNo rule kept the house from being larger; I kept it small to leave the plot open. The ground storey needs the most room and sets the size of every floor: {programme.comparison comparison.storeys.0.area.target} in the programme, including the sit-out. I sized the floor for its indoor rooms plus about a third for walls, stairs and passages. That third is my own starting value. All floors are alike, so the upper floors have room to spare, and I count on them for the staff room and its toilet, which have no storey in the programme.\n\nNot made or checked: the garden, kitchen garden, lawn, parking, car porches, sit-out and open terrace. The car porches are not in the floor area or coverage above, and may add to them once drawn. No rooms are laid out yet, so whether each one fits is still to be shown."
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:17:17.273113+00:00",
+   "ended_at": "2026-12-25T00:17:17.300564+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 3,
+   "title": "House in two wings",
+   "step": 4,
+   "call": 1,
+   "tool": "massing.propose",
+   "state": "done",
+   "arguments": {
+    "gap": 22,
+    "share": 0.37,
+    "blocks": 2,
+    "floors": 3
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:17:18.273558+00:00",
+   "ended_at": "2026-12-25T00:17:18.308081+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 3,
+   "title": "House in two wings",
+   "step": 5,
+   "call": 1,
+   "tool": "massing.propose",
+   "state": "done",
+   "arguments": {
+    "gap": 18,
+    "share": 0.37,
+    "blocks": 2,
+    "floors": 3
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:17:28.098015+00:00",
+   "ended_at": "2026-12-25T00:17:28.113463+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 3,
+   "title": "House in two wings",
+   "step": 5,
+   "call": 2,
+   "tool": "massing.apply",
+   "state": "done",
+   "arguments": {
+    "candidate": 1
+   },
+   "error": null,
+   "option": "a518fa1e07515f4ebe071e80b1b2cf06",
+   "sequences": [
+    1,
+    2
+   ],
+   "at": "2026-12-25T00:17:28.131400+00:00",
+   "ended_at": "2026-12-25T00:17:28.462375+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 3,
+   "title": "House in two wings",
+   "step": 5,
+   "call": 3,
+   "tool": "option.check",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:17:28.478366+00:00",
+   "ended_at": "2026-12-25T00:17:28.494038+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 3,
+   "title": "House in two wings",
+   "step": 5,
+   "call": 4,
+   "tool": "massing.met",
+   "state": "done",
+   "arguments": {
+    "blocks": 2,
+    "floors": 3
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:17:28.514374+00:00",
+   "ended_at": "2026-12-25T00:17:28.527832+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 3,
+   "title": "House in two wings",
+   "step": 6,
+   "call": 1,
+   "tool": "task.finish",
+   "state": "done",
+   "arguments": {
+    "summary": "The model has two equal elements, each with a ground, a first and a second floor. Each is {massing.propose candidates.0.elements.0.footprint.box.width} by {massing.propose candidates.0.elements.0.footprint.box.depth}.\n\nFloor area: {massing.met floor_area}, against {option.check limits.far.limit} at the base ratio, so none is purchased. Coverage: {option.check used.coverage}, or {option.check shares.coverage} of the plot. Height: {option.check used.height}, limit {option.check limits.height.limit}. The check gave no findings. The bye-law values are unverified, and the height limit has a condition: {rules.results check.height.trace.used.0.condition}.\n\nNo limit kept the floor area from being larger; I sized it to the programme. All floors are alike, so each must hold the ground storey's rooms, {programme.comparison comparison.storeys.0.area.target}. I added about a third for walls, stairs and passages. The upper floors therefore have more area than their rooms need. The third, the wide space between the elements and the floor height are starting values, not rules.\n\nStill open: the staff room and its toilet have no storey in the programme. With the full third added they do not fit on the ground floor beside its other rooms, but the upper floors have room. The car porches, {programme.totals totals.gross_only}, are not placed or included in the floor area.\n\nI could not make or check air from two sides, the gardens, planting, the terrace, the verandah, parking, or a link between the two wings. The elements are narrower than the first square proposal. A wider space made them narrower still, but then a floor was too small for the ground storey with the third added. The ground between and around them is only left unbuilt."
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:17:40.300980+00:00",
+   "ended_at": "2026-12-25T00:17:40.313648+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 3,
+   "title": "House in two wings",
+   "step": 7,
+   "call": 1,
+   "tool": "task.finish",
+   "state": "done",
+   "arguments": {
+    "summary": "The model has two equal elements, each with a ground, a first and a second floor. Each is {massing.propose candidates.0.elements.0.footprint.box.width} by {massing.propose candidates.0.elements.0.footprint.box.depth}.\n\nFloor area: {massing.met floor_area}, against {option.check limits.far.limit} at the base ratio, so none is purchased. Coverage: {option.check used.coverage}, or {option.check shares.coverage} of the plot. Height: {option.check used.height}, limit {option.check limits.height.limit}. The check gave no findings. The bye-law values are unverified, and the check notes this about the height limit: {option.check notes.0}. I could not make or check stilts.\n\nNo limit kept the floor area from being larger; I sized it to the programme. All floors are alike, so each must hold the ground storey's rooms, {programme.comparison comparison.storeys.0.area.target}. I added about a third for walls, stairs and passages. The upper floors therefore have more area than their rooms need. The third, the wide space between the elements and the floor height are starting values, not rules.\n\nStill open: the staff room and its toilet have no storey in the programme. With the full third added they do not fit on the ground floor beside its other rooms, but the upper floors have room. The car porches, {programme.totals totals.gross_only}, are not placed or included in the floor area.\n\nI could not make or check air from two sides, the gardens, planting, the terrace, the verandah, parking, or a link between the two wings. The elements are narrower than the first square proposal. A wider space made them narrower still, but then a floor was too small for the ground storey with the third added. The ground between and around them is only left unbuilt."
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:17:50.649072+00:00",
+   "ended_at": "2026-12-25T00:17:50.716519+00:00"
+  }
+ ],
+ "ready-to-submit": [
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 6,
+   "title": "What is missing before handing in",
+   "step": 1,
+   "call": 1,
+   "tool": "submission.check",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:18:03.671470+00:00",
+   "ended_at": "2026-12-25T00:18:03.911338+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 6,
+   "title": "What is missing before handing in",
+   "step": 2,
+   "call": 1,
+   "tool": "programme.comparison",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:18:07.643466+00:00",
+   "ended_at": "2026-12-25T00:18:07.663791+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 6,
+   "title": "What is missing before handing in",
+   "step": 2,
+   "call": 2,
+   "tool": "rules.results",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:18:07.687028+00:00",
+   "ended_at": "2026-12-25T00:18:07.748586+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 6,
+   "title": "What is missing before handing in",
+   "step": 2,
+   "call": 3,
+   "tool": "option.check",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:18:07.772768+00:00",
+   "ended_at": "2026-12-25T00:18:07.795170+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 6,
+   "title": "What is missing before handing in",
+   "step": 2,
+   "call": 4,
+   "tool": "readiness",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:18:07.816386+00:00",
+   "ended_at": "2026-12-25T00:18:07.835826+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 6,
+   "title": "What is missing before handing in",
+   "step": 3,
+   "call": 1,
+   "tool": "task.finish",
+   "state": "done",
+   "arguments": {
+    "summary": "BROKEN (submission.check): this list is empty. Height is {option.check used.height} against a limit of {option.check limits.height.limit}, but that limit is unverified.\n\nMISSING (Programme, core.planning): {submission.check counts.missing} entries. I was given only the first part; Issues, Ready to submit, shows them all.\n1. Stops the hand-in: no programme room is drawn, so there are no layouts to review. Drawn {programme.comparison comparison.all.drawn} of {programme.comparison comparison.all.target}. This includes the sit-out, staff room, staff toilet, Car porch and Car porch 2 (no row is named as the guest's car place).\n2. Also not drawn: open terrace, private garden, kitchen garden. These can follow the rooms.\n3. Values still empty (readiness): project name, unit system, design phase, principal use; site address and development authority; the block's occupancy group.\n\nNOT CHECKED (core.rules): {submission.check counts.not_checked} entries, again only the first part given; the panel shows all.\n1. Settle before hand-in: a person must confirm the bye-law values. Those I was given: plot area, least and most (3.2.1); road width (3.2.1, 4.1.3); coverage and FAR, base and most (3.2.2.1); height (3.2.3, 3.2.4.1); front, rear and side setbacks (3.2.4.1); purchasable FAR factor (9.2.5). Every limit rests on these.\n2. The rules also leave unchecked: parking, basement, distance between buildings, fire safety certificate (rules.results).\n3. Height rests on a condition to confirm: {option.check notes.0}.\n\nNOT NAMED in what I was given: stairs, car entry and exit gates, the small gate for people on foot, trees, openings and shading. I cannot say they are done; look for them in the panel and the drawing.\n\nThe order of importance is my reading, not the tool's: draw the rooms, stairs and parking; confirm the bye-law values; fill the empty values; then garden, terrace and shading. Nothing was changed. This is advice. Only the authority decides on a design."
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:18:22.126595+00:00",
+   "ended_at": "2026-12-25T00:18:22.163076+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 6,
+   "title": "What is missing before handing in",
+   "step": 4,
+   "call": 1,
+   "tool": "task.finish",
+   "state": "done",
+   "arguments": {
+    "summary": "BROKEN (submission.check): this list is empty. Height is {option.check used.height} against a limit of {option.check limits.height.limit}, but that limit is unverified.\n\nMISSING (Programme, core.planning): {submission.check counts.missing} entries. I was given only the first part; Issues, Ready to submit, shows them all.\n1. Stops the hand-in: no programme room is drawn, so there are no layouts to review. Drawn {programme.comparison comparison.all.drawn} of {programme.comparison comparison.all.target}. This includes the sit-out, staff room, staff toilet, Car porch and Car porch 2 (no row is named as the guest's car place).\n2. Also not drawn: open terrace, private garden, kitchen garden. These can follow the rooms.\n3. Values still empty (readiness): project name, unit system, design phase, principal use; site address and development authority; the block's occupancy group.\n\nNOT CHECKED (core.rules): {submission.check counts.not_checked} entries, again only the first part given; the panel shows all.\n1. Settle before hand-in: a person must confirm the bye-law values. Those I was given: plot area, least and most; road width; coverage; FAR, base and most; height; front, rear and side setbacks; purchasable FAR factor. The panel gives the clause of each.\n2. The rules also leave unchecked: parking, basement, distance between buildings, fire safety certificate (rules.results).\n3. Height rests on a condition to confirm: {option.check notes.0}.\n\nNOT NAMED in what I was given: stairs, car entry and exit gates, the small gate for people on foot, trees, openings and shading. I cannot say they are done; look for them in the panel and the drawing.\n\nThe order of importance is my reading, not the tool's: draw the rooms, stairs and parking; confirm the bye-law values; fill the empty values; then garden, terrace and shading. Nothing was changed. This is advice. Only the authority decides on a design."
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:18:32.086230+00:00",
+   "ended_at": "2026-12-25T00:18:32.099411+00:00"
+  }
+ ],
+ "report-maker": [
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 5,
+   "title": "Feasibility report of the compact house",
+   "step": 1,
+   "call": 1,
+   "tool": "option.check",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:18:03.805172+00:00",
+   "ended_at": "2026-12-25T00:18:03.951506+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 5,
+   "title": "Feasibility report of the compact house",
+   "step": 1,
+   "call": 2,
+   "tool": "report.generate",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": "b7ae47a2f6515c4690f1e241feb476c7",
+   "sequences": [],
+   "at": "2026-12-25T00:18:03.981403+00:00",
+   "ended_at": "2026-12-25T00:18:05.131611+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 5,
+   "title": "Feasibility report of the compact house",
+   "step": 2,
+   "call": 1,
+   "tool": "task.finish",
+   "state": "done",
+   "arguments": {
+    "summary": "The feasibility report is ready in the list of reports. It was made from the model as it stands now.\n\nThe check gave these values against their limits:\n- Floor area: {option.check used.far}, limit {option.check limits.far.limit}.\n- Coverage: {option.check used.coverage}, limit {option.check limits.coverage.limit}.\n- Height: {option.check used.height}, limit {option.check limits.height.limit}.\n\nThe check found no broken rule and left no rule unchecked. It noted one condition: \"{option.check notes.0}\".\n\nThe check marks its result as unverified, so the bye-law values behind these limits still need to be confirmed by a person. The check does not say which values those are. I have not seen the contents of the report, so please look in it for the programme of rooms and the list of assumed or unverified values. Whether the design is acceptable is for the authority to decide."
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:18:09.948468+00:00",
+   "ended_at": "2026-12-25T00:18:09.958816+00:00"
+  }
+ ],
+ "rule-adviser": [
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 4,
+   "title": "Bye-law limits that matter for this house",
+   "step": 1,
+   "call": 1,
+   "tool": "option.check",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:18:04.621383+00:00",
+   "ended_at": "2026-12-25T00:18:04.647592+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 4,
+   "title": "Bye-law limits that matter for this house",
+   "step": 1,
+   "call": 2,
+   "tool": "rules.results",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:18:04.680599+00:00",
+   "ended_at": "2026-12-25T00:18:04.720644+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 4,
+   "title": "Bye-law limits that matter for this house",
+   "step": 1,
+   "call": 3,
+   "tool": "rules.table",
+   "state": "done",
+   "arguments": {},
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:18:04.751330+00:00",
+   "ended_at": "2026-12-25T00:18:04.962678+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 4,
+   "title": "Bye-law limits that matter for this house",
+   "step": 1,
+   "call": 4,
+   "tool": "children",
+   "state": "done",
+   "arguments": {
+    "id": "site"
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:18:04.996211+00:00",
+   "ended_at": "2026-12-25T00:18:05.041074+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 4,
+   "title": "Bye-law limits that matter for this house",
+   "step": 2,
+   "call": 1,
+   "tool": "object",
+   "state": "done",
+   "arguments": {
+    "id": "634c54ca437a53a0a907d0d2750b3674"
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:18:08.718276+00:00",
+   "ended_at": "2026-12-25T00:18:08.743752+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 4,
+   "title": "Bye-law limits that matter for this house",
+   "step": 3,
+   "call": 1,
+   "tool": "task.finish",
+   "state": "done",
+   "arguments": {
+    "summary": "No rule was reported broken and I changed nothing. Storeys are the tightest limit.\n- Storeys: {object parameters.floors} floors, the most the height condition allows: \"{rules.results check.height.trace.used.0.condition}\". No stilts are modelled, and a ground floor with bedrooms and living rooms is counted here as a storey. The check does not test this; ask the authority if the height limit applies without stilts.\n- Height, clause {rules.results check.height.trace.used.0.clause}: limit {option.check limits.height.limit}, design {option.check used.height}.\n- Floor area, clause {rules.results check.far.trace.used.0.clause}: base limit {option.check limits.far.limit}, design {option.check used.far}. No extra floor area to buy.\n- Coverage, clause {rules.results check.coverage.trace.used.0.clause}: limited by the setbacks to {option.check limits.coverage.limit}, design {option.check used.coverage}.\n- Setbacks, clause {rules.results check.coverage.trace.used.1.clause}: front {rules.results envelope.setbacks.0}, side {rules.results envelope.setbacks.1}, rear {rules.results envelope.setbacks.3}, second road {rules.results envelope.setbacks.7}. The house lies inside these lines; its exact distances were not given.\n- Parking: not checked, so no limit or value.\n- Open or green space: no rule appeared in what I read, but the rule table was cut short. Ask the authority.\nAlso not checked: basement, distance between buildings, fire safety certificate, penalties, and whether the layout is already approved, which can affect the corner setback.\nEvery bye-law value used here is still unverified and needs confirming against the bye-law."
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:18:30.835719+00:00",
+   "ended_at": "2026-12-25T00:18:30.851119+00:00"
+  }
+ ],
+ "supervisor": [
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 0,
+   "title": "Plan and recommend",
+   "step": 1,
+   "call": 1,
+   "tool": "team.assign",
+   "state": "done",
+   "arguments": {
+    "tasks": [
+     {
+      "text": "Turn the client's brief into rows of the programme: every room with its floor, count and size as the brief says them. Include the staff room and its toilet, the sit-out, the open terrace and the covered parking. Where the brief gives no size, say so and do not make one up.",
+      "agent": "brief-reader",
+      "title": "Programme of rooms from the brief"
+     },
+     {
+      "text": "Place the house as a single compact element on the plot, inside the setbacks and within the bye-law. It has a ground, a first and a second floor. It must hold the floor area of the programme made from the brief, without penalty or purchased floor area. Do not fill the permitted floor area for its own sake: keep the footprint small, so that as much of the plot as possible stays open for a garden, a lawn and cars. Report the floor area, coverage, height and any finding.",
+      "after": 1,
+      "agent": "massing-designer",
+      "asked": {
+       "blocks": 1,
+       "floors": 3
+      },
+      "title": "Single compact house"
+     },
+     {
+      "text": "Place the house as two equal elements on the plot, inside the setbacks and within the bye-law. Each has a ground, a first and a second floor. Together they must hold the floor area of the programme made from the brief, without penalty or purchased floor area. Keep the elements narrow, so that the main rooms can have air from two sides, with garden kept open around and between them. Do not fill the permitted floor area for its own sake. Report the floor area, coverage, height and any finding.",
+      "after": 1,
+      "agent": "massing-designer",
+      "asked": {
+       "blocks": 2,
+       "floors": 3
+      },
+      "title": "House in two wings"
+     }
+    ]
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:16:24.854930+00:00",
+   "ended_at": "2026-12-25T00:16:24.920540+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 0,
+   "title": "Plan and recommend",
+   "step": 2,
+   "call": 1,
+   "tool": "team.assign",
+   "state": "done",
+   "arguments": {
+    "tasks": [
+     {
+      "text": "Explain which bye-law limits matter most for this family house on a corner plot, and how near the design comes to each: floor area, coverage, height, number of storeys, setbacks, parking, and any rule on open or green space. For each, name the rule, its limit and the design's value. Explain the condition noted on the height and storeys, including stilts, and what it means for a house with bedrooms and living rooms on the ground floor. Say which rules could not be checked and which values are still unverified. The client does not want to pay any penalty or buy extra floor area. The check gave no findings, so do not make a correction unless you find a rule that is broken.",
+      "after": 2,
+      "agent": "rule-adviser",
+      "title": "Bye-law limits that matter for this house"
+     },
+     {
+      "text": "Make the feasibility report of the model as it stands: a compact family house with a ground, a first and a second floor, together with the programme of rooms made from the client's brief. Include the floor area, coverage and height against their limits, the conditions noted by the check, and the values that are assumed or unverified.",
+      "after": 2,
+      "agent": "report-maker",
+      "title": "Feasibility report of the compact house"
+     },
+     {
+      "text": "Explain what is missing, broken or not checked before this house can be handed in. Look at the room layouts, stairs, covered parking and the guest's car place, separate entry and exit gates for cars and a small gate for people on foot, garden and trees, open terrace, sit-out, staff room and its toilet, openings and shading, and the bye-law values that a person must still confirm. Say what stops the design from being handed in and what can follow later, in order of importance. Change nothing.",
+      "after": 2,
+      "agent": "ready-to-submit",
+      "title": "What is missing before handing in"
+     }
+    ]
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:18:00.551275+00:00",
+   "ended_at": "2026-12-25T00:18:00.561707+00:00"
+  },
+  {
+   "run": "53bf9b8547b14c458aae79ba48363c7c",
+   "task": 0,
+   "title": "Plan and recommend",
+   "step": 3,
+   "call": 1,
+   "tool": "team.finish",
+   "state": "done",
+   "arguments": {
+    "summary": "I recommend the single compact house: it has {task 2 figures.floor_area} of floor area against {task 3 figures.floor_area} for the two wings, covers less of the plot and needs no link between wings, while the wings are narrower and may make air from two sides easier, which was not checked. Both passed the check with no findings and stay within the base floor area of {task 2 figures.permitted_floor_area}, but the storeys are the limit to settle first: the height rule carries the note \"{task 2 notes.0}\", no stilts are modelled, and parking was not checked. The programme and the feasibility report are made; before handing in, the rooms, stairs, covered parking and gates must be drawn, a person must confirm the bye-law values, which are all unverified, the empty project and site details must be filled in, and the client must settle the floor for the staff room and the sizes the brief leaves out.",
+    "recommended": 2
+   },
+   "error": null,
+   "option": null,
+   "sequences": [],
+   "at": "2026-12-25T00:18:37.699901+00:00",
+   "ended_at": "2026-12-25T00:18:37.710346+00:00"
+  }
+ ]
+}

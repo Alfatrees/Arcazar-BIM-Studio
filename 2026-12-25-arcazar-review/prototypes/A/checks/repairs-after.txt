@@ -1,0 +1,47 @@
+pass 1440: first press chooses the house 
+pass 1440: dragging it moves the house, with its rooms 
+pass 1440: the plan stays 
+pass 1440: the house stays chosen 
+pass 1440: the layout issues stay 
+pass 1440: one step to undo 
+pass 1440: undo brings it back 
+pass 1440: second press chooses the room 
+pass 1440 touch: first press chooses the house 
+pass 1440 touch: second press chooses the room 
+pass 1024: first press chooses the house 
+pass 1024: dragging it moves the house, with its rooms 
+pass 1024: the plan stays 
+pass 1024: the house stays chosen 
+pass 1024: the layout issues stay 
+pass 1024: one step to undo 
+pass 1024: undo brings it back 
+pass 1024: second press chooses the room 
+pass 1024 touch: first press chooses the house 
+pass 1024 touch: second press chooses the room 
+pass 390: first press chooses the house 
+pass 390: dragging it moves the house, with its rooms 
+pass 390: the plan stays 
+pass 390: the house stays chosen 
+pass 390: the layout issues stay 
+pass 390: one step to undo 
+pass 390: undo brings it back 
+pass 390: second press chooses the room 
+pass 390 touch: first press chooses the house 
+note 390 touch: the values cover this point now
+pass the name under the pointer is what a press takes: house 
+pass from one room straight to the next 
+pass after Escape the house again 
+pass nothing chosen: a drag still pans 
+pass no error 
+pass area class left open: verdict names it 
+pass Rules does not say Permitted 
+pass Report does not say Permitted 
+pass the chat does not say that no rule is broken 
+pass Rules asks for it there 
+pass chosen: Permitted, unverified 
+pass road taken away: verdict names it 
+pass no error 
+pass no "block" on index.html 
+pass the planned tool keeps its name 
+pass no "block" on states.html 
+all passed

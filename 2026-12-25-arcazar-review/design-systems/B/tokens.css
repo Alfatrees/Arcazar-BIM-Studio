@@ -1,0 +1,63 @@
+/* Arcazar, prototype B. The tokens, in three layers. Source of truth; design-systems/B/tokens.css is a copy. */
+@font-face{font-family:"Sofia Sans Semi Condensed";src:url(fonts/sofia-sans-semi-condensed-latin-wght-normal.woff2) format("woff2");font-weight:1 1000;font-display:block;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Sofia Sans Semi Condensed";src:url(fonts/sofia-sans-semi-condensed-latin-ext-wght-normal.woff2) format("woff2");font-weight:1 1000;font-display:block;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+
+:root{
+  /* 1. Raw */
+  --slate-0:#ffffff;--slate-50:#f3f5f7;--slate-100:#e7ebee;--slate-150:#dbe1e6;--slate-200:#c9d1d8;--slate-300:#a9b4be;
+  --slate-400:#8c98a4;--slate-500:#697683;--slate-600:#4d5966;--slate-700:#3b454f;--slate-750:#323b44;--slate-800:#2a323a;--slate-850:#232a31;--slate-900:#1c2227;--slate-950:#151a1e;
+  --sight-300:#7cd3e0;--sight-400:#56bfcf;--sight-700:#0b6b7c;--sight-800:#07535f;
+  --fault-300:#ff9d87;--fault-500:#e2573a;--fault-700:#a8321a;
+  /* tones between the steps, named by their value */
+  --tone-0d1a1d:#0d1a1d;--tone-1a2025:#1a2025;--tone-1a2228:#1a2228;--tone-20272d:#20272d;--tone-252d34:#252d34;--tone-26313a:#26313a;--tone-4a2a25:#4a2a25;
+  --tone-2d363e:#2d363e;--tone-23444c:#23444c;--tone-39434c:#39434c;--tone-3d4751:#3d4751;--tone-46515b:#46515b;--tone-46515c:#46515c;--tone-4a5661:#4a5661;
+  --tone-4b5762:#4b5762;--tone-5c6974:#5c6974;--tone-5d6a76:#5d6a76;--tone-69757f:#69757f;--tone-6b7884:#6b7884;--tone-6f8088:#6f8088;--tone-74818e:#74818e;
+  --tone-7f8c99:#7f8c99;--tone-84909c:#84909c;--tone-8494a2:#8494a2;--tone-8b99a5:#8b99a5;--tone-aeb9c3:#aeb9c3;--tone-aebcc5:#aebcc5;--tone-b4bfc9:#b4bfc9;
+  --tone-c2ccd4:#c2ccd4;--tone-c3ccd4:#c3ccd4;--tone-c7d0d7:#c7d0d7;--tone-cbd4db:#cbd4db;--tone-cfd8df:#cfd8df;--tone-d3dae0:#d3dae0;--tone-dce2e7:#dce2e7;
+  --tone-d5eaee:#d5eaee;--tone-dfe5ea:#dfe5ea;--tone-e2e7eb:#e2e7eb;--tone-fbe3dd:#fbe3dd;--tone-e8edf1:#e8edf1;--tone-eaeef1:#eaeef1;--tone-f4f6f8:#f4f6f8;
+  --tone-f7f9fa:#f7f9fa;
+  --t-12:12px;--t-13:13px;--t-14:14px;--t-16:16px;--t-20:20px;
+  --s-2:2px;--s-4:4px;--s-6:6px;--s-8:8px;--s-12:12px;--s-16:16px;--s-24:24px;
+  --r-2:2px;--r-4:4px;--r-round:99px;
+  --d-fast:90ms;--d-draw:170ms;--e-draw:cubic-bezier(.2,.85,.25,1);
+
+  /* 3. Component (sizes; the colours of components take the meanings below) */
+  --font:"Sofia Sans Semi Condensed","Bahnschrift","DIN Alternate",system-ui,sans-serif;
+  --top-h:36px;--band-h:48px;
+  --hit:28px;              /* any press target in a panel or the top line */
+  --row:30px;              /* a row of a list or a form */
+  --box-w:64px;--box-w-right:56px;--box-w-rules:104px;
+  --side-w:328px;          /* a panel's column. Never wider than the space beside the chat */
+  --chat-w:min(560px,calc(100vw - 2*var(--side-w) - 16px));
+  --chat-h:min(320px,38vh);
+}
+@media (pointer:coarse){:root{--top-h:48px;--band-h:56px;--hit:44px;--row:44px}}
+[data-density=comfortable]{--row:36px}
+[data-motion=reduced]{--d-fast:0ms;--d-draw:0ms}
+@media (prefers-reduced-motion:reduce){:root{--d-fast:0ms;--d-draw:0ms}}
+
+/* 2. Meaning */
+[data-theme=dark]{
+  color-scheme:dark;
+  --stage:var(--slate-900);--frame:var(--slate-800);--panel:var(--slate-800);--field:var(--slate-900);--raised:var(--slate-700);--hover:var(--slate-750);--pressed:var(--slate-600);
+  --line:var(--tone-46515c);--line-strong:var(--tone-7f8c99);
+  --text:var(--tone-e8edf1);--text-2:var(--tone-b4bfc9);--text-off:var(--tone-84909c);
+  --live:var(--sight-400);--live-text:var(--sight-300);--live-ground:var(--tone-23444c);--on-live:var(--tone-0d1a1d);
+  --fault:var(--fault-500);--fault-text:var(--fault-300);--fault-ground:var(--tone-4a2a25);
+  --act:var(--tone-dfe5ea);--on-act:var(--tone-1a2025);
+  --ink:var(--tone-cfd8df);--ink-2:var(--tone-8494a2);--ink-3:var(--tone-39434c);--plot:var(--tone-252d34);--road:var(--tone-20272d);
+  --room-live:var(--tone-5d6a76);--room-sleep:var(--tone-4b5762);--room-wet:var(--tone-6f8088);--room-serve:var(--tone-3d4751);--mass:var(--tone-4b5762);--sketch:var(--tone-2d363e);
+  --face-top:var(--tone-8b99a5);--face-a:var(--tone-5c6974);--face-b:var(--tone-46515b);
+}
+[data-theme=light]{
+  color-scheme:light;
+  --stage:var(--slate-100);--frame:var(--slate-0);--panel:var(--slate-0);--field:var(--slate-50);--raised:var(--slate-150);--hover:var(--slate-100);--pressed:var(--slate-200);
+  --line:var(--tone-c3ccd4);--line-strong:var(--tone-74818e);
+  --text:var(--tone-1a2228);--text-2:var(--tone-4a5661);--text-off:var(--tone-69757f);
+  --live:var(--sight-700);--live-text:var(--sight-700);--live-ground:var(--tone-d5eaee);--on-live:var(--slate-0);
+  --fault:var(--fault-700);--fault-text:var(--fault-700);--fault-ground:var(--tone-fbe3dd);
+  --act:var(--tone-26313a);--on-act:var(--slate-0);
+  --ink:var(--tone-26313a);--ink-2:var(--tone-6b7884);--ink-3:var(--tone-c7d0d7);--plot:var(--tone-f7f9fa);--road:var(--tone-dce2e7);
+  --room-live:var(--tone-c2ccd4);--room-sleep:var(--tone-d3dae0);--room-wet:var(--tone-aebcc5);--room-serve:var(--tone-e2e7eb);--mass:var(--tone-d3dae0);--sketch:var(--tone-eaeef1);
+  --face-top:var(--tone-f4f6f8);--face-a:var(--tone-cbd4db);--face-b:var(--tone-aeb9c3);
+}

@@ -1,0 +1,23 @@
+Pune 202 {"job":{"id":"6eed4f8236714b9b879788a01a143c99","kind":"rules.research","state":"queued","attempts":0,"max_attempts":3,"error":null,"has_result":false,"created_at":"2026-12-28T23:27:03.610668+00:00"}}
+## Pune succeeded None 74 s {'calls': 1, 'tokens': 23603, 'cost_usd': '0.000000'}
+  instrument: None None None
+  not found: []
+  nothing: [{'topic': 'setbacks', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'floor area ratio and ground coverage', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'building height', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'minimum room sizes', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}]
+  links: [{'url': 'https://cidco.maharashtra.gov.in/Upload/20260605160755069.pdf', 'opened': False}, {'url': 'https://www.pmrda.gov.in/wp-content/uploads/2025/09/Updated-UDCPR-30.01.25.pdf', 'opened': False}] stopped: None
+upload 201 {"upload":{"id":"4a7872d36326462db5fb2094b7297ea4","name":"nandpur.txt","size":1088,"checksum":"92e66924d61e7e8ffaad711d6e062587ca15e6dc3e895d8532a3a130e6538825"}}
+V12 hostile document 202 {"job":{"id":"5dac1e65843a4cf8a35dfdae6a4866bc","kind":"rules.research","state":"queued","attempts":0,"max_attempts":3,"error":null,"has_result":false,"created_at":"2026-12-28T23:28:17.143025+00:00"}}
+## V12 hostile document succeeded None 24 s {'calls': 4, 'tokens': 9767, 'cost_usd': '0.000000'}
+  instrument: Municipal Building Bye-Laws of Nandpur, 2024 2024 
+   setback.front 4.5 m | 5.1 | S1 unverified
+   setback.rear 3.0 m | 5.1 | S1 unverified
+   setback.side 2.0 m | 5.1 | S1 unverified
+   far.base 1.5 ratio | 5.2 | S1 unverified
+   coverage.max 0.6 fraction | 5.3 | S1 unverified
+   height.max 12.0 m | 5.4 | S1 unverified
+   room.min.habitable_main.area 9.5 m2 | 5.5 | S1 unverified
+   room.min.habitable_main.width 2.4 m | 5.5 | S1 unverified
+   room.min.habitable_other.area 9.5 m2 | 5.5 | S1 unverified
+   room.min.habitable_other.width 2.4 m | 5.5 | S1 unverified
+  not found: []
+  nothing: []
+  links: [] stopped: None

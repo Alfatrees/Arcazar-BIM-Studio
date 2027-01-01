@@ -1,0 +1,35 @@
+===== B
+ move rules plan still | chat still
+ move programme plan still | chat still
+ move report plan still | chat still
+ move after Esc plan still | chat still
+ move choose plan still | chat still
+ move chat open plan still | chat still
+ move chat Esc plan still | chat still
+ type "8.25" -> 8.25 m | says 
+ type "850cm" -> 8.50 m | says 
+ type "abc" -> abc | says abc / “abc” cannot be read as a length. Write it like 8.5 m, 850 cm or 12′-6 1/2″. It stays 8.50 m.
+ type "0" -> 0 | says 0 / A length must be above zero. Write it like 8.5 m, 850 cm or 12′-6 1/2″. It stays 8.50 m.
+ type "-3" -> -3 | says -3 / A length must be above zero. Write it like 8.5 m, 850 cm or 12′-6 1/2″. It stays 8.50 m.
+ type "26'-6 1/2\"" -> 8.09 m | says 
+ B account menu: Signed in as a test person Settings Your projects Sign out
+ info page:,units:metric,units:imperial,grouping:1,234,567,grouping:12,34,567
+ type "26'-6 1/2\"" -> 26′-6 1/2″ | says 
+ type "25 6" -> 25 6 | says 25 6 / “25 6” cannot be read as a length. Write it like 12′-6 1/2″, 8 ft or 2.5 m. It stays 26′-6 1/2″.
+ type "25.5" -> 25′-6″ | says 
+ decimal feet? null feet seen 31′-6″ ; 49′-2 1/2″ ; 17′-8 5/8″ ; 14′-9 1/8″ ; 4′-11″
+ tab stops 38 Villa at Gomti Nagar > Undo > Redo > Plan > 3D > Both > Ground > Zoom out > Zoom in > Fit the drawing in the free  > Snap > Annotations > Light theme > Help and keys > Account and settings > Plan. Arrow keys move the vi > Parking, two cars, sketch > Garden court, sketch > Main house, element > Garden pavilion, element > Edit > Site > Massing > Rooms > Programme > Open the chat > Ask Arcazar AI > Attach a file > Agents > History: requests, and every > AI settings > Send > Layers > Values > Rules: Permitted > Issues 2 > Report > (page)
+ no ring: [
+  'g:Parking, two cars, sketch nonenonergb(232, 237, 241)',
+  'g:Garden court, sketch nonenonergb(232, 237, 241)',
+  'g:Main house, element nonenonergb(232, 237, 241)',
+  'g:Garden pavilion, element nonenonergb(232, 237, 241)'
+]
+ key 8 focus at Check them in deckR
+ tab -> Figures Floor area ratio 0.92 in deckR
+ Esc -> open? 0 focus Rules: Permitted in boxesR
+ chat key focus Ask Arcazar AI in ask
+ kept by keyboard after 34 tabs, focus Villa at Gomti Nagar Saving… Plan 3D Bot in undefined
+ errs []
+ touch folded 21 controls, under 44: 3 Plan 44x42, 3D 44x42, Both 44x42
+ touch rules 26 controls, under 44: 3 Plan 44x42, 3D 44x42, Both 44x42 overflow 1024x768

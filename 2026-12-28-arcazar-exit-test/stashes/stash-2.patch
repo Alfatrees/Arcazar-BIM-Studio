@@ -1,0 +1,257 @@
+diff --git a/packs/report-templates/feasibility-1/template.json b/packs/report-templates/feasibility-1/template.json
+index 9a1dd562..5c2e1919 100644
+--- a/packs/report-templates/feasibility-1/template.json
++++ b/packs/report-templates/feasibility-1/template.json
+@@ -1,7 +1,7 @@
+ {
+   "format": 1,
+   "id": "feasibility-1",
+-  "version": "7",
++  "version": "8",
+   "title": "Feasibility study",
+   "author_line": "Prepared by {name} with Arcazar BIM Studio",
+   "date_line": "{date}",
+@@ -15,6 +15,8 @@
+   "text_pt": {"title": 18, "heading": 11, "body": 9, "small": 7},
+   "line_mm": 4.2,
+   "drawing_frame_mm": [170, 105],
++  "low_frame_mm": [170, 46],
++  "most_pages": 3,
+   "page_titles": ["Site and plot", "Rules and areas", "Massing and elements"],
+   "title_block": {
+     "project": "Project",
+diff --git a/services/api/src/api/documents/build.py b/services/api/src/api/documents/build.py
+index 268ded99..85be5663 100644
+--- a/services/api/src/api/documents/build.py
++++ b/services/api/src/api/documents/build.py
+@@ -56,6 +56,7 @@ class Report:
+     pdf: bytes
+     xlsx: bytes
+     manifest: dict[str, Any]
++    pages: int
+ 
+ 
+ def _unprintable(error: core.CoreError) -> DocumentError:
+@@ -573,12 +574,18 @@ def _key_lines(
+     return lay.fit(name or figure_labels.get(entry["figure"], ""), "small", 62.0)
+ 
+ 
++def _frame(lay: Layout, drawing: dict[str, Any]) -> tuple[float, float]:
++    """The frame a drawing was made for: its own, or the template's."""
++    width, height = drawing.get("frame_mm") or lay.template["drawing_frame_mm"]
++    return float(width), float(height)
++
++
+ def _drawing_height(
+     lay: Layout, drawing: dict[str, Any], names: dict[str, str], figure_labels: dict[str, str]
+ ) -> float:
+     """The room a drawing takes: its band, its frame and the lines of its key. A key too long
+     for any page goes on over the next, so only its first lines are asked for."""
+-    frame_h = float(lay.template["drawing_frame_mm"][1])
++    _, frame_h = _frame(lay, drawing)
+     key = sum(len(_key_lines(lay, e, names, figure_labels)) for e in drawing.get("key", []))
+     whole = DRAWING_BAND + frame_h + lay.line * (key + 1.5)
+     return whole if whole <= lay.top - lay.bottom else DRAWING_BAND + frame_h + lay.line * 3.5
+@@ -596,7 +603,7 @@ def _drawing(
+     the frame with the lines, faces back to front and labels (each name in capitals above its
+     figure, or the label's number); the key beneath when a label had no room."""
+     t = lay.template
+-    frame_w, frame_h = (float(v) for v in t["drawing_frame_mm"])
++    frame_w, frame_h = _frame(lay, drawing)
+     band = DRAWING_BAND
+     key = drawing.get("key", [])
+     lay.room(_drawing_height(lay, drawing, names, figure_labels))
+@@ -819,7 +826,7 @@ def _pdf(
+     template: Template,
+     author: str,
+     date: str,
+-) -> tuple[bytes, dict[str, int], dict[str, dict[str, Any]]]:
++) -> tuple[bytes, dict[str, int], dict[str, dict[str, Any]], int]:
+     fonts = _fonts(template)
+     lay = Layout(template, fonts)
+     names = _label_names(data)
+@@ -896,7 +903,7 @@ def _pdf(
+         pdf = core.pdf_write(document, fonts)
+     except core.CoreError as error:
+         raise _unprintable(error) from None
+-    return pdf, lay.printed, lay.lines
++    return pdf, lay.printed, lay.lines, count
+ 
+ 
+ # Spreadsheet -----------------------------------------------------------------------------
+@@ -1084,7 +1091,7 @@ def build(
+     core could not prepare.
+     """
+     _check_sections(data)
+-    pdf, printed, lines = _pdf(data, drawings, template, author, date)
++    pdf, printed, lines, pages = _pdf(data, drawings, template, author, date)
+     xlsx, cells = _sheet(data, template)
+     figures = []
+     for section in data["sections"]:
+@@ -1114,7 +1121,7 @@ def build(
+         "date": date,
+         "figures": figures,
+     }
+-    return Report(pdf, xlsx, manifest)
++    return Report(pdf, xlsx, manifest, pages)
+ 
+ 
+ def read_back(pdf: bytes, xlsx: bytes, manifest: dict[str, Any]) -> list[DocumentError]:
+diff --git a/services/api/src/api/documents/template.py b/services/api/src/api/documents/template.py
+index 6990802f..96e5eb27 100644
+--- a/services/api/src/api/documents/template.py
++++ b/services/api/src/api/documents/template.py
+@@ -30,6 +30,8 @@ REQUIRED = (
+     "text_pt",
+     "line_mm",
+     "drawing_frame_mm",
++    "low_frame_mm",
++    "most_pages",
+     "pages",
+     "drawing_titles",
+     "scale_line",
+@@ -157,6 +159,10 @@ def _bad_value(s: dict[str, Any]) -> str | None:
+         return "line_mm"
+     if not _numbers(s["drawing_frame_mm"], 2):
+         return "drawing_frame_mm"
++    if not _numbers(s["low_frame_mm"], 2):
++        return "low_frame_mm"
++    if not _numbers([s["most_pages"]]):
++        return "most_pages"
+     pages = s["pages"]
+     if (
+         not isinstance(pages, list)
+diff --git a/services/api/src/api/reports/__init__.py b/services/api/src/api/reports/__init__.py
+index 9fa22000..062b6fb2 100644
+--- a/services/api/src/api/reports/__init__.py
++++ b/services/api/src/api/reports/__init__.py
+@@ -200,9 +200,10 @@ async def _make(
+         )
+     except documents.DocumentError as error:
+         raise JobFault(error.code, error.message) from None
+-    for view in () if failed else FRAME_VIEWS:
++
++    async def drawn(view: str, frame: list[float]) -> None:
+         try:
+-            drawings[view] = await model.drawing(view, frame, measures)
++            drawings[view] = {**await model.drawing(view, frame, measures), "frame_mm": frame}
+         except CoreError as error:
+             # The drawing module's own code and plain words, as a failed section has them
+             # (Claude's try-out of 2026-12-21).
+@@ -211,17 +212,25 @@ async def _make(
+                 f"The report stopped at {VIEW_NAMES[view]}: {error.message}"
+                 " Your model is not affected.",
+             ) from None
+-    try:
+-        report = await asyncio.to_thread(
+-            documents.build,
+-            data,
+-            drawings,
+-            template,
+-            author=author,
+-            date=date,
+-        )
+-    except documents.DocumentError as error:
+-        raise JobFault(error.code, error.message) from None
++
++    async def built() -> documents.Report:
++        try:
++            return await asyncio.to_thread(
++                documents.build, data, drawings, template, author=author, date=date
++            )
++        except documents.DocumentError as error:
++            raise JobFault(error.code, error.message) from None
++
++    for view in () if failed else FRAME_VIEWS:
++        await drawn(view, frame)
++    report = await built()
++    if report.pages > template["most_pages"]:
++        # A few rows too many for the page of the massing: a lower drawing makes room for them.
++        # A report that needs more pages all the same keeps the large one (B0.26 F18).
++        await drawn("axonometric", [float(v) for v in template["low_frame_mm"]])
++        lower = await built()
++        if lower.pages <= template["most_pages"]:
++            report = lower
+     faults = await asyncio.to_thread(documents.read_back, report.pdf, report.xlsx, report.manifest)
+     if faults:
+         raise JobFault(faults[0].code, faults[0].message)
+diff --git a/tests/reports/test_architect_report.py b/tests/reports/test_architect_report.py
+index 450e5b84..76fe8309 100644
+--- a/tests/reports/test_architect_report.py
++++ b/tests/reports/test_architect_report.py
+@@ -3,6 +3,7 @@ Checks V30, V32, V33, V34, V35 and V36. The figures and drawings come from the c
+ `report_kit`, as the job asks for them; nothing here computes a figure.
+ """
+ 
++import asyncio
+ import importlib.util
+ import io
+ import json
+@@ -12,6 +13,7 @@ from typing import Any
+ import pytest
+ from api import core, documents
+ from api.documents.build import Layout, _fonts, _table
++from api.reports import _make as _job
+ from openpyxl import load_workbook
+ from pypdf import PdfReader
+ from reports.report_kit import (
+@@ -20,6 +22,7 @@ from reports.report_kit import (
+ from reports.report_kit import (
+     F2,
+     F2_EDGES,
++    OPTION,
+     ROOT,
+     TEMPLATE,
+     ask,
+@@ -603,6 +606,51 @@ def test_b015_v9_a_project_without_a_programme_has_the_section_and_says_so():
+     assert 2 <= len(_pages(report.pdf)) <= 3
+ 
+ 
++class _Model:
++    """A project as the report's job asks it (`api.core.Model`)."""
++
++    def __init__(self, project: Any) -> None:
++        self.project = project
++
++    async def report_data(self, option: str) -> dict[str, Any]:
++        return ask(self.project, "report_data", {"option": option})
++
++    async def drawing(self, view: str, frame: list[float], labels: Any) -> dict[str, Any]:
++        return ask(self.project, "drawing", {"view": view, "frame_mm": frame, "labels": labels})
++
++
++def _as_the_job(project: Any) -> documents.Report:
++    _, report = asyncio.run(_job(_Model(project), OPTION, _template(), AUTHOR, DATE))
++    return report
++
++
++def test_b026_f18_an_ordinary_house_with_its_programme_keeps_to_three_pages():
++    # The house of the exit test (E7): 17 rows, the longest name on two lines.
++    names = ["Foyer", "Living room", "Dining", "Kitchen", "Utility and wash area", "Bedroom"]
++    names += ["Common toilet", "Puja room", "Staircase hall", "Staircase hall above"]
++    names += ["Master bedroom", "Attached toilet", "Second bedroom", "Dressing", "Lounge"]
++    # Two more stand for the three rooms drawn in it, where this project says "No items yet".
++    names += ["Passage", "Balcony", "Store", "Terrace"]
++    rows = [{"name": n, "type": "store", "count": 1, "size": {"area": 9}} for n in names]
++    report = _as_the_job(_with_programme(rows))
++    pages = _pages(report.pdf)
++    assert len(pages) == 3
++    assert "Massing from the south-west" in pages[2] and "Gross" in pages[2]
++    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
++
++
++def test_b026_f18_a_report_that_needs_more_pages_keeps_its_large_drawing():
++    rows = [
++        {"name": f"Room {i}", "type": "store", "count": 1, "size": {"area": 9}} for i in range(60)
++    ]
++    project = _with_programme(rows)
++    _, drawings, _ = _make(project)
++    report = _as_the_job(project)
++    pages = _pages(report.pdf)
++    assert len(pages) > 3
++    assert f"Scale 1:{drawings['axonometric']['scale']}" in pages[2]
++
++
+ def test_b015_v9_a_long_programme_runs_on_and_reads_back_whole():
+     # 60 rows, two of them equal in every printed cell but their storey.
+     rows = [

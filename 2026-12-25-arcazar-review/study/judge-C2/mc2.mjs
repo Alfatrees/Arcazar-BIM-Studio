@@ -1,0 +1,10 @@
+import{go,main}from'./lib.mjs';import{probeFn}from'../judge/measure.mjs';import fs from'fs';
+const cl=s=>async g=>{await g.locator(s+':visible').first().click({timeout:3000})};
+const st={folded:async()=>{},rules:cl('#rail-rules'),programme:cl('#rail-programme'),chat:cl('[aria-label="Open the conversation"]'),site:cl('#rail-site'),layers:cl('#rail-layers'),issues:cl('#rail-issues'),report:cl('#rail-report'),library:cl('#rail-library'),activity:cl('#rail-activity'),views:cl('#rail-views'),elements:cl('#rail-elements'),element:async g=>{await g.tap(6,21)},room:async g=>{await g.tap(4,10)},elementRules:async g=>{await cl('#rail-rules')(g);await g.tap(6,21)},all3:async g=>{await cl('#rail-rules')(g);await g.tap(6,21);await cl('[aria-label="Open the conversation"]')(g)},options:async g=>{await cl('[aria-label="Open the conversation"]')(g);await cl('[data-do="ai:massing"]')(g);await g.w(8500)},five:async g=>{await cl('[aria-label="Open the conversation"]')(g);await cl('[data-do="ai:five"]')(g);await g.w(4500)}};
+const[,,W,H,T,th]=process.argv;
+await main(async()=>{const g=await go({w:+W,h:+H,touch:T==='1',theme:th});const res={};
+for(const[k,f]of Object.entries(st)){await g.reload();await g.w(300);if(th==='dark'&&await g.ev(()=>S.theme)!=='dark')console.log('theme?');try{await f(g)}catch(e){console.log('FAIL',k,e.message.split('\n')[0]);continue}await g.mouse.move(W*.62,H*.13);await g.w(350);const r=await g.evaluate(probeFn);r.errs=g.errs;res[k]=r;await g.shot(`m-${W}-${th}-${k}`);}
+await g.b.close();fs.writeFileSync(`measure-${W}-${th}.json`,JSON.stringify(res,null,1));
+console.log(W,th,'free',Object.entries(res).map(([k,r])=>k+' '+r.free).join(', '));
+for(const key of['covered','cut','small','contrast','out','lab','tiny','errs']){const m={};for(const[k,r]of Object.entries(res))for(const x of r[key])(m[x]??=[]).push(k);const e=Object.entries(m);console.log('--',key,e.length);for(const[x,w]of e.slice(0,16))console.log('  ',x,'|',w.length,w.slice(0,3).join('; '))}
+console.log('scroll',Object.entries(res).filter(([k,r])=>r.scroll).map(x=>x[0]));});

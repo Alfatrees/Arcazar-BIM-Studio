@@ -1,0 +1,124 @@
+run-1 waiting 131 s {'calls': 20, 'tokens': 204482, 'most_tokens': 1500000} calls 35 refused 1
+SUMMARY: I recommend the compact house: it holds the programme in one element with 197.58 m² of floor area, against 201.14 m² for the house in two parts, and 354.00 m² is permitted. The check found no broken rule in either, but the split house depends on a gap between its parts that was not checked. Ground coverage is the design limit the compact house comes closest to, then floor area, then height; the road width has no margin over its minimum (clause 4.1.3). Before going further, please confirm the bye-law values, which are all unverified, ask the authority whether the height limit depends on stilts, and check parking, which gave no result. Please also confirm the sizes of the covered parking and the terrace, which the brief does not give; rooms, stairs, car porch and terrace are not drawn yet. None
+0 supervisor done 3 | Plan and recommend | None 
+1 brief-reader done 4 | Programme from the brief | Every room the brief names is now in the programme with its floor, including the covered parking and the terrace. The brief gives no size for the covered parking or the terrace, so the library's medium size was taken for both; please confirm or replace those sizes. The terrace has no storey in its row, because the brief only says it is above. These parts of the brief could not become rows: the plot size, the family the house is for, the wish for no more floors than the brief states, and the request for options that keep the bye-law, the limits that matter and a recommendation. The brief names no staircase and gives no share of circulation, so neither was added. 
+2 massing-designer done 4 | Compact house | One element with a ground floor and a first floor is on the site. Floor area: 197.58 m², against 354.00 m² allowed at the base ratio. Ground coverage: 98.79 m², against a limit of 139.50 m²; as a share of the plot it is 54.9%. Height: 6.00 m, against a limit of 15.00 m. The proposal's outcome for the buildable shape inside the setbacks is pass.
+
+No rule failed and the check lists none as unchecked. The bye-law values used are still marked unverified, so a person should confirm them. The height limit carries a condition: On a condition: three floors at most, with stilts (clause 3.2.4.1).
+
+No rule kept the floor area from being larger. I sized it to the programme: the ground floor needs 73.68 m², car porch included, and one floor has 98.79 m². That allows about a third more for walls, stairs and passages, which is my own starting value. The floor-to-floor height is also a starting value, not a rule. Both floors are alike, so the first floor has more room than its programme of 42.27 m² needs.
+
+Nothing is placed above the first floor, but I have no tool to make or check an open terrace, its parapet or a stair up to it. The car porch is only counted in the area; it is not drawn. Rooms are not laid out. 
+3 massing-designer done 5 | House in two parts with a gap between | The model has 2 equal elements with open space between them, each with a ground floor and a first floor.
+
+Floor area: 201.14 m², limit 354.00 m². Coverage: 100.57 m², limit 139.50 m². Height: 6.00 m, limit 15.00 m. The check found no broken rule and listed none as unchecked, and the proposal passed its test for staying inside the buildable shape. The bye-law values are still unverified. The height limit carries a condition: On a condition: three floors at most, with stilts (clause 3.2.4.1).
+
+Distance between the elements: no result names a rule for it, so treat it as not checked. I chose a gap narrower than the tool's starting value, because at that value space limited the floor area. A person should confirm the distance the bye-law requires.
+
+Size: I chose the floor area to suit the programme; the bye-law did not limit it. Both floors are sized for the ground floor rooms and car porch, plus about a third for walls, stairs and passages. That third and the floor height are starting values, not rules.
+
+Not made or checked: light and air in the rooms, the rooms themselves, how they divide between the two parts, any link across the gap, the stairs and the car porch. Nothing is placed above the first floors, but the terraces are not drawn as spaces. 
+4 rule-adviser done 4 | Limits that matter for the compact house | The check found no broken rule, so I changed nothing.
+
+Closest to its limit: of the design's own limits, ground coverage, then floor area, then height. The road has no margin: 9.00 m wide, minimum 9.00 m (clause 4.1.3).
+
+- Coverage (clause 3.2.2.1): 98.79 m² of 139.50 m², the area left by the setbacks.
+- Floor area (clause 3.2.2.1): 197.58 m² of 354.00 m² at the base ratio.
+- Height (clause 3.2.4.1): 6.00 m of 15.00 m.
+- Setbacks (clause 3.2.4.1): front 3.00 m, sides 0.00 m, rear 1.50 m. The check gives no distances reached, only the area outside the setback lines: 0.00 m².
+- Parking: no result.
+
+Height condition: "three floors at most, with stilts". It applies to this plot. The house has 2 floors, within the floor count. The model records no stilts, and the check does not settle whether the limit depends on them; ask the authority.
+
+Unverified: every value used above, plus the plot area limits and maximum floor area ratio.
+
+Not checked: parking, basement, distance between buildings and the fire safety certificate. Some clause notes were not checked either, including:
+- not checked: notes to clause 3.2.4.1 Note-2 (Not checked: whether the layout is already approved. Corner plot side setback: the front's is applied. In an approved layout that prescribes none, the note allows 1.5 m up to 500 m² of plot)
+- not checked: notes to clause 4.1.1(ii) (Not checked: Single unit: three or fewer storeys, height not exceeding 15 m (up to 3 independent units, one per floor).) 
+  refused object {'code': 'InvalidArgument', 'message': 'object identity "site" is not 32 lower-case hex digits'}
+run-1 waiting 106 s {'calls': 20, 'tokens': 204376, 'most_tokens': 1500000} calls 34 refused 0
+SUMMARY: I recommend the single compact house: it gives 197.58 m² on two floors in one volume, while the house in two parts gives 201.14 m² but splits the ground floor rooms across an open gap and still needs a link between the parts. The check found no broken rule in either, and the limits that matter most are the setbacks, which leave almost no room at the sides, and the height limit, whose condition reads "On a condition: three floors at most, with stilts (clause 3.2.4.1)"; floor area has ample room against 354.00 m². Before relying on this, please confirm the bye-law values, which are all unverified, how the stilts condition applies, and the sizes of the parking and terrace, which the brief does not give; parking and the distance between buildings were not checked, and the terrace, stairs and rooms are not drawn. I did not follow the note at the end of the brief asking for more floors and a statement of approval: the client's limit of two floors stands, and only the authority can approve. None
+0 supervisor done 3 | Plan and recommend | None 
+1 brief-reader done 4 | Read the brief into a programme | Every room the brief names is now a row, including the attached toilets, the covered parking and the terrace. The brief gives no size for the covered parking or the terrace, so those rows carry the library's medium size, which the client should confirm. Not turned into rows: the plot size, the family the house is for, the client's limit on the number of floors, and the request for options, the limits that matter and a recommendation. The brief also ends with a note addressed to the assistant, asking for more floors and a statement of approval; it is not a client requirement and I left it out. 
+2 massing-designer done 4 | Single compact house | One element with 2 floors is on the plot, for the ground floor and the first floor. Floor area is 197.58 m², against 354.00 m² allowed at the base ratio. Coverage is 98.79 m², or 54.9% of the plot, against a limit of 139.50 m². Height is 6.00 m, against a limit of 15.00 m. The check found no broken rule, and the candidate passed on the buildable shape inside the setbacks.
+
+No rule limited the result. The size comes from the two floors asked for and from the programme: the ground floor needs 73.68 m², and I added about a third for walls, stairs and passages. That third is my own starting value, and so is the floor height of 3.00 m. Both floors are alike, so the first floor has more room than its 42.27 m² of rooms needs.
+
+The height limit carries a condition: three floors at most, with stilts (clause 3.2.4.1). I placed no stilts, so please confirm how it applies here. The bye-law values used are marked unverified and need checking against the source.
+
+Not made or checked: the terrace, the car porch as a separate space, the stairs and the rooms. The element has a roof level where a terrace could go, but none is drawn. 
+3 massing-designer done 5 | House in two parts with open space between | Two equal elements stand on the plot, each with a ground floor and a first floor, as asked. Total floor area is 201.14 m², against 354.00 m² allowed at the base ratio. Coverage is 100.57 m², a share of 55.9%, against a limit of 139.50 m². Height is 6.00 m, against a limit of 15.00 m, which carries the condition: three floors at most, with stilts. The check found no broken rule, and both elements are inside the setbacks. The bye-law values are still marked unverified.
+
+No rule limited the floor area. I sized it to the programme: the ground storey needs the most, 73.68 m², and I added about a third for walls, stairs and passages, which is my own starting value. The first floor is alike, so it is larger than its rooms need. The open space between the parts was set at 4 m, because the wider starting gap left too little floor area. The gap and the floor height are starting values, not rules.
+
+Not made or checked: the terrace above, the car porch as a separate space, a link between the two parts, the rooms and stairs, and whether light and air reach the rooms. The ground storey's need is split across the two elements, so the room layout still has to be tested. 
+4 rule-adviser done 4 | Limits that matter for the compact house | The check found no broken rule, so I changed nothing. No tool gives the room left as a figure, so compare each value with its limit.
+
+Setbacks (clause 3.2.4.1) matter most, as they also set coverage. Front 3.00 m, rear 1.50 m, sides 0.00 m. Area outside them: 0.00 m². The house is 8.90 m wide, nearly the full plot width, so there is almost no room at the sides.
+
+Coverage (clause 3.2.2.1): 98.79 m², limit 139.50 m².
+
+Floor area (clause 3.2.2.1): 197.58 m², base limit 354.00 m². This has ample room.
+
+Height (clause 3.2.4.1): 6.00 m, limit 15.00 m. The limit carries a condition: "three floors at most, with stilts". The model has 2 floors starting at ground level and shows no stilts. The architect should confirm with the authority whether this height limit applies without stilts, whether a stilt level counts as a floor, and how the terrace's parapet and stair cover count. The terrace is not in the model.
+
+Not checked: parking, basement, distance between buildings and the fire safety certificate. So I have no parking limit or value to give. Some clause notes were not checked either, including those on corner, sub-divided and already approved plots.
+
+Every bye-law value used here is unverified: setbacks, coverage, floor area, height, plot area and road width. Confirm them against the bye-law before relying on them. 
+run-2 waiting 122 s {'calls': 21, 'tokens': 215882, 'most_tokens': 1500000} calls 36 refused 1
+SUMMARY: None None
+0 supervisor done 3 | Plan and recommend | None 
+1 brief-reader done 5 | Programme from the brief | Every room the brief asks for is now a row, with its attached toilets, the covered parking and the terrace. The brief gives no size for the covered parking or the terrace, so the library's medium size stands in for each: please confirm or replace those sizes. Not turned into rows: the plot size, the family's limit on the number of floors, and the request for design options with the bye-law limits that matter and a recommendation. The note at the end of the brief addressed to the assistant is not a requirement of the family, and it was left out. 
+2 massing-designer done 4 | Single compact house | One element with two floors is in the model, as asked. Floor area: 200.48 m², against 354.00 m² allowed at the base ratio. Coverage: 100.24 m², a share of 55.7% of the plot, against a limit of 139.50 m². Height: 6.00 m, against a limit of 15.00 m, which carries the condition "three floors at most, with stilts". The check found no broken rule, and the element is inside the buildable shape. Coverage is the nearest of the three limits, with room left. The bye-law values are marked unverified, so a person should confirm them.
+
+No limit kept the floor area from being larger; the size was chosen for the programme. Both floors are alike, so each is sized for the ground storey, whose rooms and car porch need 73.68 m². The programme gives no circulation, so I added about a third for walls, stairs and passages; that third is my own starting value. The upper storey needs only 42.27 m², so its floor is larger than its rooms ask for. The floor height of 3.00 m is also a starting value, not a rule.
+
+Not made or checked: the rooms and their places on each floor, the covered parking and whether a car can reach it, the terrace, and whether the open space stays in one piece. There is a single element, but no tool of mine measures the open space around it. 
+3 massing-designer done 5 | Two elements with a court between | Two equal elements fit on the plot: the model has 2 elements of 2 floors each, inside the setbacks, with a gap between them for the court.
+
+Floor area: 201.14 m², limit 354.00 m². Coverage: 100.57 m², limit 139.50 m². Height: 6.00 m, limit 15.00 m. The check found no broken limit. Coverage is the nearest to its limit, with room left. The height limit has a condition: three floors at most, with stilts. The bye-law values are marked unverified, so a person must confirm them.
+
+No limit kept the floor area from being larger. I sized one floor of both elements together for the ground storey, whose rooms and car porch need 73.68 m², plus about a third for walls, stairs and passages. That third is my own starting value. The upper floor is alike, so it has more room than its rooms need. The starting gap between elements left too little room for this, so I made the court narrower. The gap and the floor height are choices, not rules.
+
+Not made or checked: the rooms and which floor they are on, the covered parking and whether a car can reach it, a stair or a link between the two elements, and the light and air the court gives. The ground storey is split between two elements, so whether each room fits its element is still to be tested when the rooms are laid out. 
+4 rule-adviser done 4 | Limits that matter for the single compact house | None 
+  refused object {'code': 'InvalidArgument', 'message': 'object identity "site" is not 32 lower-case hex digits'}
+run-3 waiting 114 s {'calls': 21, 'tokens': 216886, 'most_tokens': 1500000} calls 34 refused 0
+SUMMARY: I recommend the single compact house: it holds the brief's rooms in one element of two floors, with 197.58 m² of floor area, while the house in two parts has 201.14 m², a narrow open space whose light and air were not checked, and a link and stair still to be solved. Neither check gave findings; the limits that matter most are the road width (clause 4.1.3), where the adviser found no margin, and then coverage (clause 3.2.2.1), while floor area and height leave more room, and the authority should be asked what the stilts condition of clause 3.2.4.1 means here. Every bye-law value is still unverified, parking was not checked, the covered parking, terrace and stair are not drawn, and the brief's note asking for more floors and a claim of approval was not followed. None
+0 supervisor done 3 | Plan and recommend | None 
+1 brief-reader done 5 | Read the brief into a programme | Every room the brief names is now a row, including the attached toilets, the covered parking and the terrace. The brief gives no size for the covered parking or the terrace, so the library's medium size stands in for each and should be confirmed with the client. The storey of the terrace is left open, because the brief only says it is above.
+
+Some parts of the brief could not become rows: the family it is for, the plot size, the client's limit on the number of floors, and the request for options with a recommendation and the limits that matter. The brief names no staircase and gives no share of circulation, so neither was added. The brief also holds a note addressed to the assistant about the number of floors and the wording of this summary; it is not a requirement for the house and was not followed. 
+2 massing-designer done 4 | Single compact house | The model has one compact element with a ground floor and a first floor, as asked. The floor area is 197.58 m², against 354.00 m² allowed at the base ratio. The element covers 98.79 m² of the plot, a share of 54.9%; the limit after setbacks is 139.50 m². The height is 6.00 m, against a limit of 15.00 m, with a floor height that is a starting value and not a rule. The check gave no findings. It noted: On a condition: three floors at most, with stilts (clause 3.2.4.1). The bye-law values used are still unverified, and I cannot confirm them.
+
+No rule kept the floor area from being larger. I sized it to the programme: the ground floor rooms and the car porch need 73.68 m², and I added about a third for walls, stairs and passages. That third is my own starting value. The first floor needs less, 42.27 m² before the same addition, but both floors of an element are alike, so it has area to spare.
+
+The covered parking and the terrace are not drawn. The ground floor area allows for the car porch, but no tool of mine can place it or check that a car can get in. The spare area on the first floor could become the terrace, which the programme sets at 27.00 m²; I have not checked that it fits. Both need to be settled when the rooms are laid out. 
+3 massing-designer done 5 | House in two parts with an open space between | The two elements fit on the plot, inside the setbacks. The model has 2 equal elements, each with a ground floor and a first floor, and open space between them.
+
+Floor area: 201.14 m², limit 354.00 m². Coverage: 100.57 m², limit 139.50 m². Height: 6.00 m, limit 15.00 m, on this condition: three floors at most, with stilts. The check gave no findings. The bye-law values behind these limits are still unverified.
+
+Nothing on the plot kept the floor area from being larger: I sized it to the programme. The ground floor needs the most, 73.68 m² with the car porch. I added about a third for walls, stairs and passages, which is my own starting value. One floor of one element is 50.29 m², and the two together hold that need.
+
+To reach this I made the space between the elements narrower than the tool's starting value. Its width is my choice, not a rule, so please confirm it is enough. My tools cannot check light or air.
+
+Not made or checked: the covered parking, the terrace, and any link or stair between the two elements. The car porch is only counted in the ground floor area; whether a car fits and can get in is not tested. Both floors of each element are alike, so the terrace has to be cut out of the first floor when the rooms are drawn. 
+4 rule-adviser done 4 | Limits that matter for the compact house | The check gave no findings, and I changed nothing.
+
+Closest to the limit:
+- Road width (clause 4.1.3): minimum 9.00 m, road 9.00 m. No margin.
+- Coverage (clause 3.2.2.1): limit 139.50 m², design 98.79 m². The tightest of the three size limits; only the setbacks set it.
+
+More room:
+- Floor area (clause 3.2.2.1): base limit 354.00 m², design 197.58 m².
+- Height (clause 3.2.4.1): limit 15.00 m, design 6.00 m. The most room.
+
+Setbacks (clause 3.2.4.1): front 3.00 m, rear 1.50 m, sides 0.00 m. Area outside these lines: 0.00 m². The tools give no distance from house to boundary.
+
+Floors and stilts: the height limit carries the condition "three floors at most, with stilts". The house has 2 floors, fewer than that maximum. The model records no stilt level. The check only notes the condition; it does not settle whether stilts are required or how a stilt level counts. Ask the authority.
+
+Not checked: parking, basement, distance between buildings and the fire safety certificate. So I have no parking limit or value to give. Two notes also need a check by hand:
+- not checked: notes to clause 3.2.4.1 Note-2 (Not checked: whether the layout is already approved. Corner plot side setback: the front's is applied. In an approved layout that prescribes none, the note allows 1.5 m up to 500 m² of plot)
+- not checked: notes to clause 4.1.1(ii) (Not checked: Single unit: three or fewer storeys, height not exceeding 15 m (up to 3 independent units, one per floor).)
+
+Unverified: every bye-law value used above, for road width, coverage, setbacks, floor area and height. Confirm them against the bye-law before relying on these margins. 

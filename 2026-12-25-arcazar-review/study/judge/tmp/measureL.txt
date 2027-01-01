@@ -1,0 +1,55 @@
+A 1440 light 4s
+A 1280 light 48s
+A 1024 light 77s
+B 1440 light 118s
+B 1280 light 166s
+B 1024 light 195s
+C 1440 light 234s
+C 1280 light 272s
+C 1024 light 294s
+===== A
+1440 free folded 91.8  rules 76.2  programme 58.5  chat 75.5  options 67.9
+1280 free folded 90  rules 70.2  programme 47.7  chat 71.7
+1024 free folded 87.1  rules 61.8  programme 34.4  chat 71.6  options 69
+-- covered 0
+-- cut 0
+-- small 0
+-- contrast 1
+   on 1.60 | 16 1440 light layers; 1440 light layers; 1440 light layers
+-- out 0
+-- lab 0
+-- tiny 0
+-- errs 0
+scroll []
+===== B
+1440 free folded 90.4  rules 79.2  programme 60.7  chat 76.5  options 76.5
+1280 free folded 88.9  rules 75  programme 55.6  chat 72.5
+1024 free folded 88.6  rules 70.2  programme 49.3  chat 75.4  options 75.4
+-- covered 4
+   Rules <- deckR:Change the size of this box. Arrow keys | 3 1440 light rules; 1280 light rules; 1024 light rules
+   Layers <- deckR:Change the size of this box. Arrow keys | 3 1440 light layers; 1280 light layers; 1024 light layers
+   Issues <- deckR:Change the size of this box. Arrow keys | 3 1440 light issues; 1280 light issues; 1024 light issues
+   Report <- deckR:Change the size of this box. Arrow keys | 3 1440 light report; 1280 light report; 1024 light report
+-- cut 0
+-- small 0
+-- contrast 0
+-- out 0
+-- lab 0
+-- tiny 0
+-- errs 0
+scroll []
+===== C
+1440 free folded 87  rules 68  programme 57.2  chat 78.4  options 71.9
+1280 free folded 85.1  rules 64  programme 51.9  chat 74.3
+1024 free folded 85.3  rules 59.6  programme 46.3  chat 74  options 68.8
+-- covered 0
+-- cut 0
+-- small 0
+-- contrast 0
+-- out 0
+-- lab 0
+-- tiny 2
+   Permitted, unverified 134x23 | 10 1024 light folded; 1024 light rules; 1024 light programme
+   528.00 of 1,028.00 m² 118x23 | 10 1024 light folded; 1024 light rules; 1024 light programme
+-- errs 0
+scroll []

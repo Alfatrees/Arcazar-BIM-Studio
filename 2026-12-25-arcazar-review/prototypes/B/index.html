@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-density="compact">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Villa at Gomti Nagar, Arcazar (prototype B)</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="styles.css"></head>
+<body class="app">
+<div id="frame">
+  <header id="top"></header>
+  <main id="stage" aria-label="Drawing">
+    <div id="panes"></div>
+    <svg id="lead" aria-hidden="true"></svg>
+    <div id="north" data-feature="B29"></div>
+    <div id="credits" data-feature="B30">Map: OpenFreeMap © OpenMapTiles, data from OpenStreetMap</div>
+    <section id="tag" hidden aria-label="Values of the chosen item"></section>
+    <div id="hint" hidden></div>
+    <section id="begin" hidden><h2>Start with the plot</h2><p class="soft">Type its sides from the deed, trace it on the map, or bring a DXF file. The limits and the outline you may build in follow from it.</p><div class="acts"><button class="btn main" data-do="begin" data-k="begin">Set the plot</button></div></section>
+    <div id="deckL" class="deck"></div><div id="deckC" class="deck"></div><div id="deckR" class="deck"></div>
+  </main>
+  <footer id="band"><nav id="boxesL" class="boxes" aria-label="Boxes for making"></nav><div id="dock" role="group" aria-label="Arcazar AI"></div><nav id="boxesR" class="boxes" aria-label="Boxes for reading"></nav></footer>
+</div>
+<div id="page" hidden></div><div id="menu"></div><div id="say" role="status" aria-live="polite" hidden></div><div id="tip" role="tooltip" hidden></div>
+<script src="sample.js"></script><script src="recorded.js"></script><script src="features.js"></script><script src="icons.js"></script>
+<script src="core.js"></script><script src="draw.js"></script><script src="boxes.js"></script><script src="chat.js"></script><script src="pages.js"></script><script src="main.js"></script>
+</body></html>

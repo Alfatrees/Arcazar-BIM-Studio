@@ -1,0 +1,8 @@
+B main house at tab 19 none | 1px | 3px none rgb(232, 237, 241) | rgb(86, 191, 207) | 2.5px
+B Enter chooses: Main house 5 arrows move 504.4 -> 562.6
+B Esc steps [
+  '2 panel, tool Plan/Fit the drawing in the free room/Snap',
+  '1 panel, tool Plan/Fit the drawing in the free room/Snap',
+  '0 panel, tool Plan/Fit the drawing in the free room/Snap',
+  '0 panel, tool Plan/Fit the drawing in the free room/Snap'
+]

@@ -1,0 +1,12 @@
+B sample 1
+B element 70
+B sketch 93
+B bubble 116
+B room 139
+B d3 162
+B both 185
+B run 208
+B wait 231
+B kept 255
+state fail B broken time
+B rows seen 179 loads 280 423s

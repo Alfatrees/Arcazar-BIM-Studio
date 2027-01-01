@@ -1,0 +1,67 @@
+{
+ "written": "2026-12-25, before the first run",
+ "unit": "sq ft",
+ "rooms": [
+  [
+   "living_room",
+   1,
+   200
+  ],
+  [
+   "dining",
+   1,
+   120
+  ],
+  [
+   "kitchen",
+   1,
+   90
+  ],
+  [
+   "bedroom",
+   1,
+   130
+  ],
+  [
+   "attached_toilet",
+   1,
+   40
+  ],
+  [
+   "car_porch",
+   1,
+   null
+  ],
+  [
+   "master_bedroom",
+   1,
+   160
+  ],
+  [
+   "attached_toilet",
+   1,
+   45
+  ],
+  [
+   "kids_bedroom",
+   1,
+   130
+  ],
+  [
+   "attached_toilet",
+   1,
+   40
+  ],
+  [
+   "study",
+   1,
+   80
+  ],
+  [
+   "terrace",
+   1,
+   null
+  ]
+ ],
+ "must_hold": "at most two floors"
+}

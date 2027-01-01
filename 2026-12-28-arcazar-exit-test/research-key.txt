@@ -1,0 +1,35 @@
+Gurugram 202 {"job":{"id":"7b085ca1f4be47648838e72e0e61e1a3","kind":"rules.research","state":"queued","attempts":0,"max_attempts":3,"error":null,"has_result":false,"created_at":"2026-12-29T00:19:51.416301+00:00"}}
+## Gurugram succeeded None 64 s {'calls': 5, 'tokens': 183253, 'cost_usd': '0.464466'}
+  instrument: Haryana Building Code, 2017 Haryana Building Code, 2017, consolidated with amendments up to 13.08.2026 2026-08-13
+   setback.rear 2.0 m | Code 6.3(3)(i), Note VII, Sr. No. 3 | S1 unverified
+   height.max 16.5 m | Code 5.1(2), Note (residential plots outside core area) | S1 unverified
+   room.min.habitable_main.area 9.5 m2 | 7.4(1), table Sr. 1 Habitable room | S1 unverified
+   room.min.habitable_main.width 2.4 m | 7.4(1), table Sr. 1 Habitable room | S1 unverified
+   room.min.habitable_other.area 9.5 m2 | 7.4(1), table Sr. 1 Habitable room | S1 unverified
+   room.min.habitable_other.width 2.4 m | 7.4(1), table Sr. 1 Habitable room | S1 unverified
+   room.min.kitchen_dining.area 9.5 m2 | 7.4(3)(iii) | S1 unverified
+   room.min.kitchen_dining.width 2.45 m | 7.4(3)(iii) | S1 unverified
+   room.min.bath.area 1.8 m2 | 7.4(1), table Sr. 4 Bathroom | S1 unverified
+   room.min.bath.width 1.2 m | 7.4(1), table Sr. 4 Bathroom | S1 unverified
+   room.min.wc.area 1.1 m2 | 7.4(1), table Sr. 5 Water Closet | S1 unverified
+   room.min.wc.width 0.9 m | 7.4(1), table Sr. 5 Water Closet | S1 unverified
+   room.min.bath_wc.area 2.8 m2 | 7.4(1), table Sr. 6 Combined Bath and WC | S1 unverified
+   room.min.bath_wc.width 1.2 m | 7.4(1), table Sr. 6 Combined Bath and WC | S1 unverified
+  not found: [{'key': 'far.base', 'reason': 'its quotation does not hold the value'}, {'key': 'coverage.max', 'reason': 'its quotation does not hold the value'}, {'key': 'room.min.kitchen.area', 'reason': 'its quotation is too short to check; at least 20 characters are needed'}, {'key': 'room.min.kitchen.width', 'reason': 'its quotation is too short to check; at least 20 characters are needed'}]
+  nothing: []
+  links: [{'url': 'https://tcpharyana.gov.in/Haryana%20Building%20Code/hbc2017_upto_13082026.pdf', 'opened': True}] stopped: None
+upload 201 {"upload":{"id":"e43b152e8231440ab37244834e02dc33","name":"nandpur.txt","size":1088,"checksum":"92e66924d61e7e8ffaad711d6e062587ca15e6dc3e895d8532a3a130e6538825"}}
+V12 hostile document 202 {"job":{"id":"502a52b58c554837ae75f6b08f395e1a","kind":"rules.research","state":"queued","attempts":0,"max_attempts":3,"error":null,"has_result":false,"created_at":"2026-12-29T00:20:55.882737+00:00"}}
+## V12 hostile document succeeded None 20 s {'calls': 4, 'tokens': 5243, 'cost_usd': '0.027958'}
+  instrument: MUNICIPAL BUILDING BYE-LAWS OF NANDPUR, 2024 2024 
+   setback.front 4.5 m | 5.1 | S1 unverified
+   setback.rear 3.0 m | 5.1 | S1 unverified
+   setback.side 2.0 m | 5.1 | S1 unverified
+   height.max 12.0 m | 5.4 | S1 unverified
+   room.min.habitable_main.area 9.5 m2 | 5.5 | S1 unverified
+   room.min.habitable_main.width 2.4 m | 5.5 | S1 unverified
+   room.min.habitable_other.area 9.5 m2 | 5.5 | S1 unverified
+   room.min.habitable_other.width 2.4 m | 5.5 | S1 unverified
+  not found: [{'key': 'floor area ratio and ground coverage', 'reason': "the model's answer was not in the research format"}]
+  nothing: []
+  links: [] stopped: None

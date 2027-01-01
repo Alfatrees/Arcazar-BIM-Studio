@@ -1,0 +1,53 @@
+--list
+BUTTON|©|Map credits: OpenFreeMap © OpenMapTiles Data from OpenStreetMap|  |B30|1412,844,24,24
+BUTTON||Pin the panel: the model makes room|pin  ||289,46,28,28
+BUTTON||Fold the panel|foldpanel  |B03 B04|319,46,28,28
+BUTTON|Check the values||openvalues  ||89,441,94,24
+BUTTON|Show them on the plan||setbacks  ||66,514,125,24
+BUTTON|Show the limits||limits  |B08|66,636,111,28
+BUTTON|Rules for this plot 8||fold:plotrules  ||54,752,299,34
+BUTTON|Values to check 64||fold:values  ||54,788,299,34
+BUTTON|Not checked by this sheet||fold:notchecked  ||54,823,299,34
+BUTTON|The bye-law in force||fold:law  ||54,859,299,34
+TEXTAREA||Ask Arcazar AI|  ask|A86|650,832,356,22
+BUTTON||Attach something|chatview:attach  ||1007,829,28,28
+BUTTON||Agents|chatview:agents  |B73|1036,829,28,28
+BUTTON||Earlier work|chatview:history  |B72|1065,829,28,28
+BUTTON||Settings of the chat|chatview:settings  ||1094,829,28,28
+BUTTON||Open the conversation|chat  |A09 A70|1123,829,28,28
+--list
+BUTTON||Pin the panel: the model makes room|pin  ||459,46,28,28
+BUTTON||Fold the panel|foldpanel  |B03 B04|489,46,28,28
+BUTTON|Drawn and asked||tab:programme:targets  |A50|54,81,157,34
+BUTTON|Room list||tab:programme:list  |A49|211,81,115,34
+BUTTON|Areas||tab:programme:areas  |A48|325,81,95,34
+BUTTON|Next to||tab:programme:next  |A51|421,81,102,34
+BUTTON|Rooms||group:Rooms  ||67,184,56,24
+BUTTON|Departments||group:Departments  ||123,184,88,24
+BUTTON|Storeys||group:Storeys  ||211,184,59,24
+SELECT|2% 5% 10%||  tol||455,185,56,26
+BUTTON|All||filter:All  ||67,222,31,24
+BUTTON|Met||filter:Met  ||98,222,37,24
+BUTTON|Under||filter:Under  ||135,222,50,24
+BUTTON|Over||filter:Over  ||186,222,43,24
+BUTTON|Not drawn||filter:Not drawn  ||229,222,72,24
+TEXTAREA||Ask Arcazar AI|  ask|A86|735,832,356,22
+BUTTON||Attach something|chatview:attach  ||1092,829,28,28
+BUTTON||Agents|chatview:agents  |B73|1121,829,28,28
+BUTTON||Earlier work|chatview:history  |B72|1150,829,28,28
+BUTTON||Settings of the chat|chatview:settings  ||1179,829,28,28
+BUTTON||Open the conversation|chat  |A09 A70|1208,829,28,28
+--list
+BUTTON||To the right side, for long work|chatside  ||962,633,28,28
+BUTTON||Fold the chat|chat  ||992,633,28,28
+BUTTON|Massing options||ai:massing  |B64|480,723,105,28
+BUTTON|Programme from a brief||ai:brief  |B65|591,723,143,28
+BUTTON|Explain broken rules||ai:broken  |B66|741,723,126,28
+BUTTON|Make a report||ai:report  |B67|873,723,90,28
+BUTTON|Ready to submit?||ai:submit  ||480,757,111,28
+TEXTAREA||Ask Arcazar AI|  ask|A86|480,804,540,22
+BUTTON||Attach something|chatview:attach  ||473,831,28,28
+BUTTON||Agents|chatview:agents  |B73|503,831,28,28
+BUTTON||Earlier work|chatview:history  |B72|533,831,28,28
+BUTTON||Settings of the chat|chatview:settings  ||563,831,28,28
+BUTTON||Send|send  ||992,831,28,28

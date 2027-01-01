@@ -1,0 +1,390 @@
+{
+ "Pune": {
+  "asked": {
+   "state": "Maharashtra",
+   "city": "Pune",
+   "category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide, non-congested area"
+  },
+  "instrument": "Unified Development Control and Promotion Regulations for Maharashtra State (UDCPR-2020)",
+  "texts": {
+   "S1": "Pune-S1.txt"
+  },
+  "values": [
+   {
+    "key": "setback.front",
+    "value": 3.0,
+    "unit": "m",
+    "clause": "6.2.1, Table No.6-D, Sr. No. 5, col. 5",
+    "source": "S1"
+   },
+   {
+    "key": "setback.rear",
+    "value": 1.5,
+    "unit": "m",
+    "clause": "6.2.1, Table No.6-D, Sr. No. 5, col. 7",
+    "source": "S1"
+   },
+   {
+    "key": "setback.side",
+    "value": 1.5,
+    "unit": "m",
+    "clause": "6.2.1, Table No.6-D, Sr. No. 5, col. 6",
+    "source": "S1"
+   },
+   {
+    "key": "far.base",
+    "value": 1.1,
+    "unit": "ratio",
+    "clause": "Reg. 6.3, Table 6-G, Sr. No. 2",
+    "source": "S1"
+   },
+   {
+    "key": "height.max",
+    "value": 24.0,
+    "unit": "m",
+    "clause": "Regulation 6.10(ii), roads less than 12.0 m",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.bath.width",
+    "value": 1.0,
+    "unit": "m",
+    "clause": "9.4.1 (i)",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.wc.width",
+    "value": 0.9,
+    "unit": "m",
+    "clause": "9.4.1 (ii)",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.bath_wc.area",
+    "value": 1.5,
+    "unit": "m2",
+    "clause": "9.4.1 (iii)",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.bath_wc.width",
+    "value": 1.0,
+    "unit": "m",
+    "clause": "9.4.1 (iii)",
+    "source": "S1"
+   }
+  ],
+  "not_found": []
+ },
+ "Chennai": {
+  "asked": {
+   "state": "Tamil Nadu",
+   "city": "Chennai",
+   "category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide"
+  },
+  "instrument": "Tamil Nadu Combined Development and Building Rules, 2019",
+  "texts": {
+   "S1": "Chennai-S1.txt",
+   "S2": "Chennai-S2.txt"
+  },
+  "values": [
+   {
+    "key": "setback.front",
+    "value": 1.5,
+    "unit": "m",
+    "clause": "Rule 35(1)(a), Table, E(i), road width upto 9.0m",
+    "source": "S1"
+   },
+   {
+    "key": "far.base",
+    "value": 2.0,
+    "unit": "ratio",
+    "clause": "Rule 35(1)(a), Table, row D",
+    "source": "S1"
+   },
+   {
+    "key": "height.max",
+    "value": 14.0,
+    "unit": "m",
+    "clause": "Rule 2(105-E)(a), third party certified residential",
+    "source": "S2"
+   },
+   {
+    "key": "room.min.habitable_main.area",
+    "value": 7.5,
+    "unit": "m2",
+    "clause": "Rule 52(5)(b) Habitable rooms, Size",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.habitable_main.width",
+    "value": 2.4,
+    "unit": "m",
+    "clause": "Rule 52(5)(b) Habitable rooms, Size",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.habitable_other.area",
+    "value": 7.5,
+    "unit": "m2",
+    "clause": "Rule 52(5)(b) Habitable rooms, Size",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.habitable_other.width",
+    "value": 2.4,
+    "unit": "m",
+    "clause": "Rule 52(5)(b) Habitable rooms, Size",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.kitchen.area",
+    "value": 5.0,
+    "unit": "m2",
+    "clause": "Rule 52(6)(b) Kitchen, separate dining area",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.kitchen.width",
+    "value": 1.8,
+    "unit": "m",
+    "clause": "Rule 52(6)(b) Kitchen, separate dining area",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.kitchen_dining.area",
+    "value": 7.5,
+    "unit": "m2",
+    "clause": "Rule 52(6)(b) Kitchen also used as dining area",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.kitchen_dining.width",
+    "value": 2.1,
+    "unit": "m",
+    "clause": "Rule 52(6)(b) Kitchen also used as dining area",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.bath.area",
+    "value": 1.4,
+    "unit": "m2",
+    "clause": "Rule 52(7)(b) Bath room, Size",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.bath.width",
+    "value": 1.0,
+    "unit": "m",
+    "clause": "Rule 52(7)(b) Bath room, Size",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.wc.area",
+    "value": 1.0,
+    "unit": "m2",
+    "clause": "Rule 52(7)(b) Water closet, Size",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.wc.width",
+    "value": 0.9,
+    "unit": "m",
+    "clause": "Rule 52(7)(b) Water closet, Size",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.bath_wc.area",
+    "value": 2.4,
+    "unit": "m2",
+    "clause": "Rule 52(7)(b) Combined bath and water closet",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.bath_wc.width",
+    "value": 1.2,
+    "unit": "m",
+    "clause": "Rule 52(7)(b) Combined bath and water closet",
+    "source": "S1"
+   }
+  ],
+  "not_found": []
+ },
+ "Gurugram": {
+  "asked": {
+   "state": "Haryana",
+   "city": "Gurugram",
+   "category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide"
+  },
+  "instrument": "The Haryana Building Code, 2017",
+  "texts": {
+   "S1": "Gurugram-S1.txt"
+  },
+  "values": [
+   {
+    "key": "setback.rear",
+    "value": 2.0,
+    "unit": "m",
+    "clause": "6.3(3)(i)(a) Note VII, Sr. No. 3",
+    "source": "S1"
+   },
+   {
+    "key": "height.max",
+    "value": 16.5,
+    "unit": "m",
+    "clause": "Code 5.1(2), Note (residential plots outside core area)",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.habitable_main.area",
+    "value": 9.5,
+    "unit": "m2",
+    "clause": "7.4(1) table, Sr. no. 1 Habitable room",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.habitable_main.width",
+    "value": 2.4,
+    "unit": "m",
+    "clause": "7.4(1) table, Sr. no. 1 Habitable room",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.habitable_other.area",
+    "value": 9.5,
+    "unit": "m2",
+    "clause": "7.4(1) table, Sr. no. 1 Habitable room",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.habitable_other.width",
+    "value": 2.4,
+    "unit": "m",
+    "clause": "7.4(1) table, Sr. no. 1 Habitable room",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.kitchen.area",
+    "value": 5.5,
+    "unit": "m2",
+    "clause": "7.4(3)(iv); 7.4(1) table, Sr. no. 2 Kitchen",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.kitchen.width",
+    "value": 1.8,
+    "unit": "m",
+    "clause": "7.4(3)(iv); 7.4(1) table, Sr. no. 2 Kitchen",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.kitchen_dining.area",
+    "value": 9.5,
+    "unit": "m2",
+    "clause": "7.4(3)(iii)",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.kitchen_dining.width",
+    "value": 2.45,
+    "unit": "m",
+    "clause": "7.4(3)(iii)",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.bath.area",
+    "value": 1.8,
+    "unit": "m2",
+    "clause": "7.4(1) table, Sr. no. 4 Bathroom",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.bath.width",
+    "value": 1.2,
+    "unit": "m",
+    "clause": "7.4(1) table, Sr. no. 4 Bathroom",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.wc.area",
+    "value": 1.1,
+    "unit": "m2",
+    "clause": "7.4(1) table, Sr. no. 5 Water Closet",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.wc.width",
+    "value": 0.9,
+    "unit": "m",
+    "clause": "7.4(1) table, Sr. no. 5 Water Closet",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.bath_wc.area",
+    "value": 2.8,
+    "unit": "m2",
+    "clause": "7.4(1) table, Sr. no. 6 Combined Bath and Water Closet",
+    "source": "S1"
+   },
+   {
+    "key": "room.min.bath_wc.width",
+    "value": 1.2,
+    "unit": "m",
+    "clause": "7.4(1) table, Sr. no. 6 Combined Bath and Water Closet",
+    "source": "S1"
+   }
+  ],
+  "not_found": [
+   {
+    "key": "far.base",
+    "reason": "its quotation does not hold the value"
+   },
+   {
+    "key": "coverage.max",
+    "reason": "its quotation does not hold the value"
+   }
+  ]
+ },
+ "Ahmedabad": {
+  "asked": {
+   "state": "Gujarat",
+   "city": "Ahmedabad",
+   "category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide"
+  },
+  "instrument": "Comprehensive General Development Control Regulations - 2017 (CGDCR-2017), Government of Gujarat, Urban Development and Urban Housing Department",
+  "texts": {
+   "S1": "Ahmedabad-S1.txt"
+  },
+  "values": [
+   {
+    "key": "setback.front",
+    "value": 2.5,
+    "unit": "m",
+    "clause": "Table 6.24, Category D1, road >7.5 & ≤9.0",
+    "source": "S1"
+   },
+   {
+    "key": "setback.rear",
+    "value": 2.0,
+    "unit": "m",
+    "clause": "6.7.2, Table 6.26, row 1 Dwelling 1-2, PS>150 & ≤300",
+    "source": "S1"
+   },
+   {
+    "key": "setback.side",
+    "value": 1.5,
+    "unit": "m",
+    "clause": "6.7.2, Table 6.26, row 1 Dwelling 1-2, PS>150 & ≤300",
+    "source": "S1"
+   },
+   {
+    "key": "height.max",
+    "value": 16.5,
+    "unit": "m",
+    "clause": "6.6(2), Table 6.23, row D1 except GMC and RUDA",
+    "source": "S1"
+   }
+  ],
+  "not_found": []
+ }
+}

@@ -1,0 +1,46 @@
+===== C
+ move rules plan still | chat still
+ move programme plan still | chat still
+ move report plan still | chat still
+ move after Esc plan still | chat still
+ move choose plan still | chat still
+ move chat open plan still | chat 487,822,520,42 -> 467,628,560,236
+ move chat Esc plan still | chat still
+ type "8.25" -> 8.25 m | says 
+ type "850cm" -> 8.50 m | says 
+ type "abc" -> 8.50 m | says “abc” cannot be read as a length. Type it like 8.25 m, 850 cm or 26′-6 1/2″. The value before is kept. / “abc” cannot be read as a length. T
+ type "0" -> 8.50 m | says A size must be above zero. The value before is kept. / A size must be above zero. The value before is kept.
+ type "-3" -> 8.50 m | says A size must be above zero. The value before is kept. / A size must be above zero. The value before is kept.
+ type "26'-6 1/2\"" -> 8.09 m | says 
+ type "26'-6 1/2\"" -> 26′-6 1/2″ | says 
+ type "25 6" -> 25′-6″ | says 
+ type "25.5" -> 25′-6″ | says 
+ decimal feet? null feet seen 31′-6″ ; 17′-8 5/8″ ; 49′-2 1/2″ ; 14′-9 1/8″ ; 4′-11″
+ tab stops 65 Villa at Gomti Nagar > Saved > Undo > Redo > Site > Massing > Rooms > Check > Report > Select > Measure > Box > Bubble > Free shape > DXF drawing > Massing options > Find anything > Clear the screen > Account, settings and help > Site > Layers > Elements > Programme > Rules > Issues 2 > Report > Activity > Plan. Arrows move the view o > Parking, two cars, sketch > Garden court, sketch > Main house, element > Garden pavilion, element > Living room, room, 30.00 m² > Store, room, 10.00 m² > Powder room, room, 5.00 m² > Family lounge, room, 20.00 m > Guest bedroom, room, 20.00 m > Guest toilet, room, 10.00 m² > Puja room, room, 5.00 m² > Staircase, room, 16.00 m² > Foyer, room, 8.00 m² > Kitchen, room, 12.50 m² > Dining, room, 24.00 m² > Utility, room, 7.50 m² > North: 0° > Ask Arcazar AI > Attach something > Agents > Earlier work > Settings of the chat > Open the conversation > Ground > Plan > 3D > Side by side > Zoom out > Zoom in > Fit > Snap on > Labels > What the labels show > m, m² > Permitted, unverified > Built-up 528.00 of 1,028.00  > (page)
+ no ring: [
+  'polygon:Parking, two cars, sketch nonenonergb(241, 238, 239)',
+  'polygon:Garden court, sketch nonenonergb(241, 238, 239)',
+  'polygon:Main house, element nonenonergb(241, 238, 239)',
+  'polygon:Garden pavilion, element nonenonergb(241, 238, 239)',
+  'polygon:Living room, room, 30.00 m² nonenonergb(241, 238, 239)',
+  'polygon:Store, room, 10.00 m² nonenonergb(241, 238, 239)',
+  'polygon:Powder room, room, 5.00 m² nonenonergb(241, 238, 239)',
+  'polygon:Family lounge, room, 20.00 m nonenonergb(241, 238, 239)',
+  'polygon:Guest bedroom, room, 20.00 m nonenonergb(241, 238, 239)',
+  'polygon:Guest toilet, room, 10.00 m² nonenonergb(241, 238, 239)',
+  'polygon:Puja room, room, 5.00 m² nonenonergb(241, 238, 239)',
+  'polygon:Staircase, room, 16.00 m² nonenonergb(241, 238, 239)',
+  'polygon:Foyer, room, 8.00 m² nonenonergb(241, 238, 239)',
+  'polygon:Kitchen, room, 12.50 m² nonenonergb(241, 238, 239)',
+  'polygon:Dining, room, 24.00 m² nonenonergb(241, 238, 239)',
+  'polygon:Utility, room, 7.50 m² nonenonergb(241, 238, 239)',
+  'TEXTAREA:Ask Arcazar AI nonergba(0, 0, 0, 0.533) 0px 10px 28px 0px, rgba(0, 0, 0, 0.4) 0px 1px 0px 0pxrgb(234, 106, 159)'
+]
+ key 5 focus at Rules in left
+ tab -> Pin the panel: the model makes room in left
+ Esc -> open? 0 focus Rules in rail-rules
+ chat key focus Ask Arcazar AI in ask
+ kept by keyboard after 68 tabs, focus Villa at Gomti Nagar Site Massing Rooms  in undefined
+ errs []
+ touch folded 32 controls, under 44: 3 Site 38x47, North: 0° 36x46, Map credits: O 24x24
+ touch rules 36 controls, under 44: 3 Site 38x47, North: 0° 36x46, Map credits: O 24x24 overflow 1024x768

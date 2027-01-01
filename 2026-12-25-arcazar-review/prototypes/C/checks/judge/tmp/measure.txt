@@ -1,0 +1,21 @@
+C 1440 dark 3s
+C 1440 light 42s
+C 1280 dark 86s
+C 1280 light 112s
+C 1024 dark 134s
+C 1024 light 166s
+===== C
+1440 free folded 87/87  rules 67.7/67.7  programme 59.3/59.3  chat 78.4/78.4
+1280 free folded 85.1/85.1  rules 63.6/63.6  programme 54.3/54.3  chat 74.3/74.3
+1024 free folded 85.3/85.3  rules 59.6/59.6  programme 49.6/49.6  chat 74/74
+-- covered 0
+-- cut 0
+-- small 0
+-- contrast 0
+-- out 0
+-- lab 0
+-- tiny 2
+   Permitted, unverified 134x23 | 20 1024 dark folded; 1024 dark rules; 1024 dark programme
+   528.00 of 1,028.00 m² 118x23 | 20 1024 dark folded; 1024 dark rules; 1024 dark programme
+-- errs 0
+scroll []

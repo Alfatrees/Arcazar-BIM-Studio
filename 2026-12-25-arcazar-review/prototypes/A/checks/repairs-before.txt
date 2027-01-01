@@ -1,0 +1,47 @@
+FAIL 1440: first press chooses the house -> "Living room"
+FAIL 1440: dragging it moves the house, with its rooms -> [{"x":8.5,"y":12.5,"rx":1.5,"ox":503.83024691358025,"undo":0,"issues":6},{"x":8.5,"y":12.5,"rx":-0.19999999999999996,"ox":503.83024691358025,"undo":1,"issues":6}]
+pass 1440: the plan stays 
+FAIL 1440: the house stays chosen -> "Living room"
+pass 1440: the layout issues stay 
+pass 1440: one step to undo 
+pass 1440: undo brings it back 
+pass 1440: second press chooses the room 
+FAIL 1440 touch: first press chooses the house -> "Living room"
+pass 1440 touch: second press chooses the room 
+FAIL 1024: first press chooses the house -> "Living room"
+FAIL 1024: dragging it moves the house, with its rooms -> [{"x":8.5,"y":12.5,"rx":1.5,"ox":339.62654320987656,"undo":0,"issues":6},{"x":8.5,"y":12.5,"rx":-0.6000000000000001,"ox":339.62654320987656,"undo":1,"issues":6}]
+pass 1024: the plan stays 
+FAIL 1024: the house stays chosen -> "Living room"
+pass 1024: the layout issues stay 
+pass 1024: one step to undo 
+pass 1024: undo brings it back 
+pass 1024: second press chooses the room 
+FAIL 1024 touch: first press chooses the house -> "Living room"
+pass 1024 touch: second press chooses the room 
+FAIL 390: first press chooses the house -> "Living room"
+FAIL 390: dragging it moves the house, with its rooms -> [{"x":8.5,"y":12.5,"rx":1.5,"ox":94.51063829787233,"undo":0,"issues":6},{"x":8.5,"y":12.5,"rx":-1.7000000000000002,"ox":94.51063829787233,"undo":1,"issues":6}]
+pass 390: the plan stays 
+FAIL 390: the house stays chosen -> "Living room"
+pass 390: the layout issues stay 
+pass 390: one step to undo 
+pass 390: undo brings it back 
+pass 390: second press chooses the room 
+FAIL 390 touch: first press chooses the house -> "Living room"
+note 390 touch: the values cover this point now
+FAIL the name under the pointer is what a press takes: house -> "r0"
+pass from one room straight to the next 
+FAIL after Escape the house again -> "Living room"
+pass nothing chosen: a drag still pans 
+pass no error 
+FAIL area class left open: verdict names it -> "Permitted, unverified 0.00 of 1,028.00 m²"
+FAIL Rules does not say Permitted -> "Rules\nPermitted on this plot and road\nClause 3.2.1\n\nNo person has checked the 64 values of this bye-law yet, so every limit here is unverified. Check them\n\nGrou"
+FAIL Report does not say Permitted -> "Report\n\nFeasibility report of House, option Main, as it stands now.\n\nPlot\n572.00 m²\nBuilt-up area\n0.00 m²\nRules\nPermitted, unverified\nMake report\nPDF\nSpreadsheet\nMade\n\nNo items yet"
+FAIL the chat does not say that no rule is broken -> "Explain the rules this option breaks, and try one fix\n\nNo rule that was checked is broken. Nothing was changed. Every value is still unverified.\n\nWhat the team did\n2 steps"
+FAIL Rules asks for it there -> 0
+pass chosen: Permitted, unverified 
+pass road taken away: verdict names it 
+pass no error 
+FAIL no "block" on index.html -> [": Title block: is it permitted, level, scale, snap, names, units","project: Title block: is it permitted, level, scale, snap, names, units","site: Title block: is it permitted, level, scale, snap, names, units","programme: Ti
+pass the planned tool keeps its name 
+FAIL no "block" on states.html -> ["Verdict in the title block","Verdict in the title block"]
+21 FAILED

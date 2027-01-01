@@ -1,0 +1,45 @@
+{
+ "made_up": "An invented plot; the place is only the middle of the city.",
+ "corners": [
+  {
+   "x_m": 0,
+   "y_m": 0,
+   "latitude": 26.85,
+   "longitude": 80.95
+  },
+  {
+   "x_m": 9,
+   "y_m": 0,
+   "latitude": 26.85,
+   "longitude": 80.95
+  },
+  {
+   "x_m": 9,
+   "y_m": 20,
+   "latitude": 26.85,
+   "longitude": 80.95
+  },
+  {
+   "x_m": 0,
+   "y_m": 20,
+   "latitude": 26.85,
+   "longitude": 80.95
+  }
+ ],
+ "study_edges": [
+  {
+   "role": "front",
+   "road_width": 9
+  },
+  {
+   "role": "side"
+  },
+  {
+   "role": "rear"
+  },
+  {
+   "role": "side"
+  }
+ ],
+ "use": "residential-plotted-single-unit"
+}

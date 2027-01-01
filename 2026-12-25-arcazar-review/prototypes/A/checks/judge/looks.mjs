@@ -1,0 +1,22 @@
+import {chromium,open} from './lib.mjs';import {sheet} from './sheet.mjs';const b=await chromium.launch();
+const PAN={A:n=>`#wall [data-arg="${n}"]`,B:n=>`.boxes [data-do="box:${n}"]`,C:n=>`[data-do="panel:${n}"]`};
+const it={A:n=>`[data-item="i${n}"]`,B:n=>`#stage [data-id="e${n}"]`,C:n=>`#panes [data-id="e${n}"]`};
+const all={};
+for(const p of['A']){const V=(g,s)=>g.locator(s+':visible').first().click({timeout:2500});
+ const T=async(n,f,sz,th,file)=>{const g=await open(b,p,sz,th,file);try{await f(g)}catch(e){console.log(p,n,'FAIL',e.message.split('\n')[0])}await g.waitForTimeout(350);const o=`tmp/L-${n}-${p}.png`;await g.screenshot({path:o,fullPage:n.startsWith('states')});(all[n]??=[]).push(o);if(g.errs.length)console.log(p,n,g.errs);await g.context().close()};
+ const chat=p==='B'?'[aria-label="Open the chat"]':'[aria-label="Open the conversation"]';
+ const run=async g=>{await V(g,chat);if(p==='A')await V(g,'[data-act="ask"][data-arg="massing"]');if(p==='B'){await V(g,'[data-do="form:massing"]');await V(g,'[data-do="makeOpts"]')}if(p==='C')await V(g,'#chat [data-do="ai:massing"]');await g.waitForTimeout(500)};
+ await T('stopped',async g=>{await run(g);await V(g,'button:has-text("Stop")');await g.waitForTimeout(300)});
+ await T('stopfold',async g=>{await run(g);await V(g,'button:has-text("Stop")');await g.waitForTimeout(300);await V(g,'[aria-label="Fold the chat"]')});
+ await T('waitfold',async g=>{await run(g);await g.waitForTimeout(8000);await V(g,'[aria-label="Fold the chat"]')});
+ await T('labels',async g=>{await V(g,{A:'[data-act="ann"]',B:'[data-do="notes"]',C:'[data-do="labels"]'}[p])});
+ await T('labels1024',async g=>{await V(g,{A:'[data-act="ann"]',B:'[data-do="notes"]',C:'[data-do="labels"]'}[p])},[1024,768]);
+ await T('issues',async g=>{await V(g,PAN[p]('issues'))});
+ await T('site',async g=>{await V(g,PAN[p]('site'))});
+ await T('house',async g=>{const r=await g.locator(it[p](0)).first().boundingBox();await g.mouse.click(r.x+7,r.y+r.height*.35);await g.waitForTimeout(200);console.log(p,'pressing the house wall chooses:',await g.evaluate(()=>(document.querySelector('#propsAt,#tag:not([hidden]),#right')?.innerText||'').split('\n')[0]))});
+ await T('focus',async g=>{for(let i=0;i<{A:2,B:19,C:40}[p];i++){await g.keyboard.press('Tab');const n=await g.evaluate(()=>document.activeElement.getAttribute('aria-label')||'');if(/^Main house/.test(n))break}});
+ await T('typed',async g=>{await V(g,PAN[p]('programme'));const l=g.locator({A:'[data-k="prog.p0.name"]',B:'[data-k="p.p0.name"]',C:'#left input,#left button'}[p]).first();await l.click();if(p!=='C'){await g.keyboard.type('xx')}await g.mouse.click(1200,300);await g.waitForTimeout(200);console.log(p,'programme still open after click outside with typed name:',await g.locator('#panel:visible,.deck>*:visible,#left:visible').count())});
+ await T('threeopen',async g=>{await V(g,PAN[p]('programme'));const r=await g.locator(it[p](1)).first().boundingBox();await g.keyboard.press(p==='C'?'a':'/');});
+ await T('states',async()=>{},[1440,900],'dark','states.html');
+}
+for(const[n,i]of Object.entries(all))await sheet(b,`tmp/LL-${n}.png`,3,n==='states'?640:900,i,['A '+n,'B '+n,'C '+n]);await b.close();

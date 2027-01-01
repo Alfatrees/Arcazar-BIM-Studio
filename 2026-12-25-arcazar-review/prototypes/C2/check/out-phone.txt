@@ -1,0 +1,5 @@
+== phone dark: 111 states, 3 findings, errors 0
+covered furniture north "North: 0°" BY furniture cred ic "Map credits: OpenFreeMap © OpenMapTiles " | 33 states, start,folded,all
+overlap .north .cred | 76 states, start,folded,all
+names B / E | both
+still: model 80.5%; folded 89.0%

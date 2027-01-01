@@ -1,0 +1,715 @@
+{
+ "Chennai": {
+  "seconds": 100,
+  "asked": {
+   "state": "Tamil Nadu",
+   "city": "Chennai",
+   "category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide"
+  },
+  "job": {
+   "id": "7d790c1d3e21447a9003167a76f15f00",
+   "kind": "rules.research",
+   "state": "succeeded",
+   "attempts": 1,
+   "max_attempts": 3,
+   "error": null,
+   "has_result": true,
+   "created_at": "2026-12-29T00:06:55.442095+00:00"
+  },
+  "result": {
+   "sheet": {
+    "format": 1,
+    "header": {
+     "authority": "Chennai (authority not named)",
+     "building_category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide",
+     "country": "IN",
+     "edition": "Original gazette edition, G.O. (Ms) No. 18, Municipal Administration and Water Supply (MA1) Departm…",
+     "edition_date": "2019-02-04",
+     "id": "RESEARCH-Tamil-Nadu-Chennai-Residential-plotted-house-one-dwelling-plot-of-200-sq-m-road-9-m-wide",
+     "instrument": "Tamil Nadu Combined Development and Building Rules, 2019",
+     "instrument_notes": [],
+     "not_expressed": [],
+     "regulatory_family": "research:Tamil-Nadu-Chennai-Residential-plotted-house-one-dwelling-plot-of-200-sq-m-road-9-m-wide",
+     "researched": "2026-12-29",
+     "sources": [
+      {
+       "id": "S1",
+       "retrieved": "2026-12-29",
+       "title": "https://onlineppa.tn.gov.in/sites/default/files/2023-12/TNCDBR-2019.pdf",
+       "url": "https://onlineppa.tn.gov.in/sites/default/files/2023-12/TNCDBR-2019.pdf"
+      },
+      {
+       "id": "S2",
+       "retrieved": "2026-12-29",
+       "title": "https://www.stationeryprinting.tn.gov.in/gazette/2026/43_III_1A_2026.pdf",
+       "url": "https://www.stationeryprinting.tn.gov.in/gazette/2026/43_III_1A_2026.pdf"
+      }
+     ],
+     "state": "Tamil Nadu",
+     "test_only": false,
+     "use_type": "residential-plotted-house-one-dwelling-plot-of-200-sq-m-road-9-m-wide",
+     "version": "research-2026-12-29-7d790c1d"
+    },
+    "values": [
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Rule 35(1)(a), Table, E(i), road width upto 9.0m",
+      "key": "setback.front",
+      "quote_sha256": "5554072efeb33da7a9984c4b9bebdba60efc294fdd57ba3d01770731581bed20",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 1.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Rule 35(1)(a), Table, row D",
+      "key": "far.base",
+      "quote_sha256": "a32e5c747097effbf81b35f1db411d4c516e2b390e5d7b978617d6b439920c81",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "ratio",
+      "value": 2.0
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Rule 2(105-E)(a), third party certified residential",
+      "key": "height.max",
+      "quote_sha256": "34fbd0025af1cda46615a04fbb953c86b618867b2dedbef879fa4f5681ef2be7",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S2",
+      "status": "unverified",
+      "unit": "m",
+      "value": 14.0
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Rule 52(5)(b) Habitable rooms, Size",
+      "key": "room.min.habitable_main.area",
+      "quote_sha256": "4f4ff5b3e5422f57118f0b323f8f63e027b09024faa44db92c295d4dbfb6469d",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 7.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Rule 52(5)(b) Habitable rooms, Size",
+      "key": "room.min.habitable_main.width",
+      "quote_sha256": "4f4ff5b3e5422f57118f0b323f8f63e027b09024faa44db92c295d4dbfb6469d",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.4
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Rule 52(5)(b) Habitable rooms, Size",
+      "key": "room.min.habitable_other.area",
+      "quote_sha256": "4f4ff5b3e5422f57118f0b323f8f63e027b09024faa44db92c295d4dbfb6469d",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 7.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Rule 52(5)(b) Habitable rooms, Size",
+      "key": "room.min.habitable_other.width",
+      "quote_sha256": "4f4ff5b3e5422f57118f0b323f8f63e027b09024faa44db92c295d4dbfb6469d",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.4
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Rule 52(6)(b) Kitchen, separate dining area",
+      "key": "room.min.kitchen.area",
+      "quote_sha256": "157c4d98a9fe9293019b1f0238098f58786f6e2d9f1f0d380fdaf21fe6fecb7a",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 5.0
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Rule 52(6)(b) Kitchen, separate dining area",
+      "key": "room.min.kitchen.width",
+      "quote_sha256": "6a30373c37eff886d74260b4a84d72a90e847feb40ef572ce42ec0e3ec210bb7",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 1.8
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Rule 52(6)(b) Kitchen also used as dining area",
+      "key": "room.min.kitchen_dining.area",
+      "quote_sha256": "f5672a905b09756a492b4fe5dd0d446ce494cf50765c57361762654144c5a30a",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 7.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Rule 52(6)(b) Kitchen also used as dining area",
+      "key": "room.min.kitchen_dining.width",
+      "quote_sha256": "f5672a905b09756a492b4fe5dd0d446ce494cf50765c57361762654144c5a30a",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.1
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Rule 52(7)(b) Bath room, Size",
+      "key": "room.min.bath.area",
+      "quote_sha256": "e100c252d9313446ed1bc775eb1bc0726169117c56f7a916bfc32dbfee129b5e",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 1.4
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Rule 52(7)(b) Bath room, Size",
+      "key": "room.min.bath.width",
+      "quote_sha256": "e100c252d9313446ed1bc775eb1bc0726169117c56f7a916bfc32dbfee129b5e",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 1.0
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Rule 52(7)(b) Water closet, Size",
+      "key": "room.min.wc.area",
+      "quote_sha256": "3e2c9b2034ea97f4cb4d659a70981c8d2e027a64e85e314d95985377dceca0a2",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 1.0
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Rule 52(7)(b) Water closet, Size",
+      "key": "room.min.wc.width",
+      "quote_sha256": "3e2c9b2034ea97f4cb4d659a70981c8d2e027a64e85e314d95985377dceca0a2",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 0.9
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Rule 52(7)(b) Combined bath and water closet",
+      "key": "room.min.bath_wc.area",
+      "quote_sha256": "7fc71db8a9ca6ebe20459e2432dfc5230732df0b220ae13b705df08413986e8d",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 2.4
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Rule 52(7)(b) Combined bath and water closet",
+      "key": "room.min.bath_wc.width",
+      "quote_sha256": "7fc71db8a9ca6ebe20459e2432dfc5230732df0b220ae13b705df08413986e8d",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 1.2
+     }
+    ]
+   },
+   "not_found": [],
+   "nothing": [],
+   "links_checked": [
+    {
+     "url": "https://onlineppa.tn.gov.in/sites/default/files/2023-12/TNCDBR-2019.pdf",
+     "opened": true
+    },
+    {
+     "url": "https://files.verified.realestate/kb/tn-planning-go-hud-go-194-urban-development-amendment-to-tamil-nadu-combined-development-and-building-rul-26-1-cb8724.pdf",
+     "opened": true
+    },
+    {
+     "url": "https://www.stationeryprinting.tn.gov.in/gazette/2026/43_III_1A_2026.pdf",
+     "opened": true
+    }
+   ],
+   "usage": {
+    "calls": 5,
+    "tokens": 156993,
+    "cost_usd": "0.000000"
+   },
+   "stopped": null
+  }
+ },
+ "Gurugram": {
+  "seconds": 88,
+  "asked": {
+   "state": "Haryana",
+   "city": "Gurugram",
+   "category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide"
+  },
+  "job": {
+   "id": "2679167f423440d895d25b0217df20aa",
+   "kind": "rules.research",
+   "state": "succeeded",
+   "attempts": 1,
+   "max_attempts": 3,
+   "error": null,
+   "has_result": true,
+   "created_at": "2026-12-29T00:08:35.766462+00:00"
+  },
+  "result": {
+   "sheet": {
+    "format": 1,
+    "header": {
+     "authority": "Gurugram (authority not named)",
+     "building_category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide",
+     "country": "IN",
+     "edition": "Consolidated edition along with amendments up to 13.08.2026 (Town and Country Planning Department, …",
+     "edition_date": "2026-08-13",
+     "id": "RESEARCH-Haryana-Gurugram-Residential-plotted-house-one-dwelling-plot-of-200-sq-m-road-9-m-wide",
+     "instrument": "The Haryana Building Code, 2017",
+     "instrument_notes": [],
+     "not_expressed": [],
+     "regulatory_family": "research:Haryana-Gurugram-Residential-plotted-house-one-dwelling-plot-of-200-sq-m-road-9-m-wide",
+     "researched": "2026-12-29",
+     "sources": [
+      {
+       "id": "S1",
+       "retrieved": "2026-12-29",
+       "title": "https://tcpharyana.gov.in/Haryana%20Building%20Code/hbc2017_upto_13082026.pdf",
+       "url": "https://tcpharyana.gov.in/Haryana%20Building%20Code/hbc2017_upto_13082026.pdf"
+      }
+     ],
+     "state": "Haryana",
+     "test_only": false,
+     "use_type": "residential-plotted-house-one-dwelling-plot-of-200-sq-m-road-9-m-wide",
+     "version": "research-2026-12-29-2679167f"
+    },
+    "values": [
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "6.3(3)(i)(a) Note VII, Sr. No. 3",
+      "key": "setback.rear",
+      "quote_sha256": "8e8730b09a9df8e771c8182404fe00f2ad6ecfa174c3ffcdd99e28abb87e2dc1",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.0
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Code 5.1(2), Note (residential plots outside core area)",
+      "key": "height.max",
+      "quote_sha256": "1bbd0fdab18ed2bf36b384ad062ff7d0c87b23945eef9802353460e6ba70e656",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 16.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1) table, Sr. no. 1 Habitable room",
+      "key": "room.min.habitable_main.area",
+      "quote_sha256": "dd4e770dca07b1392befeeb51c87490b30ce33d3029b90ab4e8f82ff981e225d",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 9.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1) table, Sr. no. 1 Habitable room",
+      "key": "room.min.habitable_main.width",
+      "quote_sha256": "dd4e770dca07b1392befeeb51c87490b30ce33d3029b90ab4e8f82ff981e225d",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.4
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1) table, Sr. no. 1 Habitable room",
+      "key": "room.min.habitable_other.area",
+      "quote_sha256": "dd4e770dca07b1392befeeb51c87490b30ce33d3029b90ab4e8f82ff981e225d",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 9.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1) table, Sr. no. 1 Habitable room",
+      "key": "room.min.habitable_other.width",
+      "quote_sha256": "dd4e770dca07b1392befeeb51c87490b30ce33d3029b90ab4e8f82ff981e225d",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.4
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(3)(iv); 7.4(1) table, Sr. no. 2 Kitchen",
+      "key": "room.min.kitchen.area",
+      "quote_sha256": "a6c13cc1a67c5dec6d98f6316acb5dcc05e5891a166e00b5726b476f5e497233",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 5.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(3)(iv); 7.4(1) table, Sr. no. 2 Kitchen",
+      "key": "room.min.kitchen.width",
+      "quote_sha256": "a6c13cc1a67c5dec6d98f6316acb5dcc05e5891a166e00b5726b476f5e497233",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 1.8
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(3)(iii)",
+      "key": "room.min.kitchen_dining.area",
+      "quote_sha256": "b67c480389f826c3ba95bda7fa635616b81dba508399ad69a2102fdc0655daf4",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 9.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(3)(iii)",
+      "key": "room.min.kitchen_dining.width",
+      "quote_sha256": "b67c480389f826c3ba95bda7fa635616b81dba508399ad69a2102fdc0655daf4",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.45
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1) table, Sr. no. 4 Bathroom",
+      "key": "room.min.bath.area",
+      "quote_sha256": "51ca7e94af3bb63146b57f3238aa41ed60d2038287326a56638ca7fd25ba7dc4",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 1.8
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1) table, Sr. no. 4 Bathroom",
+      "key": "room.min.bath.width",
+      "quote_sha256": "51ca7e94af3bb63146b57f3238aa41ed60d2038287326a56638ca7fd25ba7dc4",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 1.2
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1) table, Sr. no. 5 Water Closet",
+      "key": "room.min.wc.area",
+      "quote_sha256": "d8511fdeeef3d668c4e1e88ba053d3677a34ddbdc36ec4c78fa5a9ddc33b7865",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 1.1
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1) table, Sr. no. 5 Water Closet",
+      "key": "room.min.wc.width",
+      "quote_sha256": "d8511fdeeef3d668c4e1e88ba053d3677a34ddbdc36ec4c78fa5a9ddc33b7865",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 0.9
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1) table, Sr. no. 6 Combined Bath and Water Closet",
+      "key": "room.min.bath_wc.area",
+      "quote_sha256": "5668d06f8f555e1bdcb20f7d244d96516bf5039e9e9c4f3c8650564d386a7b83",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 2.8
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "7.4(1) table, Sr. no. 6 Combined Bath and Water Closet",
+      "key": "room.min.bath_wc.width",
+      "quote_sha256": "5668d06f8f555e1bdcb20f7d244d96516bf5039e9e9c4f3c8650564d386a7b83",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 1.2
+     }
+    ]
+   },
+   "not_found": [
+    {
+     "key": "far.base",
+     "reason": "its quotation does not hold the value"
+    },
+    {
+     "key": "coverage.max",
+     "reason": "its quotation does not hold the value"
+    }
+   ],
+   "nothing": [],
+   "links_checked": [
+    {
+     "url": "https://tcpharyana.gov.in/Haryana%20Building%20Code/hbc2017_upto_13082026.pdf",
+     "opened": true
+    }
+   ],
+   "usage": {
+    "calls": 5,
+    "tokens": 124490,
+    "cost_usd": "0.000000"
+   },
+   "stopped": null
+  }
+ },
+ "Ahmedabad": {
+  "seconds": 84,
+  "asked": {
+   "state": "Gujarat",
+   "city": "Ahmedabad",
+   "category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide"
+  },
+  "job": {
+   "id": "2916f8f448ae4d32aac7d30fbf381af8",
+   "kind": "rules.research",
+   "state": "succeeded",
+   "attempts": 1,
+   "max_attempts": 3,
+   "error": null,
+   "has_result": true,
+   "created_at": "2026-12-29T00:10:04.135414+00:00"
+  },
+  "result": {
+   "sheet": {
+    "format": 1,
+    "header": {
+     "authority": "Ahmedabad (authority not named)",
+     "building_category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide",
+     "country": "IN",
+     "edition": "CGDCR-2017 (Notification No. GH/V/269 of 2017 dated 12 October 2017) as modified up to October 2019…",
+     "edition_date": "2019-10-03",
+     "id": "RESEARCH-Gujarat-Ahmedabad-Residential-plotted-house-one-dwelling-plot-of-200-sq-m-road-9-m-wide",
+     "instrument": "Comprehensive General Development Control Regulations - 2017 (CGDCR-2017), Government of Gujarat, Urban Development and Urban Housing Department",
+     "instrument_notes": [],
+     "not_expressed": [],
+     "regulatory_family": "research:Gujarat-Ahmedabad-Residential-plotted-house-one-dwelling-plot-of-200-sq-m-road-9-m-wide",
+     "researched": "2026-12-29",
+     "sources": [
+      {
+       "id": "S1",
+       "retrieved": "2026-12-29",
+       "title": "https://www.suratmunicipal.gov.in/Content/Documents/Departments/Towndevelopment/CGDCR2017VM/FN_CGDCR20217_P2.pdf?ver=208",
+       "url": "https://www.suratmunicipal.gov.in/Content/Documents/Departments/Towndevelopment/CGDCR2017VM/FN_CGDCR20217_P2.pdf?ver=208"
+      }
+     ],
+     "state": "Gujarat",
+     "test_only": false,
+     "use_type": "residential-plotted-house-one-dwelling-plot-of-200-sq-m-road-9-m-wide",
+     "version": "research-2026-12-29-2916f8f4"
+    },
+    "values": [
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Table 6.24, Category D1, road >7.5 & ≤9.0",
+      "key": "setback.front",
+      "quote_sha256": "e880010058e2f5a462005c3cb8f1d74de13849d9767aea7174c6e7c65d5298e6",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "6.7.2, Table 6.26, row 1 Dwelling 1-2, PS>150 & ≤300",
+      "key": "setback.rear",
+      "quote_sha256": "d09ad4e0315cd5f0cb58dc3287323f5340170b9b74b820030c403f599c0de524",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.0
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "6.7.2, Table 6.26, row 1 Dwelling 1-2, PS>150 & ≤300",
+      "key": "setback.side",
+      "quote_sha256": "bf6a5b962f3790aee8c4976321c68f71cc3bc8edf0d9742f704baa0030bb0611",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 1.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "6.6(2), Table 6.23, row D1 except GMC and RUDA",
+      "key": "height.max",
+      "quote_sha256": "5dc9d8bf26ac425e93079e8f6ef4f9dae208fb6a49a5a99153dc53c0489a8264",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 16.5
+     }
+    ]
+   },
+   "not_found": [],
+   "nothing": [
+    {
+     "topic": "floor area ratio and ground coverage",
+     "reason": "the AI model found no clause it could quote for this"
+    },
+    {
+     "topic": "minimum room sizes",
+     "reason": "the AI model found no clause it could quote for this"
+    }
+   ],
+   "links_checked": [
+    {
+     "url": "https://ahmedabadcity.gov.in/Uploads/FormsFonts/Town%20Development%20Department%20(B.P.S.P.)/Final_Notification_CGDCR_2017_PART_II_PLANNING_REGULATION_min.pdf",
+     "opened": false
+    },
+    {
+     "url": "https://www.suratmunicipal.gov.in/Content/Documents/Departments/Towndevelopment/CGDCR2017VM/FN_CGDCR20217_P2.pdf?ver=208",
+     "opened": true
+    },
+    {
+     "url": "https://egazette.gujarat.gov.in/ViewPdf.aspx?docid=202107171444388278.pdf&cdbid=b97722bdb690f86a9baee61090883c9f",
+     "opened": true
+    }
+   ],
+   "usage": {
+    "calls": 5,
+    "tokens": 176157,
+    "cost_usd": "0.000000"
+   },
+   "stopped": null
+  }
+ }
+}

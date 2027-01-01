@@ -1,0 +1,10 @@
+import {chromium,open} from './lib.mjs';import {sheet} from './sheet.mjs';const b=await chromium.launch();const im=[];
+for(const p of['A']){const g=await open(b,p);for(let i=0;i<60;i++){await g.keyboard.press('Tab');const n=await g.evaluate(()=>document.activeElement.getAttribute('aria-label')||'');if(/^Main house/.test(n)){console.log(p,'main house at tab',i+1,await g.evaluate(()=>{const s=document.activeElement,c=getComputedStyle(s),k=s.querySelector('path,polygon,rect'),d=k&&getComputedStyle(k);return [c.stroke,c.strokeWidth,c.outline,d?.stroke,d?.strokeWidth].join(' | ')}));break}}
+ await g.waitForTimeout(200);const o=`tmp/F-${p}.png`;await g.screenshot({path:o,clip:{x:460,y:60,width:560,height:660}});im.push(o);
+ // keyboard: choose and nudge
+ await g.keyboard.press('Enter');await g.waitForTimeout(150);const sel=await g.evaluate(()=>(document.querySelector('#propsAt,#tag:not([hidden]),#right')?.innerText||'').split('\n')[0]);
+ const B=()=>g.evaluate(p=>{const e=document.querySelector({A:'[data-item="i0"]',B:'#stage [data-id="e0"]',C:'#panes [data-id="e0"]'}[p]).getBoundingClientRect();return Math.round(e.x*10)/10},p);const x=await B();for(let i=0;i<5;i++)await g.keyboard.press('ArrowRight');await g.waitForTimeout(150);console.log(p,'Enter chooses:',sel,'5 arrows move',x,'->',await B());
+ // Escape layers: menu, tool draft
+ await g.context().close();
+ const h=await open(b,p);await h.keyboard.press({A:'b',B:'b',C:'b'}[p]);await h.waitForTimeout(100);const pan={A:'#wall [data-arg="rules"]',B:'.boxes [data-do="box:rules"]',C:'[data-do="panel:rules"]'}[p];await h.locator(pan+':visible').first().click();await h.waitForTimeout(100);const out=[];for(let i=0;i<4;i++){await h.keyboard.press('Escape');await h.waitForTimeout(120);out.push(await h.evaluate(()=>[...document.querySelectorAll('#panel,.deck>*,#left')].filter(e=>e.checkVisibility()&&e.getBoundingClientRect().width>0).length+' panel, tool '+([...document.querySelectorAll('[aria-pressed=true]')].map(e=>e.getAttribute('aria-label')||e.innerText.trim()).join('/'))))}console.log(p,'Esc steps',out);await h.context().close();}
+await sheet(b,'tmp/F.png',3,560,im);await b.close();

@@ -1,0 +1,897 @@
+{
+ "S24": {
+  "t": "Plan of Ground. Arrow keys pan, plus and minus zoom.",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S31": {
+  "t": "Plan of Ground. Arrow keys pan, plus and minus zoom.",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S32": {
+  "t": "Plan of Ground. Arrow keys pan, plus and minus zoom.",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S33": {
+  "t": "Plan of Ground. Arrow keys pan, plus and minus zoom.",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S30": {
+  "t": "OpenFreeMap © OpenMapTiles, data from OpenStreetMap",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W01": {
+  "t": "Villa at Gomti Nagar",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W11": {
+  "t": "Villa at Gomti Nagar",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W12": {
+  "t": "Villa at Gomti Nagar",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W02": {
+  "t": "Saved",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W05": {
+  "t": "Light theme",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W90": {
+  "t": "Light theme",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W07": {
+  "t": "Settings and account",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W06": {
+  "t": "Keys and help",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W03": {
+  "t": "Undo (disabled)",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W04": {
+  "t": "Redo (disabled)",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W17": {
+  "t": "Select",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W36": {
+  "t": "Select",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W22": {
+  "t": "Measure",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W40": {
+  "t": "Measure",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W41": {
+  "t": "Box",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W42": {
+  "t": "Bubble",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W43": {
+  "t": "Shape",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W52": {
+  "t": "Room",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W53": {
+  "t": "Grid",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S01": {
+  "t": "Site",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S11": {
+  "t": "Programme",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S77": {
+  "t": "Elements",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S06": {
+  "t": "Elements",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W33": {
+  "t": "Rules",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W54": {
+  "t": "Rules",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W55": {
+  "t": "Rules",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W67": {
+  "t": "Rules",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W68": {
+  "t": "Rules",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S07": {
+  "t": "Rules",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W08": {
+  "t": "Issues 6",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W57": {
+  "t": "Issues 6",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W16": {
+  "t": "Report",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W56": {
+  "t": "Report",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W69": {
+  "t": "Report",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W65": {
+  "t": "Layers",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W64": {
+  "t": "Views",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S02": {
+  "t": "Views",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W88": {
+  "t": "History",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S12": {
+  "t": "History",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S29": {
+  "t": "N",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W58": {
+  "t": "Plan",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W60": {
+  "t": "Plan",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S09": {
+  "t": "Plan",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W59": {
+  "t": "Both",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W61": {
+  "t": "3D",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W09": {
+  "t": "Ask Arcazar AI",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W70": {
+  "t": "Ask Arcazar AI",
+  "n": 0,
+  "at": "sample > "
+ },
+ "W86": {
+  "t": "Ask Arcazar AI",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S72": {
+  "t": "Open the conversation",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S15": {
+  "t": "Ground Level 1 Level 2 1:162 Fit Snap Names m",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S17": {
+  "t": "Ground Level 1 Level 2",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S25": {
+  "t": "Zoom out",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S16": {
+  "t": "1:162",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S19": {
+  "t": "Fit",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S20": {
+  "t": "Snap",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S21": {
+  "t": "Names",
+  "n": 0,
+  "at": "sample > "
+ },
+ "S03": {
+  "t": "Hold open",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"project\"]"
+ },
+ "S04": {
+  "t": "Fold",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"project\"]"
+ },
+ "W10": {
+  "t": "New project",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"project\"]"
+ },
+ "W14": {
+  "t": "All projects",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"project\"]"
+ },
+ "S92": {
+  "t": "All projects",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"project\"]"
+ },
+ "W13": {
+  "t": "Name",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"project\"]"
+ },
+ "W78": {
+  "t": "Name",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"project\"]"
+ },
+ "W91": {
+  "t": "Metres Feet and inches",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"project\"]"
+ },
+ "W44": {
+  "t": "DXF drawing",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"project\"]"
+ },
+ "W15": {
+  "t": "DXF plot",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"project\"]"
+ },
+ "S05": {
+  "t": "Width of the panel: arrow keys change it",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"project\"]"
+ },
+ "S90": {
+  "t": "Compact Comfortable",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"settings\"]"
+ },
+ "W93": {
+  "t": "on",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"settings\"]"
+ },
+ "W92": {
+  "t": "Sign out",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"settings\"]"
+ },
+ "S35": {
+  "t": "Width",
+  "n": 1,
+  "at": "sample > [\"tool\"][\"box\"]"
+ },
+ "S36": {
+  "t": "Area",
+  "n": 1,
+  "at": "sample > [\"tool\"][\"bubble\"]"
+ },
+ "S37": {
+  "t": "Rectangle",
+  "n": 1,
+  "at": "sample > [\"tool\"][\"room\"]"
+ },
+ "S39": {
+  "t": "Grid line 1: arrow keys move it",
+  "n": 1,
+  "at": "sample > [\"tool\"][\"grid\"]"
+ },
+ "S38": {
+  "t": "Bays across",
+  "n": 1,
+  "at": "sample > [\"tool\"][\"grid\"]"
+ },
+ "S40": {
+  "t": "Edge 1, front: make it the front",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"site\"]"
+ },
+ "S28": {
+  "t": "572.00 Plot, m² 5 Sides 12.00 Road, m",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"site\"]"
+ },
+ "W32": {
+  "t": "Which edge faces the road?",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"site\"]"
+ },
+ "S48": {
+  "t": "Front Side Rear",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"site\"]"
+ },
+ "S49": {
+  "t": "Use the proposed roles",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"site\"]"
+ },
+ "S50": {
+  "t": "Choose Built-up area Non-built-up area",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"site\"]"
+ },
+ "W24": {
+  "t": "Coordinates",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"site\"]"
+ },
+ "W23": {
+  "t": "Search an address",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"site\"]"
+ },
+ "W25": {
+  "t": "Drop pin",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"site\"]"
+ },
+ "W79": {
+  "t": "Drop pin",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"site\"]"
+ },
+ "W26": {
+  "t": "North",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"site\"]"
+ },
+ "W29": {
+  "t": "Bearings and distances",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"site\"]"
+ },
+ "W28": {
+  "t": "Sides and angles",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"site\"]"
+ },
+ "W27": {
+  "t": "Trace on the map",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"site\"]"
+ },
+ "W30": {
+  "t": "Import a DXF plot",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"site\"]"
+ },
+ "W31": {
+  "t": "Move plot",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"site\"]"
+ },
+ "W49": {
+  "t": "Rooms and targets",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"programme\"]"
+ },
+ "W50": {
+  "t": "Rooms and targets",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"programme\"]"
+ },
+ "W48": {
+  "t": "Area schedule",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"programme\"]"
+ },
+ "W51": {
+  "t": "Adjacency",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"programme\"]"
+ },
+ "S85": {
+  "t": "Rooms Departments Storeys All Met Over Under Not drawn Met within, %",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"programme\"]"
+ },
+ "S82": {
+  "t": "Add a room",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"programme\"]"
+ },
+ "S83": {
+  "t": "Import a list",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"programme\"]"
+ },
+ "S84": {
+  "t": "Save as Excel",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"programme\"]"
+ },
+ "W66": {
+  "t": "Main house 168.00 m² Ground 12 rooms Level 1 7 rooms Garden pavilion 2",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"elements\"]"
+ },
+ "S78": {
+  "t": "Needs input 8 open",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"elements\"]"
+ },
+ "S47": {
+  "t": "Ground coverage 192.00 of 337.72 m² 145.72 m² left Clause 3.2.2.1, 3.2",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"rules\"]"
+ },
+ "W85": {
+  "t": "Ground coverage 192.00 of 337.72 m² 145.72 m² left Clause 3.2.2.1, 3.2",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"rules\"]"
+ },
+ "S51": {
+  "t": "Rules for this plot 6",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"rules\"]"
+ },
+ "S46": {
+  "t": "Not checked here 4",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"rules\"]"
+ },
+ "S52": {
+  "t": "Values to check 64 of 64",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"rules\"]"
+ },
+ "S53": {
+  "t": "Look now",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"issues\"]"
+ },
+ "S63": {
+  "t": "Required. Bedroom 2 cannot be reached from the entrance: it shares no ",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"issues\"]"
+ },
+ "W89": {
+  "t": "Required. Bedroom 2 cannot be reached from the entrance: it shares no ",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"issues\"]"
+ },
+ "S57": {
+  "t": "Required. Bedroom 2 cannot be reached from the entrance: it shares no ",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"issues\"]"
+ },
+ "S59": {
+  "t": "Before you submit 14 open",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"issues\"]"
+ },
+ "S60": {
+  "t": "Repairs 0",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"issues\"]"
+ },
+ "S61": {
+  "t": "Make report",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"report\"]"
+ },
+ "S62": {
+  "t": "PDF",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"report\"]"
+ },
+ "S87": {
+  "t": "Show all",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"layers\"]"
+ },
+ "W81": {
+  "t": "Hide map and road",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"layers\"]"
+ },
+ "W34": {
+  "t": "Hide setback line",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"layers\"]"
+ },
+ "W73": {
+  "t": "on",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"layers\"]"
+ },
+ "W74": {
+  "t": "Small",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"layers\"]"
+ },
+ "S22": {
+  "t": "Small",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"layers\"]"
+ },
+ "W80": {
+  "t": "Search views",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"views\"]"
+ },
+ "S88": {
+  "t": "Search views",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"views\"]"
+ },
+ "S10": {
+  "t": "Close 3D: South-east (disabled)",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"views\"]"
+ },
+ "W62": {
+  "t": "Shaded",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"views\"]"
+ },
+ "S18": {
+  "t": "Shaded",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"views\"]"
+ },
+ "W63": {
+  "t": "Wireframe",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"views\"]"
+ },
+ "W75": {
+  "t": "Last panel back",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"views\"]"
+ },
+ "W76": {
+  "t": "Fold all",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"views\"]"
+ },
+ "W77": {
+  "t": "Drawing only",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"views\"]"
+ },
+ "W71": {
+  "t": "on",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"views\"]"
+ },
+ "W72": {
+  "t": "on",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"views\"]"
+ },
+ "S76": {
+  "t": "Everyone",
+  "n": 1,
+  "at": "sample > [\"panel\"][\"history\"]"
+ },
+ "S26": {
+  "t": "N W Top E Under S SE Orbit Pan",
+  "n": 1,
+  "at": "sample > [\"view\"][\"both\"]"
+ },
+ "S27": {
+  "t": "Orbit",
+  "n": 1,
+  "at": "sample > [\"view\"][\"both\"]"
+ },
+ "S23": {
+  "t": "All levels",
+  "n": 1,
+  "at": "sample > [\"view\"][\"3d\"]"
+ },
+ "S64": {
+  "t": "Make the options",
+  "n": 1,
+  "at": "sample > [\"chat\"][\"open\"]"
+ },
+ "S65": {
+  "t": "Read the brief",
+  "n": 1,
+  "at": "sample > [\"chat\"][\"open\"]"
+ },
+ "S66": {
+  "t": "Explain",
+  "n": 1,
+  "at": "sample > [\"chat\"][\"open\"]"
+ },
+ "S67": {
+  "t": "Make report",
+  "n": 1,
+  "at": "sample > [\"chat\"][\"open\"]"
+ },
+ "S94": {
+  "t": "A project that cannot open Example",
+  "n": 2,
+  "at": "sample > [\"panel\"][\"project\"] > [\"page\"][\"projects\"]"
+ },
+ "S93": {
+  "t": "Sign in",
+  "n": 2,
+  "at": "sample > [\"panel\"][\"settings\"] > [\"page\"][\"signin\"]"
+ },
+ "S89": {
+  "t": "Set the pin",
+  "n": 2,
+  "at": "sample > [\"panel\"][\"site\"] > [\"siteForm\"][\"coords\"]"
+ },
+ "S81": {
+  "t": "Rooms 198.00 m² Circulation, % Circulation 29.70 m² Together 227.70 m²",
+  "n": 2,
+  "at": "sample > [\"panel\"][\"programme\"] > [\"progTab\"][\"areas\"]"
+ },
+ "S80": {
+  "t": "Use a template",
+  "n": 2,
+  "at": "sample > [\"panel\"][\"programme\"] > [\"progTab\"][\"areas\"]"
+ },
+ "S86": {
+  "t": "Kitchen A Utility N Store Foyer A Living room F N Powder room F Attach",
+  "n": 2,
+  "at": "sample > [\"panel\"][\"programme\"] > [\"progTab\"][\"adj\"]"
+ },
+ "W84": {
+  "t": "Plot area 572.00 m² Footprint 192.00 m² Built-up area 528.00 m² Covera",
+  "n": 2,
+  "at": "sample > [\"panel\"][\"rules\"] > summary:has-text(\"All figures\")"
+ },
+ "S08": {
+  "t": "on",
+  "n": 2,
+  "at": "sample > [\"panel\"][\"rules\"] > summary:has-text(\"All figures\")"
+ },
+ "S41": {
+  "t": "Lucknow Development Authority",
+  "n": 2,
+  "at": "sample > [\"panel\"][\"rules\"] > summary:has-text(\"The bye-law in force\")"
+ },
+ "S42": {
+  "t": "Change to these",
+  "n": 2,
+  "at": "sample > [\"panel\"][\"rules\"] > summary:has-text(\"The bye-law in force\")"
+ },
+ "S43": {
+  "t": "Look for an update",
+  "n": 2,
+  "at": "sample > [\"panel\"][\"rules\"] > summary:has-text(\"The bye-law in force\")"
+ },
+ "S44": {
+  "t": "Use a sheet of your own",
+  "n": 2,
+  "at": "sample > [\"panel\"][\"rules\"] > summary:has-text(\"The bye-law in force\")"
+ },
+ "S45": {
+  "t": "Research a place",
+  "n": 2,
+  "at": "sample > [\"panel\"][\"rules\"] > summary:has-text(\"The bye-law in force\")"
+ },
+ "W35": {
+  "t": "Bye-law database",
+  "n": 2,
+  "at": "sample > [\"panel\"][\"rules\"] > summary:has-text(\"The bye-law in force\")"
+ },
+ "S75": {
+  "t": "Log",
+  "n": 2,
+  "at": "sample > [\"chat\"][\"open\"] > [\"drawer\"][\"team\"]"
+ },
+ "S73": {
+  "t": "On",
+  "n": 2,
+  "at": "sample > [\"chat\"][\"open\"] > [\"drawer\"][\"team\"]"
+ },
+ "W87": {
+  "t": "Connect an assistant",
+  "n": 2,
+  "at": "sample > [\"chat\"][\"open\"] > [\"drawer\"][\"team\"]"
+ },
+ "S74": {
+  "t": "Make a connection",
+  "n": 2,
+  "at": "sample > [\"chat\"][\"open\"] > [\"drawer\"][\"team\"]"
+ },
+ "W94": {
+  "t": "Model and keys",
+  "n": 2,
+  "at": "sample > [\"chat\"][\"open\"] > [\"drawer\"][\"settings\"]"
+ },
+ "W95": {
+  "t": "Limits and usage",
+  "n": 2,
+  "at": "sample > [\"chat\"][\"open\"] > [\"drawer\"][\"settings\"]"
+ },
+ "W18": {
+  "t": "Move",
+  "n": 1,
+  "at": "element > "
+ },
+ "W37": {
+  "t": "Move",
+  "n": 1,
+  "at": "element > "
+ },
+ "W19": {
+  "t": "Rotate",
+  "n": 1,
+  "at": "element > "
+ },
+ "W38": {
+  "t": "Rotate",
+  "n": 1,
+  "at": "element > "
+ },
+ "W20": {
+  "t": "Stretch",
+  "n": 1,
+  "at": "element > "
+ },
+ "W21": {
+  "t": "Delete",
+  "n": 1,
+  "at": "element > "
+ },
+ "W39": {
+  "t": "Delete",
+  "n": 1,
+  "at": "element > "
+ },
+ "W82": {
+  "t": "Name Width Depth Floors Floor to floor Turned",
+  "n": 1,
+  "at": "element > "
+ },
+ "W83": {
+  "t": "Change with AI",
+  "n": 1,
+  "at": "element > "
+ },
+ "S79": {
+  "t": "More",
+  "n": 1,
+  "at": "element > "
+ },
+ "W45": {
+  "t": "Move a corner",
+  "n": 1,
+  "at": "sketch > "
+ },
+ "W46": {
+  "t": "Make element",
+  "n": 1,
+  "at": "sketch > "
+ },
+ "W47": {
+  "t": "Make room",
+  "n": 1,
+  "at": "sketch > "
+ },
+ "S68": {
+  "t": "Stop",
+  "n": 2,
+  "at": "run > "
+ },
+ "S71": {
+  "t": "Go back to the earlier option",
+  "n": 3,
+  "at": "kept > "
+ }
+}

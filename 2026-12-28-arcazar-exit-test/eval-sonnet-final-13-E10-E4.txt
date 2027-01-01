@@ -1,0 +1,2 @@
+E10 missed: nothing finished {'calls': 2, 'tokens': 4583, 'most_tokens': 1500000, 'rupees': None, 'models': ['claude-sonnet-5-6']} [] of 1800.0 ['The feasibility report is ready in the list of reports.']
+E4 FAILED TO RUN AssertionError ('POST', '/projects/73f7b8d201194b88b5e0661b526d7a13/agent-runs', 409, '{"error":{"code":"agents.runtime.busy","message":"3 pieces of work are under way in your projects. Wait for one, or stop one.","request_id":"ef381d45fcd8437ebaa70aafb067def2"}}')

@@ -1,0 +1,11 @@
+1 Start a project today 2 now 2 fields 1 DONE
+2 Pin and five-sided plot by bearings today 18 now 9 fields 6 DONE
+3 Bye-law and road side today 8 now 6 fields 1 DONE
+4 House as a box, an element, three floors today 12 now 6 fields 3 DONE
+5 Within the limits? today 1 now 0 fields 0 DONE
+6 Grid and first room today 10 now 8 fields 2 DONE
+7 AI options, keep one today 6 now 2 fields 0 DONE
+8 Report and PDF today 3 now 2 fields 0 DONE
+9 Drawn against asked today 2 now 1 fields 0 DONE
+10 3D beside the plan today 1 now 1 fields 0 DONE
+total 37 of 63, fields 13 of 20 []

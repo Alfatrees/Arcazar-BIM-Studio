@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arcazar, prototype A: the left wall</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <main id="canvas" aria-label="Drawing"></main>
+  <div id="cubeAt"></div>
+  <div id="head"><div id="brand" role="banner"></div><div id="tools" role="toolbar" aria-label="Tools"></div></div>
+  <nav id="wall" aria-label="Panels"></nav>
+  <div id="panelAt"></div>
+  <div id="views" role="group" aria-label="Windows"></div>
+  <div id="propsAt"></div>
+  <div id="chat" role="region" aria-label="Arcazar AI"></div>
+  <div id="block" role="region" aria-label="Title panel: is it permitted, level, scale, snap, names, units"></div>
+  <div id="hint" role="status"></div>
+  <div id="shownAt"></div>
+  <div id="pageAt"></div>
+  <div id="tip" role="tooltip" hidden></div>
+</div>
+<script src="data.js"></script><script src="features.js"></script><script src="icons.js"></script>
+<script src="core.js"></script><script src="draw.js"></script><script src="panels.js"></script><script src="chat.js"></script><script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+/* Prototype A, The Left Wall. Three layers: raw, meaning, component. Components use only layers 2 and 3. */
+@font-face { font-family: "Archivo Variable"; src: url(fonts/archivo-latin-wdth-normal.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: block;
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Archivo Variable"; src: url(fonts/archivo-latin-ext-wdth-normal.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: block;
+  unicode-range: U+0100-02BA,U+20A0-20AB,U+20AD-20C0; }
+
+:root {
+  /* 1. RAW */
+  --raw-graphite-900: #191b1d; --raw-graphite-800: #202326; --raw-graphite-750: #272b2e; --raw-graphite-700: #31363a; --raw-graphite-600: #454b50; --raw-graphite-500: #7d8489;
+  --raw-chalk-100: #efeade; --raw-chalk-300: #b9b6aa; --raw-chalk-400: #96958c;
+  --raw-paper-50: #fcf9f0; --raw-paper-100: #f3edde; --raw-paper-200: #e9e1cd; --raw-paper-300: #d2c8af; --raw-paper-500: #8b826c;
+  --raw-ink-900: #1c2533; --raw-ink-600: #4d5563; --raw-ink-500: #636874;
+  --raw-blueblack-600: #243f8f; --raw-blueblack-100: #dfe2ea; --raw-blueblack-300: #a9bdf2; --raw-blueblack-800: #2d3547;
+  --raw-pencil-red-600: #ad2418; --raw-pencil-red-300: #ff9080; --raw-pencil-red-100: #f6dcd2; --raw-pencil-red-900: #45282a;
+  --raw-ochre-700: #7d5200; --raw-ochre-300: #e4ba68;
+  --raw-line-thin: 1px; --raw-line-cut: 2px;
+  --raw-s1: 4px; --raw-s2: 8px; --raw-s3: 12px; --raw-s4: 16px; --raw-s6: 24px;
+  --raw-fast: 110ms; --raw-slide: 190ms;
+
+  /* shared meaning */
+  --font: "Archivo Variable", "Segoe UI", sans-serif;
+  --width-ui: 100%; --width-figures: 88%; --width-label: 78%; --width-name: 112%;
+  --type-title: 600 15px/20px var(--font); --type-body: 400 13px/18px var(--font); --type-strong: 600 13px/18px var(--font);
+  --type-small: 400 12px/16px var(--font); --type-box: 500 11px/13px var(--font); --type-answer: 500 19px/24px var(--font);
+  --line-rest: var(--raw-line-thin); --line-cut: var(--raw-line-cut);
+  --gap-1: var(--raw-s1); --gap-2: var(--raw-s2); --gap-3: var(--raw-s3); --gap-4: var(--raw-s4); --gap-6: var(--raw-s6);
+  --move-fast: var(--raw-fast) ease-out; --move-slide: var(--raw-slide) cubic-bezier(.2,.8,.25,1);
+  --corner: 0px; --corner-field: 2px;
+
+  /* 3. COMPONENT: sizes */
+  --control-h: 28px; --tool-h: 36px; --brand-h: 32px; --head-w: 512px;
+  --wall-w: 68px; --wall-box-h: 48px;
+  --panel-w: 304px; --props-w: 264px; --chat-w: 440px; --chat-h: 44px; --block-w: 336px; --block-row: 28px; --icon: 18px;
+}
+:root, [data-theme="dark"] {
+  /* 2. MEANING, dark: graphite */
+  color-scheme: dark;
+  --sheet: var(--raw-graphite-900); --plate: var(--raw-graphite-800); --frame: var(--raw-graphite-750); --field: var(--raw-graphite-900); --hover: var(--raw-graphite-700);
+  --rule: var(--raw-graphite-600); --cut: var(--raw-chalk-300); --edge: var(--raw-graphite-500);
+  --text: var(--raw-chalk-100); --text-2: var(--raw-chalk-300); --text-off: var(--raw-chalk-400);
+  --ink: var(--raw-blueblack-300); --ink-wash: var(--raw-blueblack-800); --on-ink: var(--raw-graphite-900);
+  --broken: var(--raw-pencil-red-300); --broken-wash: var(--raw-pencil-red-900); --look: var(--raw-ochre-300);
+  --draw-line: #d9d5c8; --draw-thin: #8b8f90; --draw-ground: #24282b; --draw-floor: #343a3f; --draw-hatch: #414a50; --solid-top: #565d63; --solid-a: #42494e; --solid-b: #32383c;
+}
+[data-theme="light"] {
+  /* 2. MEANING, light: warm paper */
+  color-scheme: light;
+  --sheet: var(--raw-paper-200); --plate: var(--raw-paper-100); --frame: var(--raw-paper-50); --field: #ffffff; --hover: var(--raw-paper-200);
+  --rule: var(--raw-paper-300); --cut: var(--raw-ink-900); --edge: var(--raw-paper-500);
+  --text: var(--raw-ink-900); --text-2: var(--raw-ink-600); --text-off: var(--raw-ink-500);
+  --ink: var(--raw-blueblack-600); --ink-wash: var(--raw-blueblack-100); --on-ink: var(--raw-paper-50);
+  --broken: var(--raw-pencil-red-600); --broken-wash: var(--raw-pencil-red-100); --look: var(--raw-ochre-700);
+  --draw-line: #1c2533; --draw-thin: #777a78; --draw-ground: #f9f4e7; --draw-floor: #fffefa; --draw-hatch: #d3c8ae; --solid-top: #fffdf6; --solid-a: #e8dfc9; --solid-b: #cfc4a9;
+}
+[data-density="comfortable"] { --control-h: 32px; --type-body: 400 14px/20px var(--font); --type-strong: 600 14px/20px var(--font); }
+[data-touch="yes"] { --control-h: 44px; --tool-h: 46px; --brand-h: 46px; --wall-box-h: 52px; --block-row: 44px; --chat-h: 52px; --chat-w: 400px; }
+[data-motion="less"] { --raw-fast: 0ms; --raw-slide: 0ms; }
+@media (prefers-reduced-motion: reduce) { :root { --raw-fast: 0ms; --raw-slide: 0ms; } }

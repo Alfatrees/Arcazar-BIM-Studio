@@ -1,0 +1,690 @@
+[
+ {
+  "sheet": "da-agriculture-dairy-farm",
+  "key": "plot.min_area",
+  "case": {
+   "plot_area": [
+    null,
+    2000
+   ],
+   "condition": "only by clause 7.3.2, which prints 1000 m²; clause 3.2.1 prints 2000 m² for the same use"
+  },
+  "value": 1000,
+  "note": "The bye-law prints two figures for the least plot of a dairy farm: 1000 m² in clause 7.3.2 (PDF page 111) and 2000 m² in clause 3.2.1 (page 50). From 2000 m² both are met; between the two the sheet says that it is not known.",
+  "verdict": "OPEN"
+ },
+ {
+  "sheet": "da-agriculture-dairy-farm",
+  "key": "plot.min_area",
+  "case": {
+   "plot_area": [
+    2000,
+    null
+   ]
+  },
+  "value": 2000,
+  "note": null,
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-transport-multi-level-parking",
+  "key": "plot.min_area",
+  "case": {
+   "plot_area": [
+    null,
+    800
+   ],
+   "area_class": "built_up",
+   "condition": "only by clause 3.3.4.12, which prints 750 m²; clause 3.2.1 prints 800 m² for the same use"
+  },
+  "value": 750,
+  "note": "The bye-law prints two figures for the least plot of a parking building in a built-up area: 750 m² in clause 3.3.4.12 (PDF page 81) and 800 m² in clause 3.2.1 (page 51). From 800 m² both are met; between the two the sheet says that it is not known.",
+  "verdict": "OPEN"
+ },
+ {
+  "sheet": "da-transport-multi-level-parking",
+  "key": "plot.min_area",
+  "case": {
+   "plot_area": [
+    800,
+    null
+   ],
+   "area_class": "built_up"
+  },
+  "value": 800,
+  "note": null,
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-complex",
+  "key": "far.max",
+  "case": {
+   "road_width": [
+    24,
+    45
+   ],
+   "area_class": "built_up"
+  },
+  "value": 5,
+  "note": "The bye-law prints two figures for this road: 5.00 (PDF page 53) in clause 3.2.2.3 and 5.25 (PDF page 93) in clause 5.2.5. The sheet uses 5.00, the lower.",
+  "verdict": "OPEN"
+ },
+ {
+  "sheet": "da-commercial-convenience-shopping",
+  "key": "far.max",
+  "case": {
+   "road_width": [
+    24,
+    45
+   ],
+   "area_class": "built_up"
+  },
+  "value": 5,
+  "note": "The bye-law prints two figures for this road: 5.00 (PDF page 53) in clause 3.2.2.3 and 5.25 (PDF page 93) in clause 5.2.5. The sheet uses 5.00, the lower.",
+  "verdict": "OPEN"
+ },
+ {
+  "sheet": "da-commercial-retail-shop",
+  "key": "far.max",
+  "case": {
+   "road_width": [
+    24,
+    45
+   ],
+   "area_class": "built_up"
+  },
+  "value": 5,
+  "note": "The bye-law prints two figures for this road: 5.00 (PDF page 53) in clause 3.2.2.3 and 5.25 (PDF page 93) in clause 5.2.5. The sheet uses 5.00, the lower.",
+  "verdict": "OPEN"
+ },
+ {
+  "sheet": "da-commercial-cold-storage",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    null,
+    12
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-cold-storage",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    12,
+    24
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-cold-storage",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    24,
+    45
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-cold-storage",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    45,
+    null
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-fruit-vegetable-market",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    null,
+    12
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-fruit-vegetable-market",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    12,
+    24
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-fruit-vegetable-market",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    24,
+    45
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-fruit-vegetable-market",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    45,
+    null
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-lpg-gas-godown",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    null,
+    12
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-lpg-gas-godown",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    12,
+    24
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-lpg-gas-godown",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    24,
+    45
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-lpg-gas-godown",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    45,
+    null
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-petrol-pump-with-service",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    null,
+    12
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-petrol-pump-with-service",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    12,
+    24
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-petrol-pump-with-service",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    24,
+    45
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-petrol-pump-with-service",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    45,
+    null
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-petrol-pump-without-service",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    null,
+    12
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-petrol-pump-without-service",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    12,
+    24
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-petrol-pump-without-service",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    24,
+    45
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-petrol-pump-without-service",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    45,
+    null
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-warehousing",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    null,
+    12
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-warehousing",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    12,
+    24
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-warehousing",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    24,
+    45
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-warehousing",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    45,
+    null
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-wholesale-market",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    null,
+    12
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-wholesale-market",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    12,
+    24
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-wholesale-market",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    24,
+    45
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-wholesale-market",
+  "key": "far.purchasable.share",
+  "case": {
+   "road_width": [
+    45,
+    null
+   ]
+  },
+  "value": 0,
+  "note": "The table of this use prints no floor area above the base, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119).",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-hotel-up-to-20-rooms",
+  "key": "road.min_width",
+  "case": {
+   "plot_area": [
+    2000.01,
+    null
+   ],
+   "road_width": [
+    null,
+    12
+   ],
+   "area_class": "built_up",
+   "condition": "only by the 6 m that clause 3.2.1 prints for this hotel; for a plot above 2,000 m² its next lines and clause 5.3.3 print 12 m"
+  },
+  "value": 6,
+  "note": "Clause 3.2.1 (PDF page 49) prints both 6 m and 12 m for this hotel on a plot above 2000 m², clause 5.3.3 (page 94) 12 m. A road of 12 m meets all; below it the sheet says that it is not known.",
+  "verdict": "OPEN"
+ },
+ {
+  "sheet": "da-commercial-other",
+  "key": "road.min_width",
+  "case": {
+   "plot_area": [
+    null,
+    300.01
+   ],
+   "area_class": "built_up"
+  },
+  "value": 9,
+  "note": null,
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-other",
+  "key": "road.min_width",
+  "case": {
+   "plot_area": [
+    300.01,
+    null
+   ],
+   "area_class": "built_up"
+  },
+  "value": 12,
+  "note": null,
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-petrol-pump-with-service",
+  "key": "road.min_width",
+  "case": {
+   "road_width": [
+    null,
+    24
+   ],
+   "area_class": "non_built_up",
+   "condition": "only by clause 5.5.3, which prints 18 m; clauses 3.2.1 and 3.2.2.3 print 24 m"
+  },
+  "value": 18,
+  "note": "For this station outside a built-up area clauses 3.2.1 and 3.2.2.3 (PDF pages 49, 54) print 24 m, clause 5.5.3 and the zoning table 15.3.2 (pages 99, 163) 18 m. A road of 24 m meets all; between the two the sheet says that it is not known.",
+  "verdict": "OPEN"
+ },
+ {
+  "sheet": "da-commercial-petrol-pump-without-service",
+  "key": "far.base",
+  "case": {
+   "road_width": [
+    18,
+    null
+   ],
+   "area_class": "non_built_up"
+  },
+  "value": 0.15,
+  "note": null,
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-petrol-pump-without-service",
+  "key": "road.min_width",
+  "case": {
+   "area_class": "non_built_up",
+   "road_width": [
+    18,
+    null
+   ]
+  },
+  "value": 18,
+  "note": "The amendment of 21 November 2025 (item 8) lowered this road from 24 m to 18 m.",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-warehousing",
+  "key": "road.min_width",
+  "case": {
+   "road_width": [
+    null,
+    18
+   ],
+   "condition": "only in an agriculture or a highway facility zone; elsewhere 18 m"
+  },
+  "value": 7,
+  "note": "The notification of 15 May 2026 allows a warehouse only on a road of 18 m, 7 m in agriculture and highway facility zones; it goes before the 12 m of clause 3.2.1.",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-warehousing",
+  "key": "road.min_width",
+  "case": {
+   "road_width": [
+    18,
+    null
+   ]
+  },
+  "value": 18,
+  "note": "The notification of 15 May 2026 allows a warehouse only on a road of 18 m, 7 m in agriculture and highway facility zones; it goes before the 12 m of clause 3.2.1.",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-community-auditorium",
+  "key": "plot.min_area",
+  "case": {
+   "road_width": [
+    24,
+    null
+   ]
+  },
+  "value": 2000,
+  "note": null,
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-community-auditorium",
+  "key": "road.min_width",
+  "case": {
+   "area_class": "non_built_up"
+  },
+  "value": 24,
+  "note": null,
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-community-guest-house-hostel",
+  "key": "road.min_width",
+  "case": {
+   "road_width": [
+    null,
+    12
+   ],
+   "condition": "only with up to 20 rooms; above 20 rooms clause 15.3.2 prints 12 m"
+  },
+  "value": 9,
+  "note": null,
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-community-guest-house-hostel",
+  "key": "road.min_width",
+  "case": {
+   "road_width": [
+    12,
+    null
+   ]
+  },
+  "value": 12,
+  "note": null,
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-recreational-amusement-park",
+  "key": "road.min_width",
+  "case": {},
+  "value": 18,
+  "note": "The 12 m of clause 3.2.2.7 is where a row of its ratio table begins; the least road is the 18 m of clause 3.2.1.",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-recreational-stadium",
+  "key": "road.min_width",
+  "case": {},
+  "value": 18,
+  "note": "The 12 m of clause 3.2.2.7 is where a row of its ratio table begins; the least road is the 18 m of clause 3.2.1.",
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-residential-plotted-multi-unit",
+  "key": "height.max",
+  "case": {
+   "plot_area": [
+    null,
+    300
+   ],
+   "condition": "three floors at most, with stilts"
+  },
+  "value": 15,
+  "note": "For a multi-unit house on a plot under 300 m² clause 3.2.4.1 (PDF page 64) prints 15 m, clauses 3.2.3 and 4.1.4 (pages 62, 83) 17.5 m. The sheet uses 15 m, the lower.",
+  "verdict": "OPEN"
+ },
+ {
+  "sheet": "da-residential-plotted-single-unit",
+  "key": "road.min_width",
+  "case": {
+   "road_width": [
+    null,
+    4
+   ],
+   "area_class": "built_up",
+   "condition": "only if the front of the plot stands 2 m from the centre line of the road (3.2.1 Note 2, as amended)"
+  },
+  "value": "no_restriction",
+  "note": null,
+  "verdict": "AGREE"
+ },
+ {
+  "sheet": "da-commercial-petrol-pump-without-service",
+  "key": "road.min_width",
+  "case": {
+   "area_class": "non_built_up",
+   "condition": "only for a station that serves two- and three-wheelers alone; for all vehicles 18 m",
+   "road_width": [
+    null,
+    18
+   ]
+  },
+  "value": 9,
+  "note": null
+ }
+]

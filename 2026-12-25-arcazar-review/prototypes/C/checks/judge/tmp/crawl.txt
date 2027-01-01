@@ -1,0 +1,11 @@
+C sample 1
+C element 67
+C sketch 107
+C bubble 146
+C room 185
+C d3 225
+C run 261
+C wait 296
+state fail C kept locator.click: Timeout 1200ms exceeded.
+C broken 332
+C rows seen 178 loads 397 449s

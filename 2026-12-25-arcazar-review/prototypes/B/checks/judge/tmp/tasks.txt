@@ -1,0 +1,6 @@
+B 1 today 2 now 2 fields 1 "Rules No plot yet"
+B 2 today 18 now 12 fields 11 "572.09"
+B 3 today 8 now 5 fields 1 "Rules Permitted"
+B 4 today 12 now 6 fields 3 "Rules Permitted"
+B 5 today 1 now 0 fields 0 "Rules Permitted"
+B 6 today 10 now 5 fields 2 "Rules Permitted"

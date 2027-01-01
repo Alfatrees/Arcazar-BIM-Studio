@@ -1,0 +1,282 @@
+{
+ "folded": {
+  "free": 76.8,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "rules": {
+  "free": 48.8,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "programme": {
+  "free": 37.8,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "chat": {
+  "free": 59.5,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "site": {
+  "free": 48.8,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "layers": {
+  "free": 48.8,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "issues": {
+  "free": 48.8,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "report": {
+  "free": 48.8,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "library": {
+  "free": 48.8,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "activity": {
+  "free": 48.8,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "views": {
+  "free": 48.8,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Find a view 222x18"
+  ],
+  "errs": []
+ },
+ "elements": {
+  "free": 48.8,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "element": {
+  "free": 49.3,
+  "covered": [],
+  "cut": [
+   "Garden pavilion 96>89"
+  ],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "8.00 m 52x17",
+   "3.00 m 52x17",
+   "1 17x17",
+   "3.00 m 53x17"
+  ],
+  "errs": []
+ },
+ "room": {
+  "free": 51.2,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "elementRules": {
+  "free": 48.8,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "all3": {
+  "free": 59.5,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "options": {
+  "free": 44.3,
+  "covered": [
+   "As it stands now <- chat:Compare side by side",
+   "Built-up <- chat:Compare side by side",
+   "528.00 m² <- chat:Compare side by side Discard all"
+  ],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "five": {
+  "free": 41.2,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ }
+}

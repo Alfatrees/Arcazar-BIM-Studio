@@ -1,0 +1,230 @@
+{
+ "purpose": "Design study only. Says nothing about ownership, title or permission to build.",
+ "place": {
+  "neighbourhood": "Sushant Golf City",
+  "city": "Lucknow",
+  "district": "Lucknow",
+  "state": "Uttar Pradesh",
+  "country": "India",
+  "authority": "Lucknow Development Authority",
+  "authority_status": "Proposed: the authority the application holds for Lucknow. Not confirmed for this plot."
+ },
+ "crs": {
+  "geographic": "WGS84 longitude, latitude",
+  "metric": "UTM zone 44N (EPSG:32644)",
+  "local": "metres, origin at corner 1, x east, y north"
+ },
+ "corners": [
+  {
+   "corner": 1,
+   "longitude": 81.0075907,
+   "latitude": 26.7856749,
+   "x_m": 0.0,
+   "y_m": 0.0
+  },
+  {
+   "corner": 2,
+   "longitude": 81.0079964,
+   "latitude": 26.7854121,
+   "x_m": 40.33,
+   "y_m": -29.1
+  },
+  {
+   "corner": 3,
+   "longitude": 81.0080802,
+   "latitude": 26.7855635,
+   "x_m": 48.66,
+   "y_m": -12.34
+  },
+  {
+   "corner": 4,
+   "longitude": 81.0081305,
+   "latitude": 26.7857012,
+   "x_m": 53.66,
+   "y_m": 2.92
+  },
+  {
+   "corner": 5,
+   "longitude": 81.0080668,
+   "latitude": 26.785809,
+   "x_m": 47.32,
+   "y_m": 14.86
+  },
+  {
+   "corner": 6,
+   "longitude": 81.0079528,
+   "latitude": 26.7858,
+   "x_m": 35.99,
+   "y_m": 13.86
+  },
+  {
+   "corner": 7,
+   "longitude": 81.0078992,
+   "latitude": 26.7857341,
+   "x_m": 30.67,
+   "y_m": 6.56
+  },
+  {
+   "corner": 8,
+   "longitude": 81.0077047,
+   "latitude": 26.7858419,
+   "x_m": 11.33,
+   "y_m": 18.5
+  }
+ ],
+ "sides": [
+  {
+   "side": 1,
+   "from_corner": 1,
+   "to_corner": 2,
+   "length_m": 49.73,
+   "length_check_geodesic_m": 49.75,
+   "bearing_deg": 125.8,
+   "next_to": "the road (front)"
+  },
+  {
+   "side": 2,
+   "from_corner": 2,
+   "to_corner": 3,
+   "length_m": 18.72,
+   "length_check_geodesic_m": 18.73,
+   "bearing_deg": 26.4,
+   "next_to": "open grass"
+  },
+  {
+   "side": 3,
+   "from_corner": 3,
+   "to_corner": 4,
+   "length_m": 16.05,
+   "length_check_geodesic_m": 16.06,
+   "bearing_deg": 18.1,
+   "next_to": "open grass"
+  },
+  {
+   "side": 4,
+   "from_corner": 4,
+   "to_corner": 5,
+   "length_m": 13.51,
+   "length_check_geodesic_m": 13.52,
+   "bearing_deg": 332.1,
+   "next_to": "open grass"
+  },
+  {
+   "side": 5,
+   "from_corner": 5,
+   "to_corner": 6,
+   "length_m": 11.38,
+   "length_check_geodesic_m": 11.38,
+   "bearing_deg": 265.0,
+   "next_to": "open grass"
+  },
+  {
+   "side": 6,
+   "from_corner": 6,
+   "to_corner": 7,
+   "length_m": 9.04,
+   "length_check_geodesic_m": 9.04,
+   "bearing_deg": 216.1,
+   "next_to": "back wall of a neighbouring enclosure"
+  },
+  {
+   "side": 7,
+   "from_corner": 7,
+   "to_corner": 8,
+   "length_m": 22.72,
+   "length_check_geodesic_m": 22.73,
+   "bearing_deg": 301.7,
+   "next_to": "side wall of a neighbouring enclosure"
+  },
+  {
+   "side": 8,
+   "from_corner": 8,
+   "to_corner": 1,
+   "length_m": 21.69,
+   "length_check_geodesic_m": 21.7,
+   "bearing_deg": 211.5,
+   "next_to": "lane (second road side)"
+  }
+ ],
+ "area_m2": 1403.3,
+ "area_check": {
+  "shoelace_on_local_metres_m2": 1403.5,
+  "geodesic_on_wgs84_m2": 1404.5
+ },
+ "perimeter_m": 162.8,
+ "fill_of_smallest_rectangle": 0.69,
+ "left_after_equal_setback_m2": {
+  "3": 949,
+  "4.5": 747,
+  "6": 563,
+  "9": 245
+ },
+ "roads": [
+  {
+   "side": 1,
+   "main": true,
+   "name": null,
+   "osm_way": 1072630129,
+   "osm_class": "residential",
+   "osm_access": "permissive",
+   "osm_width_m": null,
+   "paved_width_m_measured_on_picture": 5,
+   "open_width_m_measured_on_picture": 14,
+   "open_width_note": "From the plot front to the park wall opposite, with verges. Not a surveyed road width."
+  },
+  {
+   "side": 8,
+   "main": false,
+   "name": null,
+   "osm_way": 1072630125,
+   "osm_class": "residential",
+   "osm_access": "permissive",
+   "osm_width_m": null
+  }
+ ],
+ "picture": {
+  "source": "Esri World Imagery",
+  "taken": "2025-11-15",
+  "supplier": "Vantor (GE01)",
+  "resolution_m": 0.46,
+  "stated_position_accuracy_m": 8.47,
+  "older_pictures_checked": [
+   "2025-02-08",
+   "2024-04-13",
+   "2023-03-02",
+   "2021-11-22",
+   "2020-03-08"
+  ]
+ },
+ "map_data": "OpenStreetMap contributors, ODbL 1.0, data of 2026-12-24",
+ "boundary_status": "Drawn by eye on the picture. Not a legal or surveyed boundary.",
+ "study_edges": [
+  {
+   "role": "front",
+   "road_width": 9
+  },
+  {
+   "role": "side"
+  },
+  {
+   "role": "side"
+  },
+  {
+   "role": "rear"
+  },
+  {
+   "role": "rear"
+  },
+  {
+   "role": "side"
+  },
+  {
+   "role": "side"
+  },
+  {
+   "role": "side",
+   "road_width": 6
+  }
+ ],
+ "study_edges_note": "Assumed by Claude for the study: front road 9 m, side lane 6 m. The official widths are not known."
+}

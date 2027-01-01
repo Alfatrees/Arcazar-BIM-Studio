@@ -1,0 +1,37 @@
+1440 dark start clean
+1440 dark house clean
+1440 dark missing clean
+1440 dark chooser clean
+1440 dark views contrast ["on 1.56"]
+1440 dark feet clean
+1440 light start clean
+1440 light house clean
+1440 light missing clean
+1440 light chooser clean
+1440 light views contrast ["on 1.60"]
+1440 light feet clean
+1024 dark start clean
+1024 dark house clean
+1024 dark missing clean
+1024 dark chooser clean
+1024 dark views contrast ["on 1.56"]
+1024 dark feet clean
+1024 light start clean
+1024 light house clean
+1024 light missing clean
+1024 light chooser clean
+1024 light views contrast ["on 1.60"]
+1024 light feet clean
+390 dark start covered ["N <- brand:Villa at Gomti Nagar","Plan <- brand:Saved","Both <- brand:Arcazar Villa at Gomti Nagar Saved","3D <- brand:Arcazar Villa at Gomti Nagar Saved","Permitted, unverified <- chat:Arcazar AI","528.00 of 1,028.00  | out ["Room"]
+390 dark house covered ["Box <- tools:Bubble","Bubble <- tools:Shape","Shape <- tools:Room","Room <- tools:Grid","Grid <- tools:Move","N <- brand:Villa at Gomti Nagar","Plan <- brand:Saved","Both <- brand:Arcazar Villa at Gomti Nagar Saved","3
+390 dark missing covered ["N <- brand:Villa at Gomti Nagar","Plan <- brand:Saved","Both <- brand:Arcazar Villa at Gomti Nagar Saved","3D <- brand:Arcazar Villa at Gomti Nagar Saved","Not known: choose the area class <- chat:Arcazar AI","Ground L | out ["Room"]
+390 dark chooser covered ["N <- brand:Villa at Gomti Nagar","Plan <- brand:Saved","Both <- brand:Arcazar Villa at Gomti Nagar Saved","3D <- brand:Arcazar Villa at Gomti Nagar Saved","No bye-law yet <- chat:Arcazar AI","Ground Level 1 Level 2 <-  | out ["Room"]
+390 dark views covered ["N <- brand:Villa at Gomti Nagar","Plan <- brand:Saved","Both <- brand:Arcazar Villa at Gomti Nagar Saved","3D <- brand:Arcazar Villa at Gomti Nagar Saved","Permitted, unverified <- chat:Arcazar AI","528.00 of 1,028.00  | contrast ["on 1.56"] | out ["Room"]
+390 dark feet covered ["Box <- tools:Bubble","Bubble <- tools:Shape","Shape <- tools:Room","Room <- tools:Grid","Grid <- tools:Move","N <- brand:Villa at Gomti Nagar","Plan <- brand:Saved","Both <- brand:Arcazar Villa at Gomti Nagar Saved","3 | out ["Rotate"]
+390 light start covered ["N <- brand:Villa at Gomti Nagar","Plan <- brand:Saved","Both <- brand:Arcazar Villa at Gomti Nagar Saved","3D <- brand:Arcazar Villa at Gomti Nagar Saved","Permitted, unverified <- chat:Arcazar AI","528.00 of 1,028.00  | out ["Room"]
+390 light house covered ["Box <- tools:Bubble","Bubble <- tools:Shape","Shape <- tools:Room","Room <- tools:Grid","Grid <- tools:Move","N <- brand:Villa at Gomti Nagar","Plan <- brand:Saved","Both <- brand:Arcazar Villa at Gomti Nagar Saved","3
+390 light missing covered ["N <- brand:Villa at Gomti Nagar","Plan <- brand:Saved","Both <- brand:Arcazar Villa at Gomti Nagar Saved","3D <- brand:Arcazar Villa at Gomti Nagar Saved","Not known: choose the area class <- chat:Arcazar AI","Ground L | out ["Room"]
+390 light chooser covered ["N <- brand:Villa at Gomti Nagar","Plan <- brand:Saved","Both <- brand:Arcazar Villa at Gomti Nagar Saved","3D <- brand:Arcazar Villa at Gomti Nagar Saved","No bye-law yet <- chat:Arcazar AI","Ground Level 1 Level 2 <-  | out ["Room"]
+390 light views covered ["N <- brand:Villa at Gomti Nagar","Plan <- brand:Saved","Both <- brand:Arcazar Villa at Gomti Nagar Saved","3D <- brand:Arcazar Villa at Gomti Nagar Saved","Permitted, unverified <- chat:Arcazar AI","528.00 of 1,028.00  | contrast ["on 1.60"] | out ["Room"]
+390 light feet covered ["Box <- tools:Bubble","Bubble <- tools:Shape","Shape <- tools:Room","Room <- tools:Grid","Grid <- tools:Move","N <- brand:Villa at Gomti Nagar","Plan <- brand:Saved","Both <- brand:Arcazar Villa at Gomti Nagar Saved","3 | out ["Rotate"]
+16 states with a finding

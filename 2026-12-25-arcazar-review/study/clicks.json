@@ -1,0 +1,88 @@
+[
+ {
+  "task": "Start a project",
+  "clicks": 2,
+  "fields": 1,
+  "keys": 0,
+  "done": true,
+  "note": ""
+ },
+ {
+  "task": "Place the site pin and type a five-sided plot by bearings",
+  "clicks": 18,
+  "fields": 12,
+  "keys": 0,
+  "done": true,
+  "note": "plot area 571.9989540021209"
+ },
+ {
+  "task": "Attach the bye-law and mark the road side",
+  "clicks": 8,
+  "fields": 1,
+  "keys": 0,
+  "done": true,
+  "first": "Rules\nReports\nIssues\nAuthority\nLucknow Development Authority (nearest)\nUnnao-Shuklaganj Development Authority\nRaebareli Development Authority\nKanpur Development Authority\nAyodhya Development Authority\nBanda Development Authority\nBasti Development Authority\nPrayagraj Development Authority\nOrai Development Authority\nChitrakoot Special Area Development Authority\nGorakhpur Industrial Development Authority\nBareilly Development Authority\nAzamgarh Development Authority\nGorakhpur Development Authority\nM",
+  "note": "Permitted on this plot and road. Clause 3.2.1. unverified | 0.00 m² of 337.71 m² | Within the limit, unverified | 0.00 m² of 1,028.00 m² | Within the limit, unverified | 0.00 m of 15.00 m"
+ },
+ {
+  "task": "Draw a house as a box, make it an element, set three floors",
+  "clicks": 12,
+  "fields": 4,
+  "keys": 0,
+  "done": true,
+  "kinds": [
+   "block"
+  ],
+  "status": "Selected Box: drag it or its handles, or type in Properties.\nLevel: Ground\nSnap: on\nMetres · Square metres\nPlan: Ground\n3D: South-east",
+  "note": "built-up 504, coverage 0.29370683079846527"
+ },
+ {
+  "task": "Read whether the design keeps within the limits",
+  "clicks": 1,
+  "fields": 0,
+  "keys": 0,
+  "done": true,
+  "note": "then scroll: the limits start 282 px down the panel"
+ },
+ {
+  "task": "Set a structural grid and draw the first room on it",
+  "clicks": 10,
+  "fields": 2,
+  "keys": 0,
+  "done": true,
+  "options": "Bays across\nBays along",
+  "note": "each further room of another type takes 4 clicks (3 lists)"
+ },
+ {
+  "task": "Have the AI make massing options and keep one",
+  "clicks": 6,
+  "fields": 0,
+  "keys": 0,
+  "done": true,
+  "note": ""
+ },
+ {
+  "task": "Make the feasibility report and download the PDF",
+  "clicks": 3,
+  "fields": 0,
+  "keys": 0,
+  "done": true,
+  "note": "feasibility-report.pdf"
+ },
+ {
+  "task": "Compare drawn room areas with the programme",
+  "clicks": 2,
+  "fields": 0,
+  "keys": 0,
+  "done": true,
+  "note": ""
+ },
+ {
+  "task": "See the model in 3D beside the plan",
+  "clicks": 1,
+  "fields": 0,
+  "keys": 0,
+  "done": true,
+  "note": ""
+ }
+]

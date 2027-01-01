@@ -1,0 +1,2 @@
+A pressing the house wall chooses: Main house
+A programme still open after click outside with typed name: 1

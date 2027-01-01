@@ -1,0 +1,24 @@
+Gurugram 202 {"job":{"id":"a56024ca1e3949d3a96e5efc6cea1f1b","kind":"rules.research","state":"queued","attempts":0,"max_attempts":3,"error":null,"has_result":false,"created_at":"2026-12-29T00:24:51.923638+00:00"}}
+## Gurugram succeeded None 92 s {'calls': 5, 'tokens': 125727, 'cost_usd': '0.000000'}
+  instrument: The Haryana Building Code, 2017 Consolidated edition along with amendments up to 13.08.2026 (Town and Country Planning Department, … 2026-08-13
+   setback.rear 2.0 m | 6.3(3)(i)(a) Note VII, Sr. No. 3 (above 150 upto 250 sq m) | S1 unverified
+   far.base 1.45 ratio | 6.3(3)(i)(a) Plotted, row 2 (areas other than core) | S1 unverified
+   coverage.max 0.75 fraction | 6.3(3)(i)(a) Plotted, row 2 (areas other than core) | S1 unverified
+   height.max 16.5 m | Code 5.1(2), Note (plots outside core area) | S1 unverified
+   room.min.habitable_main.area 9.5 m2 | 7.4(1) table, Sr. no. 1 Habitable room | S1 unverified
+   room.min.habitable_main.width 2.4 m | 7.4(1) table, Sr. no. 1 Habitable room | S1 unverified
+   room.min.habitable_other.area 9.5 m2 | 7.4(1) table, Sr. no. 1 Habitable room | S1 unverified
+   room.min.habitable_other.width 2.4 m | 7.4(1) table, Sr. no. 1 Habitable room | S1 unverified
+   room.min.kitchen.area 5.5 m2 | 7.4(3)(iv); 7.4(1) table, Sr. no. 2 Kitchen | S1 unverified
+   room.min.kitchen.width 1.8 m | 7.4(3)(iv); 7.4(1) table, Sr. no. 2 Kitchen | S1 unverified
+   room.min.kitchen_dining.area 9.5 m2 | 7.4(3)(iii) | S1 unverified
+   room.min.kitchen_dining.width 2.45 m | 7.4(3)(iii) | S1 unverified
+   room.min.bath.area 1.8 m2 | 7.4(1) table, Sr. no. 4 Bathroom | S1 unverified
+   room.min.bath.width 1.2 m | 7.4(1) table, Sr. no. 4 Bathroom | S1 unverified
+   room.min.wc.area 1.1 m2 | 7.4(1) table, Sr. no. 5 Water Closet | S1 unverified
+   room.min.wc.width 0.9 m | 7.4(1) table, Sr. no. 5 Water Closet | S1 unverified
+   room.min.bath_wc.area 2.8 m2 | 7.4(1) table, Sr. no. 6 Combined Bath and Water Closet | S1 unverified
+   room.min.bath_wc.width 1.2 m | 7.4(1) table, Sr. no. 6 Combined Bath and Water Closet | S1 unverified
+  not found: []
+  nothing: []
+  links: [{'url': 'https://tcpharyana.gov.in/Haryana%20Building%20Code/hbc2017_upto_13082026.pdf', 'opened': True}] stopped: None

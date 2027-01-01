@@ -1,0 +1,55 @@
+Chennai 202 {"job":{"id":"7d790c1d3e21447a9003167a76f15f00","kind":"rules.research","state":"queued","attempts":0,"max_attempts":3,"error":null,"has_result":false,"created_at":"2026-12-29T00:06:55.442095+00:00"}}
+## Chennai succeeded None 100 s {'calls': 5, 'tokens': 156993, 'cost_usd': '0.000000'}
+  instrument: Tamil Nadu Combined Development and Building Rules, 2019 Original gazette edition, G.O. (Ms) No. 18, Municipal Administration and Water Supply (MA1) Departm… 2019-02-04
+   setback.front 1.5 m | Rule 35(1)(a), Table, E(i), road width upto 9.0m | S1 unverified
+   far.base 2.0 ratio | Rule 35(1)(a), Table, row D | S1 unverified
+   height.max 14.0 m | Rule 2(105-E)(a), third party certified residential | S2 unverified
+   room.min.habitable_main.area 7.5 m2 | Rule 52(5)(b) Habitable rooms, Size | S1 unverified
+   room.min.habitable_main.width 2.4 m | Rule 52(5)(b) Habitable rooms, Size | S1 unverified
+   room.min.habitable_other.area 7.5 m2 | Rule 52(5)(b) Habitable rooms, Size | S1 unverified
+   room.min.habitable_other.width 2.4 m | Rule 52(5)(b) Habitable rooms, Size | S1 unverified
+   room.min.kitchen.area 5.0 m2 | Rule 52(6)(b) Kitchen, separate dining area | S1 unverified
+   room.min.kitchen.width 1.8 m | Rule 52(6)(b) Kitchen, separate dining area | S1 unverified
+   room.min.kitchen_dining.area 7.5 m2 | Rule 52(6)(b) Kitchen also used as dining area | S1 unverified
+   room.min.kitchen_dining.width 2.1 m | Rule 52(6)(b) Kitchen also used as dining area | S1 unverified
+   room.min.bath.area 1.4 m2 | Rule 52(7)(b) Bath room, Size | S1 unverified
+   room.min.bath.width 1.0 m | Rule 52(7)(b) Bath room, Size | S1 unverified
+   room.min.wc.area 1.0 m2 | Rule 52(7)(b) Water closet, Size | S1 unverified
+   room.min.wc.width 0.9 m | Rule 52(7)(b) Water closet, Size | S1 unverified
+   room.min.bath_wc.area 2.4 m2 | Rule 52(7)(b) Combined bath and water closet | S1 unverified
+   room.min.bath_wc.width 1.2 m | Rule 52(7)(b) Combined bath and water closet | S1 unverified
+  not found: []
+  nothing: []
+  links: [{'url': 'https://onlineppa.tn.gov.in/sites/default/files/2023-12/TNCDBR-2019.pdf', 'opened': True}, {'url': 'https://files.verified.realestate/kb/tn-planning-go-hud-go-194-urban-development-amendment-to-tamil-nadu-combined-development-and-building-rul-26-1-cb8724.pdf', 'opened': True}, {'url': 'https://www.stationeryprinting.tn.gov.in/gazette/2026/43_III_1A_2026.pdf', 'opened': True}] stopped: None
+Gurugram 202 {"job":{"id":"2679167f423440d895d25b0217df20aa","kind":"rules.research","state":"queued","attempts":0,"max_attempts":3,"error":null,"has_result":false,"created_at":"2026-12-29T00:08:35.766462+00:00"}}
+## Gurugram succeeded None 88 s {'calls': 5, 'tokens': 124490, 'cost_usd': '0.000000'}
+  instrument: The Haryana Building Code, 2017 Consolidated edition along with amendments up to 13.08.2026 (Town and Country Planning Department, … 2026-08-13
+   setback.rear 2.0 m | 6.3(3)(i)(a) Note VII, Sr. No. 3 | S1 unverified
+   height.max 16.5 m | Code 5.1(2), Note (residential plots outside core area) | S1 unverified
+   room.min.habitable_main.area 9.5 m2 | 7.4(1) table, Sr. no. 1 Habitable room | S1 unverified
+   room.min.habitable_main.width 2.4 m | 7.4(1) table, Sr. no. 1 Habitable room | S1 unverified
+   room.min.habitable_other.area 9.5 m2 | 7.4(1) table, Sr. no. 1 Habitable room | S1 unverified
+   room.min.habitable_other.width 2.4 m | 7.4(1) table, Sr. no. 1 Habitable room | S1 unverified
+   room.min.kitchen.area 5.5 m2 | 7.4(3)(iv); 7.4(1) table, Sr. no. 2 Kitchen | S1 unverified
+   room.min.kitchen.width 1.8 m | 7.4(3)(iv); 7.4(1) table, Sr. no. 2 Kitchen | S1 unverified
+   room.min.kitchen_dining.area 9.5 m2 | 7.4(3)(iii) | S1 unverified
+   room.min.kitchen_dining.width 2.45 m | 7.4(3)(iii) | S1 unverified
+   room.min.bath.area 1.8 m2 | 7.4(1) table, Sr. no. 4 Bathroom | S1 unverified
+   room.min.bath.width 1.2 m | 7.4(1) table, Sr. no. 4 Bathroom | S1 unverified
+   room.min.wc.area 1.1 m2 | 7.4(1) table, Sr. no. 5 Water Closet | S1 unverified
+   room.min.wc.width 0.9 m | 7.4(1) table, Sr. no. 5 Water Closet | S1 unverified
+   room.min.bath_wc.area 2.8 m2 | 7.4(1) table, Sr. no. 6 Combined Bath and Water Closet | S1 unverified
+   room.min.bath_wc.width 1.2 m | 7.4(1) table, Sr. no. 6 Combined Bath and Water Closet | S1 unverified
+  not found: [{'key': 'far.base', 'reason': 'its quotation does not hold the value'}, {'key': 'coverage.max', 'reason': 'its quotation does not hold the value'}]
+  nothing: []
+  links: [{'url': 'https://tcpharyana.gov.in/Haryana%20Building%20Code/hbc2017_upto_13082026.pdf', 'opened': True}] stopped: None
+Ahmedabad 202 {"job":{"id":"2916f8f448ae4d32aac7d30fbf381af8","kind":"rules.research","state":"queued","attempts":0,"max_attempts":3,"error":null,"has_result":false,"created_at":"2026-12-29T00:10:04.135414+00:00"}}
+## Ahmedabad succeeded None 84 s {'calls': 5, 'tokens': 176157, 'cost_usd': '0.000000'}
+  instrument: Comprehensive General Development Control Regulations - 2017 (CGDCR-2017), Government of Gujarat, Urban Development and Urban Housing Department CGDCR-2017 (Notification No. GH/V/269 of 2017 dated 12 October 2017) as modified up to October 2019… 2019-10-03
+   setback.front 2.5 m | Table 6.24, Category D1, road >7.5 & ≤9.0 | S1 unverified
+   setback.rear 2.0 m | 6.7.2, Table 6.26, row 1 Dwelling 1-2, PS>150 & ≤300 | S1 unverified
+   setback.side 1.5 m | 6.7.2, Table 6.26, row 1 Dwelling 1-2, PS>150 & ≤300 | S1 unverified
+   height.max 16.5 m | 6.6(2), Table 6.23, row D1 except GMC and RUDA | S1 unverified
+  not found: []
+  nothing: [{'topic': 'floor area ratio and ground coverage', 'reason': 'the AI model found no clause it could quote for this'}, {'topic': 'minimum room sizes', 'reason': 'the AI model found no clause it could quote for this'}]
+  links: [{'url': 'https://ahmedabadcity.gov.in/Uploads/FormsFonts/Town%20Development%20Department%20(B.P.S.P.)/Final_Notification_CGDCR_2017_PART_II_PLANNING_REGULATION_min.pdf', 'opened': False}, {'url': 'https://www.suratmunicipal.gov.in/Content/Documents/Departments/Towndevelopment/CGDCR2017VM/FN_CGDCR20217_P2.pdf?ver=208', 'opened': True}, {'url': 'https://egazette.gujarat.gov.in/ViewPdf.aspx?docid=202107171444388278.pdf&cdbid=b97722bdb690f86a9baee61090883c9f', 'opened': True}] stopped: None

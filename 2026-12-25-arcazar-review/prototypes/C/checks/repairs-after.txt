@@ -1,0 +1,74 @@
+pass 1 sample is permitted 
+pass 1 over the left line, while still dragging 
+pass 1 over the left line, dropped 
+pass 1 undo: permitted again 
+pass 1 in the left setback 
+pass 1 in the rear setback 
+pass 1 Rules names the element and the edge 
+pass 1 it is an issue 
+pass 1 Show the element 
+pass 1 envelope is the core’s, 337.72 
+pass 1 promoted is broken 
+pass 1 poly is broken 
+pass 1 plotMoved is broken 
+pass 1 notch is broken 
+pass 1 L-shaped plot, inside: kept 
+pass 1 plot drawn clockwise: kept 
+pass 1 no errors 
+pass 2 26'-6 1/2" = 8.0899 
+pass 2 26′-6 1/2″ = 8.0899 
+pass 2 26 ft 6.5 in = 8.0899 
+pass 2 850cm = 8.5 
+pass 2 8500 mm = 8.5 
+pass 2 8.5 m = 8.5 
+pass 2 9 = 9 
+pass 2 30 ft = 9.144 
+pass 2 300in = 7.62 
+pass 2 12'6 = 3.81 
+pass 2 an old refusal goes when a good size follows 
+pass 2 abc refused 
+pass 2 0 refused 
+pass 2 -3 refused 
+pass 2 8,25 refused 
+pass 2 25 6 refused 
+pass 2 8.5 km refused 
+pass 2 12m 5 refused 
+pass 2 (empty) refused 
+pass 2 5'-14" refused 
+pass 2 26'-6 1/2" = 8.0899 
+pass 2 25 6 = 7.7724 
+pass 2 25.5 = 7.7724 
+pass 2 850cm = 8.5 
+pass 2 8.5 m = 8.5 
+pass 2 abc refused 
+pass 2 6 1/2 refused 
+pass 2 0 refused 
+pass 2 road 40 ft 
+pass 2 road refused 
+pass 2 tool box 550cm 
+pass 2 grid with mixed units 
+pass 2 grid refused 
+pass 2 plot sides with units 
+pass 2 no errors 
+pass 3 chat still at 1440 
+pass 3 nothing under the chat at 1440 
+pass 3 open chat inside the window at 1440 
+pass 3 no page scroll at 1440 
+pass 3 chat still at 1280 
+pass 3 nothing under the chat at 1280 
+pass 3 open chat inside the window at 1280 
+pass 3 no page scroll at 1280 
+pass 3 chat still at 1024 
+pass 3 nothing under the chat at 1024 
+pass 3 open chat inside the window at 1024 
+pass 3 no page scroll at 1024 
+pass 3 chat still at 390 
+pass 3 nothing under the chat at 390 
+pass 3 open chat inside the window at 390 
+pass 3 no page scroll at 390 
+pass 4 the class is left unchosen 
+pass 4 the verdict says what is missing 
+pass 4 the Site panel asks 
+pass 4 it can be chosen in Rules 
+pass 4 chosen: permitted 
+73 passed, 0 failed

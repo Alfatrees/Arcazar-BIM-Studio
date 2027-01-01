@@ -1,0 +1,17 @@
+A 1440 light 5s
+A 1280 light 57s
+A 1024 light 87s
+===== A
+1440 free folded 91.8  rules 76.2  programme 58.5  chat 75.5  options 67.9
+1280 free folded 90  rules 70.2  programme 47.7  chat 71.7
+1024 free folded 87.1  rules 61.8  programme 34.4  chat 71.6  options 69
+-- covered 0
+-- cut 0
+-- small 0
+-- contrast 1
+   on 1.60 | 16 1440 light layers; 1440 light layers; 1440 light layers
+-- out 0
+-- lab 0
+-- tiny 0
+-- errs 0
+scroll []

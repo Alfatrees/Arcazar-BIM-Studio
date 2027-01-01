@@ -1,0 +1,324 @@
+{
+ "Pune": {
+  "seconds": 97,
+  "asked": {
+   "state": "Maharashtra",
+   "city": "Pune",
+   "category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide, non-congested area"
+  },
+  "job": {
+   "id": "204881f5db764b9fa0af2aca4dd25c8f",
+   "kind": "rules.research",
+   "state": "succeeded",
+   "attempts": 1,
+   "max_attempts": 3,
+   "error": null,
+   "has_result": true,
+   "created_at": "2026-12-28T23:30:43.111509+00:00"
+  },
+  "result": {
+   "sheet": {
+    "format": 1,
+    "header": {
+     "authority": "Pune (authority not named)",
+     "building_category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide, non-congested area",
+     "country": "IN",
+     "edition": "Updated as on 30th January, 2025",
+     "edition_date": "2025-01-30",
+     "id": "RESEARCH-Maharashtra-Pune-Residential-plotted-house-one-dwelling-plot-of-200-sq-m-road-9-m-wide-non-congested-area",
+     "instrument": "Unified Development Control and Promotion Regulations for Maharashtra State (UDCPR-2020)",
+     "instrument_notes": [],
+     "not_expressed": [],
+     "regulatory_family": "research:Maharashtra-Pune-Residential-plotted-house-one-dwelling-plot-of-200-sq-m-road-9-m-wide-non-congested-area",
+     "researched": "2026-12-29",
+     "sources": [
+      {
+       "id": "S1",
+       "retrieved": "2026-12-29",
+       "title": "https://www.pmrda.gov.in/wp-content/uploads/2025/09/Updated-UDCPR-30.01.25.pdf",
+       "url": "https://www.pmrda.gov.in/wp-content/uploads/2025/09/Updated-UDCPR-30.01.25.pdf"
+      }
+     ],
+     "state": "Maharashtra",
+     "test_only": false,
+     "use_type": "residential-plotted-house-one-dwelling-plot-of-200-sq-m-road-9-m-wide-non-congested-area",
+     "version": "research-2026-12-29-204881f5"
+    },
+    "values": [
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "6.2.1, Table No.6-D, Sr. No. 5, col. 5",
+      "key": "setback.front",
+      "quote_sha256": "d7f7af78356bbfaee1ecdd6bba3672108510405d3989b285238f8154188f8366",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 3.0
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "6.2.1, Table No.6-D, Sr. No. 5, col. 7",
+      "key": "setback.rear",
+      "quote_sha256": "d7f7af78356bbfaee1ecdd6bba3672108510405d3989b285238f8154188f8366",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 1.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "6.2.1, Table No.6-D, Sr. No. 5, col. 6",
+      "key": "setback.side",
+      "quote_sha256": "d7f7af78356bbfaee1ecdd6bba3672108510405d3989b285238f8154188f8366",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 1.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Reg. 6.3, Table 6-G, Sr. No. 2",
+      "key": "far.base",
+      "quote_sha256": "6ac3f258ca8d03b960963de12b7ecc5e170ed303c88ed1cfe82392d45c6141f8",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "ratio",
+      "value": 1.1
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "Regulation 6.10(ii), roads less than 12.0 m",
+      "key": "height.max",
+      "quote_sha256": "9de126e9a9e32555b80586f8034ece98bee0752cb0a5082a32a46bf2f992978f",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 24.0
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "9.4.1 (i)",
+      "key": "room.min.bath.width",
+      "quote_sha256": "ef67506fa7456c589b357eaa1908d5e846099c3922a3e04b158ca299e3620235",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 1.0
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "9.4.1 (ii)",
+      "key": "room.min.wc.width",
+      "quote_sha256": "9f3d4ee480dc763011f043f64119d6dc2ed7e327c00f109dffb6c3fc08ac4ecc",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 0.9
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "9.4.1 (iii)",
+      "key": "room.min.bath_wc.area",
+      "quote_sha256": "45e69f6f00cf50ae2fdd7028b44962d0c37c71b94054b9a47400ec5006564cc4",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 1.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "9.4.1 (iii)",
+      "key": "room.min.bath_wc.width",
+      "quote_sha256": "45e69f6f00cf50ae2fdd7028b44962d0c37c71b94054b9a47400ec5006564cc4",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 1.0
+     }
+    ]
+   },
+   "not_found": [],
+   "nothing": [],
+   "links_checked": [
+    {
+     "url": "https://www.pmrda.gov.in/wp-content/uploads/2025/09/Updated-UDCPR-30.01.25.pdf",
+     "opened": true
+    }
+   ],
+   "usage": {
+    "calls": 5,
+    "tokens": 134179,
+    "cost_usd": "0.000000"
+   },
+   "stopped": null
+  }
+ },
+ "Chennai": {
+  "seconds": 32,
+  "asked": {
+   "state": "Tamil Nadu",
+   "city": "Chennai",
+   "category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide"
+  },
+  "job": {
+   "id": "6be8c04ddaa94d97b4fe4ae8e32f9d0f",
+   "kind": "rules.research",
+   "state": "succeeded",
+   "attempts": 1,
+   "max_attempts": 3,
+   "error": null,
+   "has_result": true,
+   "created_at": "2026-12-28T23:32:19.889846+00:00"
+  },
+  "result": {
+   "sheet": null,
+   "not_found": [],
+   "nothing": [
+    {
+     "topic": "setbacks",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "floor area ratio and ground coverage",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "building height",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "minimum room sizes",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    }
+   ],
+   "links_checked": [],
+   "usage": {
+    "calls": 1,
+    "tokens": 25129,
+    "cost_usd": "0.000000"
+   },
+   "stopped": null
+  }
+ },
+ "Gurugram": {
+  "seconds": 24,
+  "asked": {
+   "state": "Haryana",
+   "city": "Gurugram",
+   "category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide"
+  },
+  "job": {
+   "id": "b6e1fc1e11424e1b815fc829e4384540",
+   "kind": "rules.research",
+   "state": "succeeded",
+   "attempts": 1,
+   "max_attempts": 3,
+   "error": null,
+   "has_result": true,
+   "created_at": "2026-12-28T23:32:52.017683+00:00"
+  },
+  "result": {
+   "sheet": null,
+   "not_found": [],
+   "nothing": [
+    {
+     "topic": "setbacks",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "floor area ratio and ground coverage",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "building height",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "minimum room sizes",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    }
+   ],
+   "links_checked": [],
+   "usage": {
+    "calls": 1,
+    "tokens": 18493,
+    "cost_usd": "0.000000"
+   },
+   "stopped": null
+  }
+ },
+ "Ahmedabad": {
+  "seconds": 56,
+  "asked": {
+   "state": "Gujarat",
+   "city": "Ahmedabad",
+   "category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide"
+  },
+  "job": {
+   "id": "907a8fe99b9943f4bcf42d250cebc437",
+   "kind": "rules.research",
+   "state": "succeeded",
+   "attempts": 1,
+   "max_attempts": 3,
+   "error": null,
+   "has_result": true,
+   "created_at": "2026-12-28T23:33:16.146450+00:00"
+  },
+  "result": {
+   "sheet": null,
+   "not_found": [],
+   "nothing": [
+    {
+     "topic": "setbacks",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "floor area ratio and ground coverage",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "building height",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "minimum room sizes",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    }
+   ],
+   "links_checked": [],
+   "usage": {
+    "calls": 1,
+    "tokens": 58107,
+    "cost_usd": "0.000000"
+   },
+   "stopped": null
+  }
+ }
+}

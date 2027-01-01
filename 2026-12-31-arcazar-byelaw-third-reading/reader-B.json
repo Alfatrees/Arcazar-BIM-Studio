@@ -1,0 +1,5222 @@
+[
+ {
+  "group": 91,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 750,
+  "condition": "",
+  "clause": "3.3.4.12(i)",
+  "page_of_pdf": 81,
+  "paper": "S1",
+  "words": "In case of built-up area, the facility may be provided in 750 square meters",
+  "rule": "U",
+  "why": "Clause 3.3.4.12 sets all the parameters of multi-level parking and of nothing else; 3.2.1 is the general table of all uses.",
+  "other_figures": [
+   {
+    "value": 800,
+    "clause": "3.2.1 VIII-1",
+    "page_of_pdf": 51
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 90,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "6 m (road up to 150 m long); 7.5 m (road up to 300 m long); otherwise 9 m",
+  "condition": "non-built-up area; plots on one side of the road only, or road beside a park or open space",
+  "clause": "4.1.3(i) as amended (S2 item 13)",
+  "page_of_pdf": 10,
+  "paper": "S2",
+  "words": "6.0-meter-wide up to 150-meter length and shall be 7.5-meter-wide up to 300-meter",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 prints the clause again with both lengths; the 7.5 m line of 3.2.1 is only its short form and points to Chapter 4 for details.",
+  "other_figures": [
+   {
+    "value": 7.5,
+    "clause": "3.2.1 I-1 (plots on one side)",
+    "page_of_pdf": 48
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 89,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 4,
+  "condition": "built-up area; on a road narrower than 4 m a permit is possible if the plot front stands 2 m from the road centre line",
+  "clause": "4.1.3(i) as amended (S2 item 13); 3.2.1 Note 2 as amended (S2 item 7)",
+  "page_of_pdf": 10,
+  "paper": "S2",
+  "words": "For single units, the minimum width of the road shall be 4.0 meters in",
+  "rule": "L",
+  "why": "The amended clause for single units gives 4 m in built-up areas for every house, whatever its type. The 9 m beside semi-detached and detached plots in 3.2.1 is the general table, which sends the reader to Chapter 4.",
+  "other_figures": [
+   {
+    "value": 9,
+    "clause": "3.2.1 I-1, rows 500 and 1200",
+    "page_of_pdf": 48
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "plot_area": [
+     null,
+     150
+    ]
+   }
+  ],
+  "value": 1,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "plot_area": [
+     150,
+     300
+    ]
+   }
+  ],
+  "value": 3,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "plot_area": [
+     300,
+     500
+    ]
+   }
+  ],
+  "value": 3,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "plot_area": [
+     500,
+     1200
+    ]
+   }
+  ],
+  "value": 4.5,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "plot_area": [
+     1200,
+     null
+    ]
+   }
+  ],
+  "value": 6,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "plot_area": [
+     null,
+     150
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "plot_area": [
+     150,
+     300
+    ]
+   }
+  ],
+  "value": 1.5,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "plot_area": [
+     300,
+     500
+    ]
+   }
+  ],
+  "value": 3,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "plot_area": [
+     500,
+     1200
+    ]
+   }
+  ],
+  "value": 4.5,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "plot_area": [
+     1200,
+     null
+    ]
+   }
+  ],
+  "value": 6,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "plot_area": [
+     null,
+     150
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "plot_area": [
+     150,
+     300
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "plot_area": [
+     300,
+     500
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "plot_area": [
+     500,
+     1200
+    ]
+   }
+  ],
+  "value": 1.5,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "plot_area": [
+     1200,
+     null
+    ]
+   }
+  ],
+  "value": 1.5,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "plot_area": [
+     null,
+     150
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "plot_area": [
+     150,
+     300
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "plot_area": [
+     300,
+     500
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "plot_area": [
+     500,
+     1200
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 88,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "plot_area": [
+     1200,
+     null
+    ]
+   }
+  ],
+  "value": 1.5,
+  "condition": "any plot; conditions of an allotment or auction stay subject to 2.1.3.2",
+  "clause": "3.2.4.1 table, with S5 item 12 and 4.1.5",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Setback (meter) applicable to both built-up and non-built-up areas",
+  "rule": "L",
+  "why": "The table says it applies to built-up areas too. Asked whether houses follow these setbacks or older layout approvals, the State answered on 21 Nov 2025 (S5 item 12, page 4) that under 1.3 the bye-law applies to all building work.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 87,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 9,
+  "condition": "",
+  "clause": "4.1.3(ii), reprinted in S2 item 13",
+  "page_of_pdf": 10,
+  "paper": "S2",
+  "words": "For multi-units, the minimum width of road shall be 9-meters",
+  "rule": "L",
+  "why": "The clause made for multi-units asks 9 m and the amendment of 21 Nov 2025 prints it again. The 4 m of the zoning matrix covers single and multi units in one line.",
+  "other_figures": [
+   {
+    "value": 4,
+    "clause": "15.3.2 row 1.1(a)",
+    "page_of_pdf": 162
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 86,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 17.5,
+  "condition": "including the mandatory stilt floor",
+  "clause": "3.2.3 I-2 and 4.1.4, with S4 item 7",
+  "page_of_pdf": 4,
+  "paper": "S4",
+  "words": "प्रस्तर 3.2.4 के प्रावधान मात्र सेट बैक निर्धारण के लिये है",
+  "rule": "L",
+  "why": "The State clarified on 18 June 2026 that clause 3.2.4 serves only to fix setbacks and names 17.5 m for multi-units. The 15 m stands only in the introduction of 3.2.4.1; the height clauses 3.2.3 and 4.1.4 print 17.5 m for every plot size.",
+  "other_figures": [
+   {
+    "value": 15,
+    "clause": "3.2.4.1, first paragraph (plots under 300 m²)",
+    "page_of_pdf": 64
+   }
+  ],
+  "stricter": 15
+ },
+ {
+  "group": 85,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "no percentage is printed; what can be bought is the maximum ratio less the base ratio",
+  "condition": "bought ratio at most 0.25 (35 to 150 m²), 0.70 (150 to 300), 0.75 (300 to 500), 1.00 (500 to 1200), 1.25 (1200 and more)",
+  "clause": "9.2.3 Note-3 and its table; 9.2.5 row 5",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "irrespective of the width of the approach road, as follows",
+  "rule": "T",
+  "why": "For plotted houses the road-wise percentages do not apply; the table prints base and maximum ratio per plot size. The dash in 9.2.5 stands under premium floor area only: a house buys ordinary purchasable floor area, never premium.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 84,
+  "sheets": "all",
+  "key": "all",
+  "cases": [
+   {
+    "plot_area": [
+     35,
+     150
+    ]
+   }
+  ],
+  "value": 2.25,
+  "condition": "",
+  "clause": "3.2.2.1, 4.1.6 and the table of 9.2.3 Note-3",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "the figures in respective chapters will prevail",
+  "rule": "U",
+  "why": "9.2.3 Note-1 (PDF page 119) lets the figures of Chapters 3 to 7 prevail, and 3.2.2.1 and 4.1.6 print this ratio. The table that belongs to Note-3 itself prints the same, against the \"2.0\" of its sentence.",
+  "other_figures": [
+   {
+    "value": 2.0,
+    "clause": "9.2.3 Note-3, sentence",
+    "page_of_pdf": 119
+   }
+  ],
+  "stricter": 2.0
+ },
+ {
+  "group": 84,
+  "sheets": "all",
+  "key": "all",
+  "cases": [
+   {
+    "plot_area": [
+     150,
+     300
+    ]
+   }
+  ],
+  "value": 2.5,
+  "condition": "",
+  "clause": "3.2.2.1, 4.1.6 and the table of 9.2.3 Note-3",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "the figures in respective chapters will prevail",
+  "rule": "U",
+  "why": "9.2.3 Note-1 (PDF page 119) lets the figures of Chapters 3 to 7 prevail, and 3.2.2.1 and 4.1.6 print this ratio. The table that belongs to Note-3 itself prints the same, against the \"2.0\" of its sentence.",
+  "other_figures": [
+   {
+    "value": 2.0,
+    "clause": "9.2.3 Note-3, sentence",
+    "page_of_pdf": 119
+   }
+  ],
+  "stricter": 2.0
+ },
+ {
+  "group": 84,
+  "sheets": "all",
+  "key": "all",
+  "cases": [
+   {
+    "plot_area": [
+     300,
+     500
+    ]
+   }
+  ],
+  "value": 2.5,
+  "condition": "",
+  "clause": "3.2.2.1, 4.1.6 and the table of 9.2.3 Note-3",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "the figures in respective chapters will prevail",
+  "rule": "U",
+  "why": "9.2.3 Note-1 (PDF page 119) lets the figures of Chapters 3 to 7 prevail, and 3.2.2.1 and 4.1.6 print this ratio. The table that belongs to Note-3 itself prints the same, against the \"2.0\" of its sentence.",
+  "other_figures": [
+   {
+    "value": 2.0,
+    "clause": "9.2.3 Note-3, sentence",
+    "page_of_pdf": 119
+   }
+  ],
+  "stricter": 2.0
+ },
+ {
+  "group": 84,
+  "sheets": "all",
+  "key": "all",
+  "cases": [
+   {
+    "plot_area": [
+     500,
+     1200
+    ]
+   }
+  ],
+  "value": 2.5,
+  "condition": "",
+  "clause": "3.2.2.1, 4.1.6 and the table of 9.2.3 Note-3",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "the figures in respective chapters will prevail",
+  "rule": "U",
+  "why": "9.2.3 Note-1 (PDF page 119) lets the figures of Chapters 3 to 7 prevail, and 3.2.2.1 and 4.1.6 print this ratio. The table that belongs to Note-3 itself prints the same, against the \"2.0\" of its sentence.",
+  "other_figures": [
+   {
+    "value": 2.0,
+    "clause": "9.2.3 Note-3, sentence",
+    "page_of_pdf": 119
+   }
+  ],
+  "stricter": 2.0
+ },
+ {
+  "group": 84,
+  "sheets": "all",
+  "key": "all",
+  "cases": [
+   {
+    "plot_area": [
+     1200,
+     null
+    ]
+   }
+  ],
+  "value": 2.5,
+  "condition": "",
+  "clause": "3.2.2.1, 4.1.6 and the table of 9.2.3 Note-3",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "the figures in respective chapters will prevail",
+  "rule": "U",
+  "why": "9.2.3 Note-1 (PDF page 119) lets the figures of Chapters 3 to 7 prevail, and 3.2.2.1 and 4.1.6 print this ratio. The table that belongs to Note-3 itself prints the same, against the \"2.0\" of its sentence.",
+  "other_figures": [
+   {
+    "value": 2.0,
+    "clause": "9.2.3 Note-3, sentence",
+    "page_of_pdf": 119
+   }
+  ],
+  "stricter": 2.0
+ },
+ {
+  "group": 83,
+  "sheets": "all",
+  "key": "all",
+  "cases": [
+   {
+    "plot_area": [
+     300,
+     500
+    ]
+   }
+  ],
+  "value": 1.75,
+  "condition": "applies to the slice of the plot in this row",
+  "clause": "3.2.2 and 3.2.2.1",
+  "page_of_pdf": 51,
+  "paper": "S1",
+  "words": "telescopically, beginning from one level below the area of the proposed plot",
+  "rule": "O",
+  "why": "The ratio of the row, 1.75, is plain. How the rest of the plot counts is not: the words start \"one level below\" (only the row before, at 1.8), while \"telescopically\" means every slice. All examples stop at 280 m² or less, where both ways agree.",
+  "other_figures": [
+   {
+    "value": "part below 300 m² all at 1.8",
+    "clause": "3.2.2, words \"one level below\"",
+    "page_of_pdf": 51
+   },
+   {
+    "value": "part below 300 m² slice by slice from 2.0",
+    "clause": "3.2.2, word \"telescopically\"",
+    "page_of_pdf": 51
+   }
+  ],
+  "stricter": "part of the plot below 300 m² all at 1.8, the rest at 1.75"
+ },
+ {
+  "group": 83,
+  "sheets": "all",
+  "key": "all",
+  "cases": [
+   {
+    "plot_area": [
+     500,
+     1200
+    ]
+   }
+  ],
+  "value": 1.5,
+  "condition": "applies to the slice of the plot in this row",
+  "clause": "3.2.2 and 3.2.2.1",
+  "page_of_pdf": 51,
+  "paper": "S1",
+  "words": "telescopically, beginning from one level below the area of the proposed plot",
+  "rule": "O",
+  "why": "The ratio of the row, 1.5, is plain. How the rest of the plot counts is not: the words start \"one level below\" (only the row before, at 1.75), while \"telescopically\" means every slice. All examples stop at 280 m² or less, where both ways agree.",
+  "other_figures": [
+   {
+    "value": "part below 500 m² all at 1.75",
+    "clause": "3.2.2, words \"one level below\"",
+    "page_of_pdf": 51
+   },
+   {
+    "value": "part below 500 m² slice by slice from 2.0",
+    "clause": "3.2.2, word \"telescopically\"",
+    "page_of_pdf": 51
+   }
+  ],
+  "stricter": "part of the plot below 500 m² all at 1.75, the rest at 1.5"
+ },
+ {
+  "group": 83,
+  "sheets": "all",
+  "key": "all",
+  "cases": [
+   {
+    "plot_area": [
+     1200,
+     null
+    ]
+   }
+  ],
+  "value": 1.25,
+  "condition": "applies to the slice of the plot in this row",
+  "clause": "3.2.2 and 3.2.2.1",
+  "page_of_pdf": 51,
+  "paper": "S1",
+  "words": "telescopically, beginning from one level below the area of the proposed plot",
+  "rule": "O",
+  "why": "The ratio of the row, 1.25, is plain. How the rest of the plot counts is not: the words start \"one level below\" (only the row before, at 1.5), while \"telescopically\" means every slice. All examples stop at 280 m² or less, where both ways agree.",
+  "other_figures": [
+   {
+    "value": "part below 1200 m² all at 1.5",
+    "clause": "3.2.2, words \"one level below\"",
+    "page_of_pdf": 51
+   },
+   {
+    "value": "part below 1200 m² slice by slice from 2.0",
+    "clause": "3.2.2, word \"telescopically\"",
+    "page_of_pdf": 51
+   }
+  ],
+  "stricter": "part of the plot below 1200 m² all at 1.5, the rest at 1.25"
+ },
+ {
+  "group": 82,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 9,
+  "condition": "a plot for one scheme; a layout with several projects follows 3.1.1.3",
+  "clause": "4.2.3 and 3.2.1 I-2",
+  "page_of_pdf": 84,
+  "paper": "S1",
+  "words": "minimum road width for group housing plots in built-up area shall be 9-meters",
+  "rule": "U",
+  "why": "4.2.3 is made for a group housing plot. The 12 m of 3.1.1.3 Note (a) is the access road of a layout that contains group housing projects, not of a single plot; 3.2.1 and 15.3.2 also print 9 m.",
+  "other_figures": [
+   {
+    "value": 12,
+    "clause": "3.1.1.3 Note (a), layouts",
+    "page_of_pdf": 42
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 81,
+  "sheets": "all",
+  "key": "room.min.kitchen.area",
+  "cases": "all",
+  "value": 5.0,
+  "condition": "kitchen without dining and with a separate store",
+  "clause": "3.3.1.2 row ii",
+  "page_of_pdf": 69,
+  "paper": "S1",
+  "words": "Kitchen without dining 5.00",
+  "rule": "T",
+  "why": "The row prints 5.00 m² for a kitchen without dining.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 81,
+  "sheets": "all",
+  "key": "room.min.kitchen_without_separate_store.area",
+  "cases": "all",
+  "value": 4.5,
+  "condition": "kitchen without dining and without a separate store",
+  "clause": "3.3.1.2 row iii",
+  "page_of_pdf": 69,
+  "paper": "S1",
+  "words": "Kitchen without a separate store 4.50",
+  "rule": "U",
+  "why": "Row iii is made for the kitchen that has no separate store. If row ii also bound such a kitchen, row iii would never apply, so row iii goes first.",
+  "other_figures": [
+   {
+    "value": 5.0,
+    "clause": "3.3.1.2 row ii",
+    "page_of_pdf": 69
+   }
+  ],
+  "stricter": 5.0
+ },
+ {
+  "group": 80,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 17.5,
+  "condition": "",
+  "clause": "4.4.5(ii)",
+  "page_of_pdf": 90,
+  "paper": "S1",
+  "words": "in built-up area the maximum building height shall be 17.5 meters",
+  "rule": "U",
+  "why": "4.4.5(ii) is made for affordable group housing. \"No restriction\" in 3.2.3 and 4.2.4 is for group housing in general.",
+  "other_figures": [
+   {
+    "value": "no restriction",
+    "clause": "3.2.3 I-3 and 4.2.4",
+    "page_of_pdf": 62
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 79,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 0.1,
+  "condition": "built-up area, road from 9 m to below 12 m; outside built-up areas nothing (NA)",
+  "clause": "4.4.3(iii) table, with 9.2.3 Note-1",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "the figures in respective chapters will prevail",
+  "rule": "U",
+  "why": "The table for affordable group housing prints 0.20 purchasable on a base of 2.00, that is 10 %, and 0.20 premium. 9.2.3 Note-1 puts the chapter before the 20 % of the general table.",
+  "other_figures": [
+   {
+    "value": 0.2,
+    "clause": "9.2.3 table, \"Up to 12m\"",
+    "page_of_pdf": 119
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 78,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 18,
+  "condition": "",
+  "clause": "3.2.1 VII, with S5 item 1",
+  "page_of_pdf": 1,
+  "paper": "S5",
+  "words": "प्रस्तर 3.2.1 में उल्लिखित हैं, अंत: प्रावधान स्पष्ट हैं",
+  "rule": "L",
+  "why": "Asked about the least existing road, the State answered on 21 Nov 2025 that 3.2.1 holds it. 3.2.1 prints 18 m for both uses; the \"≥12m\" of 3.2.2.7 only heads a ratio, and the zoning matrix prints no width.",
+  "other_figures": [
+   {
+    "value": 12,
+    "clause": "3.2.2.7 Recreational, road column",
+    "page_of_pdf": 59
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 77,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "20 %",
+  "condition": "road of 12 m or wider (the use itself needs 18 m, 3.2.1)",
+  "clause": "3.2.2.7 Recreational",
+  "page_of_pdf": 59,
+  "paper": "S1",
+  "words": "20% ≥12m",
+  "rule": "C",
+  "why": "The coverage is printed in one row with \"≥12m\"; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "plot_area": [
+     null,
+     100
+    ]
+   }
+  ],
+  "value": 1.5,
+  "condition": "building up to 15 m; bazaar streets below 18 m follow 5.1.5",
+  "clause": "3.2.4.3 table (heading on PDF page 64, table on 65)",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Hotels, Shops/commercial units, Mixed use buildings up to 15-meter height",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "plot_area": [
+     100,
+     300
+    ]
+   }
+  ],
+  "value": 3,
+  "condition": "building up to 15 m; bazaar streets below 18 m follow 5.1.5",
+  "clause": "3.2.4.3 table (heading on PDF page 64, table on 65)",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Hotels, Shops/commercial units, Mixed use buildings up to 15-meter height",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "plot_area": [
+     300,
+     1000
+    ]
+   }
+  ],
+  "value": 4.5,
+  "condition": "building up to 15 m; bazaar streets below 18 m follow 5.1.5",
+  "clause": "3.2.4.3 table (heading on PDF page 64, table on 65)",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Hotels, Shops/commercial units, Mixed use buildings up to 15-meter height",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "plot_area": [
+     1000,
+     3000
+    ]
+   }
+  ],
+  "value": 6,
+  "condition": "building up to 15 m; bazaar streets below 18 m follow 5.1.5",
+  "clause": "3.2.4.3 table (heading on PDF page 64, table on 65)",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Hotels, Shops/commercial units, Mixed use buildings up to 15-meter height",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "plot_area": [
+     3000,
+     null
+    ]
+   }
+  ],
+  "value": 12,
+  "condition": "building up to 15 m; bazaar streets below 18 m follow 5.1.5",
+  "clause": "3.2.4.3 table (heading on PDF page 64, table on 65)",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Hotels, Shops/commercial units, Mixed use buildings up to 15-meter height",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)",
+    "plot_area": [
+     null,
+     100
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "building up to 15 m; light and ventilation ensured, ground floor up to 500 m²; on a corner plot the road side equals the front",
+  "clause": "3.2.4.3 table and Note-1",
+  "page_of_pdf": 65,
+  "paper": "S1",
+  "words": "setbacks shall not be mandatory along the rear and the side edges",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)",
+    "plot_area": [
+     100,
+     300
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "building up to 15 m; light and ventilation ensured, ground floor up to 500 m²; on a corner plot the road side equals the front",
+  "clause": "3.2.4.3 table and Note-1",
+  "page_of_pdf": 65,
+  "paper": "S1",
+  "words": "setbacks shall not be mandatory along the rear and the side edges",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "plot_area": [
+     300,
+     1000
+    ]
+   }
+  ],
+  "value": 3,
+  "condition": "building up to 15 m; bazaar streets below 18 m follow 5.1.5",
+  "clause": "3.2.4.3 table (heading on PDF page 64, table on 65)",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Hotels, Shops/commercial units, Mixed use buildings up to 15-meter height",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "plot_area": [
+     1000,
+     3000
+    ]
+   }
+  ],
+  "value": 3,
+  "condition": "building up to 15 m; bazaar streets below 18 m follow 5.1.5",
+  "clause": "3.2.4.3 table (heading on PDF page 64, table on 65)",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Hotels, Shops/commercial units, Mixed use buildings up to 15-meter height",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "plot_area": [
+     3000,
+     null
+    ]
+   }
+  ],
+  "value": 6,
+  "condition": "building up to 15 m; bazaar streets below 18 m follow 5.1.5",
+  "clause": "3.2.4.3 table (heading on PDF page 64, table on 65)",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Hotels, Shops/commercial units, Mixed use buildings up to 15-meter height",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)",
+    "plot_area": [
+     null,
+     100
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "building up to 15 m; light and ventilation ensured, ground floor up to 500 m²; on a corner plot the road side equals the front",
+  "clause": "3.2.4.3 table and Note-1",
+  "page_of_pdf": 65,
+  "paper": "S1",
+  "words": "setbacks shall not be mandatory along the rear and the side edges",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)",
+    "plot_area": [
+     100,
+     300
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "building up to 15 m; light and ventilation ensured, ground floor up to 500 m²; on a corner plot the road side equals the front",
+  "clause": "3.2.4.3 table and Note-1",
+  "page_of_pdf": 65,
+  "paper": "S1",
+  "words": "setbacks shall not be mandatory along the rear and the side edges",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "plot_area": [
+     300,
+     1000
+    ]
+   }
+  ],
+  "value": 1.5,
+  "condition": "building up to 15 m; bazaar streets below 18 m follow 5.1.5",
+  "clause": "3.2.4.3 table (heading on PDF page 64, table on 65)",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Hotels, Shops/commercial units, Mixed use buildings up to 15-meter height",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "plot_area": [
+     1000,
+     3000
+    ]
+   }
+  ],
+  "value": 3,
+  "condition": "building up to 15 m; bazaar streets below 18 m follow 5.1.5",
+  "clause": "3.2.4.3 table (heading on PDF page 64, table on 65)",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Hotels, Shops/commercial units, Mixed use buildings up to 15-meter height",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "plot_area": [
+     3000,
+     null
+    ]
+   }
+  ],
+  "value": 6,
+  "condition": "building up to 15 m; bazaar streets below 18 m follow 5.1.5",
+  "clause": "3.2.4.3 table (heading on PDF page 64, table on 65)",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Hotels, Shops/commercial units, Mixed use buildings up to 15-meter height",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)",
+    "plot_area": [
+     null,
+     100
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "building up to 15 m; light and ventilation ensured, ground floor up to 500 m²; on a corner plot the road side equals the front",
+  "clause": "3.2.4.3 table and Note-1",
+  "page_of_pdf": 65,
+  "paper": "S1",
+  "words": "setbacks shall not be mandatory along the rear and the side edges",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)",
+    "plot_area": [
+     100,
+     300
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "building up to 15 m; light and ventilation ensured, ground floor up to 500 m²; on a corner plot the road side equals the front",
+  "clause": "3.2.4.3 table and Note-1",
+  "page_of_pdf": 65,
+  "paper": "S1",
+  "words": "setbacks shall not be mandatory along the rear and the side edges",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "plot_area": [
+     300,
+     1000
+    ]
+   }
+  ],
+  "value": 1.5,
+  "condition": "building up to 15 m; bazaar streets below 18 m follow 5.1.5",
+  "clause": "3.2.4.3 table (heading on PDF page 64, table on 65)",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Hotels, Shops/commercial units, Mixed use buildings up to 15-meter height",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "plot_area": [
+     1000,
+     3000
+    ]
+   }
+  ],
+  "value": 3,
+  "condition": "building up to 15 m; bazaar streets below 18 m follow 5.1.5",
+  "clause": "3.2.4.3 table (heading on PDF page 64, table on 65)",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Hotels, Shops/commercial units, Mixed use buildings up to 15-meter height",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 76,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "plot_area": [
+     3000,
+     null
+    ]
+   }
+  ],
+  "value": 6,
+  "condition": "building up to 15 m; bazaar streets below 18 m follow 5.1.5",
+  "clause": "3.2.4.3 table (heading on PDF page 64, table on 65)",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "Hotels, Shops/commercial units, Mixed use buildings up to 15-meter height",
+  "rule": "L",
+  "why": "8.1.3 gives a mixed-use building the setbacks of its higher use. The State clarified on 18 June 2026 (S4 item 7) that 3.2.4.3 is the setback clause for commercial units and mixed-use buildings up to 15 m, so both lead to this table when the higher use is commercial or office.",
+  "other_figures": [
+   {
+    "value": "as applicable for higher use",
+    "clause": "8.1.3",
+    "page_of_pdf": 113
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 75,
+  "sheets": "all",
+  "key": "all",
+  "cases": [
+   {
+    "condition": "only on a plot in a mixed-use zone of the Master Plan; elsewhere 18 m, or 24 m in a city of more than ten lakh people",
+    "plot_area": [
+     null,
+     100
+    ],
+    "road_width": [
+     null,
+     24
+    ]
+   }
+  ],
+  "value": 9,
+  "condition": "plot up to 100 m² in a mixed-use zone of the Master Plan; approved layouts and other roads 18 m, or 24 m in a city above 10 lakh people; bazaar street and TOD zone 12 m",
+  "clause": "8.1.3, Means of Access",
+  "page_of_pdf": 113,
+  "paper": "S1",
+  "words": "9m (plots upto 100 sqm); 12m (other plots)",
+  "rule": "C",
+  "why": "The width is printed per location; 9 m is the figure of a small plot in a mixed-use zone.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 75,
+  "sheets": "all",
+  "key": "all",
+  "cases": [
+   {
+    "condition": "only on a plot in a mixed-use zone of the Master Plan; elsewhere 18 m, or 24 m in a city of more than ten lakh people",
+    "plot_area": [
+     100,
+     null
+    ],
+    "road_width": [
+     null,
+     24
+    ]
+   }
+  ],
+  "value": 12,
+  "condition": "plot above 100 m² in a mixed-use zone of the Master Plan; approved layouts and other roads 18 m, or 24 m in a city above 10 lakh people; bazaar street and TOD zone 12 m",
+  "clause": "8.1.3, Means of Access",
+  "page_of_pdf": 113,
+  "paper": "S1",
+  "words": "9m (plots upto 100 sqm); 12m (other plots)",
+  "rule": "C",
+  "why": "The width is printed per location; 12 m is the figure of a larger plot in a mixed-use zone.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 75,
+  "sheets": "all",
+  "key": "all",
+  "cases": [
+   {
+    "road_width": [
+     24,
+     null
+    ]
+   }
+  ],
+  "value": 24,
+  "condition": "needed only outside mixed-use zones in a city above 10 lakh people (2011 census); elsewhere 9, 12 or 18 m",
+  "clause": "8.1.2(d) and 8.1.3; S4 item 15",
+  "page_of_pdf": 113,
+  "paper": "S1",
+  "words": "24-meter and wider roads in cities with >10 lakh population",
+  "rule": "C",
+  "why": "24 m is the largest width printed for any location, so a road of 24 m or more meets every one of them. S4 item 15 confirms that the population of the city counts.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 74,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "50 %",
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 9.2.3 and 8.1.3.1",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. The only buying figures the tables print for such a road are those of the \"≥12\" column; the \"Upto 12m\" column gives way.",
+  "other_figures": [
+   {
+    "value": "NA",
+    "clause": "8.1.3.1, column \"Upto 12m\"",
+    "page_of_pdf": 114
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 73,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 0.45,
+  "condition": "mixed-use zone or mixed-use plot of an approved layout (8.1.2 a, b); on an 18/24 m road plot under 8.1.2 d the factor of the highest use applies, 0.50 with commercial",
+  "clause": "9.2.5 row 2; 8.1.3 Note-4",
+  "page_of_pdf": 121,
+  "paper": "S1",
+  "words": "Mixed Use 0.45 0.90",
+  "rule": "C",
+  "why": "The operative table prints a row for mixed use, 0.45. 8.1.3 Note-4 orders the charges of the highest use only for layout plots along 18/24 m roads; examples 5 to 7 of Appendix-16 show that case.",
+  "other_figures": [
+   {
+    "value": 0.5,
+    "clause": "8.1.3 Note-4 and Appendix-16 case 5",
+    "page_of_pdf": 237
+   }
+  ],
+  "stricter": 0.5
+ },
+ {
+  "group": 72,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 5.0,
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 8.1.3.1",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. The only buying figures the tables print for such a road are those of the \"≥12\" column; the \"Upto 12m\" column gives way.",
+  "other_figures": [
+   {
+    "value": 2.5,
+    "clause": "8.1.3.1, column \"Upto 12m\"",
+    "page_of_pdf": 114
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 71,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 4.0,
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 8.1.3.1",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. The only buying figures the tables print for such a road are those of the \"≥12\" column; the \"Upto 12m\" column gives way.",
+  "other_figures": [
+   {
+    "value": 2.0,
+    "clause": "8.1.3.1, column \"Upto 12m\"",
+    "page_of_pdf": 114
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 70,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "50 %",
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 9.2.3 and 7.1.5",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. The only buying figures the tables print for such a road are those of the \"≥12\" column; the \"Upto 12m\" column gives way.",
+  "other_figures": [
+   {
+    "value": "NA",
+    "clause": "7.1.5, column \"Upto 12m\"",
+    "page_of_pdf": 109
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 69,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 6.0,
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 3.2.2.7 and 7.1.5",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. The only buying figures the tables print for such a road are those of the \"≥12\" column; the \"Upto 12m\" column gives way.",
+  "other_figures": [
+   {
+    "value": 3.0,
+    "clause": "7.1.5, column \"Upto 12m\"",
+    "page_of_pdf": 109
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 68,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "50 %",
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 9.2.3 and 7.1.5",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. The only buying figures the tables print for such a road are those of the \"≥12\" column; the \"Upto 12m\" column gives way.",
+  "other_figures": [
+   {
+    "value": "NA",
+    "clause": "7.1.5, column \"Upto 12m\"",
+    "page_of_pdf": 109
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 67,
+  "sheets": "all",
+  "key": "far.max",
+  "cases": "all",
+  "value": 5.0,
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 3.2.2.7 and 7.1.5",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. The only buying figures the tables print for such a road are those of the \"≥12\" column; the \"Upto 12m\" column gives way.",
+  "other_figures": [
+   {
+    "value": 2.0,
+    "clause": "7.1.5, column \"Upto 12m\"",
+    "page_of_pdf": 109
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 67,
+  "sheets": "all",
+  "key": "far.base",
+  "cases": "all",
+  "value": 2.5,
+  "condition": "plain above 12 m; open only at exactly 12 m",
+  "clause": "3.2.2.7 Industrial 1",
+  "page_of_pdf": 58,
+  "paper": "S1",
+  "words": "≥12 to <24m 2.50 5.00",
+  "rule": "O",
+  "why": "Above 12 m and below 24 m both clauses print 2.50. For exactly 12 m, 3.2.2.7 prints 2.50 (\"≥12\") and 7.1.5 prints 2.00 (\"≤12m\"). Both are tables for this very use, and no rule puts one before the other for the base.",
+  "other_figures": [
+   {
+    "value": 2.0,
+    "clause": "7.1.5, base \"2.00 (≤12m)\"",
+    "page_of_pdf": 109
+   }
+  ],
+  "stricter": 2.0
+ },
+ {
+  "group": 66,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "50 %",
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 9.2.3 and 7.1.5",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. The only buying figures the tables print for such a road are those of the \"≥12\" column; the \"Upto 12m\" column gives way.",
+  "other_figures": [
+   {
+    "value": "NA",
+    "clause": "7.1.5, column \"Upto 12m\"",
+    "page_of_pdf": 110
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 65,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 6.0,
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 3.2.2.7 and 7.1.5",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. The only buying figures the tables print for such a road are those of the \"≥12\" column; the \"Upto 12m\" column gives way.",
+  "other_figures": [
+   {
+    "value": 3.0,
+    "clause": "7.1.5, column \"Upto 12m\"",
+    "page_of_pdf": 110
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 64,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "no restriction",
+  "condition": "",
+  "clause": "3.2.1 III-D-1",
+  "page_of_pdf": 50,
+  "paper": "S1",
+  "words": "Religious Buildings No restriction No restriction",
+  "rule": "O",
+  "why": "3.2.1 prints no least road, and S5 item 1 points to 3.2.1 for road widths. The zoning matrix asks 12 m for a religious centre, S5 item 19 makes that matrix override on permissibility, and the ratio table 3.2.2.6 starts at 12 m.",
+  "other_figures": [
+   {
+    "value": 12,
+    "clause": "15.3.2 row 5.2 (18 m in agriculture and highway zones)",
+    "page_of_pdf": 164
+   },
+   {
+    "value": "no ratio printed below 12 m",
+    "clause": "3.2.2.6 rows 1(a), 1(b)",
+    "page_of_pdf": 57
+   }
+  ],
+  "stricter": 12
+ },
+ {
+  "group": 63,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 12,
+  "condition": "plot up to 3000 m²; above it 24 m",
+  "clause": "6.3.3 and 3.2.1 III-C-1",
+  "page_of_pdf": 106,
+  "paper": "S1",
+  "words": "750 - 3000 12",
+  "rule": "U",
+  "why": "6.3.3 is made for this use and this plot size, and 3.2.1 prints the same. The matrix line \"18/24\" covers many kinds of hall and names no plot size; S5 item 1 points to 3.2.1 for the road.",
+  "other_figures": [
+   {
+    "value": "18/24",
+    "clause": "15.3.2 row 5.10",
+    "page_of_pdf": 165
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 62,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 18,
+  "condition": "",
+  "clause": "6.1.3 row 4 and 3.2.1 III-A-4",
+  "page_of_pdf": 102,
+  "paper": "S1",
+  "words": "Nursing Institutes 18",
+  "rule": "U",
+  "why": "The bye-laws class nursing institutes as healthcare (3.2.1 A, 6.1). The healthcare line 5.8 of the matrix prints 18 m without condition; the 24 m belongs to the education line 5.4.",
+  "other_figures": [
+   {
+    "value": 24,
+    "clause": "15.3.2 row 5.4, condition 3 in built-up and residential zones",
+    "page_of_pdf": 164
+   }
+  ],
+  "stricter": 24
+ },
+ {
+  "group": 61,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 3.0,
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 3.2.2.4 row 1",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. Every table that has a \"≥12\" row gives the higher figure to a 12 m road, and 3.2.2 prints the lower row as \"<12m\", so 12 m is outside it.",
+  "other_figures": [
+   {
+    "value": 2.1,
+    "clause": "6.1.4, column \"Upto12m\"",
+    "page_of_pdf": 103
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 60,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 9,
+  "condition": "plain up to 20 rooms; open above 20 rooms",
+  "clause": "3.2.1 III-D-2",
+  "page_of_pdf": 50,
+  "paper": "S1",
+  "words": "Guest House/ Standalone Hostels 400 9",
+  "rule": "O",
+  "why": "Up to 20 rooms both clauses print 9 m. Above 20 rooms 3.2.1 still prints 9 m and S5 item 1 points to it, while the matrix prints 12 m for that very case. No own chapter of this use decides.",
+  "other_figures": [
+   {
+    "value": 12,
+    "clause": "15.3.2 row 5.12(b), above 20 rooms",
+    "page_of_pdf": 165
+   }
+  ],
+  "stricter": "12 above 20 rooms"
+ },
+ {
+  "group": 59,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 12,
+  "condition": "18 m in agriculture and highway facility zones",
+  "clause": "3.2.1 III-B-3 and 6.2.3; 15.3.2 row 5.2 with 15.3.3",
+  "page_of_pdf": 104,
+  "paper": "S1",
+  "words": "Secondary/ High School/ Law College 12",
+  "rule": "C",
+  "why": "All clauses print 12 m. The matrix adds condition 2 only where the plot lies in an agriculture or highway zone.",
+  "other_figures": [
+   {
+    "value": 18,
+    "clause": "15.3.2 row 5.2, condition 2",
+    "page_of_pdf": 164
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 58,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 12,
+  "condition": "",
+  "clause": "6.2.3 row 2 and 3.2.1 III-B-2",
+  "page_of_pdf": 104,
+  "paper": "S1",
+  "words": "12 – Non-Built-up area",
+  "rule": "U",
+  "why": "The clause for schools prints 12 m for a primary school outside built-up areas. The 9 m of the matrix is one line for many training and reading places, without that split.",
+  "other_figures": [
+   {
+    "value": 9,
+    "clause": "15.3.2 row 5.1",
+    "page_of_pdf": 164
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 57,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 2.4,
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 3.2.2.5 row 1(b)",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. Every table that has a \"≥12\" row gives the higher figure to a 12 m road, and 3.2.2 prints the lower row as \"<12m\", so 12 m is outside it.",
+  "other_figures": [
+   {
+    "value": 1.4,
+    "clause": "6.2.4, column \"Upto 12m\"",
+    "page_of_pdf": 105
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 56,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 1.4,
+  "condition": "road below 12 m",
+  "clause": "3.2.2.5 row 1(b) and 6.2.4",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "the figures in respective chapters will prevail",
+  "rule": "U",
+  "why": "Both tables of this use print 1.40 as the maximum. 9.2.3 Note-1 (PDF page 119) puts the printed chapter figure before any figure worked out from shares; 1.60 is printed nowhere.",
+  "other_figures": [
+   {
+    "value": "1.60 (1.20+0.20+0.20, not printed)",
+    "clause": "6.2.4 parts; 1.2 definition of MFAR",
+    "page_of_pdf": 105
+   }
+  ],
+  "stricter": 1.4
+ },
+ {
+  "group": 55,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 2.0,
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 3.2.2.5 row 1(a)",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. Every table that has a \"≥12\" row gives the higher figure to a 12 m road, and 3.2.2 prints the lower row as \"<12m\", so 12 m is outside it.",
+  "other_figures": [
+   {
+    "value": 1.4,
+    "clause": "6.2.4, column \"Upto 12m\"",
+    "page_of_pdf": 105
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 54,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 18,
+  "condition": "technical institute in a built-up or residential zone: 24 m",
+  "clause": "3.2.1 III-B-4 and 6.2.3; 15.3.2 rows 5.3, 5.4 with 15.3.3",
+  "page_of_pdf": 104,
+  "paper": "S1",
+  "words": "Degree College/ Technical Institution 18",
+  "rule": "C",
+  "why": "18 m is printed for both. The matrix adds condition 3 only for technical, management and similar institutes in two zones.",
+  "other_figures": [
+   {
+    "value": 24,
+    "clause": "15.3.2 row 5.4, condition 3",
+    "page_of_pdf": 164
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 53,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 24,
+  "condition": "",
+  "clause": "6.4.2",
+  "page_of_pdf": 107,
+  "paper": "S1",
+  "words": "on a minimum 24-meter-wide existing road in the non-built-up area",
+  "rule": "U",
+  "why": "6.4.2 is made for this use and splits by area; 3.2.1 prints 18 and 24 m without saying where, and the ratio table 3.2.2.6 row 2(b) also starts at 24 m.",
+  "other_figures": [
+   {
+    "value": 18,
+    "clause": "3.2.1 III-C-2",
+    "page_of_pdf": 50
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 52,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 2000,
+  "condition": "road of 24 m or wider",
+  "clause": "6.4.3 and 3.2.1 III-C-2",
+  "page_of_pdf": 107,
+  "paper": "S1",
+  "words": "shall be based on width of the approach road as follows",
+  "rule": "T",
+  "why": "The clause ties the plot to the road: 24 m prints 2000 m². Nothing printed lets the plot of the 18 m road stand on the wider road.",
+  "other_figures": [
+   {
+    "value": 1500,
+    "clause": "6.4.3, road 18 m",
+    "page_of_pdf": 107
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 51,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "no largest plot is printed",
+  "condition": "no ratio is printed for a built-up site of 4 ha or more, nor for a smaller site outside built-up areas",
+  "clause": "3.2.1 III-C-2 and 6.4.3 (searched whole paper)",
+  "page_of_pdf": 50,
+  "paper": "S1",
+  "words": "Auditorium / Convention Centre 1500 18",
+  "rule": "T",
+  "why": "Only least plots are printed. \"<4 Ha\" stands in the name of a ratio row and says which ratio applies, not that a larger site is barred.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 49,
+  "sheets": "all",
+  "key": "coverage.max",
+  "cases": "all",
+  "value": "maximum after ensuring setbacks",
+  "condition": "built-up area, site under 4 hectares",
+  "clause": "3.2.2.6 row 2(a) and 6.4.4",
+  "page_of_pdf": 58,
+  "paper": "S1",
+  "words": "Auditorium / Convention Centre (<4 Ha)",
+  "rule": "C",
+  "why": "The figure is printed for exactly this site; the condition belongs to it.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 49,
+  "sheets": "all",
+  "key": "far.base",
+  "cases": "all",
+  "value": 2.0,
+  "condition": "built-up area, site under 4 hectares",
+  "clause": "3.2.2.6 row 2(a) and 6.4.4",
+  "page_of_pdf": 58,
+  "paper": "S1",
+  "words": "Auditorium / Convention Centre (<4 Ha)",
+  "rule": "C",
+  "why": "The figure is printed for exactly this site; the condition belongs to it.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 49,
+  "sheets": "all",
+  "key": "far.max",
+  "cases": [
+   {
+    "area_class": "built_up",
+    "road_width": [
+     18,
+     24
+    ]
+   }
+  ],
+  "value": 4.0,
+  "condition": "built-up area, site under 4 hectares",
+  "clause": "3.2.2.6 row 2(a) and 6.4.4",
+  "page_of_pdf": 58,
+  "paper": "S1",
+  "words": "Auditorium / Convention Centre (<4 Ha)",
+  "rule": "C",
+  "why": "The figure is printed for exactly this site; the condition belongs to it.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 49,
+  "sheets": "all",
+  "key": "far.max",
+  "cases": [
+   {
+    "area_class": "built_up",
+    "road_width": [
+     24,
+     45
+    ]
+   }
+  ],
+  "value": 7.0,
+  "condition": "built-up area, site under 4 hectares",
+  "clause": "3.2.2.6 row 2(a) and 6.4.4",
+  "page_of_pdf": 58,
+  "paper": "S1",
+  "words": "Auditorium / Convention Centre (<4 Ha)",
+  "rule": "C",
+  "why": "The figure is printed for exactly this site; the condition belongs to it.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 49,
+  "sheets": "all",
+  "key": "far.max",
+  "cases": [
+   {
+    "area_class": "built_up",
+    "road_width": [
+     45,
+     null
+    ]
+   }
+  ],
+  "value": "Unrestricted",
+  "condition": "built-up area, site under 4 hectares",
+  "clause": "3.2.2.6 row 2(a) and 6.4.4",
+  "page_of_pdf": 58,
+  "paper": "S1",
+  "words": "Auditorium / Convention Centre (<4 Ha)",
+  "rule": "C",
+  "why": "The figure is printed for exactly this site; the condition belongs to it.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 50,
+  "sheets": "all",
+  "key": "coverage.max",
+  "cases": "all",
+  "value": "maximum after ensuring setbacks",
+  "condition": "non-built-up area, site of 4 hectares or more with at least 4000 seats",
+  "clause": "3.2.2.6 row 2(b) and 6.4.4",
+  "page_of_pdf": 58,
+  "paper": "S1",
+  "words": "Convention Centre (≥4Ha and min. 4000 seating capacity)",
+  "rule": "C",
+  "why": "The figure is printed for exactly this site; the condition belongs to it.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 50,
+  "sheets": "all",
+  "key": "far.base",
+  "cases": "all",
+  "value": 3.0,
+  "condition": "non-built-up area, site of 4 hectares or more with at least 4000 seats",
+  "clause": "3.2.2.6 row 2(b) and 6.4.4",
+  "page_of_pdf": 58,
+  "paper": "S1",
+  "words": "Convention Centre (≥4Ha and min. 4000 seating capacity)",
+  "rule": "C",
+  "why": "The figure is printed for exactly this site; the condition belongs to it.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 50,
+  "sheets": "all",
+  "key": "far.max",
+  "cases": [
+   {
+    "area_class": "non_built_up",
+    "road_width": [
+     24,
+     45
+    ]
+   }
+  ],
+  "value": 10.5,
+  "condition": "non-built-up area, site of 4 hectares or more with at least 4000 seats",
+  "clause": "3.2.2.6 row 2(b) and 6.4.4",
+  "page_of_pdf": 58,
+  "paper": "S1",
+  "words": "Convention Centre (≥4Ha and min. 4000 seating capacity)",
+  "rule": "C",
+  "why": "The figure is printed for exactly this site; the condition belongs to it.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 50,
+  "sheets": "all",
+  "key": "far.max",
+  "cases": [
+   {
+    "area_class": "non_built_up",
+    "road_width": [
+     45,
+     null
+    ]
+   }
+  ],
+  "value": "Unrestricted",
+  "condition": "non-built-up area, site of 4 hectares or more with at least 4000 seats",
+  "clause": "3.2.2.6 row 2(b) and 6.4.4",
+  "page_of_pdf": 58,
+  "paper": "S1",
+  "words": "Convention Centre (≥4Ha and min. 4000 seating capacity)",
+  "rule": "C",
+  "why": "The figure is printed for exactly this site; the condition belongs to it.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 48,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 12,
+  "condition": "24 m in a mixed-use zone",
+  "clause": "3.2.1 II-11; 15.3.2 row 2.7 with 15.3.3",
+  "page_of_pdf": 49,
+  "paper": "S1",
+  "words": "Wholesale Market No restriction 12",
+  "rule": "C",
+  "why": "Both clauses print 12 m. The matrix adds condition 3 only where the plot lies in a mixed-use zone.",
+  "other_figures": [
+   {
+    "value": 24,
+    "clause": "15.3.2 row 2.7, condition 3",
+    "page_of_pdf": 163
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 47,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 18,
+  "condition": "7 m in agriculture and highway facility zones",
+  "clause": "15.3.2 row 3.3 as amended (S3 item 3, Annexure C)",
+  "page_of_pdf": 1,
+  "paper": "S3",
+  "words": "केवल 18 मीटर चौड़ी सड़कों पर ही अनुमति दी गयी है",
+  "rule": "L",
+  "why": "The notification of 15 May 2026 states that warehouses are allowed only on 18 m roads and lowers this to 7 m in agriculture and highway zones. It is later than the 12 m of 3.2.1 and names warehouses.",
+  "other_figures": [
+   {
+    "value": 12,
+    "clause": "3.2.1 II-10",
+    "page_of_pdf": 49
+   },
+   {
+    "value": 7,
+    "clause": "15.3.2 row 3.3 as amended, condition 1",
+    "page_of_pdf": 8
+   }
+  ],
+  "stricter": 18
+ },
+ {
+  "group": 46,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 9,
+  "condition": "building up to 15 m",
+  "clause": "3.2.4.4 row Multiplex/ Shopping Malls",
+  "page_of_pdf": 65,
+  "paper": "S1",
+  "words": "Multiplex/ Shopping Malls 9 6 6 6",
+  "rule": "U",
+  "why": "3.2.4.4 has a row for shopping malls. The 12 m of 3.2.4.3 is for hotels, shops, commercial units and mixed use by plot size.",
+  "other_figures": [
+   {
+    "value": 12,
+    "clause": "3.2.4.3, plots ≥3000 m²",
+    "page_of_pdf": 65
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 45,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 10.5,
+  "condition": "",
+  "clause": "3.2.2.3 row 5(b) and 5.2.5",
+  "page_of_pdf": 53,
+  "paper": "S1",
+  "words": "≥24 to <45m 3.00 10.50",
+  "rule": "P",
+  "why": "Both operative tables print 10.50; 9.00 stands only in the worked example, case 4 of Appendix-16.",
+  "other_figures": [
+   {
+    "value": 9.0,
+    "clause": "Appendix-16 case 4",
+    "page_of_pdf": 234
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 44,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 6,
+  "condition": "",
+  "clause": "5.2.3 row 1 and 3.2.1 II-1a",
+  "page_of_pdf": 92,
+  "paper": "S1",
+  "words": "Retail Shops 6 (built up) 9 (non-built up)",
+  "rule": "U",
+  "why": "The clause for shops prints 6 m for built-up areas, and 3.2.1 the same. The 9 m of the matrix is one line for all areas; S5 item 1 points to 3.2.1 for the road.",
+  "other_figures": [
+   {
+    "value": 9,
+    "clause": "15.3.2 row 2.1",
+    "page_of_pdf": 163
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 43,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "less than 100",
+  "condition": "a plot of exactly 100 m² is convenient shopping",
+  "clause": "3.2.1 II-1a; 15.3.2 row 2.1 as reprinted (S3 Annexure B)",
+  "page_of_pdf": 7,
+  "paper": "S3",
+  "words": "Commercial Units < 100 sqm PA: Retail Shops",
+  "rule": "L",
+  "why": "The notification of 15 May 2026 prints retail shops again as under 100 m². 5.2.2 itself starts convenient shopping at \"≥100\", so a plot of exactly 100 m² is a commercial unit.",
+  "other_figures": [
+   {
+    "value": "100 included",
+    "clause": "5.2.2 row 1, \"≥10 to 100\"",
+    "page_of_pdf": 92
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 42,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 3.5,
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 3.2.2.3 row 4(b)",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. Every table that has a \"≥12\" row gives the higher figure to a 12 m road, and 3.2.2 prints the lower row as \"<12m\", so 12 m is outside it.",
+  "other_figures": [
+   {
+    "value": 2.45,
+    "clause": "5.2.5, column \"Upto12m\"",
+    "page_of_pdf": 93
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 41,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 3.0,
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 3.2.2.3 row 4(a)",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. Every table that has a \"≥12\" row gives the higher figure to a 12 m road, and 3.2.2 prints the lower row as \"<12m\", so 12 m is outside it.",
+  "other_figures": [
+   {
+    "value": 2.1,
+    "clause": "5.2.5, column \"Upto12m\"",
+    "page_of_pdf": 93
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 40,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 18,
+  "condition": "",
+  "clause": "3.2.2.3 row 8(b) as amended (S2 item 8)",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Petrol Filling Station w/o service station (Non Built up) 10% ≥18m 0.15",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 lowered this row from 24 to 18 m, as 5.5.3 and 15.3.2 row 2.8(b) already had it. The 24 m of 3.2.1 is the older figure.",
+  "other_figures": [
+   {
+    "value": 24,
+    "clause": "3.2.1 II-6a",
+    "page_of_pdf": 49
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 39,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 9,
+  "condition": "station that serves two- and three-wheelers alone; for all vehicles 12 m (built-up) or 18 m",
+  "clause": "5.5.3, last sentence",
+  "page_of_pdf": 99,
+  "paper": "S1",
+  "words": "exclusively for 2-wheeler/ 3-wheeler vehicles, the approach shall be on a minimum of 9-meter-wide",
+  "rule": "U",
+  "why": "The sentence is made for this small station. Its own table 5.5.5 prints coverage and ratio without any road, so the 12 or 18 m row of 3.2.2.3 does not bar it.",
+  "other_figures": [
+   {
+    "value": 12,
+    "clause": "3.2.1 II-6a, built-up",
+    "page_of_pdf": 49
+   },
+   {
+    "value": 18,
+    "clause": "3.2.2.3 row 8(b) as amended (S2 page 9)",
+    "page_of_pdf": 9
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 38,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "10 %",
+  "condition": "road of 18 m or wider",
+  "clause": "3.2.2.3 row 8(b) as amended (S2 item 8)",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "(Non Built up) 10% ≥18m 0.15",
+  "rule": "C",
+  "why": "The coverage is printed in one row with \"≥18m\"; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 37,
+  "sheets": "all",
+  "key": "all",
+  "cases": [
+   {
+    "area_class": "non_built_up",
+    "condition": "only if the authority follows clause 5.5.3; clauses 3.2.1 and 3.2.2.3 ask for 24 m",
+    "road_width": [
+     null,
+     24
+    ]
+   }
+  ],
+  "value": 24,
+  "condition": "road from 18 m to below 24 m",
+  "clause": "3.2.1 II-6b and 3.2.2.3 row 8(d)",
+  "page_of_pdf": 49,
+  "paper": "S1",
+  "words": "12 (Built-up) 24 (Non-Built-up)",
+  "rule": "O",
+  "why": "3.2.1 and the ratio table print 24 m; 5.5.3 and 15.3.2 row 2.8(b) print 18 m. The amendment of 2025 lowered only the station without service to 18 m and left this one, so it does not decide.",
+  "other_figures": [
+   {
+    "value": 18,
+    "clause": "5.5.3",
+    "page_of_pdf": 99
+   },
+   {
+    "value": 18,
+    "clause": "15.3.2 row 2.8(b)",
+    "page_of_pdf": 163
+   }
+  ],
+  "stricter": 24
+ },
+ {
+  "group": 37,
+  "sheets": "all",
+  "key": "all",
+  "cases": [
+   {
+    "area_class": "non_built_up",
+    "road_width": [
+     24,
+     null
+    ]
+   }
+  ],
+  "value": 24,
+  "condition": "",
+  "clause": "3.2.1 II-6b and 3.2.2.3 row 8(d)",
+  "page_of_pdf": 49,
+  "paper": "S1",
+  "words": "12 (Built-up) 24 (Non-Built-up)",
+  "rule": "T",
+  "why": "A road of 24 m or wider meets every clause, the 24 m ones and the 18 m ones, so nothing is open here.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 36,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "10 %",
+  "condition": "road of 24 m or wider",
+  "clause": "3.2.2.3 row 8(d)",
+  "page_of_pdf": 54,
+  "paper": "S1",
+  "words": "Petrol Filling Station with service station (Non-Built up) 10% ≥24m 0.15",
+  "rule": "C",
+  "why": "The coverage is printed in one row with \"≥24m\"; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 35,
+  "sheets": [
+   "da-commercial-petrol-pump-with-service"
+  ],
+  "key": "all",
+  "cases": "all",
+  "value": "20 %",
+  "condition": "road of 12 m or wider",
+  "clause": "3.2.2.3 row 8(c)",
+  "page_of_pdf": 54,
+  "paper": "S1",
+  "words": "Petrol Filling Station with service station (Built up) 20% ≥12m 0.20",
+  "rule": "C",
+  "why": "The coverage is printed in one row with \"≥12m\"; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 35,
+  "sheets": [
+   "da-commercial-petrol-pump-without-service"
+  ],
+  "key": "all",
+  "cases": "all",
+  "value": "10 %",
+  "condition": "road of 12 m or wider",
+  "clause": "3.2.2.3 row 8(a)",
+  "page_of_pdf": 54,
+  "paper": "S1",
+  "words": "Petrol Filling Station w/o service station (Built up) 10% ≥12m 0.10",
+  "rule": "C",
+  "why": "The coverage is printed in one row with \"≥12m\"; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 34,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "9 m up to 300 m² of plot; 12 m above 300 m²",
+  "condition": "",
+  "clause": "3.2.1 II-13 and 5.2.3 row 5",
+  "page_of_pdf": 93,
+  "paper": "S1",
+  "words": "Other Commercial (plot size >300 sqm) 12",
+  "rule": "U",
+  "why": "3.2.1 prints 9 m and sends the reader to Chapter 5 for details; there the row for plots above 300 m² asks 12 m. That row is made for the larger plot, so 9 m stays for the smaller.",
+  "other_figures": [
+   {
+    "value": 9,
+    "clause": "3.2.1 II-13, any plot",
+    "page_of_pdf": 49
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 33,
+  "sheets": [
+   "da-residential-plotted-multi-unit",
+   "da-residential-plotted-single-unit"
+  ],
+  "key": "all",
+  "cases": "all",
+  "value": 9,
+  "condition": "",
+  "clause": "9.2.1(ii)",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "Purchasable FAR shall be allowed on minimum 9-m for residential plotted development",
+  "rule": "U",
+  "why": "The sentence is made for plotted houses in both areas. \"Irrespective of the width\" in 9.2.3 Note-3 says only that the maximum does not change with the road.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 33,
+  "sheets": [
+   "da-commercial-other",
+   "da-commercial-retail-shop"
+  ],
+  "key": "all",
+  "cases": "all",
+  "value": 12,
+  "condition": "",
+  "clause": "9.2.1(ii)",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "O",
+  "why": "9.2.1(ii) allows buying only from 12 m. The table 5.2.5 prints purchasable 0.30/0.35 for these units \"Upto12m\", and 3.2.2.3 a maximum of 2.10 below 12 m. One clause is made for the road question, the other for the use; neither yields.",
+  "other_figures": [
+   {
+    "value": "below 12 m (from the least road of the use)",
+    "clause": "5.2.5, column \"Upto12m\"; 3.2.2.3 rows 4(a), 4(b), 16(a)",
+    "page_of_pdf": 93
+   }
+  ],
+  "stricter": 12
+ },
+ {
+  "group": 32,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 3.5,
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 3.2.2.3 row 16(b)",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. 3.2.2.3 prints for this use only the row \"≥12 to <24m\" here, and 5.2.5 has the same figure in its \"≥12\" column.",
+  "other_figures": [
+   {
+    "value": 2.45,
+    "clause": "5.2.5, column \"Upto12m\"",
+    "page_of_pdf": 93
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 31,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 3.0,
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 3.2.2.3 row 16(a)",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. Every table that has a \"≥12\" row gives the higher figure to a 12 m road, and 3.2.2 prints the lower row as \"<12m\", so 12 m is outside it.",
+  "other_figures": [
+   {
+    "value": 2.1,
+    "clause": "5.2.5, column \"Upto12m\"",
+    "page_of_pdf": 93
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 30,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 12,
+  "condition": "24 m for government, corporate and business offices (row 4.1) in a residential zone; private offices, banks (row 4.2) there up to 25 % of the ratio",
+  "clause": "3.2.1 II-12, confirmed by S4 item 5; 15.3.2 row 4.1 with 15.3.3",
+  "page_of_pdf": 3,
+  "paper": "S4",
+  "words": "प्रस्तर 3.2.1 में भी कार्यालय हेतु सड़क की चौड़ाई 12 मीटर अंकित है",
+  "rule": "C",
+  "why": "The clarification of 18 June 2026 confirms 12 m in 3.2.1 and 15.3.2. Condition 3 of the matrix, 24 m, is printed only for row 4.1 in a residential zone and was not removed.",
+  "other_figures": [
+   {
+    "value": 24,
+    "clause": "15.3.2 row 4.1, condition 3",
+    "page_of_pdf": 164
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 29,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "50 %",
+  "condition": "road of exactly 12 m included for cinema and miniplex; a multiplex needs 18 m, so 12 m cannot arise for it",
+  "clause": "9.2.1(ii) with 9.2.3 and 5.4.4",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. The only buying figures the tables print for such a road are those of the \"≥12\" column; the \"Upto 12m\" column gives way.",
+  "other_figures": [
+   {
+    "value": "NA",
+    "clause": "5.4.4, column \"Upto 12m\"",
+    "page_of_pdf": 97
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "height": [
+     15,
+     17.5
+    ]
+   }
+  ],
+  "value": 5,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "height": [
+     17.5,
+     21
+    ]
+   }
+  ],
+  "value": 6,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "height": [
+     21,
+     27
+    ]
+   }
+  ],
+  "value": 7,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "height": [
+     27,
+     33
+    ]
+   }
+  ],
+  "value": 8,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "height": [
+     33,
+     39
+    ]
+   }
+  ],
+  "value": 9,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "height": [
+     39,
+     45
+    ]
+   }
+  ],
+  "value": 10,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "height": [
+     45,
+     51
+    ]
+   }
+  ],
+  "value": 11,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "height": [
+     51,
+     null
+    ]
+   }
+  ],
+  "value": 15,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "height": [
+     15,
+     17.5
+    ]
+   }
+  ],
+  "value": 5,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "height": [
+     17.5,
+     21
+    ]
+   }
+  ],
+  "value": 6,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "height": [
+     21,
+     27
+    ]
+   }
+  ],
+  "value": 7,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "height": [
+     27,
+     33
+    ]
+   }
+  ],
+  "value": 8,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "height": [
+     33,
+     39
+    ]
+   }
+  ],
+  "value": 9,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "height": [
+     39,
+     45
+    ]
+   }
+  ],
+  "value": 10,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "height": [
+     45,
+     51
+    ]
+   }
+  ],
+  "value": 11,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "height": [
+     51,
+     null
+    ]
+   }
+  ],
+  "value": 12,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "height": [
+     15,
+     17.5
+    ]
+   }
+  ],
+  "value": 5,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "height": [
+     17.5,
+     21
+    ]
+   }
+  ],
+  "value": 6,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "height": [
+     21,
+     27
+    ]
+   }
+  ],
+  "value": 7,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "height": [
+     27,
+     33
+    ]
+   }
+  ],
+  "value": 8,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "height": [
+     33,
+     39
+    ]
+   }
+  ],
+  "value": 9,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "height": [
+     39,
+     45
+    ]
+   }
+  ],
+  "value": 10,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "height": [
+     45,
+     51
+    ]
+   }
+  ],
+  "value": 11,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "height": [
+     51,
+     null
+    ]
+   }
+  ],
+  "value": 12,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "height": [
+     15,
+     17.5
+    ]
+   }
+  ],
+  "value": 5,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "height": [
+     17.5,
+     21
+    ]
+   }
+  ],
+  "value": 6,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "height": [
+     21,
+     27
+    ]
+   }
+  ],
+  "value": 7,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "height": [
+     27,
+     33
+    ]
+   }
+  ],
+  "value": 8,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "height": [
+     33,
+     39
+    ]
+   }
+  ],
+  "value": 9,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "height": [
+     39,
+     45
+    ]
+   }
+  ],
+  "value": 10,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "height": [
+     45,
+     51
+    ]
+   }
+  ],
+  "value": 11,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 28,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "height": [
+     51,
+     null
+    ]
+   }
+  ],
+  "value": 12,
+  "condition": "never reached: height at most 6 m",
+  "clause": "3.2.4.9; 3.2.3 II-6 and II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "Petrol Pump / Filling Station 6",
+  "rule": "N",
+  "why": "3.2.3 holds petrol pumps and gas godowns to 6 m, so a building of 15 m or more cannot be approved for them. The figure is that of the general table 3.2.4.9 (PDF page 66) and changes no result.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 27,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 6,
+  "condition": "",
+  "clause": "3.2.3 II-7",
+  "page_of_pdf": 62,
+  "paper": "S1",
+  "words": "LPG / Gas Go down 6",
+  "rule": "T",
+  "why": "The height table prints 6 m as the maximum. 5.6.4 prints 6 m as the least height and forbids building above the godown; the two agree on a godown of exactly 6 m.",
+  "other_figures": [
+   {
+    "value": "6 as the minimum",
+    "clause": "5.6.4",
+    "page_of_pdf": 100
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 26,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 0.5,
+  "condition": "",
+  "clause": "9.2.5 row 1; 3.2.2.3 rows 8 and 9",
+  "page_of_pdf": 121,
+  "paper": "S1",
+  "words": "Commercial 0.50 1.00",
+  "rule": "N",
+  "why": "The table prints 0.50 for commercial use, where 3.2.1 lists these uses. No extra floor area is printed for them (maximum equals base, 3.2.2.3, 5.5.5, 5.6.5), so the factor is never used.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 25,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "25 %",
+  "condition": "road of 18 m or wider",
+  "clause": "3.2.2.3 row 9",
+  "page_of_pdf": 54,
+  "paper": "S1",
+  "words": "LPG / Gas Go down 25% ≥18m 0.30 0.30",
+  "rule": "C",
+  "why": "The coverage is printed in one row with \"≥18m\"; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 24,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 6,
+  "condition": "built-up area; in a residential area 9 m for a plot up to 2000 m² and 12 m above it (5.3.3)",
+  "clause": "3.2.1 II-4a; 5.3.3",
+  "page_of_pdf": 49,
+  "paper": "S1",
+  "words": "6 (Built-up) 9 (plot area < 2000 sqm) 12 (plot area >2000 sqm)",
+  "rule": "C",
+  "why": "The first line is for built-up areas at any plot size; read otherwise it would never apply. 5.3.3 asks 9 m or 12 m \"in residential areas\". S5 item 1 points to 3.2.1 against the 9 m of the matrix.",
+  "other_figures": [
+   {
+    "value": 9,
+    "clause": "5.3.3, plots up to 2000 m²; 15.3.2 row 2.5",
+    "page_of_pdf": 94
+   },
+   {
+    "value": 12,
+    "clause": "5.3.3, plots above 2000 m²",
+    "page_of_pdf": 94
+   }
+  ],
+  "stricter": "9 up to 2000 m², 12 above"
+ },
+ {
+  "group": 23,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 9,
+  "condition": "plot up to 2000 m²",
+  "clause": "3.2.1 II-4b and 5.3.3",
+  "page_of_pdf": 49,
+  "paper": "S1",
+  "words": "9 (plot area < 2000 sqm) 12 (plot area >2000 sqm)",
+  "rule": "U",
+  "why": "3.2.1 prints a line for hotels above 20 rooms on a plot of this size, and 5.3.3 the same. The matrix gives 12 m for a mixed group without plot size; S5 item 1 points to 3.2.1 for the road.",
+  "other_figures": [
+   {
+    "value": 12,
+    "clause": "15.3.2 row 2.6",
+    "page_of_pdf": 163
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 22,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "50 %",
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 9.2.3 and 5.3.5",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. The only buying figures the tables print for such a road are those of the \"≥12\" column; the \"Upto 12m\" column gives way.",
+  "other_figures": [
+   {
+    "value": "\"-\", nothing",
+    "clause": "5.3.5, column \"Upto 12m\"",
+    "page_of_pdf": 95
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 21,
+  "sheets": [
+   "da-commercial-hotel-over-20-rooms",
+   "da-commercial-hotel-up-to-20-rooms"
+  ],
+  "key": "all",
+  "cases": "all",
+  "value": 0,
+  "condition": "road below 12 m",
+  "clause": "5.3.5 and 3.2.2.3 rows 6(a), 6(b); 9.2.3 Note-1",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "the figures in respective chapters will prevail",
+  "rule": "U",
+  "why": "The table of this use prints nothing to buy below 12 m and a maximum equal to the base. It goes before the 20 % of the general table 9.2.3, and 9.2.1(ii) also lets buying start only at 12 m.",
+  "other_figures": [
+   {
+    "value": "20 %",
+    "clause": "9.2.3 table, \"Up to 12m\"",
+    "page_of_pdf": 119
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 21,
+  "sheets": [
+   "da-industrial-general",
+   "da-industrial-msme"
+  ],
+  "key": "all",
+  "cases": "all",
+  "value": 0,
+  "condition": "road below 12 m",
+  "clause": "7.1.5 and 3.2.2.7; 9.2.3 Note-1",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "the figures in respective chapters will prevail",
+  "rule": "U",
+  "why": "The table of this use prints nothing to buy below 12 m and a maximum equal to the base. It goes before the 20 % of the general table 9.2.3, and 9.2.1(ii) also lets buying start only at 12 m.",
+  "other_figures": [
+   {
+    "value": "20 %",
+    "clause": "9.2.3 table, \"Up to 12m\"",
+    "page_of_pdf": 119
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 21,
+  "sheets": [
+   "da-industrial-data-center",
+   "da-industrial-flatted-factory"
+  ],
+  "key": "all",
+  "cases": "all",
+  "value": 0,
+  "condition": "road below 12 m",
+  "clause": "7.1.5 and 3.2.2.7; 9.2.3 Note-1",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "the figures in respective chapters will prevail",
+  "rule": "U",
+  "why": "The table of this use prints nothing to buy below 12 m and a maximum equal to the base. It goes before the 20 % of the general table 9.2.3, and 9.2.1(ii) also lets buying start only at 12 m.",
+  "other_figures": [
+   {
+    "value": "20 %",
+    "clause": "9.2.3 table, \"Up to 12m\"",
+    "page_of_pdf": 119
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 21,
+  "sheets": [
+   "da-mixed-use"
+  ],
+  "key": "all",
+  "cases": "all",
+  "value": 0,
+  "condition": "road below 12 m",
+  "clause": "8.1.3.1, with 9.2.1(ii)",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "The table of this use prints nothing to buy below 12 m and a maximum equal to the base. It goes before the 20 % of the general table 9.2.3, and 9.2.1(ii) also lets buying start only at 12 m.",
+  "other_figures": [
+   {
+    "value": "20 %",
+    "clause": "9.2.3 table, \"Up to 12m\"",
+    "page_of_pdf": 119
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 20,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 5.0,
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 3.2.2.3 row 6(b) and 5.3.5",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. The only buying figures the tables print for such a road are those of the \"≥12\" column; the \"Upto 12m\" column gives way.",
+  "other_figures": [
+   {
+    "value": 2.5,
+    "clause": "5.3.5, column \"Upto 12m\"",
+    "page_of_pdf": 95
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 19,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 4.0,
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 3.2.2.3 row 6(a) and 5.3.5",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. The only buying figures the tables print for such a road are those of the \"≥12\" column; the \"Upto 12m\" column gives way.",
+  "other_figures": [
+   {
+    "value": 2.0,
+    "clause": "5.3.5, column \"Upto 12m\"",
+    "page_of_pdf": 95
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 18,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": "all",
+  "value": 0,
+  "condition": "light and ventilation ensured; building up to 15 m; on a corner plot the road side equals the front setback",
+  "clause": "3.2.4.3 table and Note-1",
+  "page_of_pdf": 65,
+  "paper": "S1",
+  "words": "setbacks shall not be mandatory along the rear and the side edges",
+  "rule": "C",
+  "why": "The table prints a dash, no distance, and Note-1 says rear and side setbacks are not mandatory up to 500 m² of ground floor, which a plot under 300 m² never passes.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 18,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": "all",
+  "value": 0,
+  "condition": "light and ventilation ensured; building up to 15 m; on a corner plot the road side equals the front setback",
+  "clause": "3.2.4.3 table and Note-1",
+  "page_of_pdf": 65,
+  "paper": "S1",
+  "words": "setbacks shall not be mandatory along the rear and the side edges",
+  "rule": "C",
+  "why": "The table prints a dash, no distance, and Note-1 says rear and side setbacks are not mandatory up to 500 m² of ground floor, which a plot under 300 m² never passes.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 18,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": "all",
+  "value": 0,
+  "condition": "light and ventilation ensured; building up to 15 m; on a corner plot the road side equals the front setback",
+  "clause": "3.2.4.3 table and Note-1",
+  "page_of_pdf": 65,
+  "paper": "S1",
+  "words": "setbacks shall not be mandatory along the rear and the side edges",
+  "rule": "C",
+  "why": "The table prints a dash, no distance, and Note-1 says rear and side setbacks are not mandatory up to 500 m² of ground floor, which a plot under 300 m² never passes.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 17,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "50 %",
+  "condition": "road of exactly 12 m included; a shopping mall needs 18 m, so 12 m cannot arise for it",
+  "clause": "9.2.1(ii) with 9.2.3 and 5.2.5",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. Every table that has a \"≥12\" row gives the higher figure to a 12 m road, and 3.2.2 prints the lower row as \"<12m\", so 12 m is outside it.",
+  "other_figures": [
+   {
+    "value": "20 % (units up to 100 m²) or NA",
+    "clause": "5.2.5, column \"Upto 12m\"",
+    "page_of_pdf": 93
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 16,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 5.25,
+  "condition": "",
+  "clause": "5.2.5",
+  "page_of_pdf": 93,
+  "paper": "S1",
+  "words": "Comm. Units >100 sqm 1.50 NA NA NA 0.75 0.75 3.00 1.50 2.25 5.25",
+  "rule": "U",
+  "why": "5.2.5 is the clause of shops and complexes and shows the parts 1.50 + 1.50 + 2.25 = 5.25. The note under 3.2.2.3 (PDF page 56) says its maximum is worked out by Chapter 9, 350 % of 1.50, which is 5.25; 5.00 fits neither.",
+  "other_figures": [
+   {
+    "value": 5.0,
+    "clause": "3.2.2.3 rows 4(a), 4(c)",
+    "page_of_pdf": 53
+   }
+  ],
+  "stricter": 5.0
+ },
+ {
+  "group": 15,
+  "sheets": [
+   "da-residential-plotted-multi-unit",
+   "da-residential-plotted-single-unit"
+  ],
+  "key": "all",
+  "cases": "all",
+  "value": "equal to the front setback in a new layout; in an already approved layout 1.5 m up to 500 m², above that the side figure of the table",
+  "condition": "corner plot; approved layout only where its plan prescribes no setback",
+  "clause": "3.2.4.1 Note-2",
+  "page_of_pdf": 64,
+  "paper": "S1",
+  "words": "In already approved layouts, if setback is not prescribed",
+  "rule": "C",
+  "why": "The note prints both cases with their condition. \"New\" is the opposite of the \"already approved\" layouts in its next sentence.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 15,
+  "sheets": [
+   "da-commercial-cold-storage",
+   "da-commercial-complex",
+   "da-commercial-convenience-shopping",
+   "da-commercial-fruit-vegetable-market",
+   "da-commercial-hotel-over-20-rooms",
+   "da-commercial-hotel-up-to-20-rooms",
+   "da-commercial-office",
+   "da-commercial-other",
+   "da-commercial-retail-shop",
+   "da-commercial-service-apartment",
+   "da-commercial-warehousing",
+   "da-commercial-wholesale-market",
+   "da-mixed-use"
+  ],
+  "key": "all",
+  "cases": "all",
+  "value": "equal to the front setback in a new layout; in an already approved layout 1.5 m up to 500 m², above that the side figure of the table",
+  "condition": "corner plot; approved layout only where its plan prescribes no setback; where side and rear setbacks are dropped under Note-1, the road side must equal the front",
+  "clause": "3.2.4.3 Note-4 and Note-1",
+  "page_of_pdf": 65,
+  "paper": "S1",
+  "words": "In already approved layouts, if setback is not prescribed",
+  "rule": "C",
+  "why": "The note prints both cases with their condition. \"New\" is the opposite of the \"already approved\" layouts in its next sentence. Uses not named elsewhere come here through 3.2.4.7 Note 3 (S2 page 9).",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "plot_area": [
+     null,
+     100
+    ]
+   }
+  ],
+  "value": 1.5,
+  "condition": "building up to 15 m",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "plot_area": [
+     100,
+     300
+    ]
+   }
+  ],
+  "value": 3,
+  "condition": "building up to 15 m",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "plot_area": [
+     300,
+     1000
+    ]
+   }
+  ],
+  "value": 4.5,
+  "condition": "building up to 15 m",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "plot_area": [
+     1000,
+     3000
+    ]
+   }
+  ],
+  "value": 6,
+  "condition": "building up to 15 m",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.front",
+  "cases": [
+   {
+    "plot_area": [
+     3000,
+     null
+    ]
+   }
+  ],
+  "value": 12,
+  "condition": "building up to 15 m",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)",
+    "plot_area": [
+     null,
+     100
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "building up to 15 m; light and ventilation ensured and ground floor up to 500 m²; on a corner plot the road side equals the front",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3 and its Note-1",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)",
+    "plot_area": [
+     100,
+     300
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "building up to 15 m; light and ventilation ensured and ground floor up to 500 m²; on a corner plot the road side equals the front",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3 and its Note-1",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "plot_area": [
+     300,
+     1000
+    ]
+   }
+  ],
+  "value": 3,
+  "condition": "building up to 15 m",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "plot_area": [
+     1000,
+     3000
+    ]
+   }
+  ],
+  "value": 3,
+  "condition": "building up to 15 m",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.rear",
+  "cases": [
+   {
+    "plot_area": [
+     3000,
+     null
+    ]
+   }
+  ],
+  "value": 6,
+  "condition": "building up to 15 m",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)",
+    "plot_area": [
+     null,
+     100
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "building up to 15 m; light and ventilation ensured and ground floor up to 500 m²; on a corner plot the road side equals the front",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3 and its Note-1",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)",
+    "plot_area": [
+     100,
+     300
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "building up to 15 m; light and ventilation ensured and ground floor up to 500 m²; on a corner plot the road side equals the front",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3 and its Note-1",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "plot_area": [
+     300,
+     1000
+    ]
+   }
+  ],
+  "value": 1.5,
+  "condition": "building up to 15 m",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "plot_area": [
+     1000,
+     3000
+    ]
+   }
+  ],
+  "value": 3,
+  "condition": "building up to 15 m",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.side_1",
+  "cases": [
+   {
+    "plot_area": [
+     3000,
+     null
+    ]
+   }
+  ],
+  "value": 6,
+  "condition": "building up to 15 m",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)",
+    "plot_area": [
+     null,
+     100
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "building up to 15 m; light and ventilation ensured and ground floor up to 500 m²; on a corner plot the road side equals the front",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3 and its Note-1",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)",
+    "plot_area": [
+     100,
+     300
+    ]
+   }
+  ],
+  "value": 0,
+  "condition": "building up to 15 m; light and ventilation ensured and ground floor up to 500 m²; on a corner plot the road side equals the front",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3 and its Note-1",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "plot_area": [
+     300,
+     1000
+    ]
+   }
+  ],
+  "value": 1.5,
+  "condition": "building up to 15 m",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "plot_area": [
+     1000,
+     3000
+    ]
+   }
+  ],
+  "value": 3,
+  "condition": "building up to 15 m",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 14,
+  "sheets": "all",
+  "key": "setback.side_2",
+  "cases": [
+   {
+    "plot_area": [
+     3000,
+     null
+    ]
+   }
+  ],
+  "value": 6,
+  "condition": "building up to 15 m",
+  "clause": "3.2.4.7 Note 3 as added (S2 item 10), leading to 3.2.4.3",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3",
+  "rule": "L",
+  "why": "The amendment of 21 Nov 2025 sends every commercial building without its own table to 3.2.4.3 (S1 PDF page 65). 3.2.1 lists this use under \"Commercial/ Office Buildings\".",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 13,
+  "sheets": [
+   "da-commercial-cold-storage",
+   "da-commercial-fruit-vegetable-market",
+   "da-commercial-lpg-gas-godown",
+   "da-commercial-petrol-pump-with-service",
+   "da-commercial-petrol-pump-without-service",
+   "da-commercial-warehousing",
+   "da-commercial-wholesale-market"
+  ],
+  "key": "all",
+  "cases": "all",
+  "value": 0,
+  "condition": "any road",
+  "clause": "3.2.2.3 rows 8, 9, 11 to 14, with 9.2.3 Note-1 (and 5.5.5, 5.6.5)",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "the figures in respective chapters will prevail",
+  "rule": "U",
+  "why": "For this use Chapter 3 or 5 prints a maximum ratio equal to the base, or no higher one, so there is nothing to buy on any road. Note-1 puts that before the 50 % and 20 % of the general table.",
+  "other_figures": [
+   {
+    "value": "50 %",
+    "clause": "9.2.3 table, \"≥12 to <24m\"",
+    "page_of_pdf": 119
+   },
+   {
+    "value": "20 %",
+    "clause": "9.2.3 table, \"Up to 12m\"",
+    "page_of_pdf": 119
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 13,
+  "sheets": [
+   "da-commercial-office"
+  ],
+  "key": "all",
+  "cases": "all",
+  "value": "50 %",
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "3.2.2.3 rows 15(a), 15(b) as corrected (S4 item 5); 9.2.3",
+  "page_of_pdf": 3,
+  "paper": "S4",
+  "words": "जिसे \"(≥12 से <24मी)\" पढ़ा जाये",
+  "rule": "L",
+  "why": "The clarification of 18 June 2026 reads the office rows as \"≥12 to <24m\" with maximum 4.00 and 5.00, twice the base. So a road of exactly 12 m takes the 50 % row.",
+  "other_figures": [
+   {
+    "value": "20 %",
+    "clause": "9.2.3 table, \"Up to 12m\"",
+    "page_of_pdf": 119
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 13,
+  "sheets": [
+   "da-commercial-service-apartment"
+  ],
+  "key": "all",
+  "cases": "all",
+  "value": "50 %",
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 3.2.2.3 rows 10(a), 10(b)",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. 3.2.2.3 prints twice the base for \"≥12 to <24m\" and no row below 12 m.",
+  "other_figures": [
+   {
+    "value": "20 %",
+    "clause": "9.2.3 table, \"Up to 12m\"",
+    "page_of_pdf": 119
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 12,
+  "sheets": [
+   "da-commercial-cold-storage",
+   "da-commercial-warehousing"
+  ],
+  "key": "all",
+  "cases": "all",
+  "value": 0.5,
+  "condition": "",
+  "clause": "9.2.5 row 1; 3.2.2.3 rows 11, 12",
+  "page_of_pdf": 121,
+  "paper": "S1",
+  "words": "Commercial 0.50 1.00",
+  "rule": "N",
+  "why": "3.2.2.3 prints a maximum ratio equal to the base for this use, so nothing can be bought and the factor is never used. 3.2.1 lists it under commercial.",
+  "other_figures": [
+   {
+    "value": 0.4,
+    "clause": "9.2.5 row 7, Industrial",
+    "page_of_pdf": 121
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 12,
+  "sheets": [
+   "da-commercial-service-apartment"
+  ],
+  "key": "all",
+  "cases": "all",
+  "value": 0.5,
+  "condition": "",
+  "clause": "9.2.5 row 1",
+  "page_of_pdf": 121,
+  "paper": "S1",
+  "words": "Commercial 0.50 1.00",
+  "rule": "O",
+  "why": "9.2.5 does not name service apartments. 3.2.1 and 3.2.2.3 list them as a commercial use of their own (0.50); 5.3.10 and 15.3.2 row 2.6 place them with hotels (0.40). No clause says which rate they pay.",
+  "other_figures": [
+   {
+    "value": 0.4,
+    "clause": "9.2.5 row 4, Hotels",
+    "page_of_pdf": 121
+   }
+  ],
+  "stricter": 0.5
+ },
+ {
+  "group": 11,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "no restriction",
+  "condition": "the plot also meets the least plot of the highest use mixed in it (8.1.3 Note-2 with 3.2.1)",
+  "clause": "8.1.3 Minimum Plot Size, column Notified bazaar streets; Note-2",
+  "page_of_pdf": 113,
+  "paper": "S1",
+  "words": "Minimum Plot Size No restriction",
+  "rule": "C",
+  "why": "The mixed-use table prints \"No restriction\" for bazaar streets, with Note-2 (PDF page 114) as its condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 10,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "50 %",
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 9.2.3 and 5.1.4",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. The only buying figures the tables print for such a road are those of the \"≥12\" column; the \"Upto 12m\" column gives way.",
+  "other_figures": [
+   {
+    "value": "NA",
+    "clause": "5.1.4, column \"Upto 12m\"",
+    "page_of_pdf": 91
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 9,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 0.5,
+  "condition": "plot built under the bazaar-street rules; another permitted use chosen by the applicant pays its own factor",
+  "clause": "9.2.5 row 1, with 15.1.1 row 4 and 15.3.1 row 4",
+  "page_of_pdf": 121,
+  "paper": "S1",
+  "words": "Factor coefficients as per land use shall be as follows",
+  "rule": "U",
+  "why": "The factor goes by land use, and 15.1.1 and 15.3.1 (PDF pages 150, 162) place bazaar streets by name in Commercial 1. Example 7 charges 0.50; the 0.45 of example 8 is for a plot used wholly as a nursing home.",
+  "other_figures": [
+   {
+    "value": 0.45,
+    "clause": "Appendix-16 case 8",
+    "page_of_pdf": 240
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 8,
+  "sheets": "all",
+  "key": "all",
+  "cases": [
+   {
+    "area_class": "built_up",
+    "road_width": [
+     12,
+     24
+    ]
+   }
+  ],
+  "value": 3.0,
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 3.2.2.3 row 3(a) and 5.1.4",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. The only buying figures the tables print for such a road are those of the \"≥12\" column; the \"Upto 12m\" column gives way.",
+  "other_figures": [
+   {
+    "value": 1.5,
+    "clause": "5.1.4, column \"Upto 12m\"",
+    "page_of_pdf": 91
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 8,
+  "sheets": "all",
+  "key": "all",
+  "cases": [
+   {
+    "area_class": "non_built_up",
+    "road_width": [
+     12,
+     24
+    ]
+   }
+  ],
+  "value": 3.5,
+  "condition": "road of exactly 12 m included; up to below 24 m",
+  "clause": "9.2.1(ii) with 3.2.2.3 row 3(b) and 5.1.4",
+  "page_of_pdf": 119,
+  "paper": "S1",
+  "words": "shall be allowed only on roads with ROW 12m and above",
+  "rule": "U",
+  "why": "Clause 9.2.1(ii), made for the question which roads may buy extra floor area, says \"12m and above\", so a road of exactly 12 m buys. The only buying figures the tables print for such a road are those of the \"≥12\" column; the \"Upto 12m\" column gives way.",
+  "other_figures": [
+   {
+    "value": 1.75,
+    "clause": "5.1.4, column \"Upto 12m\"",
+    "page_of_pdf": 91
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 7,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "20 % for non-farm buildings; farm buildings up to the setbacks",
+  "condition": "the total stays held by the ratio of 0.20",
+  "clause": "7.2.4 and 3.2.2.7 row 1 (reprinted S3 Annexure A)",
+  "page_of_pdf": 110,
+  "paper": "S1",
+  "words": "however non-farm activities shall be restricted to 20 percent of plot area",
+  "rule": "C",
+  "why": "The 20 % is printed with its condition, non-farm activities. For farm buildings 7.2.4 allows cover up to the setbacks.",
+  "other_figures": [
+   {
+    "value": "maximum after setbacks",
+    "clause": "7.2.4, farm buildings",
+    "page_of_pdf": 110
+   }
+  ],
+  "stricter": "20 % for all"
+ },
+ {
+  "group": 6,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 7,
+  "condition": "",
+  "clause": "3.2.2.7 rows 1, 2 as reprinted (S3 Annexure A); 7.2.3, 7.3.3, 3.2.1 IV",
+  "page_of_pdf": 6,
+  "paper": "S3",
+  "words": "Farmhouse 20% for nonfarm activities ≥7 0.20 0.20",
+  "rule": "L",
+  "why": "The notification of 15 May 2026 prints both rows again with \"≥7\", and 7.2.3, 7.3.3 and 3.2.1 say the same. The 9 m of the matrix is the odd one out.",
+  "other_figures": [
+   {
+    "value": 9,
+    "clause": "15.3.2 rows 9.1 to 9.3",
+    "page_of_pdf": 166
+   }
+  ],
+  "stricter": null
+ },
+ {
+  "group": 5,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 1000,
+  "condition": "",
+  "clause": "7.3.2 and 7.3.6",
+  "page_of_pdf": 111,
+  "paper": "S1",
+  "words": "The minimum plot size for dairy farm/ gaushala shall be 1000 square meters",
+  "rule": "U",
+  "why": "7.3.2 is made for dairy farms alone, and their own setback table 7.3.6 starts at 1000 m². 3.2.1 is the general table.",
+  "other_figures": [
+   {
+    "value": 2000,
+    "clause": "3.2.1 IV-2",
+    "page_of_pdf": 50
+   }
+  ],
+  "stricter": 2000
+ },
+ {
+  "group": 4,
+  "sheets": [
+   "da-agriculture-dairy-farm",
+   "da-agriculture-farmhouse",
+   "da-commercial-cold-storage",
+   "da-commercial-hotel-over-20-rooms",
+   "da-commercial-hotel-up-to-20-rooms",
+   "da-commercial-lpg-gas-godown",
+   "da-commercial-miniplex",
+   "da-commercial-multiplex",
+   "da-commercial-office",
+   "da-commercial-petrol-pump-with-service",
+   "da-commercial-petrol-pump-without-service",
+   "da-commercial-service-apartment",
+   "da-commercial-shopping-mall",
+   "da-commercial-single-screen-cinema",
+   "da-commercial-warehousing",
+   "da-commercial-wholesale-market",
+   "da-community-education-degree-college",
+   "da-community-education-nursery",
+   "da-community-education-primary",
+   "da-community-education-secondary",
+   "da-community-education-university",
+   "da-community-guest-house-hostel",
+   "da-community-health-hospital-over-50-beds",
+   "da-community-health-medical-college",
+   "da-community-health-non-bedded",
+   "da-community-health-nursing-institute",
+   "da-community-health-up-to-50-beds",
+   "da-community-marriage-hall",
+   "da-community-other",
+   "da-community-religious",
+   "da-community-utilities",
+   "da-community-weigh-bridge",
+   "da-industrial-data-center",
+   "da-industrial-flatted-factory",
+   "da-industrial-general",
+   "da-industrial-msme",
+   "da-mixed-use",
+   "da-recreational-amusement-park",
+   "da-recreational-memorial",
+   "da-recreational-stadium",
+   "da-residential-affordable-group-housing",
+   "da-residential-group-housing",
+   "da-residential-plotted-multi-unit",
+   "da-residential-plotted-single-unit",
+   "da-transport-bus-terminal",
+   "da-transport-hub",
+   "da-transport-multi-level-parking"
+  ],
+  "key": "all",
+  "cases": "all",
+  "value": "no largest plot is printed",
+  "condition": "",
+  "clause": "3.2.1 (whole paper searched)",
+  "page_of_pdf": 48,
+  "paper": "S1",
+  "words": "Min. Plot Size (sq.m.)",
+  "rule": "T",
+  "why": "The bye-laws print only least plots for this use; no clause of S1 to S5 prints a largest one.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 4,
+  "sheets": [
+   "da-commercial-bazaar-street"
+  ],
+  "key": "all",
+  "cases": "all",
+  "value": "no largest plot is printed",
+  "condition": "",
+  "clause": "3.2.1 (whole paper searched)",
+  "page_of_pdf": 48,
+  "paper": "S1",
+  "words": "Min. Plot Size (sq.m.)",
+  "rule": "T",
+  "why": "The bye-laws print only least plots for this use; no clause of S1 to S5 prints a largest one.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 4,
+  "sheets": [
+   "da-commercial-other"
+  ],
+  "key": "all",
+  "cases": "all",
+  "value": "no largest plot is printed",
+  "condition": "",
+  "clause": "3.2.1 II-13",
+  "page_of_pdf": 49,
+  "paper": "S1",
+  "words": "Other Commercial No restriction",
+  "rule": "O",
+  "why": "3.2.1 prints \"No restriction\" for other commercial, but 5.2.2 puts \"Commercial Complex (including other commercial)\" at \"≥300 to <3000\". It is not said whether the 3000 limits the use or only names the class.",
+  "other_figures": [
+   {
+    "value": "less than 3000",
+    "clause": "5.2.2 row 2, Commercial Complex (including other commercial)",
+    "page_of_pdf": 92
+   }
+  ],
+  "stricter": "less than 3000"
+ },
+ {
+  "group": 3,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": 15,
+  "condition": "building without stilt; with a stilt floor 17.5 m; also any building above four storeys",
+  "clause": "1.2 definition of building, (m)",
+  "page_of_pdf": 12,
+  "paper": "S1",
+  "words": "exceeding 15 meters or more in height (without stilt) and 17.5 meters (including stilt)",
+  "rule": "C",
+  "why": "The one definition prints both limits, each with its condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 2,
+  "sheets": [
+   "da-agriculture-dairy-farm"
+  ],
+  "key": "far.base",
+  "cases": "all",
+  "value": 0.2,
+  "condition": "road of 7 m or wider",
+  "clause": "3.2.2.7 row 2 (reprinted S3 Annexure A)",
+  "page_of_pdf": 58,
+  "paper": "S1",
+  "words": "Dairy Farms 20% ≥7 0.20 0.20",
+  "rule": "C",
+  "why": "The ratio is printed in one row with this road width; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 2,
+  "sheets": [
+   "da-agriculture-dairy-farm"
+  ],
+  "key": "far.max",
+  "cases": "all",
+  "value": 0.2,
+  "condition": "road of 7 m or wider",
+  "clause": "3.2.2.7 row 2 (reprinted S3 Annexure A)",
+  "page_of_pdf": 58,
+  "paper": "S1",
+  "words": "Dairy Farms 20% ≥7 0.20 0.20",
+  "rule": "C",
+  "why": "The ratio is printed in one row with this road width; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 2,
+  "sheets": [
+   "da-agriculture-farmhouse"
+  ],
+  "key": "far.base",
+  "cases": "all",
+  "value": 0.2,
+  "condition": "road of 7 m or wider",
+  "clause": "3.2.2.7 row 1 (reprinted S3 Annexure A)",
+  "page_of_pdf": 58,
+  "paper": "S1",
+  "words": "Farmhouse 20% for non-farm activities ≥7 0.20 0.20",
+  "rule": "C",
+  "why": "The ratio is printed in one row with this road width; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 2,
+  "sheets": [
+   "da-agriculture-farmhouse"
+  ],
+  "key": "far.max",
+  "cases": "all",
+  "value": 0.2,
+  "condition": "road of 7 m or wider",
+  "clause": "3.2.2.7 row 1 (reprinted S3 Annexure A)",
+  "page_of_pdf": 58,
+  "paper": "S1",
+  "words": "Farmhouse 20% for non-farm activities ≥7 0.20 0.20",
+  "rule": "C",
+  "why": "The ratio is printed in one row with this road width; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 2,
+  "sheets": [
+   "da-commercial-lpg-gas-godown"
+  ],
+  "key": "far.base",
+  "cases": "all",
+  "value": 0.3,
+  "condition": "road of 18 m or wider",
+  "clause": "3.2.2.3 row 9",
+  "page_of_pdf": 54,
+  "paper": "S1",
+  "words": "LPG / Gas Go down 25% ≥18m 0.30 0.30",
+  "rule": "C",
+  "why": "The ratio is printed in one row with this road width; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 2,
+  "sheets": [
+   "da-commercial-lpg-gas-godown"
+  ],
+  "key": "far.max",
+  "cases": "all",
+  "value": 0.3,
+  "condition": "road of 18 m or wider",
+  "clause": "3.2.2.3 row 9",
+  "page_of_pdf": 54,
+  "paper": "S1",
+  "words": "LPG / Gas Go down 25% ≥18m 0.30 0.30",
+  "rule": "C",
+  "why": "The ratio is printed in one row with this road width; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 2,
+  "sheets": [
+   "da-recreational-amusement-park"
+  ],
+  "key": "far.base",
+  "cases": "all",
+  "value": 1.0,
+  "condition": "road of 12 m or wider (the use itself needs 18 m, 3.2.1)",
+  "clause": "3.2.2.7 Recreational 2",
+  "page_of_pdf": 59,
+  "paper": "S1",
+  "words": "Amusement Park 20% ≥12m 1.0 1.0",
+  "rule": "C",
+  "why": "The ratio is printed in one row with this road width; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 2,
+  "sheets": [
+   "da-recreational-amusement-park"
+  ],
+  "key": "far.max",
+  "cases": "all",
+  "value": 1.0,
+  "condition": "road of 12 m or wider (the use itself needs 18 m, 3.2.1)",
+  "clause": "3.2.2.7 Recreational 2",
+  "page_of_pdf": 59,
+  "paper": "S1",
+  "words": "Amusement Park 20% ≥12m 1.0 1.0",
+  "rule": "C",
+  "why": "The ratio is printed in one row with this road width; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 2,
+  "sheets": [
+   "da-recreational-stadium"
+  ],
+  "key": "far.base",
+  "cases": "all",
+  "value": 0.4,
+  "condition": "road of 12 m or wider (the use itself needs 18 m, 3.2.1)",
+  "clause": "3.2.2.7 Recreational 1",
+  "page_of_pdf": 59,
+  "paper": "S1",
+  "words": "Stadium/ Sports Complex 20% ≥12m 0.4 0.4",
+  "rule": "C",
+  "why": "The ratio is printed in one row with this road width; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 2,
+  "sheets": [
+   "da-recreational-stadium"
+  ],
+  "key": "far.max",
+  "cases": "all",
+  "value": 0.4,
+  "condition": "road of 12 m or wider (the use itself needs 18 m, 3.2.1)",
+  "clause": "3.2.2.7 Recreational 1",
+  "page_of_pdf": 59,
+  "paper": "S1",
+  "words": "Stadium/ Sports Complex 20% ≥12m 0.4 0.4",
+  "rule": "C",
+  "why": "The ratio is printed in one row with this road width; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 2,
+  "sheets": [
+   "da-commercial-petrol-pump-with-service"
+  ],
+  "key": "far.base",
+  "cases": [
+   {
+    "area_class": "built_up"
+   }
+  ],
+  "value": 0.2,
+  "condition": "road of 12 m or wider",
+  "clause": "3.2.2.3 row 8(c)",
+  "page_of_pdf": 54,
+  "paper": "S1",
+  "words": "with service station (Built up) 20% ≥12m 0.20",
+  "rule": "C",
+  "why": "The ratio is printed in one row with this road width; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 2,
+  "sheets": [
+   "da-commercial-petrol-pump-with-service"
+  ],
+  "key": "far.base",
+  "cases": [
+   {
+    "area_class": "non_built_up"
+   }
+  ],
+  "value": 0.15,
+  "condition": "road of 24 m or wider (5.5.5 prints the same ratio without a road)",
+  "clause": "3.2.2.3 row 8(d)",
+  "page_of_pdf": 54,
+  "paper": "S1",
+  "words": "with service station (Non-Built up) 10% ≥24m 0.15",
+  "rule": "C",
+  "why": "The ratio is printed in one row with this road width; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 2,
+  "sheets": [
+   "da-commercial-petrol-pump-without-service"
+  ],
+  "key": "far.base",
+  "cases": [
+   {
+    "area_class": "built_up"
+   }
+  ],
+  "value": 0.1,
+  "condition": "road of 12 m or wider",
+  "clause": "3.2.2.3 row 8(a)",
+  "page_of_pdf": 54,
+  "paper": "S1",
+  "words": "w/o service station (Built up) 10% ≥12m 0.10",
+  "rule": "C",
+  "why": "The ratio is printed in one row with this road width; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 2,
+  "sheets": [
+   "da-commercial-petrol-pump-without-service"
+  ],
+  "key": "far.base",
+  "cases": [
+   {
+    "area_class": "non_built_up"
+   }
+  ],
+  "value": 0.15,
+  "condition": "road of 18 m or wider",
+  "clause": "3.2.2.3 row 8(b) as amended (S2 item 8)",
+  "page_of_pdf": 9,
+  "paper": "S2",
+  "words": "w/o service station (Non Built up) 10% ≥18m 0.15",
+  "rule": "C",
+  "why": "The ratio is printed in one row with this road width; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ },
+ {
+  "group": 1,
+  "sheets": "all",
+  "key": "all",
+  "cases": "all",
+  "value": "20 %",
+  "condition": "road of 7 m or wider",
+  "clause": "3.2.2.7 row 2 and 7.3.4",
+  "page_of_pdf": 58,
+  "paper": "S1",
+  "words": "Dairy Farms 20% ≥7 0.20 0.20",
+  "rule": "C",
+  "why": "The coverage is printed in one row with \"≥7\"; the figure holds with that condition.",
+  "other_figures": [],
+  "stricter": null
+ }
+]

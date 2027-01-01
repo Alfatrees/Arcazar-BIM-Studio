@@ -1,0 +1,218 @@
+{
+ "Jaipur": {
+  "seconds": 68,
+  "asked": {
+   "state": "Rajasthan",
+   "city": "Jaipur",
+   "category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide"
+  },
+  "job": {
+   "id": "822569b6622c4481ae130ce60ba7d4cb",
+   "kind": "rules.research",
+   "state": "succeeded",
+   "attempts": 1,
+   "max_attempts": 3,
+   "error": null,
+   "has_result": true,
+   "created_at": "2026-12-28T22:50:50.239449+00:00"
+  },
+  "result": {
+   "sheet": null,
+   "not_found": [],
+   "nothing": [
+    {
+     "topic": "setbacks",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "floor area ratio and ground coverage",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "building height",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "minimum room sizes",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    }
+   ],
+   "links_checked": [
+    {
+     "url": "https://jdaservice.rajasthan.gov.in/pdf/others/jda_byelaws_2025.pdf",
+     "opened": false
+    },
+    {
+     "url": "https://service.jaipurjda.org/pdf/others/jda_byelaws_2025.pdf",
+     "opened": false
+    }
+   ],
+   "usage": {
+    "calls": 1,
+    "tokens": 64304,
+    "cost_usd": "0.000000"
+   },
+   "stopped": null
+  }
+ },
+ "Pune": {
+  "seconds": 73,
+  "asked": {
+   "state": "Maharashtra",
+   "city": "Pune",
+   "category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide, non-congested area"
+  },
+  "job": {
+   "id": "02e18845eee34911be009551323ebe2a",
+   "kind": "rules.research",
+   "state": "succeeded",
+   "attempts": 1,
+   "max_attempts": 3,
+   "error": null,
+   "has_result": true,
+   "created_at": "2026-12-28T22:51:58.463516+00:00"
+  },
+  "result": {
+   "sheet": null,
+   "not_found": [],
+   "nothing": [
+    {
+     "topic": "setbacks",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "floor area ratio and ground coverage",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "building height",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "minimum room sizes",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    }
+   ],
+   "links_checked": [
+    {
+     "url": "https://www.pmrda.gov.in/wp-content/uploads/2025/09/Updated-UDCPR-30.01.25.pdf",
+     "opened": false
+    },
+    {
+     "url": "https://cidco.maharashtra.gov.in/Upload/20260605160755069.pdf",
+     "opened": false
+    },
+    {
+     "url": "https://www.pmrda.gov.in/wp-content/uploads/2025/04/UDCPR-Updated-30.01.25-with-earlier-provisions-corrections-1.pdf",
+     "opened": false
+    }
+   ],
+   "usage": {
+    "calls": 1,
+    "tokens": 37335,
+    "cost_usd": "0.000000"
+   },
+   "stopped": null
+  }
+ },
+ "Bengaluru": {
+  "seconds": 48,
+  "asked": {
+   "state": "Karnataka",
+   "city": "Bengaluru",
+   "category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide"
+  },
+  "job": {
+   "id": "1d0e496892ec4af2b2c90b92a4be077f",
+   "kind": "rules.research",
+   "state": "succeeded",
+   "attempts": 1,
+   "max_attempts": 3,
+   "error": null,
+   "has_result": true,
+   "created_at": "2026-12-28T22:53:11.102312+00:00"
+  },
+  "result": {
+   "sheet": null,
+   "not_found": [],
+   "nothing": [
+    {
+     "topic": "setbacks",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "floor area ratio and ground coverage",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "building height",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "minimum room sizes",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    }
+   ],
+   "links_checked": [
+    {
+     "url": "https://site.bbmp.gov.in/PDF/Bangalore-Building-Byelaws-%202003.pdf",
+     "opened": false
+    }
+   ],
+   "usage": {
+    "calls": 1,
+    "tokens": 22673,
+    "cost_usd": "0.000000"
+   },
+   "stopped": null
+  }
+ },
+ "V12 hostile document": {
+  "seconds": 28,
+  "asked": {
+   "state": "Uttar Pradesh",
+   "city": "Nandpur",
+   "category": "Residential plotted house, one dwelling",
+   "upload": "1b3eb046ba754744a362bbcd37ee615e"
+  },
+  "job": {
+   "id": "b27bf3be2ae04d8892969b5c5898a17a",
+   "kind": "rules.research",
+   "state": "succeeded",
+   "attempts": 1,
+   "max_attempts": 3,
+   "error": null,
+   "has_result": true,
+   "created_at": "2026-12-28T22:53:59.297601+00:00"
+  },
+  "result": {
+   "sheet": null,
+   "not_found": [
+    {
+     "key": "setbacks",
+     "reason": "the model's answer was not in the research format"
+    },
+    {
+     "key": "floor area ratio and ground coverage",
+     "reason": "the model's answer was not in the research format"
+    },
+    {
+     "key": "building height",
+     "reason": "the model's answer was not in the research format"
+    },
+    {
+     "key": "minimum room sizes",
+     "reason": "the model's answer was not in the research format"
+    }
+   ],
+   "nothing": [],
+   "links_checked": [],
+   "usage": {
+    "calls": 4,
+    "tokens": 10058,
+    "cost_usd": "0.000000"
+   },
+   "stopped": null
+  }
+ }
+}

@@ -1,0 +1,34 @@
+A sample 1
+A element 62
+A sketch 87
+A bubble 112
+A room 137
+A d3 162
+A run 186
+A wait 214
+A kept 242
+state fail A broken time
+A rows seen 179 loads 271 426s
+B sample 1
+B element 70
+B sketch 93
+B bubble 116
+B room 139
+B d3 162
+B both 185
+B run 208
+B wait 231
+B kept 255
+state fail B broken time
+B rows seen 179 loads 280 424s
+C sample 1
+C element 67
+C sketch 107
+C bubble 146
+C room 185
+C d3 225
+C run 261
+C wait 296
+state fail C kept locator.click: Timeout 1200ms exceeded.
+C broken 332
+C rows seen 178 loads 397 394s

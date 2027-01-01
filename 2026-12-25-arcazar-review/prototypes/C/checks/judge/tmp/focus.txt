@@ -1,0 +1,8 @@
+C main house at tab 31 rgb(248, 189, 214) | 3px | 3px none rgb(241, 238, 239) |  | 
+C Enter chooses: Main house 5 arrows move 527.5 -> 586.9
+C Esc steps [
+  '1 panel, tool Select/Plan/Snap on',
+  '0 panel, tool Select/Plan/Snap on',
+  '0 panel, tool Select/Plan/Snap on',
+  '0 panel, tool Select/Plan/Snap on'
+]

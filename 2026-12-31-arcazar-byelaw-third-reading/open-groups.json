@@ -1,0 +1,5525 @@
+[
+ {
+  "group": 1,
+  "why_open": "The figure is right, but the bye-laws print it beside a road of 7 m and wider (PDF page 58), which the sheet does not repeat for the coverage.",
+  "values": [
+   {
+    "sheet": "da-agriculture-dairy-farm",
+    "key": "coverage.max",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 2,
+  "why_open": "The figure is right, but the bye-laws print it only for a road of a certain width, which the sheet does not repeat.",
+  "values": [
+   {
+    "sheet": "da-agriculture-dairy-farm",
+    "key": "far.base",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-agriculture-farmhouse",
+    "key": "far.base",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-lpg-gas-godown",
+    "key": "far.base",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-with-service",
+    "key": "far.base",
+    "cases": [
+     {
+      "area_class": "built_up"
+     },
+     {
+      "area_class": "non_built_up"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-without-service",
+    "key": "far.base",
+    "cases": [
+     {
+      "area_class": "built_up"
+     },
+     {
+      "area_class": "non_built_up"
+     }
+    ]
+   },
+   {
+    "sheet": "da-recreational-amusement-park",
+    "key": "far.base",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-recreational-stadium",
+    "key": "far.base",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-agriculture-dairy-farm",
+    "key": "far.max",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-agriculture-farmhouse",
+    "key": "far.max",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-lpg-gas-godown",
+    "key": "far.max",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-recreational-amusement-park",
+    "key": "far.max",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-recreational-stadium",
+    "key": "far.max",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 3,
+  "why_open": "The definition prints two limits, 15 m without stilts and 17.5 m with stilts, and the second reader has not read this value.",
+  "values": [
+   {
+    "sheet": "da-agriculture-dairy-farm",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-agriculture-farmhouse",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-bazaar-street",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-cold-storage",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-complex",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-convenience-shopping",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-fruit-vegetable-market",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-hotel-over-20-rooms",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-hotel-up-to-20-rooms",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-lpg-gas-godown",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-miniplex",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-multiplex",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-office",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-other",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-with-service",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-without-service",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-retail-shop",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-service-apartment",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-shopping-mall",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-single-screen-cinema",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-warehousing",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-wholesale-market",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-auditorium",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-education-degree-college",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-education-nursery",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-education-primary",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-education-secondary",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-education-university",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-guest-house-hostel",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-health-hospital-over-50-beds",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-health-medical-college",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-health-non-bedded",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-health-nursing-institute",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-health-up-to-50-beds",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-marriage-hall",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-other",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-religious",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-utilities",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-weigh-bridge",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-industrial-data-center",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-industrial-flatted-factory",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-industrial-general",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-industrial-msme",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-mixed-use",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-parks-open-spaces",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-recreational-amusement-park",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-recreational-memorial",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-recreational-stadium",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-affordable-group-housing",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-group-housing",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-multi-unit",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-single-unit",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-transport-bus-terminal",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-transport-hub",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-transport-multi-level-parking",
+    "key": "high_rise.threshold",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 4,
+  "why_open": "The bye-laws print no largest plot for this use; \"no restriction\" is a conclusion from that silence.",
+  "values": [
+   {
+    "sheet": "da-agriculture-dairy-farm",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-agriculture-farmhouse",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-bazaar-street",
+    "key": "plot.max_area",
+    "cases": [
+     {
+      "condition": "only if the plot also meets the least plot of the highest use mixed in it (8.1.3 Note 2)"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-cold-storage",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-hotel-over-20-rooms",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-hotel-up-to-20-rooms",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-lpg-gas-godown",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-miniplex",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-multiplex",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-office",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-other",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-with-service",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-without-service",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-service-apartment",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-shopping-mall",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-single-screen-cinema",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-warehousing",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-wholesale-market",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-education-degree-college",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-education-nursery",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-education-primary",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-education-secondary",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-education-university",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-guest-house-hostel",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-health-hospital-over-50-beds",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-health-medical-college",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-health-non-bedded",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-health-nursing-institute",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-health-up-to-50-beds",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-marriage-hall",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-other",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-religious",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-utilities",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-community-weigh-bridge",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-industrial-data-center",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-industrial-flatted-factory",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-industrial-general",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-industrial-msme",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-mixed-use",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-recreational-amusement-park",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-recreational-memorial",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-recreational-stadium",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-affordable-group-housing",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-group-housing",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-multi-unit",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-single-unit",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-transport-bus-terminal",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-transport-hub",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-transport-multi-level-parking",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 5,
+  "why_open": "One clause asks 2000 m² for a dairy farm, another 1000 m².",
+  "values": [
+   {
+    "sheet": "da-agriculture-dairy-farm",
+    "key": "plot.min_area",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       2000
+      ],
+      "condition": "only if the authority follows § 7.3.2; § 3.2.1 asks for 2000 m²"
+     },
+     {
+      "plot_area": [
+       2000,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 6,
+  "why_open": "One clause asks 7 m, the zoning table 9 m.",
+  "values": [
+   {
+    "sheet": "da-agriculture-dairy-farm",
+    "key": "road.min_width",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-agriculture-farmhouse",
+    "key": "road.min_width",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 7,
+  "why_open": "One clause prints 20 % for non-farm activities only, another allows cover up to the setbacks; the sheet holds everything to 20 %, the careful side.",
+  "values": [
+   {
+    "sheet": "da-agriculture-farmhouse",
+    "key": "coverage.max",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 8,
+  "why_open": "At a road of exactly 12 m one clause prints this ratio and another only half of it.",
+  "values": [
+   {
+    "sheet": "da-commercial-bazaar-street",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "built_up",
+      "road_width": [
+       12,
+       24
+      ]
+     },
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 9,
+  "why_open": "The table does not name bazaar streets, and the worked examples charge 0.50 for one plot and 0.45 for another.",
+  "values": [
+   {
+    "sheet": "da-commercial-bazaar-street",
+    "key": "far.purchasable.factor",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 10,
+  "why_open": "On a road of exactly 12 m two rows of § 9.2.3 hold (PDF page 119): 50 % (\"≥12\") and 20 % (\"Up to 12m\"), and § 5.1.4 (PDF page 91) lets nothing be bought \"Upto 12m\". The sheet holds 50 %.",
+  "values": [
+   {
+    "sheet": "da-commercial-bazaar-street",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 11,
+  "why_open": "The second reader took the bye-laws as silent on the least plot of a bazaar street, although the mixed-use table prints \"No restriction\".",
+  "values": [
+   {
+    "sheet": "da-commercial-bazaar-street",
+    "key": "plot.min_area",
+    "cases": [
+     {
+      "condition": "only if the plot also meets the least plot of the highest use mixed in it (8.1.3 Note 2)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 12,
+  "why_open": "The bye-laws do not say which charge category this use belongs to, so 0.50 or 0.40 could apply; the sheet keeps the higher.",
+  "values": [
+   {
+    "sheet": "da-commercial-cold-storage",
+    "key": "far.purchasable.factor",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-service-apartment",
+    "key": "far.purchasable.factor",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-warehousing",
+    "key": "far.purchasable.factor",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 13,
+  "why_open": "On a road of exactly 12 m two rows of § 9.2.3 hold (PDF page 119): 50 % (\"≥12\") and 20 % (\"Up to 12m\"). The sheet holds 50 %.",
+  "values": [
+   {
+    "sheet": "da-commercial-cold-storage",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-fruit-vegetable-market",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-lpg-gas-godown",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-office",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-with-service",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-without-service",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-service-apartment",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-warehousing",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-wholesale-market",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 14,
+  "why_open": "No setback table names this use; it is reached only through a note for \"other commercial buildings\".",
+  "values": [
+   {
+    "sheet": "da-commercial-cold-storage",
+    "key": "setback.front",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ]
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ]
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-fruit-vegetable-market",
+    "key": "setback.front",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ]
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ]
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-office",
+    "key": "setback.front",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ]
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ]
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-service-apartment",
+    "key": "setback.front",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ]
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ]
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-warehousing",
+    "key": "setback.front",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ]
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ]
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-wholesale-market",
+    "key": "setback.front",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ]
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ]
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-cold-storage",
+    "key": "setback.rear",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-fruit-vegetable-market",
+    "key": "setback.rear",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-office",
+    "key": "setback.rear",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-service-apartment",
+    "key": "setback.rear",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-warehousing",
+    "key": "setback.rear",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-wholesale-market",
+    "key": "setback.rear",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-cold-storage",
+    "key": "setback.side_1",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-fruit-vegetable-market",
+    "key": "setback.side_1",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-office",
+    "key": "setback.side_1",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-service-apartment",
+    "key": "setback.side_1",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-warehousing",
+    "key": "setback.side_1",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-wholesale-market",
+    "key": "setback.side_1",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-cold-storage",
+    "key": "setback.side_2",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-fruit-vegetable-market",
+    "key": "setback.side_2",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-office",
+    "key": "setback.side_2",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-service-apartment",
+    "key": "setback.side_2",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-warehousing",
+    "key": "setback.side_2",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-wholesale-market",
+    "key": "setback.side_2",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 15,
+  "why_open": "On a corner plot the side equals the front in a new layout but may be smaller in an old one, and \"new\" is not defined.",
+  "values": [
+   {
+    "sheet": "da-commercial-cold-storage",
+    "key": "setback.second_road",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-complex",
+    "key": "setback.second_road",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-convenience-shopping",
+    "key": "setback.second_road",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-fruit-vegetable-market",
+    "key": "setback.second_road",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-hotel-over-20-rooms",
+    "key": "setback.second_road",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-hotel-up-to-20-rooms",
+    "key": "setback.second_road",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-office",
+    "key": "setback.second_road",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-other",
+    "key": "setback.second_road",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-retail-shop",
+    "key": "setback.second_road",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-service-apartment",
+    "key": "setback.second_road",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-warehousing",
+    "key": "setback.second_road",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-wholesale-market",
+    "key": "setback.second_road",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-mixed-use",
+    "key": "setback.second_road",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-multi-unit",
+    "key": "setback.second_road",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-single-unit",
+    "key": "setback.second_road",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 16,
+  "why_open": "§ 3.2.2.3 prints 5.00 (PDF page 53) and § 5.2.5 prints 5.25 (PDF page 93). The sheet holds the lower, 5.00.",
+  "values": [
+   {
+    "sheet": "da-commercial-complex",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "built_up",
+      "road_width": [
+       24,
+       45
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-convenience-shopping",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "built_up",
+      "road_width": [
+       24,
+       45
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-retail-shop",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "built_up",
+      "road_width": [
+       24,
+       45
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 17,
+  "why_open": "On a road of exactly 12 m two rows of § 9.2.3 hold (PDF page 119): 50 % (\"≥12\") and 20 % (\"Up to 12m\"), and § 5.2.5 (PDF page 93) has both columns too. The sheet holds 50 %.",
+  "values": [
+   {
+    "sheet": "da-commercial-complex",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-convenience-shopping",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-other",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-retail-shop",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-shopping-mall",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 18,
+  "why_open": "The table prints a dash for plots under 300 m²; the bye-laws do not say that this means zero.",
+  "values": [
+   {
+    "sheet": "da-commercial-complex",
+    "key": "setback.rear",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-convenience-shopping",
+    "key": "setback.rear",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-hotel-over-20-rooms",
+    "key": "setback.rear",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-hotel-up-to-20-rooms",
+    "key": "setback.rear",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-other",
+    "key": "setback.rear",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-retail-shop",
+    "key": "setback.rear",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-complex",
+    "key": "setback.side_1",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-convenience-shopping",
+    "key": "setback.side_1",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-hotel-over-20-rooms",
+    "key": "setback.side_1",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-hotel-up-to-20-rooms",
+    "key": "setback.side_1",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-other",
+    "key": "setback.side_1",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-retail-shop",
+    "key": "setback.side_1",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-complex",
+    "key": "setback.side_2",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-convenience-shopping",
+    "key": "setback.side_2",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-hotel-over-20-rooms",
+    "key": "setback.side_2",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-hotel-up-to-20-rooms",
+    "key": "setback.side_2",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-other",
+    "key": "setback.side_2",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-retail-shop",
+    "key": "setback.side_2",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 19,
+  "why_open": "On a road of exactly 12 m two tables differ: 4.00 in § 3.2.2.3 (PDF page 53, \"≥12\") and 2.00 in § 5.3.5 (PDF page 95, \"Upto 12m\"). The sheet holds 4.00.",
+  "values": [
+   {
+    "sheet": "da-commercial-hotel-over-20-rooms",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "built_up",
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-hotel-up-to-20-rooms",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "built_up",
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 20,
+  "why_open": "On a road of exactly 12 m two tables differ: 5.00 in § 3.2.2.3 (PDF page 53, \"≥12\") and 2.50 in § 5.3.5 (PDF page 95, \"Upto 12m\"). The sheet holds 5.00.",
+  "values": [
+   {
+    "sheet": "da-commercial-hotel-over-20-rooms",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-hotel-up-to-20-rooms",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 21,
+  "why_open": "The general table lets 20 % be bought on a road below 12 m, but the table of this use lets nothing be bought there; it has no effect, because buying starts at 12 m.",
+  "values": [
+   {
+    "sheet": "da-commercial-hotel-over-20-rooms",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       null,
+       12
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-hotel-up-to-20-rooms",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       null,
+       12
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-industrial-data-center",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       null,
+       12
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-industrial-flatted-factory",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       null,
+       12
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-industrial-general",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       null,
+       12
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-industrial-msme",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       null,
+       12
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-mixed-use",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       null,
+       12
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 22,
+  "why_open": "On a road of exactly 12 m two rows of § 9.2.3 hold (PDF page 119): 50 % (\"≥12\") and 20 % (\"Up to 12m\"), and § 5.3.5 (PDF page 95) has both columns too. The sheet holds 50 %.",
+  "values": [
+   {
+    "sheet": "da-commercial-hotel-over-20-rooms",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-hotel-up-to-20-rooms",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 23,
+  "why_open": "One clause asks 9 m for this hotel, the zoning table 12 m.",
+  "values": [
+   {
+    "sheet": "da-commercial-hotel-over-20-rooms",
+    "key": "road.min_width",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       2000.01
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 24,
+  "why_open": "In a built-up area one clause asks 6 m for this hotel, others 9 m or 12 m.",
+  "values": [
+   {
+    "sheet": "da-commercial-hotel-up-to-20-rooms",
+    "key": "road.min_width",
+    "cases": [
+     {
+      "area_class": "built_up",
+      "plot_area": [
+       null,
+       2000.01
+      ],
+      "road_width": [
+       null,
+       9
+      ],
+      "condition": "only outside residential areas; in them clause 5.3.3 asks for 9 m"
+     },
+     {
+      "area_class": "built_up",
+      "plot_area": [
+       null,
+       2000.01
+      ],
+      "road_width": [
+       9,
+       null
+      ]
+     },
+     {
+      "area_class": "built_up",
+      "plot_area": [
+       2000.01,
+       null
+      ],
+      "road_width": [
+       null,
+       12
+      ],
+      "condition": "only if the authority takes the 6 m of clause 3.2.1 for a plot above 2,000 m², where its next lines and clause 5.3.3 ask for 12 m"
+     },
+     {
+      "area_class": "built_up",
+      "plot_area": [
+       2000.01,
+       null
+      ],
+      "road_width": [
+       12,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 25,
+  "why_open": "The figure is right, but the bye-laws print it beside a road of 18 m and wider (PDF page 54), which the sheet does not repeat for the coverage.",
+  "values": [
+   {
+    "sheet": "da-commercial-lpg-gas-godown",
+    "key": "coverage.max",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 26,
+  "why_open": "Only one reader has this charge factor, and it has no effect because no extra floor area can be bought for this use.",
+  "values": [
+   {
+    "sheet": "da-commercial-lpg-gas-godown",
+    "key": "far.purchasable.factor",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-with-service",
+    "key": "far.purchasable.factor",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-without-service",
+    "key": "far.purchasable.factor",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 27,
+  "why_open": "One clause prints 6 m as the largest height of a gas godown, another prints it as the least.",
+  "values": [
+   {
+    "sheet": "da-commercial-lpg-gas-godown",
+    "key": "height.max",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 28,
+  "why_open": "The bye-laws hold this building to a height of 6 m, so the second reader finds that the setbacks for 15 m and more never apply to it.",
+  "values": [
+   {
+    "sheet": "da-commercial-lpg-gas-godown",
+    "key": "setback.front",
+    "cases": [
+     {
+      "height": [
+       15,
+       17.5
+      ]
+     },
+     {
+      "height": [
+       17.5,
+       21
+      ]
+     },
+     {
+      "height": [
+       21,
+       27
+      ]
+     },
+     {
+      "height": [
+       27,
+       33
+      ]
+     },
+     {
+      "height": [
+       33,
+       39
+      ]
+     },
+     {
+      "height": [
+       39,
+       45
+      ]
+     },
+     {
+      "height": [
+       45,
+       51
+      ]
+     },
+     {
+      "height": [
+       51,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-with-service",
+    "key": "setback.front",
+    "cases": [
+     {
+      "height": [
+       15,
+       17.5
+      ]
+     },
+     {
+      "height": [
+       17.5,
+       21
+      ]
+     },
+     {
+      "height": [
+       21,
+       27
+      ]
+     },
+     {
+      "height": [
+       27,
+       33
+      ]
+     },
+     {
+      "height": [
+       33,
+       39
+      ]
+     },
+     {
+      "height": [
+       39,
+       45
+      ]
+     },
+     {
+      "height": [
+       45,
+       51
+      ]
+     },
+     {
+      "height": [
+       51,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-without-service",
+    "key": "setback.front",
+    "cases": [
+     {
+      "height": [
+       15,
+       17.5
+      ]
+     },
+     {
+      "height": [
+       17.5,
+       21
+      ]
+     },
+     {
+      "height": [
+       21,
+       27
+      ]
+     },
+     {
+      "height": [
+       27,
+       33
+      ]
+     },
+     {
+      "height": [
+       33,
+       39
+      ]
+     },
+     {
+      "height": [
+       39,
+       45
+      ]
+     },
+     {
+      "height": [
+       45,
+       51
+      ]
+     },
+     {
+      "height": [
+       51,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-lpg-gas-godown",
+    "key": "setback.rear",
+    "cases": [
+     {
+      "height": [
+       15,
+       17.5
+      ]
+     },
+     {
+      "height": [
+       17.5,
+       21
+      ]
+     },
+     {
+      "height": [
+       21,
+       27
+      ]
+     },
+     {
+      "height": [
+       27,
+       33
+      ]
+     },
+     {
+      "height": [
+       33,
+       39
+      ]
+     },
+     {
+      "height": [
+       39,
+       45
+      ]
+     },
+     {
+      "height": [
+       45,
+       51
+      ]
+     },
+     {
+      "height": [
+       51,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-with-service",
+    "key": "setback.rear",
+    "cases": [
+     {
+      "height": [
+       15,
+       17.5
+      ]
+     },
+     {
+      "height": [
+       17.5,
+       21
+      ]
+     },
+     {
+      "height": [
+       21,
+       27
+      ]
+     },
+     {
+      "height": [
+       27,
+       33
+      ]
+     },
+     {
+      "height": [
+       33,
+       39
+      ]
+     },
+     {
+      "height": [
+       39,
+       45
+      ]
+     },
+     {
+      "height": [
+       45,
+       51
+      ]
+     },
+     {
+      "height": [
+       51,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-without-service",
+    "key": "setback.rear",
+    "cases": [
+     {
+      "height": [
+       15,
+       17.5
+      ]
+     },
+     {
+      "height": [
+       17.5,
+       21
+      ]
+     },
+     {
+      "height": [
+       21,
+       27
+      ]
+     },
+     {
+      "height": [
+       27,
+       33
+      ]
+     },
+     {
+      "height": [
+       33,
+       39
+      ]
+     },
+     {
+      "height": [
+       39,
+       45
+      ]
+     },
+     {
+      "height": [
+       45,
+       51
+      ]
+     },
+     {
+      "height": [
+       51,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-lpg-gas-godown",
+    "key": "setback.side_1",
+    "cases": [
+     {
+      "height": [
+       15,
+       17.5
+      ]
+     },
+     {
+      "height": [
+       17.5,
+       21
+      ]
+     },
+     {
+      "height": [
+       21,
+       27
+      ]
+     },
+     {
+      "height": [
+       27,
+       33
+      ]
+     },
+     {
+      "height": [
+       33,
+       39
+      ]
+     },
+     {
+      "height": [
+       39,
+       45
+      ]
+     },
+     {
+      "height": [
+       45,
+       51
+      ]
+     },
+     {
+      "height": [
+       51,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-with-service",
+    "key": "setback.side_1",
+    "cases": [
+     {
+      "height": [
+       15,
+       17.5
+      ]
+     },
+     {
+      "height": [
+       17.5,
+       21
+      ]
+     },
+     {
+      "height": [
+       21,
+       27
+      ]
+     },
+     {
+      "height": [
+       27,
+       33
+      ]
+     },
+     {
+      "height": [
+       33,
+       39
+      ]
+     },
+     {
+      "height": [
+       39,
+       45
+      ]
+     },
+     {
+      "height": [
+       45,
+       51
+      ]
+     },
+     {
+      "height": [
+       51,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-without-service",
+    "key": "setback.side_1",
+    "cases": [
+     {
+      "height": [
+       15,
+       17.5
+      ]
+     },
+     {
+      "height": [
+       17.5,
+       21
+      ]
+     },
+     {
+      "height": [
+       21,
+       27
+      ]
+     },
+     {
+      "height": [
+       27,
+       33
+      ]
+     },
+     {
+      "height": [
+       33,
+       39
+      ]
+     },
+     {
+      "height": [
+       39,
+       45
+      ]
+     },
+     {
+      "height": [
+       45,
+       51
+      ]
+     },
+     {
+      "height": [
+       51,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-lpg-gas-godown",
+    "key": "setback.side_2",
+    "cases": [
+     {
+      "height": [
+       15,
+       17.5
+      ]
+     },
+     {
+      "height": [
+       17.5,
+       21
+      ]
+     },
+     {
+      "height": [
+       21,
+       27
+      ]
+     },
+     {
+      "height": [
+       27,
+       33
+      ]
+     },
+     {
+      "height": [
+       33,
+       39
+      ]
+     },
+     {
+      "height": [
+       39,
+       45
+      ]
+     },
+     {
+      "height": [
+       45,
+       51
+      ]
+     },
+     {
+      "height": [
+       51,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-with-service",
+    "key": "setback.side_2",
+    "cases": [
+     {
+      "height": [
+       15,
+       17.5
+      ]
+     },
+     {
+      "height": [
+       17.5,
+       21
+      ]
+     },
+     {
+      "height": [
+       21,
+       27
+      ]
+     },
+     {
+      "height": [
+       27,
+       33
+      ]
+     },
+     {
+      "height": [
+       33,
+       39
+      ]
+     },
+     {
+      "height": [
+       39,
+       45
+      ]
+     },
+     {
+      "height": [
+       45,
+       51
+      ]
+     },
+     {
+      "height": [
+       51,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-without-service",
+    "key": "setback.side_2",
+    "cases": [
+     {
+      "height": [
+       15,
+       17.5
+      ]
+     },
+     {
+      "height": [
+       17.5,
+       21
+      ]
+     },
+     {
+      "height": [
+       21,
+       27
+      ]
+     },
+     {
+      "height": [
+       27,
+       33
+      ]
+     },
+     {
+      "height": [
+       33,
+       39
+      ]
+     },
+     {
+      "height": [
+       39,
+       45
+      ]
+     },
+     {
+      "height": [
+       45,
+       51
+      ]
+     },
+     {
+      "height": [
+       51,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 29,
+  "why_open": "On a road of exactly 12 m two rows of § 9.2.3 hold (PDF page 119): 50 % (\"≥12\") and 20 % (\"Up to 12m\"), and § 5.4.4 (PDF page 97) has both columns too. The sheet holds 50 %.",
+  "values": [
+   {
+    "sheet": "da-commercial-miniplex",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-multiplex",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-single-screen-cinema",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 30,
+  "why_open": "One clause asks 12 m, the zoning table 24 m for an office in a residential zone.",
+  "values": [
+   {
+    "sheet": "da-commercial-office",
+    "key": "road.min_width",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 31,
+  "why_open": "On a road of exactly 12 m two tables differ: 3.00 in § 3.2.2.3 (PDF page 55, \"≥12\") and 2.10 in § 5.2.5 (PDF page 93, \"Upto 12m\"). The sheet holds 3.00.",
+  "values": [
+   {
+    "sheet": "da-commercial-other",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "built_up",
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 32,
+  "why_open": "On a road of exactly 12 m two tables differ: 3.50 in § 3.2.2.3 (PDF page 55, \"≥12\") and 2.45 in § 5.2.5 (PDF page 93, \"Upto 12m\"). The sheet holds 3.50.",
+  "values": [
+   {
+    "sheet": "da-commercial-other",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 33,
+  "why_open": "One clause asks this road width before floor area can be bought, another clause allows it on a narrower road.",
+  "values": [
+   {
+    "sheet": "da-commercial-other",
+    "key": "far.purchasable.min_road",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-commercial-retail-shop",
+    "key": "far.purchasable.min_road",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-multi-unit",
+    "key": "far.purchasable.min_road",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-single-unit",
+    "key": "far.purchasable.min_road",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 34,
+  "why_open": "In a built-up area one clause asks 9 m at any size, another 12 m above 300 m².",
+  "values": [
+   {
+    "sheet": "da-commercial-other",
+    "key": "road.min_width",
+    "cases": [
+     {
+      "area_class": "built_up"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 35,
+  "why_open": "The figure is right, but the bye-laws print it beside a road of 12 m and wider (PDF page 54), which the sheet does not repeat for the coverage.",
+  "values": [
+   {
+    "sheet": "da-commercial-petrol-pump-with-service",
+    "key": "coverage.max",
+    "cases": [
+     {
+      "area_class": "built_up"
+     }
+    ]
+   },
+   {
+    "sheet": "da-commercial-petrol-pump-without-service",
+    "key": "coverage.max",
+    "cases": [
+     {
+      "area_class": "built_up"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 36,
+  "why_open": "The figure is right, but the bye-laws print it beside a road of 24 m and wider (PDF page 54), which the sheet does not repeat for the coverage.",
+  "values": [
+   {
+    "sheet": "da-commercial-petrol-pump-with-service",
+    "key": "coverage.max",
+    "cases": [
+     {
+      "area_class": "non_built_up"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 37,
+  "why_open": "Outside built-up areas two clauses ask 24 m and two others 18 m.",
+  "values": [
+   {
+    "sheet": "da-commercial-petrol-pump-with-service",
+    "key": "road.min_width",
+    "cases": [
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       null,
+       24
+      ],
+      "condition": "only if the authority follows clause 5.5.3; clauses 3.2.1 and 3.2.2.3 ask for 24 m"
+     },
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       24,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 38,
+  "why_open": "The figure is right, but the bye-laws print it beside a road of 18 m and wider (PDF page 54, as amended by I/1150135/2025), which the sheet does not repeat for the coverage.",
+  "values": [
+   {
+    "sheet": "da-commercial-petrol-pump-without-service",
+    "key": "coverage.max",
+    "cases": [
+     {
+      "area_class": "non_built_up"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 39,
+  "why_open": "One clause lets a small station stand on a 9 m road, but the ratio table starts at 12 m, or 18 m outside built-up areas.",
+  "values": [
+   {
+    "sheet": "da-commercial-petrol-pump-without-service",
+    "key": "road.min_width",
+    "cases": [
+     {
+      "area_class": "built_up",
+      "road_width": [
+       null,
+       12
+      ],
+      "condition": "only for a station that serves two- and three-wheelers alone; for all vehicles 12 m"
+     },
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       null,
+       18
+      ],
+      "condition": "only for a station that serves two- and three-wheelers alone; for all vehicles 18 m"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 40,
+  "why_open": "Outside built-up areas one clause asks 24 m and others 18 m.",
+  "values": [
+   {
+    "sheet": "da-commercial-petrol-pump-without-service",
+    "key": "road.min_width",
+    "cases": [
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       18,
+       24
+      ],
+      "condition": "only if the authority follows clause 5.5.3; clause 3.2.1 asks for 24 m"
+     },
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       24,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 41,
+  "why_open": "On a road of exactly 12 m two tables differ: 3.00 in § 3.2.2.3 (PDF page 52, \"≥12\") and 2.10 in § 5.2.5 (PDF page 93, \"Upto 12m\"). The sheet holds 3.00.",
+  "values": [
+   {
+    "sheet": "da-commercial-retail-shop",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "built_up",
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 42,
+  "why_open": "On a road of exactly 12 m two tables differ: 3.50 in § 3.2.2.3 (PDF page 53, \"≥12\") and 2.45 in § 5.2.5 (PDF page 93, \"Upto 12m\"). The sheet holds 3.50.",
+  "values": [
+   {
+    "sheet": "da-commercial-retail-shop",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 43,
+  "why_open": "A plot of exactly 100 m² is a retail shop in one clause and not in another.",
+  "values": [
+   {
+    "sheet": "da-commercial-retail-shop",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 44,
+  "why_open": "In a built-up area one clause asks 6 m for a shop, the zoning table 9 m.",
+  "values": [
+   {
+    "sheet": "da-commercial-retail-shop",
+    "key": "road.min_width",
+    "cases": [
+     {
+      "area_class": "built_up"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 45,
+  "why_open": "The tables print 10.50, but the worked example in Appendix-16 uses 9.00 for a 30 m road.",
+  "values": [
+   {
+    "sheet": "da-commercial-shopping-mall",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       24,
+       45
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 46,
+  "why_open": "One table prints 9 m in front of a mall, another 12 m for a commercial plot of this size.",
+  "values": [
+   {
+    "sheet": "da-commercial-shopping-mall",
+    "key": "setback.front",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 47,
+  "why_open": "One clause asks 12 m; the zoning table asks 18 m, or 7 m in agriculture and highway zones.",
+  "values": [
+   {
+    "sheet": "da-commercial-warehousing",
+    "key": "road.min_width",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 48,
+  "why_open": "One clause asks 12 m, the zoning table 24 m in a mixed-use zone.",
+  "values": [
+   {
+    "sheet": "da-commercial-wholesale-market",
+    "key": "road.min_width",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 49,
+  "why_open": "The bye-laws print this row only for a built-up site under 4 hectares.",
+  "values": [
+   {
+    "sheet": "da-community-auditorium",
+    "key": "coverage.max",
+    "cases": [
+     {
+      "area_class": "built_up"
+     }
+    ]
+   },
+   {
+    "sheet": "da-community-auditorium",
+    "key": "far.base",
+    "cases": [
+     {
+      "area_class": "built_up",
+      "road_width": [
+       18,
+       24
+      ]
+     },
+     {
+      "area_class": "built_up",
+      "road_width": [
+       24,
+       45
+      ]
+     },
+     {
+      "area_class": "built_up",
+      "road_width": [
+       45,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-community-auditorium",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "built_up",
+      "road_width": [
+       18,
+       24
+      ]
+     },
+     {
+      "area_class": "built_up",
+      "road_width": [
+       24,
+       45
+      ]
+     },
+     {
+      "area_class": "built_up",
+      "road_width": [
+       45,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 50,
+  "why_open": "The bye-laws print this row only for a site of 4 hectares or more with at least 4000 seats.",
+  "values": [
+   {
+    "sheet": "da-community-auditorium",
+    "key": "coverage.max",
+    "cases": [
+     {
+      "area_class": "non_built_up"
+     }
+    ]
+   },
+   {
+    "sheet": "da-community-auditorium",
+    "key": "far.base",
+    "cases": [
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       24,
+       45
+      ]
+     },
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       45,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-community-auditorium",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       24,
+       45
+      ]
+     },
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       45,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 51,
+  "why_open": "The ratio table is printed only for a built-up site under 4 hectares, and the bye-laws do not say whether a larger site is allowed.",
+  "values": [
+   {
+    "sheet": "da-community-auditorium",
+    "key": "plot.max_area",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 52,
+  "why_open": "The bye-laws ask 1500 m² on an 18 m road and 2000 m² on a 24 m road, and do not say whether the smaller plot is enough on the wider road.",
+  "values": [
+   {
+    "sheet": "da-community-auditorium",
+    "key": "plot.min_area",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       2000
+      ],
+      "road_width": [
+       24,
+       null
+      ],
+      "condition": "only if the authority accepts on a road of 24 m the plot it asks for on a road of 18 m; § 6.4.3 prints 2000 m² for 24 m"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 53,
+  "why_open": "Outside built-up areas one clause asks 24 m, another allows 18 m.",
+  "values": [
+   {
+    "sheet": "da-community-auditorium",
+    "key": "road.min_width",
+    "cases": [
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       null,
+       24
+      ],
+      "condition": "only if the authority follows § 3.2.1; § 6.4.2 asks for 24 m outside built-up areas"
+     },
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       24,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 54,
+  "why_open": "One clause asks 18 m, the zoning table 24 m for technical institutes in built-up and residential zones.",
+  "values": [
+   {
+    "sheet": "da-community-education-degree-college",
+    "key": "road.min_width",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 55,
+  "why_open": "On a road of exactly 12 m two tables differ: 2.00 in § 3.2.2.5 (PDF page 57, \"≥12\") and 1.40 in § 6.2.4 (PDF page 105, \"Upto 12m\"). The sheet holds 2.00.",
+  "values": [
+   {
+    "sheet": "da-community-education-nursery",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "built_up",
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-community-education-primary",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "built_up",
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 56,
+  "why_open": "The table prints 1.40, but its own parts add up to 1.60; the sheet keeps the lower.",
+  "values": [
+   {
+    "sheet": "da-community-education-nursery",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       null,
+       12
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-community-education-primary",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       null,
+       12
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 57,
+  "why_open": "On a road of exactly 12 m two tables differ: 2.40 in § 3.2.2.5 (PDF page 57, \"≥12\") and 1.40 in § 6.2.4 (PDF page 105, \"Upto 12m\"). The sheet holds 2.40.",
+  "values": [
+   {
+    "sheet": "da-community-education-nursery",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-community-education-primary",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 58,
+  "why_open": "Outside built-up areas one clause asks 12 m, the zoning table 9 m; the sheet keeps 12 m.",
+  "values": [
+   {
+    "sheet": "da-community-education-primary",
+    "key": "road.min_width",
+    "cases": [
+     {
+      "area_class": "non_built_up"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 59,
+  "why_open": "One clause asks 12 m, the zoning table 18 m in agriculture and highway zones.",
+  "values": [
+   {
+    "sheet": "da-community-education-secondary",
+    "key": "road.min_width",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 60,
+  "why_open": "One clause asks 9 m, the zoning table 12 m above 20 rooms.",
+  "values": [
+   {
+    "sheet": "da-community-guest-house-hostel",
+    "key": "road.min_width",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 61,
+  "why_open": "On a road of exactly 12 m two tables differ: 3.00 in § 3.2.2.4 (PDF page 56, \"≥12\") and 2.10 in § 6.1.4 (PDF page 103, \"Upto 12m\"). The sheet holds 3.00.",
+  "values": [
+   {
+    "sheet": "da-community-health-non-bedded",
+    "key": "far.max",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 62,
+  "why_open": "One clause asks 18 m; the zoning table prints 18 m in one line and 24 m in another.",
+  "values": [
+   {
+    "sheet": "da-community-health-nursing-institute",
+    "key": "road.min_width",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 63,
+  "why_open": "For a plot up to 3000 m² one clause asks 12 m, the zoning table 18 m.",
+  "values": [
+   {
+    "sheet": "da-community-marriage-hall",
+    "key": "road.min_width",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       3000.01
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 64,
+  "why_open": "One clause prints no restriction, the zoning table 12 m.",
+  "values": [
+   {
+    "sheet": "da-community-religious",
+    "key": "road.min_width",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 65,
+  "why_open": "On a road of exactly 12 m two tables differ: 6.00 in § 3.2.2.7 (PDF page 58, \"≥12\") and 3.00 in § 7.1.5 (PDF page 110, \"Upto 12m\"). The sheet holds 6.00.",
+  "values": [
+   {
+    "sheet": "da-industrial-data-center",
+    "key": "far.max",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-industrial-flatted-factory",
+    "key": "far.max",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 66,
+  "why_open": "On a road of exactly 12 m two rows of § 9.2.3 hold (PDF page 119): 50 % (\"≥12\") and 20 % (\"Up to 12m\"), and § 7.1.5 (PDF page 110) has both columns too. The sheet holds 50 %.",
+  "values": [
+   {
+    "sheet": "da-industrial-data-center",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-industrial-flatted-factory",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 67,
+  "why_open": "At a road of exactly 12 m one clause puts the plot in this band and another in the lower one.",
+  "values": [
+   {
+    "sheet": "da-industrial-general",
+    "key": "far.base",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-industrial-general",
+    "key": "far.max",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 68,
+  "why_open": "On a road of exactly 12 m two rows of § 9.2.3 hold (PDF page 119): 50 % (\"≥12\") and 20 % (\"Up to 12m\"), and § 7.1.5 (PDF page 109) lets nothing be bought \"Upto 12m\". The sheet holds 50 %.",
+  "values": [
+   {
+    "sheet": "da-industrial-general",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 69,
+  "why_open": "On a road of exactly 12 m two tables differ: 6.00 in § 3.2.2.7 (PDF page 58, \"≥12\") and 3.00 in § 7.1.5 (PDF page 109, \"Upto 12m\"). The sheet holds 6.00.",
+  "values": [
+   {
+    "sheet": "da-industrial-msme",
+    "key": "far.max",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 70,
+  "why_open": "On a road of exactly 12 m two rows of § 9.2.3 hold (PDF page 119): 50 % (\"≥12\") and 20 % (\"Up to 12m\"), and § 7.1.5 (PDF page 109) has both columns too. The sheet holds 50 %.",
+  "values": [
+   {
+    "sheet": "da-industrial-msme",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 71,
+  "why_open": "On a road of exactly 12 m two columns of one table hold (§ 8.1.3.1, PDF page 114): \"≥12\" prints 4.00 and \"Upto 12m\" prints 2.00. The sheet holds 4.00.",
+  "values": [
+   {
+    "sheet": "da-mixed-use",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "built_up",
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 72,
+  "why_open": "On a road of exactly 12 m two columns of one table hold (§ 8.1.3.1, PDF page 114): \"≥12\" prints 5.00 and \"Upto 12m\" prints 2.50. The sheet holds 5.00.",
+  "values": [
+   {
+    "sheet": "da-mixed-use",
+    "key": "far.max",
+    "cases": [
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 73,
+  "why_open": "The table prints 0.45 for mixed use, but the worked examples charge by the highest use in the mix, 0.50 with shops.",
+  "values": [
+   {
+    "sheet": "da-mixed-use",
+    "key": "far.purchasable.factor",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 74,
+  "why_open": "On a road of exactly 12 m two rows of § 9.2.3 hold (PDF page 119): 50 % (\"≥12\") and 20 % (\"Up to 12m\"), and § 8.1.3.1 (PDF page 114) has both columns too. The sheet holds 50 %.",
+  "values": [
+   {
+    "sheet": "da-mixed-use",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       12,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 75,
+  "why_open": "The road width depends on where the mixed-use plot lies, and the clauses print 9, 12, 18 or 24 m.",
+  "values": [
+   {
+    "sheet": "da-mixed-use",
+    "key": "road.min_width",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "road_width": [
+       null,
+       24
+      ],
+      "condition": "only on a plot in a mixed-use zone of the Master Plan; elsewhere 18 m, or 24 m in a city of more than ten lakh people"
+     },
+     {
+      "plot_area": [
+       100,
+       null
+      ],
+      "road_width": [
+       null,
+       24
+      ],
+      "condition": "only on a plot in a mixed-use zone of the Master Plan; elsewhere 18 m, or 24 m in a city of more than ten lakh people"
+     },
+     {
+      "road_width": [
+       24,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 76,
+  "why_open": "The bye-laws give a mixed-use building the setbacks of its highest use in one clause and the commercial table in another.",
+  "values": [
+   {
+    "sheet": "da-mixed-use",
+    "key": "setback.front",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ]
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ]
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-mixed-use",
+    "key": "setback.rear",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-mixed-use",
+    "key": "setback.side_1",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-mixed-use",
+    "key": "setback.side_2",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       100
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       100,
+       300
+      ],
+      "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)"
+     },
+     {
+      "plot_area": [
+       300,
+       1000
+      ]
+     },
+     {
+      "plot_area": [
+       1000,
+       3000
+      ]
+     },
+     {
+      "plot_area": [
+       3000,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 77,
+  "why_open": "The figure is right, but the bye-laws print it beside a road of 12 m and wider (PDF page 59), which the sheet does not repeat for the coverage.",
+  "values": [
+   {
+    "sheet": "da-recreational-amusement-park",
+    "key": "coverage.max",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-recreational-stadium",
+    "key": "coverage.max",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 78,
+  "why_open": "One clause asks 18 m, the ratio table starts at 12 m.",
+  "values": [
+   {
+    "sheet": "da-recreational-amusement-park",
+    "key": "road.min_width",
+    "cases": [
+     {
+      "road_width": [
+       null,
+       18
+      ],
+      "condition": "only if the authority follows § 3.2.2.7; § 3.2.1 asks for 18 m"
+     },
+     {
+      "road_width": [
+       18,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-recreational-stadium",
+    "key": "road.min_width",
+    "cases": [
+     {
+      "road_width": [
+       null,
+       18
+      ],
+      "condition": "only if the authority follows § 3.2.2.7; § 3.2.1 asks for 18 m"
+     },
+     {
+      "road_width": [
+       18,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 79,
+  "why_open": "On a built-up road of 9 to below 12 m the bye-laws let 10 % of the base be bought at the lower charge, not 20 %.",
+  "values": [
+   {
+    "sheet": "da-residential-affordable-group-housing",
+    "key": "far.purchasable.share",
+    "cases": [
+     {
+      "road_width": [
+       null,
+       12
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 80,
+  "why_open": "For affordable group housing in a built-up area one clause prints 17.5 m and another no limit; the sheet keeps 17.5 m.",
+  "values": [
+   {
+    "sheet": "da-residential-affordable-group-housing",
+    "key": "height.max",
+    "cases": [
+     {
+      "area_class": "built_up"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 81,
+  "why_open": "The table asks 5.0 m² for a kitchen without dining and 4.5 m² for one without a store; a kitchen with neither fits both lines.",
+  "values": [
+   {
+    "sheet": "da-residential-affordable-group-housing",
+    "key": "room.min.kitchen.area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-group-housing",
+    "key": "room.min.kitchen.area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-multi-unit",
+    "key": "room.min.kitchen.area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-single-unit",
+    "key": "room.min.kitchen.area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-affordable-group-housing",
+    "key": "room.min.kitchen_without_separate_store.area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-group-housing",
+    "key": "room.min.kitchen_without_separate_store.area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-multi-unit",
+    "key": "room.min.kitchen_without_separate_store.area",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-single-unit",
+    "key": "room.min.kitchen_without_separate_store.area",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 82,
+  "why_open": "In a built-up area one clause asks 9 m, another 12 m for a plot above 1000 m².",
+  "values": [
+   {
+    "sheet": "da-residential-group-housing",
+    "key": "road.min_width",
+    "cases": [
+     {
+      "area_class": "built_up"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 83,
+  "why_open": "From 300 m² the bye-laws do not say clearly whether the ratio is worked through every slice of the plot or from one row below only.",
+  "values": [
+   {
+    "sheet": "da-residential-plotted-multi-unit",
+    "key": "far.base",
+    "cases": [
+     {
+      "plot_area": [
+       300,
+       500
+      ]
+     },
+     {
+      "plot_area": [
+       500,
+       1200
+      ]
+     },
+     {
+      "plot_area": [
+       1200,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-single-unit",
+    "key": "far.base",
+    "cases": [
+     {
+      "plot_area": [
+       300,
+       500
+      ]
+     },
+     {
+      "plot_area": [
+       500,
+       1200
+      ]
+     },
+     {
+      "plot_area": [
+       1200,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 84,
+  "why_open": "The tables print this ratio, but the words of clause 9.2.3 Note-3 hold a plotted house to 2.0.",
+  "values": [
+   {
+    "sheet": "da-residential-plotted-multi-unit",
+    "key": "far.max",
+    "cases": [
+     {
+      "plot_area": [
+       35,
+       150
+      ]
+     },
+     {
+      "plot_area": [
+       150,
+       300
+      ]
+     },
+     {
+      "plot_area": [
+       300,
+       500
+      ]
+     },
+     {
+      "plot_area": [
+       500,
+       1200
+      ]
+     },
+     {
+      "plot_area": [
+       1200,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-single-unit",
+    "key": "far.max",
+    "cases": [
+     {
+      "plot_area": [
+       35,
+       150
+      ]
+     },
+     {
+      "plot_area": [
+       150,
+       300
+      ]
+     },
+     {
+      "plot_area": [
+       300,
+       500
+      ]
+     },
+     {
+      "plot_area": [
+       500,
+       1200
+      ]
+     },
+     {
+      "plot_area": [
+       1200,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 85,
+  "why_open": "The bye-laws print only a dash here, and the second reader has not read it as \"no limit\".",
+  "values": [
+   {
+    "sheet": "da-residential-plotted-multi-unit",
+    "key": "far.purchasable.share",
+    "cases": [
+     null
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-single-unit",
+    "key": "far.purchasable.share",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 86,
+  "why_open": "For a plot under 300 m² one clause allows a multi-unit house 15 m and others 17.5 m; the sheet keeps the careful 15 m.",
+  "values": [
+   {
+    "sheet": "da-residential-plotted-multi-unit",
+    "key": "height.max",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       300
+      ],
+      "condition": "three floors at most, with stilts"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 87,
+  "why_open": "In a built-up area one clause asks 9 m for multi-units, the zoning table 4 m; the sheet keeps 9 m.",
+  "values": [
+   {
+    "sheet": "da-residential-plotted-multi-unit",
+    "key": "road.min_width",
+    "cases": [
+     null
+    ]
+   }
+  ]
+ },
+ {
+  "group": 88,
+  "why_open": "The figure is clear for plots in layouts outside built-up areas, but the bye-laws do not say that it binds an old plot in a built-up area.",
+  "values": [
+   {
+    "sheet": "da-residential-plotted-multi-unit",
+    "key": "setback.front",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       150
+      ]
+     },
+     {
+      "plot_area": [
+       150,
+       300
+      ]
+     },
+     {
+      "plot_area": [
+       300,
+       500
+      ]
+     },
+     {
+      "plot_area": [
+       500,
+       1200
+      ]
+     },
+     {
+      "plot_area": [
+       1200,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-single-unit",
+    "key": "setback.front",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       150
+      ]
+     },
+     {
+      "plot_area": [
+       150,
+       300
+      ]
+     },
+     {
+      "plot_area": [
+       300,
+       500
+      ]
+     },
+     {
+      "plot_area": [
+       500,
+       1200
+      ]
+     },
+     {
+      "plot_area": [
+       1200,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-multi-unit",
+    "key": "setback.rear",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       150
+      ]
+     },
+     {
+      "plot_area": [
+       150,
+       300
+      ]
+     },
+     {
+      "plot_area": [
+       300,
+       500
+      ]
+     },
+     {
+      "plot_area": [
+       500,
+       1200
+      ]
+     },
+     {
+      "plot_area": [
+       1200,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-single-unit",
+    "key": "setback.rear",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       150
+      ]
+     },
+     {
+      "plot_area": [
+       150,
+       300
+      ]
+     },
+     {
+      "plot_area": [
+       300,
+       500
+      ]
+     },
+     {
+      "plot_area": [
+       500,
+       1200
+      ]
+     },
+     {
+      "plot_area": [
+       1200,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-multi-unit",
+    "key": "setback.side_1",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       150
+      ]
+     },
+     {
+      "plot_area": [
+       150,
+       300
+      ]
+     },
+     {
+      "plot_area": [
+       300,
+       500
+      ]
+     },
+     {
+      "plot_area": [
+       500,
+       1200
+      ]
+     },
+     {
+      "plot_area": [
+       1200,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-single-unit",
+    "key": "setback.side_1",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       150
+      ]
+     },
+     {
+      "plot_area": [
+       150,
+       300
+      ]
+     },
+     {
+      "plot_area": [
+       300,
+       500
+      ]
+     },
+     {
+      "plot_area": [
+       500,
+       1200
+      ]
+     },
+     {
+      "plot_area": [
+       1200,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-multi-unit",
+    "key": "setback.side_2",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       150
+      ]
+     },
+     {
+      "plot_area": [
+       150,
+       300
+      ]
+     },
+     {
+      "plot_area": [
+       300,
+       500
+      ]
+     },
+     {
+      "plot_area": [
+       500,
+       1200
+      ]
+     },
+     {
+      "plot_area": [
+       1200,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "sheet": "da-residential-plotted-single-unit",
+    "key": "setback.side_2",
+    "cases": [
+     {
+      "plot_area": [
+       null,
+       150
+      ]
+     },
+     {
+      "plot_area": [
+       150,
+       300
+      ]
+     },
+     {
+      "plot_area": [
+       300,
+       500
+      ]
+     },
+     {
+      "plot_area": [
+       500,
+       1200
+      ]
+     },
+     {
+      "plot_area": [
+       1200,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 89,
+  "why_open": "The bye-laws ask 4 m for a house in a built-up area in one line, and 9 m for semi-detached and detached houses in another.",
+  "values": [
+   {
+    "sheet": "da-residential-plotted-single-unit",
+    "key": "road.min_width",
+    "cases": [
+     {
+      "area_class": "built_up",
+      "road_width": [
+       null,
+       4
+      ],
+      "condition": "only if the front of the plot stands 2 m from the centre line of the road (3.2.1 Note 2, as amended)"
+     },
+     {
+      "area_class": "built_up",
+      "road_width": [
+       4,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 90,
+  "why_open": "For a road with plots on one side only, one clause prints 7.5 m and another 6 m or 7.5 m by the length of the road.",
+  "values": [
+   {
+    "sheet": "da-residential-plotted-single-unit",
+    "key": "road.min_width",
+    "cases": [
+     {
+      "area_class": "non_built_up",
+      "road_width": [
+       null,
+       9
+      ],
+      "condition": "only where plots stand on one side of the road or it runs beside a park or open space: 6 m for a road up to 150 m long, 7.5 m up to 300 m; elsewhere 9 m"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "group": 91,
+  "why_open": "One clause asks 800 m² for a parking building in a built-up area, another 750 m².",
+  "values": [
+   {
+    "sheet": "da-transport-multi-level-parking",
+    "key": "plot.min_area",
+    "cases": [
+     {
+      "area_class": "built_up",
+      "plot_area": [
+       null,
+       800
+      ],
+      "condition": "only if the authority follows § 3.3.4.12; § 3.2.1 asks for 800 m²"
+     },
+     {
+      "area_class": "built_up",
+      "plot_area": [
+       800,
+       null
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]

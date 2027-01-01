@@ -1,0 +1,2308 @@
+{
+ "A 1440 dark folded": {
+  "free": 91.8,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 dark rules": {
+  "free": 76.2,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 dark programme": {
+  "free": 58.5,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 dark chat": {
+  "free": 75.5,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 dark site": {
+  "free": 72,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 dark layers": {
+  "free": 73.5,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "on 1.56",
+   "on 1.56",
+   "on 1.56",
+   "on 1.56",
+   "on 1.56",
+   "on 1.56"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 dark issues": {
+  "free": 74.5,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 dark report": {
+  "free": 83.5,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 dark names": {
+  "free": 91.8,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 dark options": {
+  "free": 67.9,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 light folded": {
+  "free": 91.8,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 light rules": {
+  "free": 76.2,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 light programme": {
+  "free": 58.5,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 light chat": {
+  "free": 75.5,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 light site": {
+  "free": 72,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 light layers": {
+  "free": 73.5,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "on 1.56",
+   "on 1.56",
+   "on 1.56",
+   "on 1.56",
+   "on 1.56",
+   "on 1.56"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 light issues": {
+  "free": 74.5,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 light report": {
+  "free": 83.5,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 light names": {
+  "free": 91.8,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1440 light options": {
+  "free": 67.9,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1280 dark folded": {
+  "free": 90,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1280 dark rules": {
+  "free": 70.2,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1280 dark programme": {
+  "free": 47.7,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1280 dark chat": {
+  "free": 71.7,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1280 dark site": {
+  "free": 67.8,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1280 dark layers": {
+  "free": 67.8,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "on 1.56",
+   "on 1.56",
+   "on 1.56",
+   "on 1.56",
+   "on 1.56"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1280 dark issues": {
+  "free": 67.9,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1280 dark report": {
+  "free": 79.4,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1280 dark names": {
+  "free": 90,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1280 light folded": {
+  "free": 90,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1280 light rules": {
+  "free": 70.2,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1280 light programme": {
+  "free": 47.7,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1280 light chat": {
+  "free": 71.7,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1280 light site": {
+  "free": 67.8,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1280 light layers": {
+  "free": 67.8,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "on 1.56",
+   "on 1.56",
+   "on 1.56",
+   "on 1.56",
+   "on 1.56"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1280 light issues": {
+  "free": 67.9,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1280 light report": {
+  "free": 79.4,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1280 light names": {
+  "free": 90,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 dark folded": {
+  "free": 87.1,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 dark rules": {
+  "free": 61.8,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 dark programme": {
+  "free": 34.4,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 dark chat": {
+  "free": 71.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 dark site": {
+  "free": 60.1,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 dark layers": {
+  "free": 60.1,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "on 1.56",
+   "on 1.56",
+   "on 1.56",
+   "on 1.56",
+   "on 1.56"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 dark issues": {
+  "free": 58.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 dark report": {
+  "free": 73.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 dark names": {
+  "free": 87.1,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 dark options": {
+  "free": 69,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 light folded": {
+  "free": 87.1,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 light rules": {
+  "free": 61.8,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 light programme": {
+  "free": 34.4,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 light chat": {
+  "free": 71.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 light site": {
+  "free": 60.1,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 light layers": {
+  "free": 60.1,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "on 1.56",
+   "on 1.56",
+   "on 1.56",
+   "on 1.56",
+   "on 1.56"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 light issues": {
+  "free": 58.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 light report": {
+  "free": 73.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 light names": {
+  "free": 87.1,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "A 1024 light options": {
+  "free": 69,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 dark folded": {
+  "free": 90.4,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 dark rules": {
+  "free": 79.2,
+  "covered": [
+   "Rules <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 dark programme": {
+  "free": 60.7,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 dark chat": {
+  "free": 76.5,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 dark site": {
+  "free": 84.1,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 dark layers": {
+  "free": 79.8,
+  "covered": [
+   "Layers <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 dark issues": {
+  "free": 79.2,
+  "covered": [
+   "Issues <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 dark report": {
+  "free": 83.3,
+  "covered": [
+   "Report <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 dark names": {
+  "free": 89.7,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 dark options": {
+  "free": 76.5,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 light folded": {
+  "free": 90.4,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 light rules": {
+  "free": 79.2,
+  "covered": [
+   "Rules <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 light programme": {
+  "free": 60.7,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 light chat": {
+  "free": 76.5,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 light site": {
+  "free": 84.1,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 light layers": {
+  "free": 79.8,
+  "covered": [
+   "Layers <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 light issues": {
+  "free": 79.2,
+  "covered": [
+   "Issues <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 light report": {
+  "free": 83.3,
+  "covered": [
+   "Report <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 light names": {
+  "free": 89.7,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1440 light options": {
+  "free": 76.5,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1280 dark folded": {
+  "free": 88.9,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1280 dark rules": {
+  "free": 75,
+  "covered": [
+   "Rules <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1280 dark programme": {
+  "free": 55.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1280 dark chat": {
+  "free": 72.5,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1280 dark site": {
+  "free": 81.1,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1280 dark layers": {
+  "free": 75.9,
+  "covered": [
+   "Layers <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1280 dark issues": {
+  "free": 75,
+  "covered": [
+   "Issues <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1280 dark report": {
+  "free": 80.3,
+  "covered": [
+   "Report <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1280 dark names": {
+  "free": 88.1,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1280 light folded": {
+  "free": 88.9,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1280 light rules": {
+  "free": 75,
+  "covered": [
+   "Rules <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1280 light programme": {
+  "free": 55.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1280 light chat": {
+  "free": 72.5,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1280 light site": {
+  "free": 81.1,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1280 light layers": {
+  "free": 75.9,
+  "covered": [
+   "Layers <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1280 light issues": {
+  "free": 75,
+  "covered": [
+   "Issues <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1280 light report": {
+  "free": 80.3,
+  "covered": [
+   "Report <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1280 light names": {
+  "free": 88.1,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 dark folded": {
+  "free": 88.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 dark rules": {
+  "free": 70.2,
+  "covered": [
+   "Rules <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 dark programme": {
+  "free": 49.3,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 dark chat": {
+  "free": 75.4,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 dark site": {
+  "free": 78.2,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 dark layers": {
+  "free": 71.2,
+  "covered": [
+   "Layers <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 dark issues": {
+  "free": 70.2,
+  "covered": [
+   "Issues <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 dark report": {
+  "free": 77,
+  "covered": [
+   "Report <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 dark names": {
+  "free": 87.5,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 dark options": {
+  "free": 75.4,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 light folded": {
+  "free": 88.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 light rules": {
+  "free": 70.2,
+  "covered": [
+   "Rules <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 light programme": {
+  "free": 49.3,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 light chat": {
+  "free": 75.4,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 light site": {
+  "free": 78.2,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 light layers": {
+  "free": 71.2,
+  "covered": [
+   "Layers <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 light issues": {
+  "free": 70.2,
+  "covered": [
+   "Issues <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 light report": {
+  "free": 77,
+  "covered": [
+   "Report <- deckR:Change the size of this box. Arrow keys"
+  ],
+  "cut": [],
+  "small": [],
+  "contrast": [
+   "Change the size of this box. Arrow keys 3.99"
+  ],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 light names": {
+  "free": 87.5,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "B 1024 light options": {
+  "free": 75.4,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 dark folded": {
+  "free": 87,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 dark rules": {
+  "free": 68,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 dark programme": {
+  "free": 57.2,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 dark chat": {
+  "free": 78.4,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 dark site": {
+  "free": 68,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 dark layers": {
+  "free": 68,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 dark issues": {
+  "free": 68,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 dark report": {
+  "free": 68,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 dark names": {
+  "free": 87,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 dark options": {
+  "free": 71.9,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 light folded": {
+  "free": 87,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 light rules": {
+  "free": 68,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 light programme": {
+  "free": 57.2,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 light chat": {
+  "free": 78.4,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 light site": {
+  "free": 68,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 light layers": {
+  "free": 68,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 light issues": {
+  "free": 68,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 light report": {
+  "free": 68,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 light names": {
+  "free": 87,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1440 light options": {
+  "free": 71.9,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1280 dark folded": {
+  "free": 85.1,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1280 dark rules": {
+  "free": 64,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1280 dark programme": {
+  "free": 51.9,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1280 dark chat": {
+  "free": 74.3,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1280 dark site": {
+  "free": 64,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1280 dark layers": {
+  "free": 64,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1280 dark issues": {
+  "free": 64,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1280 dark report": {
+  "free": 64,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1280 dark names": {
+  "free": 85.1,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1280 light folded": {
+  "free": 85.1,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1280 light rules": {
+  "free": 64,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1280 light programme": {
+  "free": 51.9,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1280 light chat": {
+  "free": 74.3,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1280 light site": {
+  "free": 64,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1280 light layers": {
+  "free": 64,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1280 light issues": {
+  "free": 64,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1280 light report": {
+  "free": 64,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1280 light names": {
+  "free": 85.1,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [],
+  "errs": []
+ },
+ "C 1024 dark folded": {
+  "free": 85.3,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 dark rules": {
+  "free": 59.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 dark programme": {
+  "free": 46.3,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 dark chat": {
+  "free": 74,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 dark site": {
+  "free": 59.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 dark layers": {
+  "free": 59.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 dark issues": {
+  "free": 59.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 dark report": {
+  "free": 59.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 dark names": {
+  "free": 85.3,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 dark options": {
+  "free": 68.8,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 light folded": {
+  "free": 85.3,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 light rules": {
+  "free": 59.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 light programme": {
+  "free": 46.3,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 light chat": {
+  "free": 74,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 light site": {
+  "free": 59.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 light layers": {
+  "free": 59.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 light issues": {
+  "free": 59.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 light report": {
+  "free": 59.6,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 light names": {
+  "free": 85.3,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ },
+ "C 1024 light options": {
+  "free": 68.8,
+  "covered": [],
+  "cut": [],
+  "small": [],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Permitted, unverified 134x23",
+   "528.00 of 1,028.00 m² 118x23"
+  ],
+  "errs": []
+ }
+}

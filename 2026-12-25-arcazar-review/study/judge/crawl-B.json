@@ -1,0 +1,1822 @@
+{
+ "A1": {
+  "t": "Villa at Gomti Nagar",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A2": {
+  "t": "Saved",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A3": {
+  "t": "Undo",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A4": {
+  "t": "Redo",
+  "n": 0,
+  "at": "sample > "
+ },
+ "B9": {
+  "t": "Plan 3D Both",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A58": {
+  "t": "Plan",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A60": {
+  "t": "Plan",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A61": {
+  "t": "3D",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A59": {
+  "t": "Both",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A64": {
+  "t": "Ground",
+  "n": 0,
+  "at": "sample > "
+ },
+ "B17": {
+  "t": "Ground",
+  "n": 0,
+  "at": "sample > "
+ },
+ "B15": {
+  "t": "1:162",
+  "n": 0,
+  "at": "sample > "
+ },
+ "B16": {
+  "t": "1:162",
+  "n": 0,
+  "at": "sample > "
+ },
+ "B25": {
+  "t": "Zoom out",
+  "n": 0,
+  "at": "sample > "
+ },
+ "B19": {
+  "t": "Fit: the drawing keeps itself in the free room",
+  "n": 0,
+  "at": "sample > "
+ },
+ "B20": {
+  "t": "Snap",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A73": {
+  "t": "Annotations",
+  "n": 0,
+  "at": "sample > "
+ },
+ "B21": {
+  "t": "Annotations",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A5": {
+  "t": "Light theme",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A6": {
+  "t": "Help and keys",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A7": {
+  "t": "Account and settings",
+  "n": 0,
+  "at": "sample > "
+ },
+ "B24": {
+  "t": "Plan. Arrow keys move the view, or what is chosen",
+  "n": 0,
+  "at": "sample > "
+ },
+ "B33": {
+  "t": "Plan. Arrow keys move the view, or what is chosen",
+  "n": 0,
+  "at": "sample > "
+ },
+ "B31": {
+  "t": "Parking, two cars, sketch",
+  "n": 0,
+  "at": "sample > "
+ },
+ "B32": {
+  "t": "Parking, two cars, sketch",
+  "n": 0,
+  "at": "sample > "
+ },
+ "B29": {
+  "t": "N",
+  "n": 0,
+  "at": "sample > "
+ },
+ "B30": {
+  "t": "Map: OpenFreeMap © OpenMapTiles, data from OpenStreetMap",
+  "n": 0,
+  "at": "sample > "
+ },
+ "B1": {
+  "t": "Edit",
+  "n": 0,
+  "at": "sample > "
+ },
+ "B2": {
+  "t": "Edit",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A9": {
+  "t": "Open the chat",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A70": {
+  "t": "Open the chat",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A86": {
+  "t": "Ask Arcazar AI",
+  "n": 0,
+  "at": "sample > "
+ },
+ "B6": {
+  "t": "Layers",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A65": {
+  "t": "Layers",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A66": {
+  "t": "Values",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A55": {
+  "t": "Rules Permitted",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A68": {
+  "t": "Rules Permitted",
+  "n": 0,
+  "at": "sample > "
+ },
+ "B7": {
+  "t": "Rules Permitted",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A54": {
+  "t": "Rules Permitted",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A67": {
+  "t": "Rules Permitted",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A8": {
+  "t": "Issues 2",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A57": {
+  "t": "Issues 2",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A16": {
+  "t": "Report",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A56": {
+  "t": "Report",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A69": {
+  "t": "Report",
+  "n": 0,
+  "at": "sample > "
+ },
+ "A10": {
+  "t": "New project",
+  "n": 1,
+  "at": "sample > [\"menu:project\"]"
+ },
+ "A11": {
+  "t": "Open project",
+  "n": 1,
+  "at": "sample > [\"menu:project\"]"
+ },
+ "A12": {
+  "t": "Villa at Gomti Nagar Villa, five floors Broken limit",
+  "n": 1,
+  "at": "sample > [\"menu:project\"]"
+ },
+ "A13": {
+  "t": "Project information and units",
+  "n": 1,
+  "at": "sample > [\"menu:project\"]"
+ },
+ "A35": {
+  "t": "Bye-law database",
+  "n": 1,
+  "at": "sample > [\"menu:project\"]"
+ },
+ "A72": {
+  "t": "Planned tools 185",
+  "n": 1,
+  "at": "sample > [\"menu:project\"]"
+ },
+ "A14": {
+  "t": "Close project",
+  "n": 1,
+  "at": "sample > [\"menu:project\"]"
+ },
+ "B23": {
+  "t": "All levels",
+  "n": 1,
+  "at": "sample > [\"view:3d\"]"
+ },
+ "B26": {
+  "t": "View cube",
+  "n": 1,
+  "at": "sample > [\"view:3d\"]"
+ },
+ "B27": {
+  "t": "Orbit Pan",
+  "n": 1,
+  "at": "sample > [\"view:3d\"]"
+ },
+ "B10": {
+  "t": "Close this view",
+  "n": 1,
+  "at": "sample > [\"view:both\"]"
+ },
+ "A80": {
+  "t": "DIV",
+  "n": 1,
+  "at": "sample > [\"menu:view\"]"
+ },
+ "B88": {
+  "t": "DIV",
+  "n": 1,
+  "at": "sample > [\"menu:view\"]"
+ },
+ "B11": {
+  "t": "DIV",
+  "n": 1,
+  "at": "sample > [\"menu:view\"]"
+ },
+ "A62": {
+  "t": "Shaded",
+  "n": 1,
+  "at": "sample > [\"menu:view\"]"
+ },
+ "B18": {
+  "t": "Shaded",
+  "n": 1,
+  "at": "sample > [\"menu:view\"]"
+ },
+ "A63": {
+  "t": "Wireframe",
+  "n": 1,
+  "at": "sample > [\"menu:view\"]"
+ },
+ "A76": {
+  "t": "Fold everything F4",
+  "n": 1,
+  "at": "sample > [\"menu:view\"]"
+ },
+ "A75": {
+  "t": "Bring back what was open F4",
+  "n": 1,
+  "at": "sample > [\"menu:view\"]"
+ },
+ "A77": {
+  "t": "View only Esc leaves",
+  "n": 1,
+  "at": "sample > [\"menu:view\"]"
+ },
+ "A71": {
+  "t": "Level and scale readings Shown",
+  "n": 1,
+  "at": "sample > [\"menu:view\"]"
+ },
+ "B3": {
+  "t": "Fold",
+  "n": 1,
+  "at": "sample > [\"box:edit\"]"
+ },
+ "B4": {
+  "t": "Fold",
+  "n": 1,
+  "at": "sample > [\"box:edit\"]"
+ },
+ "A17": {
+  "t": "Select V",
+  "n": 1,
+  "at": "sample > [\"box:edit\"]"
+ },
+ "A36": {
+  "t": "Select V",
+  "n": 1,
+  "at": "sample > [\"box:edit\"]"
+ },
+ "A18": {
+  "t": "Move M",
+  "n": 1,
+  "at": "sample > [\"box:edit\"]"
+ },
+ "A37": {
+  "t": "Move M",
+  "n": 1,
+  "at": "sample > [\"box:edit\"]"
+ },
+ "A19": {
+  "t": "Rotate O",
+  "n": 1,
+  "at": "sample > [\"box:edit\"]"
+ },
+ "A38": {
+  "t": "Rotate O",
+  "n": 1,
+  "at": "sample > [\"box:edit\"]"
+ },
+ "A20": {
+  "t": "Stretch S",
+  "n": 1,
+  "at": "sample > [\"box:edit\"]"
+ },
+ "A45": {
+  "t": "Move a corner C",
+  "n": 1,
+  "at": "sample > [\"box:edit\"]"
+ },
+ "A22": {
+  "t": "Measure D",
+  "n": 1,
+  "at": "sample > [\"box:edit\"]"
+ },
+ "A40": {
+  "t": "Measure D",
+  "n": 1,
+  "at": "sample > [\"box:edit\"]"
+ },
+ "A21": {
+  "t": "Delete Del (disabled)",
+  "n": 1,
+  "at": "sample > [\"box:edit\"]"
+ },
+ "A39": {
+  "t": "Delete Del (disabled)",
+  "n": 1,
+  "at": "sample > [\"box:edit\"]"
+ },
+ "B5": {
+  "t": "Change the size of this box. Arrow keys",
+  "n": 1,
+  "at": "sample > [\"box:edit\"]"
+ },
+ "B28": {
+  "t": "Plot area 572.00 m²",
+  "n": 1,
+  "at": "sample > [\"box:site\"]"
+ },
+ "A79": {
+  "t": "Where 26.8508° N, 80.9993° E",
+  "n": 1,
+  "at": "sample > [\"box:site\"]"
+ },
+ "A32": {
+  "t": "Edges and roads Front: edge 1, 12.00 m",
+  "n": 1,
+  "at": "sample > [\"box:site\"]"
+ },
+ "A33": {
+  "t": "Bye-law in force Uttar Pradesh 2025, version 3",
+  "n": 1,
+  "at": "sample > [\"box:site\"]"
+ },
+ "A41": {
+  "t": "Box B",
+  "n": 1,
+  "at": "sample > [\"box:massing\"]"
+ },
+ "A42": {
+  "t": "Bubble U",
+  "n": 1,
+  "at": "sample > [\"box:massing\"]"
+ },
+ "A43": {
+  "t": "Free shape F",
+  "n": 1,
+  "at": "sample > [\"box:massing\"]"
+ },
+ "A44": {
+  "t": "Import a DXF",
+  "n": 1,
+  "at": "sample > [\"box:massing\"]"
+ },
+ "A46": {
+  "t": "Element (disabled)",
+  "n": 1,
+  "at": "sample > [\"box:massing\"]"
+ },
+ "A47": {
+  "t": "Room (disabled)",
+  "n": 1,
+  "at": "sample > [\"box:massing\"]"
+ },
+ "B39": {
+  "t": "Grid line 1. Arrow keys move it",
+  "n": 1,
+  "at": "sample > [\"box:rooms\"]"
+ },
+ "A52": {
+  "t": "Room R",
+  "n": 1,
+  "at": "sample > [\"box:rooms\"]"
+ },
+ "A53": {
+  "t": "Grid G",
+  "n": 1,
+  "at": "sample > [\"box:rooms\"]"
+ },
+ "B85": {
+  "t": "Rooms Departments Storeys Stands All Met Over Under Not drawn Met with",
+  "n": 1,
+  "at": "sample > [\"box:programme\"]"
+ },
+ "A49": {
+  "t": "Room Count Asked, each Drawn Difference Stands 30.00 m² 0.00 m² Met 24",
+  "n": 1,
+  "at": "sample > [\"box:programme\"]"
+ },
+ "A50": {
+  "t": "Room Count Asked, each Drawn Difference Stands 30.00 m² 0.00 m² Met 24",
+  "n": 1,
+  "at": "sample > [\"box:programme\"]"
+ },
+ "B82": {
+  "t": "Room Count Asked, each Drawn Difference Stands 30.00 m² 0.00 m² Met 24",
+  "n": 1,
+  "at": "sample > [\"box:programme\"]"
+ },
+ "B83": {
+  "t": "Import a list",
+  "n": 1,
+  "at": "sample > [\"box:programme\"]"
+ },
+ "B84": {
+  "t": "Excel CSV",
+  "n": 1,
+  "at": "sample > [\"box:programme\"]"
+ },
+ "A48": {
+  "t": "Area schedule Carpet area asked 198.00 m² Drawn 201.50 m² Circulation,",
+  "n": 1,
+  "at": "sample > [\"box:programme\"]"
+ },
+ "B81": {
+  "t": "Area schedule Carpet area asked 198.00 m² Drawn 201.50 m² Circulation,",
+  "n": 1,
+  "at": "sample > [\"box:programme\"]"
+ },
+ "B64": {
+  "t": "Massing options",
+  "n": 1,
+  "at": "sample > [\"chat\"]"
+ },
+ "B65": {
+  "t": "Programme from a brief",
+  "n": 1,
+  "at": "sample > [\"chat\"]"
+ },
+ "B66": {
+  "t": "Broken rules",
+  "n": 1,
+  "at": "sample > [\"chat\"]"
+ },
+ "B67": {
+  "t": "Report",
+  "n": 1,
+  "at": "sample > [\"chat\"]"
+ },
+ "B73": {
+  "t": "Eight agents work for you. The supervisor chooses among them. Brief re",
+  "n": 1,
+  "at": "sample > [\"cview:agents\"]"
+ },
+ "A87": {
+  "t": "Your own assistants Connect Claude, Codex or another assistant you alr",
+  "n": 1,
+  "at": "sample > [\"cview:agents\"]"
+ },
+ "B74": {
+  "t": "Your own assistants Connect Claude, Codex or another assistant you alr",
+  "n": 1,
+  "at": "sample > [\"cview:agents\"]"
+ },
+ "B72": {
+  "t": "Two massings for the villa, side by side 2 options were made. Ask agai",
+  "n": 1,
+  "at": "sample > [\"cview:history\"]"
+ },
+ "A94": {
+  "t": "Model and keys The test model is set up. It follows a fixed script and",
+  "n": 1,
+  "at": "sample > [\"cview:settings\"]"
+ },
+ "A95": {
+  "t": "Limits and usage Every run stops at these limits and says so. One run ",
+  "n": 1,
+  "at": "sample > [\"cview:settings\"]"
+ },
+ "A81": {
+  "t": "Show all Site and landscape Map and road Boundary and survey Envelope ",
+  "n": 1,
+  "at": "sample > [\"box:layers\"]"
+ },
+ "B87": {
+  "t": "Show all Site and landscape Map and road Boundary and survey Envelope ",
+  "n": 1,
+  "at": "sample > [\"box:layers\"]"
+ },
+ "A34": {
+  "t": "Envelope (buildable outline)",
+  "n": 1,
+  "at": "sample > [\"box:layers\"]"
+ },
+ "A84": {
+  "t": "Ground coverage 192.00 m² of 337.72 m² 145.72 m² left Clause 3.2.2.1, ",
+  "n": 1,
+  "at": "sample > [\"box:rules\"]"
+ },
+ "A85": {
+  "t": "Ground coverage 192.00 m² of 337.72 m² 145.72 m² left Clause 3.2.2.1, ",
+  "n": 1,
+  "at": "sample > [\"box:rules\"]"
+ },
+ "B47": {
+  "t": "Ground coverage 192.00 m² of 337.72 m² 145.72 m² left Clause 3.2.2.1, ",
+  "n": 1,
+  "at": "sample > [\"box:rules\"]"
+ },
+ "B63": {
+  "t": "Required: 2 Dining needs daylight and has no outside wall Show it Grou",
+  "n": 1,
+  "at": "sample > [\"box:issues\"]"
+ },
+ "B57": {
+  "t": "Show it",
+  "n": 1,
+  "at": "sample > [\"box:issues\"]"
+ },
+ "B61": {
+  "t": "Make report",
+  "n": 1,
+  "at": "sample > [\"box:report\"]"
+ },
+ "B62": {
+  "t": "PDF Spreadsheet",
+  "n": 1,
+  "at": "sample > [\"box:report\"]"
+ },
+ "B92": {
+  "t": "P-0001 Villa at Gomti Nagar Created 12/25/2026 Open P-0001 Villa at Go",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:projects\"]"
+ },
+ "A78": {
+  "t": "Stored with the project. Project name Unit system Metric Imperial Leng",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:info\"]"
+ },
+ "B91": {
+  "t": "The bye-laws held, by state. A project finds its own from the site’s p",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:byelaws\"]"
+ },
+ "C1": {
+  "t": "Command search B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C2": {
+  "t": "Share B5.11",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C3": {
+  "t": "Templates B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C4": {
+  "t": "Version history and named versions B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C5": {
+  "t": "Import KML B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C6": {
+  "t": "Import GeoJSON and CSV B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C7": {
+  "t": "Underlays from DXF B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C8": {
+  "t": "Underlays from PDF and images B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C9": {
+  "t": "IFC as a reference B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C10": {
+  "t": "Project export B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C11": {
+  "t": "DXF and PDF drawings B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C12": {
+  "t": "Print to PDF B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C13": {
+  "t": "Export IFC B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C14": {
+  "t": "Export glTF and USD B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C15": {
+  "t": "Read-only link B5.11",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C16": {
+  "t": "Office team and roles B5.10",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C17": {
+  "t": "Cut B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C18": {
+  "t": "Copy B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C19": {
+  "t": "Paste B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C20": {
+  "t": "Select all B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C21": {
+  "t": "Filter B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C22": {
+  "t": "Copy on the canvas B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C23": {
+  "t": "Align B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C24": {
+  "t": "Scale B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C25": {
+  "t": "Pin B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C26": {
+  "t": "Split B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C27": {
+  "t": "Join B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C28": {
+  "t": "Mirror B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C29": {
+  "t": "Offset B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C30": {
+  "t": "Array B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C31": {
+  "t": "Trim and extend B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C32": {
+  "t": "Match properties B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C33": {
+  "t": "Context frame B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C34": {
+  "t": "Terrain B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C35": {
+  "t": "Roads and neighbouring buildings B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C36": {
+  "t": "Spot levels B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C37": {
+  "t": "Pads B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C38": {
+  "t": "Sun and shadow B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C39": {
+  "t": "Wind indication B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C40": {
+  "t": "Copy B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C41": {
+  "t": "Align B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C42": {
+  "t": "Scale B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C43": {
+  "t": "Pin B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C44": {
+  "t": "Mirror B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C45": {
+  "t": "Offset B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C46": {
+  "t": "Array B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C47": {
+  "t": "Trim and extend B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C48": {
+  "t": "Split B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C49": {
+  "t": "Match properties B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C50": {
+  "t": "Line B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C51": {
+  "t": "Polyline B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C52": {
+  "t": "Arc B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C53": {
+  "t": "Circle B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C54": {
+  "t": "Curve B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C55": {
+  "t": "Ellipse B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C56": {
+  "t": "Polygon B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C57": {
+  "t": "Freehand B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C58": {
+  "t": "Trace the map B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C59": {
+  "t": "Text note B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C60": {
+  "t": "Dimension B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C61": {
+  "t": "Reference line B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C62": {
+  "t": "Image underlay B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C63": {
+  "t": "Grid B4",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C64": {
+  "t": "L, T and U shapes B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C65": {
+  "t": "Courtyard B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C66": {
+  "t": "Round corners B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C67": {
+  "t": "Chamfer B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C68": {
+  "t": "Curve an edge B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C69": {
+  "t": "Taper B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C70": {
+  "t": "Set back floors B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C71": {
+  "t": "Push and pull B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C72": {
+  "t": "Join B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C73": {
+  "t": "Cut away B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C74": {
+  "t": "Split a shape B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C75": {
+  "t": "Link B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C76": {
+  "t": "Group B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C77": {
+  "t": "Stack B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C78": {
+  "t": "Align to B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C79": {
+  "t": "Distribute B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C80": {
+  "t": "Adjacency B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C81": {
+  "t": "Lock B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C82": {
+  "t": "Zone B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C83": {
+  "t": "Level B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C84": {
+  "t": "Core B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C85": {
+  "t": "Walls B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C86": {
+  "t": "Floor slab B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C87": {
+  "t": "Stair B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C88": {
+  "t": "Roof B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C89": {
+  "t": "Facade B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C90": {
+  "t": "New option B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C91": {
+  "t": "Compare B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C92": {
+  "t": "Make primary B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C93": {
+  "t": "Versions B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C94": {
+  "t": "Wall B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C95": {
+  "t": "Door B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C96": {
+  "t": "Window B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C97": {
+  "t": "Opening B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C98": {
+  "t": "Floor B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C99": {
+  "t": "Roof B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C100": {
+  "t": "Ceiling B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C101": {
+  "t": "Stair B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C102": {
+  "t": "Ramp B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C103": {
+  "t": "Railing B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C104": {
+  "t": "Lift B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C105": {
+  "t": "Facade B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C106": {
+  "t": "Level B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C107": {
+  "t": "Grid B4",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C108": {
+  "t": "Column B4",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C109": {
+  "t": "Beam B4",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C110": {
+  "t": "Slab B4",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C111": {
+  "t": "Foundation B4",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C112": {
+  "t": "Reinforcement data B4",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C113": {
+  "t": "Connections B4",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C114": {
+  "t": "Analytical model B4",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C115": {
+  "t": "Export to analysis B4",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C116": {
+  "t": "Dimension B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C117": {
+  "t": "Text B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C118": {
+  "t": "Tag B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C119": {
+  "t": "Mark-up B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C120": {
+  "t": "Sheets and title blocks B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C121": {
+  "t": "Revisions B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C122": {
+  "t": "Feasibility and rough cost B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C123": {
+  "t": "Quantities and bill of quantities B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C124": {
+  "t": "Clash check and review B4",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C125": {
+  "t": "Cost plan and programme B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C126": {
+  "t": "AI impression B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C127": {
+  "t": "Cameras B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C128": {
+  "t": "Sun by date and time B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C129": {
+  "t": "Materials B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C130": {
+  "t": "Styles B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C131": {
+  "t": "AI render from the live view B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C132": {
+  "t": "Gallery B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C133": {
+  "t": "High-resolution output and film B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C134": {
+  "t": "Two stacked B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C135": {
+  "t": "Three windows B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C136": {
+  "t": "Four windows B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C137": {
+  "t": "Plan per level B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C138": {
+  "t": "Schedules B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C139": {
+  "t": "Elevations B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C140": {
+  "t": "Sections B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C141": {
+  "t": "Saved 3D views B3",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C142": {
+  "t": "Levels B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C143": {
+  "t": "Materials and types B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C144": {
+  "t": "Office template B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C145": {
+  "t": "Gates B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C146": {
+  "t": "Agent settings B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C147": {
+  "t": "Duct B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C148": {
+  "t": "Fitting B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C149": {
+  "t": "Air terminal B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C150": {
+  "t": "Equipment B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C151": {
+  "t": "Systems, with heating, ventilation and air conditioning B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C152": {
+  "t": "Power B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C153": {
+  "t": "Containment (tray and conduit) B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C154": {
+  "t": "Lighting B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C155": {
+  "t": "Outlets B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C156": {
+  "t": "Data B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C157": {
+  "t": "Security B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C158": {
+  "t": "Earthing B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C159": {
+  "t": "Solar B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C160": {
+  "t": "Water supply B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C161": {
+  "t": "Drainage B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C162": {
+  "t": "Rainwater B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C163": {
+  "t": "Fixtures B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C164": {
+  "t": "Tanks B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C165": {
+  "t": "Gas B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C166": {
+  "t": "Sprinklers B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C167": {
+  "t": "Detection B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C168": {
+  "t": "Escape B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C169": {
+  "t": "Add a layer B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C170": {
+  "t": "Composition and quantities B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C171": {
+  "t": "Chat threads B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C172": {
+  "t": "Attached files B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C173": {
+  "t": "Voice B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C174": {
+  "t": "Type a command B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C175": {
+  "t": "Billing B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C176": {
+  "t": "Help and what is new B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C177": {
+  "t": "Keyboard shortcuts B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C178": {
+  "t": "Privacy B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C179": {
+  "t": "Languages other than English B5",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C180": {
+  "t": "Payment by credits or own key B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C181": {
+  "t": "Autonomy and agents B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C182": {
+  "t": "Knowledge sources B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C183": {
+  "t": "Image models for renders B1",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C184": {
+  "t": "Templates B2",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "C185": {
+  "t": "Office team and roles B5.10",
+  "n": 2,
+  "at": "sample > [\"menu:project\"] > [\"page:planned\"]"
+ },
+ "A90": {
+  "t": "Appearance",
+  "n": 2,
+  "at": "sample > [\"menu:account\"] > [\"page:settings\"]"
+ },
+ "A91": {
+  "t": "Units and number formats",
+  "n": 2,
+  "at": "sample > [\"menu:account\"] > [\"page:settings\"]"
+ },
+ "A92": {
+  "t": "Account",
+  "n": 2,
+  "at": "sample > [\"menu:account\"] > [\"page:settings\"]"
+ },
+ "A93": {
+  "t": "Notifications",
+  "n": 2,
+  "at": "sample > [\"menu:account\"] > [\"page:settings\"]"
+ },
+ "B90": {
+  "t": "Density Compact Comfortable",
+  "n": 2,
+  "at": "sample > [\"menu:account\"] > [\"page:settings\"]"
+ },
+ "B93": {
+  "t": "Development sign-in: name a test person. Each test person has an accou",
+  "n": 2,
+  "at": "sample > [\"menu:account\"] > [\"page:signin\"]"
+ },
+ "A24": {
+  "t": "Coordinates",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,where\"]"
+ },
+ "A23": {
+  "t": "Address",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,where\"]"
+ },
+ "A25": {
+  "t": "Drop pin",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,where\"]"
+ },
+ "A26": {
+  "t": "North",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,where\"]"
+ },
+ "B89": {
+  "t": "Bearings Angles Trace DXF Move Side Bearing from north Length 1 2 3 4 ",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,plot\"]"
+ },
+ "A29": {
+  "t": "Bearings",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,plot\"]"
+ },
+ "A28": {
+  "t": "Angles",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,plot\"]"
+ },
+ "A27": {
+  "t": "Trace",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,plot\"]"
+ },
+ "A30": {
+  "t": "DXF",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,plot\"]"
+ },
+ "A15": {
+  "t": "DXF",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,plot\"]"
+ },
+ "A31": {
+  "t": "Move",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,plot\"]"
+ },
+ "B40": {
+  "t": "Edge 1, front. Press to make it the front",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,edges\"]"
+ },
+ "B48": {
+  "t": "The edges are numbered on the plan. Press a number there, or choose he",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,edges\"]"
+ },
+ "B49": {
+  "t": "Use the proposed roles again",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,edges\"]"
+ },
+ "B50": {
+  "t": "Area class Built-up area Non-built-up area Not known Circle rate, rupe",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,facts\"]"
+ },
+ "B42": {
+  "t": "Change authority or use",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,law\"]"
+ },
+ "B43": {
+  "t": "Look for an update",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,law\"]"
+ },
+ "B44": {
+  "t": "Use a sheet of your own",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,law\"]"
+ },
+ "B45": {
+  "t": "Have the AI research a place",
+  "n": 2,
+  "at": "sample > [\"box:site\"] > [\"fold:site,law\"]"
+ },
+ "B35": {
+  "t": "Box Width Depth Floor-to-floor height Floors Make it an element at onc",
+  "n": 2,
+  "at": "sample > [\"box:massing\"] > [\"tool:box\"]"
+ },
+ "B36": {
+  "t": "Bubble Area Then click the plan to place it.",
+  "n": 2,
+  "at": "sample > [\"box:massing\"] > [\"tool:bubble\"]"
+ },
+ "B37": {
+  "t": "Staff bedroom In the programme, not drawn yet Staff bedroom 10.00 m² R",
+  "n": 2,
+  "at": "sample > [\"box:rooms\"] > [\"tool:room\"]"
+ },
+ "B38": {
+  "t": "Grid Bays across Bays along In metres, with commas between. Then click",
+  "n": 2,
+  "at": "sample > [\"box:rooms\"] > [\"tool:grid\"]"
+ },
+ "A51": {
+  "t": "Press a pair to change it: A adjacent, N near, X apart with no shared ",
+  "n": 2,
+  "at": "sample > [\"box:programme\"] > [\"tab:programme:adjacency\"]"
+ },
+ "B86": {
+  "t": "Press a pair to change it: A adjacent, N near, X apart with no shared ",
+  "n": 2,
+  "at": "sample > [\"box:programme\"] > [\"tab:programme:adjacency\"]"
+ },
+ "A88": {
+  "t": "Everyone People Agents Exact form 04:29:34 You Link a room to the prog",
+  "n": 2,
+  "at": "sample > [\"cview:history\"] > [\"tab:history:all\"]"
+ },
+ "B12": {
+  "t": "Everyone People Agents Exact form 04:29:34 You Link a room to the prog",
+  "n": 2,
+  "at": "sample > [\"cview:history\"] > [\"tab:history:all\"]"
+ },
+ "B76": {
+  "t": "Everyone People Agents Exact form 04:29:34 You Link a room to the prog",
+  "n": 2,
+  "at": "sample > [\"cview:history\"] > [\"tab:history:all\"]"
+ },
+ "A74": {
+  "t": "Text size Small Normal Large Names of elements and rooms Areas of elem",
+  "n": 2,
+  "at": "sample > [\"box:layers\"] > [\"fold:layers,notes\"]"
+ },
+ "B22": {
+  "t": "Text size Small Normal Large Names of elements and rooms Areas of elem",
+  "n": 2,
+  "at": "sample > [\"box:layers\"] > [\"fold:layers,notes\"]"
+ },
+ "B77": {
+  "t": "Needs input: 2 Main house: occupancy Not set A Residential B Education",
+  "n": 2,
+  "at": "sample > [\"box:values\"] > [\"tab:values:all\"]"
+ },
+ "B78": {
+  "t": "Needs input: 2 Main house: occupancy Not set A Residential B Education",
+  "n": 2,
+  "at": "sample > [\"box:values\"] > [\"tab:values:all\"]"
+ },
+ "B52": {
+  "t": "Least plot area a table of 2 rows Least road width a table of 4 rows G",
+  "n": 2,
+  "at": "sample > [\"box:rules\"] > [\"fold:rules,values\"]"
+ },
+ "B8": {
+  "t": "Show the limits beside the figures",
+  "n": 2,
+  "at": "sample > [\"box:rules\"] > [\"fold:rules,figures\"]"
+ },
+ "B51": {
+  "t": "Front setback Plot from 500 to below 1,200 m² 4.50 m Clause 3.2.4.1, G",
+  "n": 2,
+  "at": "sample > [\"box:rules\"] > [\"fold:rules,plot\"]"
+ },
+ "B46": {
+  "t": "The application does not check: parking, basement, distance between bu",
+  "n": 2,
+  "at": "sample > [\"box:rules\"] > [\"fold:rules,gaps\"]"
+ },
+ "B53": {
+  "t": "Look now",
+  "n": 2,
+  "at": "sample > [\"box:issues\"] > [\"tab:issues:issues\"]"
+ },
+ "A89": {
+  "t": "Look now",
+  "n": 2,
+  "at": "sample > [\"box:issues\"] > [\"tab:issues:issues\"]"
+ },
+ "B59": {
+  "t": "Broken 8 Dining: more area than the programme asks Kitchen: less area ",
+  "n": 2,
+  "at": "sample > [\"box:issues\"] > [\"tab:issues:ready\"]"
+ },
+ "B60": {
+  "t": "No repairs yet. A repair you keep stands here with what happened, step",
+  "n": 2,
+  "at": "sample > [\"box:issues\"] > [\"tab:issues:repairs\"]"
+ },
+ "B58": {
+  "t": "No repairs yet. A repair you keep stands here with what happened, step",
+  "n": 2,
+  "at": "sample > [\"box:issues\"] > [\"tab:issues:repairs\"]"
+ },
+ "A82": {
+  "t": "Name Kind Element Width Depth Rotation Floors Floor-to-floor height He",
+  "n": 2,
+  "at": "element > [\"box:values\"]"
+ },
+ "B79": {
+  "t": "Level reached Brief Target LOD 100 What is the occupancy (NBC group) o",
+  "n": 2,
+  "at": "element > [\"box:values\"]"
+ },
+ "A83": {
+  "t": "Change Garden pavilion with AI",
+  "n": 2,
+  "at": "element > [\"box:values\"]"
+ },
+ "B68": {
+  "t": "Stop",
+  "n": 3,
+  "at": "run > "
+ },
+ "B70": {
+  "t": " Keep all the same Keep all the same Keep this",
+  "n": 3,
+  "at": "wait > "
+ },
+ "B69": {
+  "t": "Compare side by side",
+  "n": 3,
+  "at": "wait > "
+ },
+ "B71": {
+  "t": "Go back to the earlier option",
+  "n": 4,
+  "at": "kept > "
+ }
+}

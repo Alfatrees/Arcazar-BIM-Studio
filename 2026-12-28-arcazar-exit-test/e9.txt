@@ -1,0 +1,69 @@
+FAULT 2 (project does not open): The plot boundary cannot be drawn as it is stored High. Issue 1, open
+   says: The plot boundary cannot be drawn as it is stored High. Issue 1, open. In your project. Found Its sides 1 and 3 cross or touch Expected A boundary that does not cross or touch itself It cannot be repaired here. It would take: Draw the boundary again Open the design as it was before Dismiss What happened
+   no repair offered
+   PAGE ERRORS: The design of this project could not be opened, because something in it is damaged. Its issues say what is wrong and wha / The design of this project could not be opened, because something in it is damaged. Its issues say what is wrong and wha / The design of this project could not be opened, because something in it is damaged. Its issues say what is wrong and wha
+FAULT 3 (project does not open): A1 has an outline that cannot be drawn Medium. Issue 1, open
+   says: A1 has an outline that cannot be drawn Medium. Issue 1, open. In your project. Found width 0 must be above 0 m and at most 100000 m Expected A shape with a width and a depth above 0 m, not crossing itself It cannot be repaired here. It would take: Give the element its width and depth, or delete it Open the design as it was before Dismiss What happened
+   no repair offered
+   PAGE ERRORS: The design of this project could not be opened, because something in it is damaged. Its issues say what is wrong and wha / The design of this project could not be opened, because something in it is damaged. Its issues say what is wrong and wha / The design of this project could not be opened, because something in it is damaged. Its issues say what is wrong and wha / The design of this project could not be opened, because something in it is damaged. Its issues say what is wrong and wha
+FAULT 4: A1 stands in nothing Medium. Issue 1, open
+   says: A1 stands in nothing Medium. Issue 1, open. In your project. Found Its parent does not exist Expected A parent that is in the project Fix and report Show the element Dismiss What happened
+   proposes: Moves the element back under the site. | state before Keep: proposed
+   log: Issues Issues Ready to submit Repairs Found 1, fixed 1, 1 at the first try. Opened again: 0. Time to fix, on average: 8 seconds. Moves the element back under the site Kept, issue 1. Dec 29, 2026, 3:59 AM Step by step
+   still open: none
+FAULT 5: Level 1 is left over from an element that is gone Low. Issue 1, open
+   says: Level 1 is left over from an element that is gone Low. Issue 1, open. In your project. Found It was left behind when its element was removed Expected Every part stands in an element that can hold it Fix and report Show the element Dismiss
+   proposes: Removes what was left behind. | state before Keep: proposed
+   log: Issues Issues Ready to submit Repairs Found 1, fixed 1, 1 at the first try. Opened again: 0. Time to fix, on average: 8 seconds. Removes what was left behind Kept, issue 1. Dec 29, 2026, 4:00 AM Step by step
+   still open: none
+FAULT 6: A1 has a value that is not possible Medium. Issue 1, open
+   says: A1 has a value that is not possible Medium. Issue 1, open. In your project. Found floors 0 must be from 1 to 1000 Expected Figures that a building can have It cannot be repaired here. It would take: Give the element its number of floors Show the element Dismiss What happened
+   no repair offered
+7 NOT PLANTED 500
+FAULT 8 (project does not open): The saved design is not what its history gives High. Issue 1, open
+   says: The saved design is not what its history gives High. Issue 1, open. In your project. Found It differs in floors of A1 Expected The design as the history gives it Fix and report Dismiss What happened
+   proposes: Puts the saved state's file back from the history. | state before Keep: proposed
+   project opens after the repair: true
+   PAGE ERRORS: The design of this project could not be opened, because something in it is damaged. Its issues say what is wrong and wha / The design of this project could not be opened, because something in it is damaged. Its issues say what is wrong and wha / The design of this project could not be opened, because something in it is damaged. Its issues say what is wrong and wha
+FAULT 10: A bye-law value has no source: Ground coverage High. Issue 1, open
+   says: A bye-law value has no source: Ground coverage High. Issue 1, open. In the bye-laws and other content. Found It lacks a source with a link and a clause Expected A source with a link, and the clause It can be repaired in part. It would still take: A source, from research or from you Fix and report Dismiss What happened
+   proposes: Marks the value unverified, so that every result and report says so. | state before Keep: proposed
+   log: Issues Issues Ready to submit Repairs Found 1, fixed 0, 0 at the first try. Opened again: 0. Marks the value unverified, so that every result and report says so Kept, issue 1. Dec 29, 2026, 4:00 AM Step by step
+   still open: none
+FAULT 11: NOTHING LISTED
+FAULT 13: The stored rule results are not those of the design High. Issue 1, open
+   says: The stored rule results are not those of the design High. Issue 1, open. In your project. Found check, coverage, limit: 800; check, far, base: 3000; check, far, used ratio: 0.4; check, permission, needs: other content; envelope, area: 1394 and 4 more Expected check, coverage, limit: 480; check, far, base: 1800; check, far, used ratio: 0.666667; check, permission, needs: other content; envelope, area: 744 and 4 more F
+   proposes: Works the rule results out again and stores them as the newest. | state before Keep: proposed
+   log: Issues Issues Ready to submit Repairs Found 1, fixed 1, 1 at the first try. Opened again: 0. Time to fix, on average: 7 seconds. Works the rule results out again and stores them as the newest Kept, issue 1. Dec 29, 2026, 4:02 AM Step by step
+   still open: none
+FAULT 14: The bye-law of this project is not in the library High. Issue 1, open
+   says: The bye-law of this project is not in the library High. Issue 1, open. In the bye-laws and other content. Found TEST-A, version 9, is not in the library Expected A version of the bye-law that the library holds It cannot be repaired here. It would take: Choose the governing bye-law again. The library holds version 1 of it Dismiss What happened
+   no repair offered
+FAULT 15: The report shows a figure that the design does not have High. Issue 1, open
+   says: The report shows a figure that the design does not have High. Issue 1, open. In your project. Found another figure in the PDF Expected achieved, floor area ratio 0.67 Fix and report Dismiss What happened
+   proposes: Makes the report again; the old files stay stored. | state before Keep: proposed
+   log: Issues Issues Ready to submit Repairs Found 1, fixed 1, 1 at the first try. Opened again: 0. Time to fix, on average: 8 seconds. Makes the report again; the old files stay stored Kept, issue 1. Dec 29, 2026, 4:03 AM Step by step
+   still open: none
+FAULT 16: NOTHING LISTED
+FAULT 17: A file of the report does not open Medium. Issue 1, open
+   says: A file of the report does not open Medium. Issue 1, open. In your project. Found The spreadsheet will not open Expected Files that open Fix and report Dismiss
+   proposes: Makes the report again; the old files stay stored. | state before Keep: proposed
+   log: Issues Issues Ready to submit Repairs Found 1, fixed 1, 1 at the first try. Opened again: 0. Time to fix, on average: 7 seconds. Makes the report again; the old files stay stored Kept, issue 1. Dec 29, 2026, 4:04 AM Step by step
+   still open: none
+18 NOT PLANTED 500
+19 NOT PLANTED 500
+FAULT 20: Work that does not end: An export Medium. Issue 1, open
+   says: Work that does not end: An export Medium. Issue 1, open. In the application itself. Found Still running. It began at 2026-12-27 22:34 UTC Expected Ended within 10 minutes Fix and report Dismiss What happened
+   proposes: Ends the job as failed. | state before Keep: proposed
+   log: Issues Issues Ready to submit Repairs Found 1, fixed 1, 1 at the first try. Opened again: 0. Time to fix, on average: 7 seconds. Ends the job as failed Kept, issue 1. Dec 29, 2026, 4:04 AM Step by step
+   still open: none
+FAULT 21: Kitchen stores a relation that should be worked out Medium. Issue 1, open
+   says: Kitchen stores a relation that should be worked out Medium. Issue 1, open. In the application itself. Found Its record holds adjacent_to Expected Relations between rooms are worked out, never stored It cannot be repaired here. It would take: A repair of the application itself; the stored relation is not used Show the element Dismiss What happened
+   no repair offered
+FAULT 22: Kitchen is linked to another project High. Issue 1, open
+   says: Kitchen is linked to another project High. Issue 1, open. In the application itself. Found It is aligned to 0193d0000000700080000000000000ff, which is not in this project Expected Links to elements of this project only It cannot be repaired here. It would take: A repair of the application itself Show the element Dismiss
+   no repair offered
+23 NOT PLANTED 500
+FAULT 24: A table of the application is not fully protected High. Issue 1, open
+   says: A table of the application is not fully protected High. Issue 1, open. In the application itself. Found Row-level security is on and not forced Expected Row-level security on and forced It cannot be repaired here. It would take: A repair of the application itself. It is reported here, with its evidence. Dismiss What happened
+   no repair offered

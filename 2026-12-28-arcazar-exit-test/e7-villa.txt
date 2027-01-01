@@ -1,0 +1,241 @@
+Feasibility study Some values in this report are unverified: no person has checked them against the bye-law.
+Feasibility study
+Villa on the corner plot
+Prepared by Exit test with Arcazar BIM Studio 29 December 2026
+1 Project
+Project Villa on the corner plot
+Rule sheet IN-UP-DA-2025-residential-plotted-single-unit
+version 4
+Instrument Uttar Pradesh Development Authority Building
+Construction and Development Byelaws 2025
+Authority Lucknow Development Authority
+This use on this plot (unverified)Permitted on this plot and road
+2 Plot
+Plot area 1,403.59 m²
+Perimeter 162.86 m
+Side A 49.73 m
+Side B 18.72 m
+Side C 16.05 m
+Side D 13.51 m
+Side E 11.38 m
+Side F 9.04 m
+Side G 22.72 m
+Side H 21.71 m
+Project
+Villa on the corner plot
+Sheet
+Site and plot
+Date
+29 December 2026
+Scale
+None
+Number
+Sheet 1 of 5
+Option 05702bf3, sequence 1, state 551eaa1f. Template feasibility-1 version 8. Prepared by Exit test with Arcazar BIM Studio
+Feasibility study Some values in this report are unverified: no person has checked them against the bye-law.
+Plot plan
+Scale 1:500 on A4
+N
+0 20.00 m
+49.73 m
+18.72 m
+16.05 m
+13.51 m
+11.38 m
+9.04 m
+22.72 m
+21.71 m
+BUILDABLE ENVELOPE
+791.83 m²
+1
+A, FRONT, ROAD 9.00 M, SETBACK 6.00 M B, SIDE, SETBACK 1.50 M
+C, SIDE, SETBACK 1.50 M
+D, REAR, SETBACK 6.00 M
+E, REAR, SETBACK 6.00 M
+2
+3
+H, SIDE, ROAD 6.00 M, SETBACK 6.00 M
+Key
+1 PLOT 1,403.59 m²
+2 F, SIDE, SETBACK 1.50 M 9.04 m
+3 G, SIDE, SETBACK 1.50 M 22.72 m
+Project
+Villa on the corner plot
+Sheet
+Site and plot
+Date
+29 December 2026
+Scale
+1:500
+Number
+Sheet 2 of 5
+Option 05702bf3, sequence 1, state 551eaa1f. Template feasibility-1 version 8. Prepared by Exit test with Arcazar BIM Studio
+Feasibility study Some values in this report are unverified: no person has checked them against the bye-law.
+3 Rule values applied
+ Clause
+Setback from side A (unverified)6.00 m
+plot from 1,200 m²
+ 3.2.4.1 (S1)
+Setback from side B (unverified)1.50 m
+plot from 1,200 m²
+ 3.2.4.1 (S1)
+Setback from side C (unverified)1.50 m
+plot from 1,200 m²
+ 3.2.4.1 (S1)
+Setback from side D (unverified)6.00 m
+plot from 1,200 m²
+ 3.2.4.1 (S1)
+Setback from side E (unverified)6.00 m
+plot from 1,200 m²
+ 3.2.4.1 (S1)
+Setback from side F (unverified)1.50 m
+plot from 1,200 m²
+ 3.2.4.1 (S1)
+Setback from side G (unverified)1.50 m
+plot from 1,200 m²
+ 3.2.4.1 (S1)
+Setback from side H (unverified)6.00 m 3.2.4.1; 3.2.4.1 Note 2 (S1)
+Floor area ratio (unverified)2.00
+first 150 m² of the plot
+ 3.2.2.1 (S1)
+Floor area ratio (unverified)1.80
+from 150 to 300 m² of the plot
+ 3.2.2.1 (S1)
+Floor area ratio (unverified)1.75
+from 300 to 500 m² of the plot
+ 3.2.2.1 (S1)
+Floor area ratio (unverified)1.50
+from 500 to 1,200 m² of the plot
+ 3.2.2.1 (S1)
+Floor area ratio (unverified)1.25
+the plot above 1,200 m²
+ 3.2.2.1 (S1)
+Floor area ratio with purchase (unverified)2.50
+plot from 1,200 m²
+ 3.2.2.1 (S1)
+Height, most 15.00 m
+plot from 300 m²; three storeys at most (clause 4.1.1; clause 3.2.4.1 allows four), with stilts
+ 3.2.3 (S1)
+Whether the use is permitted (unverified)Said in section 1 3.2.1; 4.1.3 (S1)
+Ground coverage, most Limited only by the
+setbacks
+ 3.2.2.1 (S1)
+Values reviewed only by Claude, not by a person 3 of the 11 values used, second review of 25 Dec
+2026
+Source S1 Uttar Pradesh Development Authority Building
+Construction and Development Byelaws 2025,
+PRF3, GO 1323/2025
+Address of source S1 https://invest.up.gov.in/wp-content/uploads/2026/08/Model_Building_Byla_250826.pdf
+4 Permissible
+ Clause
+Buildable envelope (unverified)791.83 m² 3.2.4.1; 3.2.4.1 Note 2 (S1)
+Permissible built-up area (unverified)2,224.49 m² 3.2.2.1 (S1)
+Most built-up area with purchase (unverified)3,508.97 m² 3.2.2.1 (S1)
+Permissible ground coverage (unverified)791.83 m² 3.2.2.1; 3.2.4.1; 3.2.4.1 Note 2 (S1)
+Permissible ground coverage, share (unverified)56.4% 3.2.2.1; 3.2.4.1; 3.2.4.1 Note 2 (S1)
+Height limit 15.00 m 3.2.3 (S1)
+5 Achieved and checked
+ Clause
+Footprint 0.00 m²
+Ground coverage 0.0%
+Built-up area 0.00 m²
+Project
+Villa on the corner plot
+Sheet
+Rules and areas
+Date
+29 December 2026
+Scale
+None
+Number
+Sheet 3 of 5
+Option 05702bf3, sequence 1, state 551eaa1f. Template feasibility-1 version 8. Prepared by Exit test with Arcazar BIM Studio
+Feasibility study Some values in this report are unverified: no person has checked them against the bye-law.
+ Clause
+Floor area ratio 0.00
+Greatest height 0.00 m
+Ground coverage check (unverified)Within the limit 3.2.2.1; 3.2.4.1; 3.2.4.1 Note 2 (S1)
+Floor area ratio check (unverified)Within the limit 3.2.2.1 (S1)
+Height check Within the limit 3.2.3 (S1)
+Not checked by this application Parking, Basement, Distance between buildings, Fire
+safety certificate
+Massing from the south-west
+Scale 1:500 on A4
+PLOT
+1,403.59 m²
+6 Elements
+Element Floors Footprint Height Built-up area
+No items yet
+7 Rooms
+Room Level Area
+No items yet
+8 Programme
+Room Space type Department Storey Count Area
+Foyer Foyer ground 1 13.94 m²
+Drawing room Drawing room ground 1 32.52 m²
+Powder room Powder room ground 1 3.72 m²
+family living Living room ground 1 41.81 m²
+room
+Dining Dining ground 1 23.23 m²
+Kitchen Kitchen ground 1 20.44 m²
+Project
+Villa on the corner plot
+Sheet
+Massing and elements
+Date
+29 December 2026
+Scale
+1:500
+Number
+Sheet 4 of 5
+Option 05702bf3, sequence 1, state 551eaa1f. Template feasibility-1 version 8. Prepared by Exit test with Arcazar BIM Studio
+Feasibility study Some values in this report are unverified: no person has checked them against the bye-law.
+Room Space type Department Storey Count Area
+Utility and wash Utility and wash ground 1 7.43 m²
+area area
+Store Store ground 1 7.43 m²
+Puja room Puja room ground 1 5.57 m²
+bedroom for my Bedroom ground 1 24.15 m²
+parents
+Attached toilet Attached toilet ground 1 5.57 m²
+Sit-out or Sit-out or ground 1 9.29 m²
+verandah verandah
+Master bedroom Master bedroom first 1 29.73 m²
+Dressing Dressing first 1 9.29 m²
+Attached toilet 2 Attached toilet first 1 7.43 m²
+Children's Children's first 2 40.88 m²
+bedroom bedroom
+Attached toilet 3 Attached toilet first 2 9.29 m²
+Family lounge Family lounge first 1 27.87 m²
+Study or home Study or home first 1 14.86 m²
+office office
+Guest bedroom Guest bedroom second 1 20.44 m²
+Attached toilet 4 Attached toilet second 1 4.65 m²
+Home theatre Home theatre second 1 27.87 m²
+Gym or hobby Gym or hobby second 1 18.58 m²
+room room
+open terrace Terrace second 1 27.00 m²
+Staff room Staff room 1 11.15 m²
+Staff toilet Staff toilet 1 3.25 m²
+Car porch Car porch 2 39.60 m²
+guest's car Car porch 1 19.80 m²
+garden Private garden 1 27.00 m²
+kitchen garden Private garden 1 27.00 m²
+Net 411.10 m²
+In gross only 59.40 m²
+Gross 470.50 m²
+Outdoor 90.29 m²
+This feasibility study is prepared from the project model and the rule values shown. It is not a sanction drawing and does not replace the development
+authority's approval. Values marked unverified have not been checked against the bye-law by a person. A value without that mark may have been reviewed
+only by Claude: section 3 says how many, if any. The legal boundary of the plot is that of the title document or the survey.
+Project
+Villa on the corner plot
+Sheet
+Massing and elements
+Date
+29 December 2026
+Scale
+None
+Number
+Sheet 5 of 5
+Option 05702bf3, sequence 1, state 551eaa1f. Template feasibility-1 version 8. Prepared by Exit test with Arcazar BIM Studio

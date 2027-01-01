@@ -1,0 +1,18 @@
+Chennai 202 {"job":{"id":"6c6eb7d86a004d2bb506d008eaeea419","kind":"rules.research","state":"queued","attempts":0,"max_attempts":3,"error":null,"has_result":false,"created_at":"2026-12-28T23:52:44.876107+00:00"}}
+## Chennai succeeded None 44 s {'calls': 1, 'tokens': 38944, 'cost_usd': '0.000000'}
+  instrument: None None None
+  not found: []
+  nothing: [{'topic': 'setbacks', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'floor area ratio and ground coverage', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'building height', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'minimum room sizes', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}]
+  links: [] stopped: None
+Gurugram 202 {"job":{"id":"064f1bc6b2f946859bc97478f55df801","kind":"rules.research","state":"queued","attempts":0,"max_attempts":3,"error":null,"has_result":false,"created_at":"2026-12-28T23:53:29.104664+00:00"}}
+## Gurugram succeeded None 24 s {'calls': 1, 'tokens': 16295, 'cost_usd': '0.000000'}
+  instrument: None None None
+  not found: []
+  nothing: [{'topic': 'setbacks', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'floor area ratio and ground coverage', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'building height', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'minimum room sizes', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}]
+  links: [] stopped: None
+Ahmedabad 202 {"job":{"id":"c8d5e3bcb0cf4edcb16aad20501da07e","kind":"rules.research","state":"queued","attempts":0,"max_attempts":3,"error":null,"has_result":false,"created_at":"2026-12-28T23:53:53.240342+00:00"}}
+## Ahmedabad succeeded None 48 s {'calls': 1, 'tokens': 53179, 'cost_usd': '0.000000'}
+  instrument: None None None
+  not found: []
+  nothing: [{'topic': 'setbacks', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'floor area ratio and ground coverage', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'building height', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'minimum room sizes', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}]
+  links: [] stopped: None

@@ -1,0 +1,33 @@
+click x 535 -> 
+click x 536 -> 
+click x 537 -> 
+click x 538 -> Main house
+click x 539 -> Main house
+click x 540 -> Main house
+click x 541 -> Main house
+double Living room
+drag inside the house 60 px: house 533 -> 593 chosen 
+from Elements: Main house
+A 1440 chat x+width folded/rules/programme 500+440 | 500+440 | 500+440
+A controls at start 36
+A 1280 chat x+width folded/rules/programme 440+400 | 440+400 | 440+400
+A 1024 chat x+width folded/rules/programme 326+372 | 380+322 | 326+372
+B log [ 'Log\n\nNo steps are recorded in the sample for this agent.' ]
+
+== A house [ 533, 342, 338, 291 ] pav [ 544, 254, 198, 82 ] [ 'Permitted, unverified 528.00' ]
+handles [["South side: arrow keys stretch it",643,330,24],["East side: arrow keys stretch it",737,295,24],["North side: arrow keys stretch it",643,260,24],["West side: arrow keys stretch it",550,295,24],["Round handle: arrow keys turn it by 15 degrees",643,234,24]]
+after body drag 60px right [ 605, 254, 198, 82 ]
+after east side drag 47px [ 605, 254, 252, 82 ] [ 'Permitted, unverified 534.90' ]
+undo1 [ 605, 254, 198, 82 ]
+undo2 [ 544, 254, 198, 82 ]
+pushed 140px over the left plot line [ 405, 254, 198, 82 ] Garden pavilion crosses the setback Ground Level 1 Level 2 1:162 Fit Snap Names m
+errs []
+
+A main house at tab 2 none | 1px | 3px none rgb(239, 234, 222) | rgb(169, 189, 242) | 3px
+A Enter chooses: Main house 5 arrows move 538.7 -> 550.4
+A Esc steps [
+  '0 panel, tool Box/Plan/Snap',
+  '0 panel, tool Select/Plan/Snap',
+  '0 panel, tool Select/Plan/Snap',
+  '0 panel, tool Select/Plan/Snap'
+]

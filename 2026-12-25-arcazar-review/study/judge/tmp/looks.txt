@@ -1,0 +1,6 @@
+A pressing the house wall chooses: Puja room
+A programme still open after click outside with typed name: 1
+B pressing the house wall chooses: Main house
+B programme still open after click outside with typed name: 0
+C pressing the house wall chooses: Main house
+C programme still open after click outside with typed name: 1

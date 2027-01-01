@@ -1,0 +1,97 @@
+--list
+BUTTON||Hold this box open|hold:rules hold:rules ||1377,419,28,28
+BUTTON||Fold|box:rules box:rules |B3 B4|1407,419,28,28
+BUTTON|Check them||fold:rules,values fold:rules,values ||1248,772,65,24
+BUTTON|Figures Floor area ratio 0.92||fold:rules,figures fold:rules,figures ||1125,803,303,34
+BUTTON|Rules for this plot 14, each with its clause||fold:rules,plot fold:rules,plot ||1125,838,303,34
+BUTTON|Values of the bye-law 64 of 64 unverified||fold:rules,values fold:rules,values ||1125,873,303,34
+BUTTON|Not checked, and doubts 4 matter here||fold:rules,gaps fold:rules,gaps ||1125,908,303,34
+BUTTON|Bye-law in force Uttar Pradesh 2025, version 3||goLaw goLaw ||1125,943,303,34
+BUTTON||Change the size of this box. Arrow keys| grip |B5|1113,414,24,24
+--list
+BUTTON||Hold this box open|hold:programme hold:programme ||635,321,28,28
+BUTTON||Fold|box:programme box:programme |B3 B4|665,321,28,28
+BUTTON|Room list and targets||tab:programme:rooms tab:programme:rooms ||13,355,141,26
+BUTTON|Adjacency||tab:programme:adjacency tab:programme:adjacency ||154,355,77,26
+BUTTON|Rooms||by:Rooms by:Rooms ||13,391,58,26
+BUTTON|Departments||by:Departments by:Departments ||71,391,94,26
+BUTTON|Storeys||by:Storeys by:Storeys ||165,391,62,26
+SELECT|All Met Over Under Not drawn|| flt ||284,391,104,26
+INPUT|5|| tol ||483,391,48,26
+INPUT|Living room|Name| p.p0.name ||18,457,212,26
+INPUT|1|Count| p.p0.count ||242,457,46,26
+INPUT|30.00 m²|Area asked| p.p0.area ||300,457,80,26
+BUTTON||Details of Living room|row:p0 row:p0 ||673,456,28,28
+INPUT|Dining|Name| p.p1.name ||18,491,212,26
+INPUT|1|Count| p.p1.count ||242,491,46,26
+INPUT|20.00 m²|Area asked| p.p1.area ||300,491,80,26
+BUTTON||Details of Dining|row:p1 row:p1 ||673,490,28,28
+INPUT|Kitchen|Name| p.p2.name ||18,525,212,26
+INPUT|1|Count| p.p2.count ||242,525,46,26
+INPUT|14.00 m²|Area asked| p.p2.area ||300,525,80,26
+BUTTON||Details of Kitchen|row:p2 row:p2 ||673,524,28,28
+INPUT|Guest bedroom|Name| p.p3.name ||18,559,212,26
+INPUT|1|Count| p.p3.count ||242,559,46,26
+INPUT|18.00 m²|Area asked| p.p3.area ||300,559,80,26
+BUTTON||Details of Guest bedroom|row:p3 row:p3 ||673,558,28,28
+INPUT|Family lounge|Name| p.p4.name ||18,593,212,26
+INPUT|1|Count| p.p4.count ||242,593,46,26
+INPUT|20.00 m²|Area asked| p.p4.area ||300,593,80,26
+BUTTON||Details of Family lounge|row:p4 row:p4 ||673,592,28,28
+INPUT|Master bedroom|Name| p.p5.name ||18,627,212,26
+INPUT|1|Count| p.p5.count ||242,627,46,26
+INPUT|22.00 m²|Area asked| p.p5.area ||300,627,80,26
+BUTTON||Details of Master bedroom|row:p5 row:p5 ||673,625,28,28
+INPUT|Bedroom 2|Name| p.p6.name ||18,661,212,26
+INPUT|1|Count| p.p6.count ||242,661,46,26
+INPUT|18.00 m²|Area asked| p.p6.area ||300,661,80,26
+BUTTON||Details of Bedroom 2|row:p6 row:p6 ||673,659,28,28
+INPUT|Bedroom 3|Name| p.p7.name ||18,695,212,26
+INPUT|1|Count| p.p7.count ||242,695,46,26
+INPUT|18.00 m²|Area asked| p.p7.area ||300,695,80,26
+BUTTON||Details of Bedroom 3|row:p7 row:p7 ||673,693,28,28
+INPUT|Study|Name| p.p8.name ||18,729,212,26
+INPUT|1|Count| p.p8.count ||242,729,46,26
+INPUT|15.00 m²|Area asked| p.p8.area ||300,729,80,26
+BUTTON||Details of Study|row:p8 row:p8 ||673,727,28,28
+INPUT|Puja room|Name| p.p9.name ||18,762,212,26
+INPUT|1|Count| p.p9.count ||242,762,46,26
+INPUT|5.00 m²|Area asked| p.p9.area ||300,762,80,26
+BUTTON||Details of Puja room|row:p9 row:p9 ||673,761,28,28
+INPUT|Store|Name| p.p10.name ||18,796,212,26
+INPUT|1|Count| p.p10.count ||242,796,46,26
+INPUT|8.00 m²|Area asked| p.p10.area ||300,796,80,26
+BUTTON||Details of Store|row:p10 row:p10 ||673,795,28,28
+INPUT|Staff bedroom|Name| p.p11.name ||18,830,212,26
+INPUT|1|Count| p.p11.count ||242,830,46,26
+INPUT|10.00 m²|Area asked| p.p11.area ||300,830,80,26
+BUTTON||Details of Staff bedroom|row:p11 row:p11 ||673,829,28,28
+BUTTON|Room||progAdd progAdd ||12,868,79,28
+BUTTON|Import a list||imp imp |B83|97,868,92,28
+BUTTON|Excel||csv:Excel csv:Excel ||195,868,76,28
+BUTTON|CSV||csv:CSV csv:CSV ||278,868,70,28
+INPUT|15|| circ ||300,1003,132,26
+BUTTON||Change the size of this box. Arrow keys| grip |B5|695,316,24,24
+--list
+g||Parking, two cars, sketch|  |B31 B32|768,450,90,72
+g||Garden court, sketch|  |B31 B32|739,86,69,69
+g||Main house, element|  |B31 B32|569,220,229,196
+g||Living room, room|  ||569,318,82,98
+g||Store, room|  ||757,220,41,66
+g||Powder room, room|  ||610,286,41,33
+g||Family lounge, room|  ||569,220,82,66
+g||Guest bedroom, room|  ||716,351,82,66
+g||Guest toilet, room|  ||716,220,41,66
+g||Puja room, room|  ||569,286,41,33
+g||Staircase, room|  ||650,220,66,66
+g||Foyer, room|  ||650,384,66,33
+g||Kitchen, room|  ||716,310,82,41
+g||Dining, room|  ||650,286,66,98
+g||Utility, room|  ||716,286,82,25
+g||Garden pavilion, element|  |B31 B32|577,159,131,49
+BUTTON||Fold the chat|chat chat ||966,543,28,28
+BUTTON|Massing options||form:massing form:massing |B64|453,644,106,26
+BUTTON|Programme from a brief||form:brief form:brief |B65|565,644,146,26
+BUTTON|Broken rules||ask:rules ask:rules |B66|717,644,86,26
+BUTTON|Report||ask:report ask:report |B67|809,644,56,26
+BUTTON||Fold the chat|chat chat |A9 A70 B1|445,863,28,28

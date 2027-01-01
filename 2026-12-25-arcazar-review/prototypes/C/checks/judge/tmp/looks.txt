@@ -1,0 +1,2 @@
+C pressing the house wall chooses: Main house
+C programme still open after click outside with typed name: 1

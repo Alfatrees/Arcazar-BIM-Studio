@@ -1,0 +1,401 @@
+diff --git a/apps/web/src/app/ProjectList.tsx b/apps/web/src/app/ProjectList.tsx
+index 62f682a8..bae618b2 100644
+--- a/apps/web/src/app/ProjectList.tsx
++++ b/apps/web/src/app/ProjectList.tsx
+@@ -92,7 +92,8 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
+                     {p.name}
+                   </span>
+                   <span className="project-date">
+-                    Created {new Date(p.created_at).toLocaleDateString()}
++                    Created{" "}
++                    {new Date(p.created_at).toLocaleDateString("en-GB", { dateStyle: "medium" })}
+                   </span>
+                 </a>
+               </li>
+diff --git a/apps/web/src/design/controls.tsx b/apps/web/src/design/controls.tsx
+index 285cb00b..03337ac6 100644
+--- a/apps/web/src/design/controls.tsx
++++ b/apps/web/src/design/controls.tsx
+@@ -92,21 +92,25 @@ interface IconButtonProps {
+   active?: boolean;
+   control?: string;
+   tip?: string;
++  /** False while there is nothing it could do: it stays in place, grey, and does nothing. */
++  ready?: boolean;
+   children?: ReactNode;
+ }
+ 
+ /** An icon-only button. Its name shows on hover and focus, and is its accessible name. */
+ export function IconButton(p: IconButtonProps) {
+   if (!useOnScreen()(p.later)) return null;
++  const works = p.later === undefined && p.ready !== false;
+   return (
+     <button
+       type="button"
++      aria-disabled={p.ready === false ? true : undefined}
+       className={`icon-button kind-${p.kind ?? "bar"}${p.active === true ? " is-active" : ""}`}
+       aria-label={p.label}
+       aria-pressed={p.pressed}
+       data-control={p.control}
+       {...greyed(p.label, p.later, p.tip)}
+-      onClick={p.later === undefined ? p.onClick : undefined}
++      onClick={works ? p.onClick : undefined}
+     >
+       <Icon name={p.icon} size={p.size ?? "md"} />
+       {p.children}
+diff --git a/apps/web/src/programme/programme.css b/apps/web/src/programme/programme.css
+index 2b0e2fcb..7342abdc 100644
+--- a/apps/web/src/programme/programme.css
++++ b/apps/web/src/programme/programme.css
+@@ -93,10 +93,12 @@
+ /* B0.18 (R13): the Room list's "Add room" and own rows. */
+ .programme-add {
+   display: flex;
+-  flex-direction: column;
+-  gap: var(--space-2);
++  flex-wrap: wrap;
++  align-items: end;
++  gap: var(--space-2) var(--space-4);
+ }
+ .programme-add .field {
++  flex: 0 1 var(--panel-width);
+   flex-direction: column;
+   align-items: stretch;
+   gap: var(--space-1);
+diff --git a/apps/web/src/programme/read.tsx b/apps/web/src/programme/read.tsx
+index 5a4a6221..f345ff79 100644
+--- a/apps/web/src/programme/read.tsx
++++ b/apps/web/src/programme/read.tsx
+@@ -73,8 +73,8 @@ export const words = (e: unknown) => (e instanceof Error ? e.message : String(e)
+ export function Empty() {
+   return (
+     <p className="panel-note" data-programme-empty>
+-      Not done: there is no programme yet. In Area schedule, use a template or start empty; or add a
+-      room in Room list.
++      There is no programme yet. In Area schedule, use a template or start empty; or add a room in
++      Room list.
+     </p>
+   );
+ }
+diff --git a/apps/web/src/shell/Workspace.tsx b/apps/web/src/shell/Workspace.tsx
+index af489d58..25f7ad42 100644
+--- a/apps/web/src/shell/Workspace.tsx
++++ b/apps/web/src/shell/Workspace.tsx
+@@ -65,7 +65,10 @@ export function Workspace({ slots, actionLog, onSettings, panels }: WorkspacePro
+       // While a text is typed the keys belong to that text.
+       if (step !== null && typing(e.target)) return;
+       if (step !== null) s.use(control(HISTORY[step]));
+-      else if (e.key === "F2") s.runScreenAction("panel.commandLine");
++      // Ctrl+A outside a text would mark every word of the screen (B0.26 F50).
++      else if (e.key.toLowerCase() === "a" && (e.ctrlKey || e.metaKey) && !typing(e.target)) {
++        if (!s.newScreen) return;
++      } else if (e.key === "F2") s.runScreenAction("panel.commandLine");
+       else if (e.key === "F4") s.toggleCollapsed();
+       else if (e.key === "Escape" && s.screen === "viewOnly") s.setScreen("open");
+       // Escape with unfinished work asks once, then discards it (B0.19, D-152 item 3).
+diff --git a/apps/web/src/shell/commands.ts b/apps/web/src/shell/commands.ts
+index 0d78d52e..23d9ecd9 100644
+--- a/apps/web/src/shell/commands.ts
++++ b/apps/web/src/shell/commands.ts
+@@ -600,7 +600,10 @@ export const controls: readonly Control[] = [
+       "grid",
+       "now",
+       cmd("grid.set"),
+-      { prompt: "Grid: type the bays across and along, then click inside an element." },
++      {
++        prompt:
++          "Grid: type the bays across and along, then click its first crossing in an element: near a corner it starts at the corner.",
++      },
+     ],
+   ]),
+   ...group("Structure", "Structure", [
+diff --git a/apps/web/src/shell/frame/TopRow.tsx b/apps/web/src/shell/frame/TopRow.tsx
+index ab5b5a8c..9b987e7e 100644
+--- a/apps/web/src/shell/frame/TopRow.tsx
++++ b/apps/web/src/shell/frame/TopRow.tsx
+@@ -3,6 +3,8 @@
+  * disciplines as tabs, undo and redo, the one drop-down of views, issues, Arcazar AI, and one
+  * button for settings, theme, help and account.
+  */
++import { useEffect, useState } from "react";
++
+ import { Icon, IconButton } from "../../design/controls.js";
+ import type { IconName } from "../../design/icons.js";
+ import type { MenuItem } from "../../design/Menu.js";
+@@ -16,6 +18,7 @@ import { fitTabs } from "../fit.js";
+ import { THEME_NAMES, themesOf } from "../store.js";
+ import { tabsShown } from "../switches.js";
+ import { saveWords } from "../TopBar.js";
++import { useModelTools, useSnapshot } from "../../state/modelContext.js";
+ import { shellStore, useShell } from "../useShell.js";
+ import { usePlanning } from "../../planning/store.js";
+ import { useViews } from "../../views/store.js";
+@@ -28,6 +31,28 @@ const use = (name: string) => () => {
+   shellStore.getState().use(c(name));
+ };
+ 
++/** Whether there is a step to undo or to redo, as the core has them (B0.26 F48). */
++function useSteps() {
++  const tools = useModelTools();
++  const revision = useSnapshot()?.revision;
++  const [steps, setSteps] = useState({ undo: true, redo: true });
++  useEffect(() => {
++    if (tools === null || revision === undefined) return;
++    let live = true;
++    tools.query<{ undo: number | null; redo: number | null }>("steps", {}).then(
++      (s) => {
++        if (live) setSteps({ undo: s.undo !== null, redo: s.redo !== null });
++      },
++      // Not known: both stay usable, and the core says when there is nothing.
++      () => undefined,
++    );
++    return () => {
++      live = false;
++    };
++  }, [tools, revision]);
++  return steps;
++}
++
+ /** File and Home are no tabs here: their tools stand in the project's list and in Edit. */
+ export const disciplines = () => {
+   const all = tabsShown(() => true).filter((t) => t.name !== "File" && t.name !== "Home");
+@@ -222,6 +247,7 @@ export function TopRow({ sizes, onSettings }: { sizes: FrameSizes; onSettings: (
+   // The project, the save sign, the four signs at the right, the views and the edges.
+   const ends = target * 6 + shownName + wide("Plan and Programme") + gap * 9;
+   const room = sizes.width - ends;
++  const steps = useSteps();
+   const width = (id: string) => Math.max(target, wide(id) + gap * 2);
+   const row = sizes.phone
+     ? []
+@@ -299,8 +325,20 @@ export function TopRow({ sizes, onSettings }: { sizes: FrameSizes; onSettings: (
+         />
+       )}
+       <div className="top-ends">
+-        <IconButton icon="undo" label="Undo" control={c("undo").id} onClick={use("undo")} />
+-        <IconButton icon="redo" label="Redo" control={c("redo").id} onClick={use("redo")} />
++        <IconButton
++          icon="undo"
++          label="Undo"
++          control={c("undo").id}
++          ready={steps.undo}
++          onClick={use("undo")}
++        />
++        <IconButton
++          icon="redo"
++          label="Redo"
++          control={c("redo").id}
++          ready={steps.redo}
++          onClick={use("redo")}
++        />
+         <ViewsDrop phone={sizes.phone} />
+         {!sizes.phone && (
+           <>
+diff --git a/apps/web/src/shell/store.test.ts b/apps/web/src/shell/store.test.ts
+index 395d9deb..161c80ed 100644
+--- a/apps/web/src/shell/store.test.ts
++++ b/apps/web/src/shell/store.test.ts
+@@ -5,7 +5,15 @@
+ import { describe, expect, test } from "vitest";
+ import { controls, laterOf } from "./commands.js";
+ import { useViews } from "../views/store.js";
+-import { afterHold, createShellStore, PANEL_LIMITS, panelShown, shownViews } from "./store.js";
++import {
++  afterHold,
++  createShellStore,
++  PANEL_LIMITS,
++  panelShown,
++  parametersShown,
++  shownViews,
++  type ShellState,
++} from "./store.js";
+ 
+ /** A stand-in for the browser's local storage, kept between two stores to act as a reload. */
+ function memoryStorage(): Storage {
+@@ -988,3 +996,11 @@ describe("the windows of each project (B0.28)", () => {
+     expect(store.getState().activeView).toBe("plan-ground");
+   });
+ });
++
++test("B0.26 F49: over the Programme alone, the parameters of the drawing do not stand", () => {
++  const panels = { left: { open: false } } as ShellState["panels"];
++  const at = { newScreen: true, narrow: false, selection: "a", front: "left", panels } as const;
++  expect(parametersShown({ ...at, windows: "one", activeView: "plan-ground" })).toBe(true);
++  expect(parametersShown({ ...at, windows: "one", activeView: "programme" })).toBe(false);
++  expect(parametersShown({ ...at, windows: "two", activeView: "programme" })).toBe(true);
++});
+diff --git a/apps/web/src/shell/store.ts b/apps/web/src/shell/store.ts
+index 14a19998..6258bfe4 100644
+--- a/apps/web/src/shell/store.ts
++++ b/apps/web/src/shell/store.ts
+@@ -99,12 +99,17 @@ export const LEAST_SIDE = 280;
+ export const valuesPlace = (s: Pick<ShellState, "newScreen">): string =>
+   s.newScreen ? "Parameters" : "Properties";
+ 
+-type Edges = Pick<ShellState, "newScreen" | "narrow" | "selection" | "front" | "panels">;
++type Edges = Pick<ShellState, "newScreen" | "narrow" | "selection" | "front" | "panels"> &
++  Partial<Pick<ShellState, "windows" | "activeView">>;
+ 
+ /** Parameters stands at the right edge of the new screen while something is chosen; short of
+- * room it gives way to a panel at the left that was asked for later (B0.24 point 12). */
++ * room it gives way to a panel at the left that was asked for later (B0.24 point 12). The
++ * Programme alone on the screen shows nothing of the drawing to choose or change (B0.26 F49). */
+ export const parametersShown = (s: Edges): boolean =>
+-  s.newScreen && s.selection !== null && !(s.narrow && s.front === "left" && s.panels.left.open);
++  s.newScreen &&
++  s.selection !== null &&
++  !(s.windows === "one" && s.activeView === "programme") &&
++  !(s.narrow && s.front === "left" && s.panels.left.open);
+ 
+ /** Whether the panel at the left edge of the new screen is in sight. */
+ export const shelfShown = (s: Edges): boolean =>
+diff --git a/apps/web/src/state/actionLog.test.ts b/apps/web/src/state/actionLog.test.ts
+index 9cfa3e9c..a707b128 100644
+--- a/apps/web/src/state/actionLog.test.ts
++++ b/apps/web/src/state/actionLog.test.ts
+@@ -209,4 +209,16 @@ describe("the command line's entries", () => {
+     expect(of("property.confirm", { lines: [] })).toBe("Confirm a proposed value");
+     expect(of("lod.set_target", { scope: "project" })).toBe("Set the target level");
+   });
++
++  test("B0.26 F43: every command of the core has words", async () => {
++    const registry = new URL("../../../../crates/core-model/src/registry.rs", import.meta.url);
++    const source = await readFile(registry, "utf8");
++    const list = /pub const COMMANDS[^=]*= &\[([^\]]*)\]/.exec(source)?.[1] ?? "";
++    const names = [...list.matchAll(/"([a-z_.]+)"/g)].map((m) => m[1] ?? "");
++    expect(names.length).toBeGreaterThan(30);
++    const bare = names.filter(
++      (name) => wordsOf({ name, version: 1, args: { name: "x" } }) === name,
++    );
++    expect(bare).toEqual([]);
++  });
+ });
+diff --git a/apps/web/src/state/actionLog.ts b/apps/web/src/state/actionLog.ts
+index 73a51768..b9b44fe7 100644
+--- a/apps/web/src/state/actionLog.ts
++++ b/apps/web/src/state/actionLog.ts
+@@ -108,6 +108,42 @@ export function wordsOf(command: RawCommand, write?: Write): string {
+       return "Set the programme";
+     case "adjacency.set":
+       return "Set the adjacencies";
++    case "project.set_stage":
++      return "Set the stage";
++    case "project.set_drawing_scale":
++      return "Set the drawing scale";
++    case "project.upgrade_catalogue":
++      return "Take a newer list of properties";
++    case "space.link":
++      return "Link rooms";
++    case "rules.attach":
++      return "Choose the bye-law";
++    case "rules.set_facts":
++      return "Give the facts of the plot";
++    case "rules.confirm":
++      return "Confirm a bye-law value";
++    case "rules.correct":
++      return "Correct a bye-law value";
++    case "rules.update":
++      return "Take a newer version of the bye-law";
++    case "rules.detach":
++      return "Take the bye-law away";
++    case "rules.govern":
++      return "Set which bye-law governs";
++    case "rules.restore":
++      return "Put an earlier bye-law value back";
++    case "rules.mark_unverified":
++      return "Mark a bye-law value as unverified";
++    case "view.set":
++      return typeof a.name === "string" ? `Set the view "${a.name}"` : "Set a view";
++    case "view.delete":
++      return "Delete a view";
++    case "view.add_section":
++      return "Draw a section line";
++    case "layer.lock":
++      return "Lock or unlock a layer";
++    case "layer.keep_set":
++      return "Keep a set of layers";
+     default:
+       return command.name;
+   }
+diff --git a/apps/web/tests/screens/new-frame.spec.ts b/apps/web/tests/screens/new-frame.spec.ts
+index 74c58cb6..e571cb03 100644
+--- a/apps/web/tests/screens/new-frame.spec.ts
++++ b/apps/web/tests/screens/new-frame.spec.ts
+@@ -440,3 +440,42 @@ test("V15: what is drawn on the new screen is there on the present one", async (
+   await linkReady(page);
+   await expect(page.locator("[data-plan]")).toHaveAttribute("data-hash", hash ?? "");
+ });
++
++test("B0.26 F46, F48 to F50: undo when there is a step, one row of fields, no words marked", async ({
++  page,
++}) => {
++  await openPrepared(page, "plot");
++  await toNewScreen(page);
++  await linkReady(page);
++  const undo = page.locator(".top-row").getByRole("button", { name: "Undo", exact: true });
++  const redo = page.locator(".top-row").getByRole("button", { name: "Redo", exact: true });
++  await expect(redo).toHaveAttribute("aria-disabled", "true");
++  const before = await commandCount(page);
++  await page.locator(".tools-row").getByRole("button", { name: "Box", exact: true }).click();
++  await clickAt(page, [15, 20]);
++  await expect.poll(() => commandCount(page)).toBe(before + 1);
++  await expect(undo).not.toHaveAttribute("aria-disabled");
++  await undo.click();
++  await expect(redo).not.toHaveAttribute("aria-disabled");
++  await redo.click();
++  await expect(redo).toHaveAttribute("aria-disabled", "true");
++
++  await page.keyboard.press("Control+a");
++  expect(await page.evaluate(() => getSelection()?.toString() ?? "")).toBe("");
++
++  // The box just drawn is chosen; its Parameters go when the Programme has the whole window.
++  await page.getByRole("button", { name: "Leave the tool" }).click();
++  await clickAt(page, [15, 20]);
++  await expect(page.locator('[data-panel="right"]')).toBeVisible();
++  await page.locator(".tools-row").getByRole("button", { name: "Room list", exact: true }).click();
++  await expect(page.locator("[data-programme-empty]")).toHaveText(/^There is no programme yet/);
++  await expect(page.locator('[data-panel="right"]')).toBeHidden();
++  const fields = page.getByRole("group", { name: "New room" }).locator(".field");
++  const tops = await fields.evaluateAll((all) => all.map((f) => f.getBoundingClientRect()));
++  expect(tops.length).toBe(4);
++  for (const f of tops) {
++    expect(f.top).toBeCloseTo(tops[0]?.top ?? 0, 0);
++    expect(f.width).toBeLessThan(400);
++  }
++  await page.screenshot({ path: `${SCREENS}/frame-room-list.png` });
++});
+diff --git a/crates/core-model/src/command.rs b/crates/core-model/src/command.rs
+index 5f94acf5..fd907db5 100644
+--- a/crates/core-model/src/command.rs
++++ b/crates/core-model/src/command.rs
+@@ -1576,9 +1576,14 @@ impl Command {
+                     ),
+                 };
+                 let (Some(floors), Some(floor_height)) = (floors, floor_height) else {
+-                    return Err(invalid(
+-                        "set the sketch's floors and floor height before promoting it to an element",
+-                    ));
++                    let missing = match (floors, floor_height) {
++                        (None, None) => "floors and floor height",
++                        (None, _) => "floors",
++                        _ => "floor height",
++                    };
++                    return Err(invalid(&format!(
++                        "Type the {missing} of \"{label}\" in its Parameters before promoting it to an element"
++                    )));
+                 };
+                 parent_ok(m, "block", &o.parent)?;
+                 let n = Object {
+diff --git a/crates/core-model/tests/levels.rs b/crates/core-model/tests/levels.rs
+index 7a6d1fd1..2bf0d7b2 100644
+--- a/crates/core-model/tests/levels.rs
++++ b/crates/core-model/tests/levels.rs
+@@ -486,4 +486,9 @@ fn a_refused_promotion_says_element() {
+         &json!({"name": "sketch.promote", "version": 2, "args": {"id": SKETCH, "kind": "block"}}),
+     );
+     assert!(m.contains("before promoting it to an element"), "{m}");
++    // B0.26 F45: it names what is missing alone, and where it is typed.
++    assert!(
++        m.contains("Type the floors of \"Studio\" in its Parameters"),
++        "{m}"
++    );
+ }

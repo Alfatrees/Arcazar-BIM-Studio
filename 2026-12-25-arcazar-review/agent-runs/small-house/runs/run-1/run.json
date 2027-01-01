@@ -1,0 +1,513 @@
+{
+ "id": "9465284ed9294811a27fbc5f8aa41f97",
+ "request": "Read this brief into a programme, propose two options that keep the bye-law, say which limits matter, and recommend one.\n\nA house for a family of four on our plot of 9 m by 20 m. Ground floor: living room 200 sq ft, dining room 120 sq ft, kitchen 90 sq ft, one bedroom of 130 sq ft with an attached toilet of 40 sq ft, and covered parking for one car. First floor: a master bedroom of 160 sq ft with an attached toilet of 45 sq ft, a kids bedroom of 130 sq ft with an attached toilet of 40 sq ft, and a study of 80 sq ft. A terrace above. We do not want more than two floors.\n",
+ "state": "waiting",
+ "source": "panel",
+ "expired": false,
+ "round": 2,
+ "summary": "I recommend the compact house: it holds the programme in one element with 197.58 m² of floor area, against 201.14 m² for the house in two parts, and 354.00 m² is permitted. The check found no broken rule in either, but the split house depends on a gap between its parts that was not checked. Ground coverage is the design limit the compact house comes closest to, then floor area, then height; the road width has no margin over its minimum (clause 4.1.3). Before going further, please confirm the bye-law values, which are all unverified, ask the authority whether the height limit depends on stilts, and check parking, which gave no result. Please also confirm the sizes of the covered parking and the terrace, which the brief does not give; rooms, stairs, car porch and terrace are not drawn yet.",
+ "headline": "3 of 4 tasks made an option.",
+ "not_looked_at": [
+  "You wrote \"9 m\", and no check covers it",
+  "You wrote \"20 m\", and no check covers it"
+ ],
+ "proposal": {
+  "met": true,
+  "odd": [],
+  "notes": [
+   "On a condition: three floors at most, with stilts (clause 3.2.4.1)"
+  ],
+  "unmet": [],
+  "limits": {
+   "far": {
+    "used": 197.57999999999998,
+    "limit": 354.0,
+    "outcome": "pass"
+   },
+   "height": {
+    "used": 6.0,
+    "limit": 15.0,
+    "outcome": "pass"
+   },
+   "coverage": {
+    "used": 98.78999999999999,
+    "limit": 139.5,
+    "outcome": "pass"
+   }
+  },
+  "passed": true,
+  "figures": {
+   "met": true,
+   "share": 0.5581355932203389,
+   "unmet": [],
+   "floors": [
+    {
+     "floors": 2,
+     "elements": 1,
+     "floor_height": 3.0
+    }
+   ],
+   "elements": 1,
+   "floor_area": 197.57999999999998,
+   "permitted_floor_area": 354.0
+  },
+  "reasons": [],
+  "summary": null,
+  "findings": [],
+  "sequence": 1,
+  "unchecked": [],
+  "unverified": true
+ },
+ "error": null,
+ "created_at": "2026-12-25T00:39:55.168262+00:00",
+ "finished_at": null,
+ "base_option": "4a812588e93848fa859c9e82960903a7",
+ "can_go_back": false,
+ "tasks": [
+  {
+   "number": 0,
+   "round": 0,
+   "agent": "supervisor",
+   "agent_name": "Supervisor",
+   "agent_version": "afe8e1bcb36c",
+   "title": "Plan and recommend",
+   "state": "done",
+   "attempt": 1,
+   "steps": 3,
+   "last": {
+    "step": 3,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": null,
+   "recommended": false,
+   "result": null,
+   "changed_since": false,
+   "error": null
+  },
+  {
+   "number": 1,
+   "round": 1,
+   "agent": "brief-reader",
+   "agent_name": "Brief reader",
+   "agent_version": "2048bb3ba8f8",
+   "title": "Programme from the brief",
+   "state": "done",
+   "attempt": 1,
+   "steps": 4,
+   "last": {
+    "step": 4,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": "d38999f1d68a5a0fa7d2419d9aef7cb8",
+   "recommended": false,
+   "result": {
+    "met": true,
+    "odd": [],
+    "notes": [],
+    "unmet": [],
+    "limits": null,
+    "passed": true,
+    "changes": [
+     {
+      "tool": "programme.propose",
+      "option": "d38999f1d68a5a0fa7d2419d9aef7cb8",
+      "sequences": [
+       1
+      ]
+     },
+     {
+      "tool": "programme.propose",
+      "option": "d38999f1d68a5a0fa7d2419d9aef7cb8",
+      "sequences": [
+       2
+      ]
+     }
+    ],
+    "figures": {
+     "met": true,
+     "share": 0.0,
+     "unmet": [],
+     "floors": [],
+     "elements": 0,
+     "floor_area": 0.0,
+     "permitted_floor_area": 354.0
+    },
+    "reasons": [],
+    "summary": "Every room the brief names is now in the programme with its floor, including the covered parking and the terrace. The brief gives no size for the covered parking or the terrace, so the library's medium size was taken for both; please confirm or replace those sizes. The terrace has no storey in its row, because the brief only says it is above. These parts of the brief could not become rows: the plot size, the family the house is for, the wish for no more floors than the brief states, and the request for options that keep the bye-law, the limits that matter and a recommendation. The brief names no staircase and gives no share of circulation, so neither was added.",
+    "findings": [],
+    "sequence": 2,
+    "programme": {
+     "added": [
+      {
+       "area": 18.580608,
+       "name": "Living room",
+       "type": "Living room",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "living room 200 sq ft"
+      },
+      {
+       "area": 11.148364800000001,
+       "name": "Dining",
+       "type": "Dining",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "dining room 120 sq ft"
+      },
+      {
+       "area": 8.3612736,
+       "name": "Kitchen",
+       "type": "Kitchen",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "kitchen 90 sq ft"
+      },
+      {
+       "area": 12.077395200000002,
+       "name": "Bedroom",
+       "type": "Bedroom",
+       "count": 1,
+       "notes": [
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "one bedroom of 130 sq ft"
+      },
+      {
+       "area": 3.7161216,
+       "name": "Attached toilet",
+       "type": "Attached toilet",
+       "count": 1,
+       "notes": [
+        "One room is named: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "an attached toilet of 40 sq ft, and covered parking"
+      },
+      {
+       "area": 14.8644864,
+       "name": "Master bedroom",
+       "type": "Master bedroom",
+       "count": 1,
+       "notes": [
+        "One room is named: 1 is taken.",
+        "The storey “First floor” stands beside these words, not in them."
+       ],
+       "words": "a master bedroom of 160 sq ft"
+      },
+      {
+       "area": 4.1806368,
+       "name": "Attached toilet 2",
+       "type": "Attached toilet",
+       "count": 1,
+       "notes": [
+        "One room is named: 1 is taken.",
+        "The storey “First floor” stands beside these words, not in them."
+       ],
+       "words": "an attached toilet of 45 sq ft"
+      },
+      {
+       "area": 12.077395200000002,
+       "name": "Children's bedroom",
+       "type": "Children's bedroom",
+       "count": 1,
+       "notes": [
+        "One room is named: 1 is taken.",
+        "The storey “First floor” stands beside these words, not in them."
+       ],
+       "words": "a kids bedroom of 130 sq ft"
+      },
+      {
+       "area": 3.7161216,
+       "name": "Attached toilet 3",
+       "type": "Attached toilet",
+       "count": 1,
+       "notes": [
+        "One room is named: 1 is taken.",
+        "The storey “First floor” stands beside these words, not in them."
+       ],
+       "words": "an attached toilet of 40 sq ft, and a study"
+      },
+      {
+       "area": 27.0,
+       "name": "Terrace",
+       "type": "Terrace",
+       "count": 1,
+       "notes": [
+        "One room is named: 1 is taken.",
+        "No size was given: the library's size M is taken."
+       ],
+       "words": "A terrace above"
+      },
+      {
+       "area": 19.799999999999997,
+       "name": "Car porch",
+       "type": "Car porch",
+       "count": 1,
+       "notes": [
+        "No size was given: the library's size M is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "for one car"
+      },
+      {
+       "area": 7.4322432,
+       "name": "Study or home office",
+       "type": "Study or home office",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “First floor” stands beside these words, not in them."
+       ],
+       "words": "of 80 sq ft"
+      }
+     ],
+     "alone": true,
+     "refused": [
+      {
+       "why": "Another row already has these words, or some of them",
+       "code": "agents.programme.not_in_brief",
+       "words": "covered parking for one car"
+      },
+      {
+       "why": "Another row already has these words, or some of them",
+       "code": "agents.programme.not_in_brief",
+       "words": "a study of 80 sq ft"
+      }
+     ],
+     "circulation": null
+    },
+    "unchecked": [],
+    "unverified": false
+   },
+   "changed_since": false,
+   "error": null
+  },
+  {
+   "number": 2,
+   "round": 1,
+   "agent": "massing-designer",
+   "agent_name": "Massing designer",
+   "agent_version": "84ad9b7c1351",
+   "title": "Compact house",
+   "state": "done",
+   "attempt": 1,
+   "steps": 4,
+   "last": {
+    "step": 4,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": "cc4fa29268705ec78c56ec8f2f431d6e",
+   "recommended": true,
+   "result": {
+    "met": true,
+    "odd": [],
+    "notes": [
+     "On a condition: three floors at most, with stilts (clause 3.2.4.1)"
+    ],
+    "unmet": [],
+    "limits": {
+     "far": {
+      "used": 197.57999999999998,
+      "limit": 354.0,
+      "outcome": "pass"
+     },
+     "height": {
+      "used": 6.0,
+      "limit": 15.0,
+      "outcome": "pass"
+     },
+     "coverage": {
+      "used": 98.78999999999999,
+      "limit": 139.5,
+      "outcome": "pass"
+     }
+    },
+    "passed": true,
+    "changes": [
+     {
+      "tool": "massing.apply",
+      "option": "cc4fa29268705ec78c56ec8f2f431d6e",
+      "sequences": [
+       1
+      ]
+     }
+    ],
+    "figures": {
+     "met": true,
+     "share": 0.5581355932203389,
+     "unmet": [],
+     "floors": [
+      {
+       "floors": 2,
+       "elements": 1,
+       "floor_height": 3.0
+      }
+     ],
+     "elements": 1,
+     "floor_area": 197.57999999999998,
+     "permitted_floor_area": 354.0
+    },
+    "reasons": [],
+    "summary": "One element with a ground floor and a first floor is on the site. Floor area: 197.58 m², against 354.00 m² allowed at the base ratio. Ground coverage: 98.79 m², against a limit of 139.50 m²; as a share of the plot it is 54.9%. Height: 6.00 m, against a limit of 15.00 m. The proposal's outcome for the buildable shape inside the setbacks is pass.\n\nNo rule failed and the check lists none as unchecked. The bye-law values used are still marked unverified, so a person should confirm them. The height limit carries a condition: On a condition: three floors at most, with stilts (clause 3.2.4.1).\n\nNo rule kept the floor area from being larger. I sized it to the programme: the ground floor needs 73.68 m², car porch included, and one floor has 98.79 m². That allows about a third more for walls, stairs and passages, which is my own starting value. The floor-to-floor height is also a starting value, not a rule. Both floors are alike, so the first floor has more room than its programme of 42.27 m² needs.\n\nNothing is placed above the first floor, but I have no tool to make or check an open terrace, its parapet or a stair up to it. The car porch is only counted in the area; it is not drawn. Rooms are not laid out.",
+    "findings": [],
+    "sequence": 1,
+    "unchecked": [],
+    "unverified": true
+   },
+   "changed_since": false,
+   "error": null
+  },
+  {
+   "number": 3,
+   "round": 1,
+   "agent": "massing-designer",
+   "agent_name": "Massing designer",
+   "agent_version": "84ad9b7c1351",
+   "title": "House in two parts with a gap between",
+   "state": "done",
+   "attempt": 1,
+   "steps": 5,
+   "last": {
+    "step": 5,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": "821761087c8953b0a93e630213525c8e",
+   "recommended": false,
+   "result": {
+    "met": true,
+    "odd": [],
+    "notes": [
+     "On a condition: three floors at most, with stilts (clause 3.2.4.1)"
+    ],
+    "unmet": [],
+    "limits": {
+     "far": {
+      "used": 201.13999999999993,
+      "limit": 354.0,
+      "outcome": "pass"
+     },
+     "height": {
+      "used": 6.0,
+      "limit": 15.0,
+      "outcome": "pass"
+     },
+     "coverage": {
+      "used": 100.56999999728987,
+      "limit": 139.5,
+      "outcome": "pass"
+     }
+    },
+    "passed": true,
+    "changes": [
+     {
+      "tool": "massing.apply",
+      "option": "821761087c8953b0a93e630213525c8e",
+      "sequences": [
+       1,
+       2
+      ]
+     }
+    ],
+    "figures": {
+     "met": true,
+     "share": 0.56819209039548,
+     "unmet": [],
+     "floors": [
+      {
+       "floors": 2,
+       "elements": 2,
+       "floor_height": 3.0
+      }
+     ],
+     "elements": 2,
+     "floor_area": 201.13999999999993,
+     "permitted_floor_area": 354.0
+    },
+    "reasons": [],
+    "summary": "The model has 2 equal elements with open space between them, each with a ground floor and a first floor.\n\nFloor area: 201.14 m², limit 354.00 m². Coverage: 100.57 m², limit 139.50 m². Height: 6.00 m, limit 15.00 m. The check found no broken rule and listed none as unchecked, and the proposal passed its test for staying inside the buildable shape. The bye-law values are still unverified. The height limit carries a condition: On a condition: three floors at most, with stilts (clause 3.2.4.1).\n\nDistance between the elements: no result names a rule for it, so treat it as not checked. I chose a gap narrower than the tool's starting value, because at that value space limited the floor area. A person should confirm the distance the bye-law requires.\n\nSize: I chose the floor area to suit the programme; the bye-law did not limit it. Both floors are sized for the ground floor rooms and car porch, plus about a third for walls, stairs and passages. That third and the floor height are starting values, not rules.\n\nNot made or checked: light and air in the rooms, the rooms themselves, how they divide between the two parts, any link across the gap, the stairs and the car porch. Nothing is placed above the first floors, but the terraces are not drawn as spaces.",
+    "findings": [],
+    "sequence": 2,
+    "unchecked": [],
+    "unverified": true
+   },
+   "changed_since": false,
+   "error": null
+  },
+  {
+   "number": 4,
+   "round": 2,
+   "agent": "rule-adviser",
+   "agent_name": "Rule adviser",
+   "agent_version": "756cd3c15531",
+   "title": "Limits that matter for the compact house",
+   "state": "done",
+   "attempt": 2,
+   "steps": 4,
+   "last": {
+    "step": 4,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": null,
+   "recommended": false,
+   "result": {
+    "met": true,
+    "odd": [],
+    "notes": [
+     "On a condition: three floors at most, with stilts (clause 3.2.4.1)"
+    ],
+    "unmet": [],
+    "limits": {
+     "far": {
+      "used": 197.57999999999998,
+      "limit": 354.0,
+      "outcome": "pass"
+     },
+     "height": {
+      "used": 6.0,
+      "limit": 15.0,
+      "outcome": "pass"
+     },
+     "coverage": {
+      "used": 98.78999999999999,
+      "limit": 139.5,
+      "outcome": "pass"
+     }
+    },
+    "passed": true,
+    "changes": [],
+    "figures": null,
+    "reasons": [],
+    "summary": null,
+    "findings": [],
+    "sequence": null,
+    "unchecked": [],
+    "unverified": true,
+    "explanation": "The check found no broken rule, so I changed nothing.\n\nClosest to its limit: of the design's own limits, ground coverage, then floor area, then height. The road has no margin: 9.00 m wide, minimum 9.00 m (clause 4.1.3).\n\n- Coverage (clause 3.2.2.1): 98.79 m² of 139.50 m², the area left by the setbacks.\n- Floor area (clause 3.2.2.1): 197.58 m² of 354.00 m² at the base ratio.\n- Height (clause 3.2.4.1): 6.00 m of 15.00 m.\n- Setbacks (clause 3.2.4.1): front 3.00 m, sides 0.00 m, rear 1.50 m. The check gives no distances reached, only the area outside the setback lines: 0.00 m².\n- Parking: no result.\n\nHeight condition: \"three floors at most, with stilts\". It applies to this plot. The house has 2 floors, within the floor count. The model records no stilts, and the check does not settle whether the limit depends on them; ask the authority.\n\nUnverified: every value used above, plus the plot area limits and maximum floor area ratio.\n\nNot checked: parking, basement, distance between buildings and the fire safety certificate. Some clause notes were not checked either, including:\n- not checked: notes to clause 3.2.4.1 Note-2 (Not checked: whether the layout is already approved. Corner plot side setback: the front's is applied. In an approved layout that prescribes none, the note allows 1.5 m up to 500 m² of plot)\n- not checked: notes to clause 4.1.1(ii) (Not checked: Single unit: three or fewer storeys, height not exceeding 15 m (up to 3 independent units, one per floor).)"
+   },
+   "changed_since": false,
+   "error": null
+  }
+ ],
+ "usage": {
+  "calls": 20,
+  "tokens": 204482,
+  "most_tokens": 1500000
+ },
+ "test_model": false,
+ "own_plan": true,
+ "seconds": 131
+}

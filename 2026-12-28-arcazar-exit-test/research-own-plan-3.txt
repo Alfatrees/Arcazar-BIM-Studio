@@ -1,0 +1,33 @@
+Pune 202 {"job":{"id":"204881f5db764b9fa0af2aca4dd25c8f","kind":"rules.research","state":"queued","attempts":0,"max_attempts":3,"error":null,"has_result":false,"created_at":"2026-12-28T23:30:43.111509+00:00"}}
+## Pune succeeded None 97 s {'calls': 5, 'tokens': 134179, 'cost_usd': '0.000000'}
+  instrument: Unified Development Control and Promotion Regulations for Maharashtra State (UDCPR-2020) Updated as on 30th January, 2025 2025-01-30
+   setback.front 3.0 m | 6.2.1, Table No.6-D, Sr. No. 5, col. 5 | S1 unverified
+   setback.rear 1.5 m | 6.2.1, Table No.6-D, Sr. No. 5, col. 7 | S1 unverified
+   setback.side 1.5 m | 6.2.1, Table No.6-D, Sr. No. 5, col. 6 | S1 unverified
+   far.base 1.1 ratio | Reg. 6.3, Table 6-G, Sr. No. 2 | S1 unverified
+   height.max 24.0 m | Regulation 6.10(ii), roads less than 12.0 m | S1 unverified
+   room.min.bath.width 1.0 m | 9.4.1 (i) | S1 unverified
+   room.min.wc.width 0.9 m | 9.4.1 (ii) | S1 unverified
+   room.min.bath_wc.area 1.5 m2 | 9.4.1 (iii) | S1 unverified
+   room.min.bath_wc.width 1.0 m | 9.4.1 (iii) | S1 unverified
+  not found: []
+  nothing: []
+  links: [{'url': 'https://www.pmrda.gov.in/wp-content/uploads/2025/09/Updated-UDCPR-30.01.25.pdf', 'opened': True}] stopped: None
+Chennai 202 {"job":{"id":"6be8c04ddaa94d97b4fe4ae8e32f9d0f","kind":"rules.research","state":"queued","attempts":0,"max_attempts":3,"error":null,"has_result":false,"created_at":"2026-12-28T23:32:19.889846+00:00"}}
+## Chennai succeeded None 32 s {'calls': 1, 'tokens': 25129, 'cost_usd': '0.000000'}
+  instrument: None None None
+  not found: []
+  nothing: [{'topic': 'setbacks', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'floor area ratio and ground coverage', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'building height', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'minimum room sizes', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}]
+  links: [] stopped: None
+Gurugram 202 {"job":{"id":"b6e1fc1e11424e1b815fc829e4384540","kind":"rules.research","state":"queued","attempts":0,"max_attempts":3,"error":null,"has_result":false,"created_at":"2026-12-28T23:32:52.017683+00:00"}}
+## Gurugram succeeded None 24 s {'calls': 1, 'tokens': 18493, 'cost_usd': '0.000000'}
+  instrument: None None None
+  not found: []
+  nothing: [{'topic': 'setbacks', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'floor area ratio and ground coverage', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'building height', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'minimum room sizes', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}]
+  links: [] stopped: None
+Ahmedabad 202 {"job":{"id":"907a8fe99b9943f4bcf42d250cebc437","kind":"rules.research","state":"queued","attempts":0,"max_attempts":3,"error":null,"has_result":false,"created_at":"2026-12-28T23:33:16.146450+00:00"}}
+## Ahmedabad succeeded None 56 s {'calls': 1, 'tokens': 58107, 'cost_usd': '0.000000'}
+  instrument: None None None
+  not found: []
+  nothing: [{'topic': 'setbacks', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'floor area ratio and ground coverage', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'building height', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}, {'topic': 'minimum room sizes', 'reason': 'no text of the bye-law could be opened. Hand it in as a document'}]
+  links: [] stopped: None

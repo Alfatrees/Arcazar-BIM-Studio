@@ -1,0 +1,4 @@
+B 7 clicks 5 [data-do^="keep"] locator.click: Timeout 3000ms exceeded. download:  Rules Permitted
+B 8 clicks 2  download:  Rules Permitted
+B 9 clicks 1  download:  Rules Permitted
+B 10 clicks 1  download:  Rules Permitted

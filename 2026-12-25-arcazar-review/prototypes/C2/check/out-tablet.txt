@@ -1,0 +1,5 @@
+== tablet dark: 111 states, 3 findings, errors 0
+small 37x44 left sg "Metric" | site
+text out left sg "Metric" | site
+text out left sg "Feet and inches" | site
+still: model 79.5%; folded 85.2%

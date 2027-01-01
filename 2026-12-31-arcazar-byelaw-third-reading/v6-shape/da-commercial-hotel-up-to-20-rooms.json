@@ -1,0 +1,1232 @@
+{
+ "format": 1,
+ "header": {
+  "id": "IN-UP-DA-2025-commercial-hotel-up-to-20-rooms",
+  "version": "6",
+  "country": "IN",
+  "state": "Uttar Pradesh",
+  "regulatory_family": "IN-UP:DA-2025",
+  "authority": "every development authority",
+  "use_type": "commercial-hotel-up-to-20-rooms",
+  "building_category": "Commercial/ Office Buildings",
+  "instrument": "Uttar Pradesh Development Authority Building Construction and Development Byelaws 2025",
+  "notification": "GO 1323/2025",
+  "edition": "2025 (PRF3)",
+  "edition_date": "2025-07-03",
+  "researched": "2026-12-22",
+  "sources": [
+   {
+    "id": "S1",
+    "title": "Uttar Pradesh Development Authority Building Construction and Development Byelaws 2025, PRF3",
+    "order": "GO 1323/2025",
+    "url": "https://invest.up.gov.in/wp-content/uploads/2026/08/Model_Building_Byla_250826.pdf",
+    "archived_sha256": "7ec89255a728d84a1c2f3d96d32dfadacde6e0ca47d993ba12cc6f138aa4482e",
+    "retrieved": "2026-12-20"
+   },
+   {
+    "id": "S2",
+    "title": "Amendment of 21 November 2025 to the Byelaws 2025",
+    "order": "I/1150135/2025",
+    "url": "https://www.awasbandhu.in/public/uploads/2025/12/Amendment-Building-Bye-Laws-2025_101225.pdf",
+    "archived_sha256": "c7a9527518fb06220290b3a582827bc7233638308db8a990fdde1e68a817a3c2",
+    "retrieved": "2026-12-22"
+   },
+   {
+    "id": "S3",
+    "title": "Notification of 15 May 2026 amending the Byelaws 2025 (clauses 3.2.2.7 and 15.3.2)",
+    "order": "I/1327629/2026",
+    "url": "https://fsdafirozabad.com/pdf/2026-05-15%20(13)_merged.pdf",
+    "archived_sha256": "4b691a38f7c1783b8faca7635993c2d48d7428c8b5edc685144cf0d75dda419e",
+    "retrieved": "2026-12-22"
+   },
+   {
+    "id": "S4",
+    "title": "Clarification of 18 June 2026 on the Byelaws 2025",
+    "order": "I/1368225/2026",
+    "url": "https://fsdafirozabad.com/pdf/2026-06-18%20(4).pdf",
+    "archived_sha256": "305a3d65413333fedb32ed3222179b0803bfe5b4f58ce31edb39ed00e17e630a",
+    "retrieved": "2026-12-22"
+   },
+   {
+    "id": "S5",
+    "title": "Clarification of 21 November 2025 on the Byelaws 2025, in 22 points",
+    "order": "I/1150142/2025",
+    "url": "https://gdaghaziabad.in/wp-content/uploads/2025/11/22-11-2025.pdf",
+    "archived_sha256": "722b30151c9c814fdf4e4401481b523080d7ceaa737791858b9c7e73122b534c",
+    "retrieved": "2026-12-28"
+   }
+  ],
+  "corrects": [
+   "Version 3 did not say which values a second reading of the bye-law agrees with. Claude made both readings; no person has checked them.",
+   "Version 2 gave figures without saying whether the use is permitted on the plot and road.",
+   "From 15 m of height it could take the smaller of two setbacks, so the buildable area could be too large.",
+   "It gave no rear or side setback on plots below 300 m².",
+   "It did not ask for the front's setback along the second road of a corner plot.",
+   "It charged all extra floor area at the lower rate, premium floor area included.",
+   "Version 4 did not take in the clarification I/1150142/2025 of 21 November 2025, nor say that the policy of a township project may prevail.",
+   "Version 5 said what share of extra floor area is bought at the lower rate on a road below 12 m. The table of this use gives no extra floor area there, so nothing can be bought."
+  ],
+  "instrument_notes": [
+   {
+    "clause": "3.2.1 Note 2",
+    "text": "Amendment I/1150135/2025: in a built-up area where the road is under 4 m, a permit may be given if the plot's front is 2 m from the road's centre line. Shown, not applied."
+   },
+   {
+    "clause": "Sources",
+    "text": "The amendment I/1150135/2025 and the clarification I/1368225/2026 are scans. What this sheet takes from them was compared with a transcription made from the page images, not with the documents' own text. The clarification I/1150142/2025 and the order I/1236228/2026 are scans too, read from the page images by a fresh reader; no transcription of them is kept."
+   },
+   {
+    "clause": "1.3, 1.6",
+    "text": "Order I/1236228/2026 of 16 February 2026, to the authorities of Ghaziabad, Bulandshahr-Khurja, Prayagraj, Mathura-Vrindavan and Lucknow: these byelaws hold in projects approved under the Hi-Tech Township, Integrated Township and UP Township policies too, but where such a policy allows more floor area ratio, height or mixed use, the policy prevails. Not checked: whether the plot lies in such a project. The allotment or sale paper of the plot names it."
+   },
+   {
+    "clause": "3.2.1, 5.3.3",
+    "text": "§ 3.2.1 allows a road of 6 m in built-up areas for a hotel of up to 20 rooms; § 5.3.3 asks 9 m in residential areas for every hotel, and 12 m above 2000 m². Between the two the sheet says that it is not known."
+   },
+   {
+    "clause": "3.2.2",
+    "text": "Floor area is calculated telescopically (§ 3.2.2), but this use type's base FAR table changes with road width or area class rather than plot area alone, so the ratio in force is applied to the whole plot."
+   },
+   {
+    "clause": "9.2.3",
+    "text": "The § 9.2.3 table prints its maximum FAR column as a share of B1 in every row; read with its own columns it would be a share of B2 and B3. The sheet takes from that table only the share that is purchasable; for the maximum the chapter figures prevail (§ 9.2.3 Note-1)."
+   },
+   {
+    "clause": "3.2.1 hotels / 5.3.3",
+    "text": "Hotel roads: '< 2000' / '> 2000' leaves exactly 2000 sqm undefined (5.3.3 says 9 m 'up to 2000'); the sheet counts exactly 2000 sqm in the lower band. Hotels <20 rooms list '6 (Built-up)' but 5.3.3 says 9 m in residential areas."
+   },
+   {
+    "clause": "3.2.4.9, 1.2(m), 10.1.3",
+    "text": "The § 3.2.4.9 bands read 'from 15 to below 17.5' and so on, as the sheet reads ranges; the definition and § 10.1.3 say 'more than 15 m'. From 15 m the use type's own table and § 3.2.4.9 are both read and the larger setback is taken (its Note-5)."
+   }
+  ],
+  "not_expressed": [
+   {
+    "clause": "3.2.2.x Note",
+    "text": "Not checked: Max. FAR (MFAR) is computed per purchasable-FAR provisions of Chapter-9."
+   },
+   {
+    "clause": "3.2.4.3 Note-4",
+    "text": "Not checked: whether the layout is already approved. Corner plot side setback: the front's is applied. In an approved layout that prescribes none, the note allows 1.5 m up to 500 m² of plot and the table's side above that"
+   },
+   {
+    "clause": "3.2.3 Note (ii)-(iii)",
+    "text": "Not checked: Height is also governed by aerodrome orders, protected monument/heritage distance and airport funnel zone."
+   },
+   {
+    "clause": "5.3.1",
+    "text": "Not checked: Hotels on plots > 4000 sqm: 20% FAR for service apartments and 20% FAR for commercial."
+   },
+   {
+    "clause": "5.3.2",
+    "text": "Not checked: Minimum 6 rooms; up to 20 rooms no minimum plot; more than 20 rooms min plot 500 sqm."
+   },
+   {
+    "clause": "5.3.3",
+    "text": "Not checked: In residential areas: road 9 m for plots up to 2000 sqm, 12 m for plots > 2000 sqm."
+   }
+  ]
+ },
+ "values": [
+  {
+   "key": "plot.min_area",
+   "unit": "m2",
+   "clause": "3.2.1",
+   "page": "46",
+   "quote_sha256": "fb6a6ccea624922088e89b214ac555ef0cbe4aed72fecdaad4cf2bd2e1435299",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": "no_restriction",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
+  },
+  {
+   "key": "road.min_width",
+   "unit": "m",
+   "clause": "3.2.1",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "unverified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "plot_area": [
+      null,
+      2000.01
+     ],
+     "road_width": [
+      null,
+      9
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.1",
+     "page": "46",
+     "quote_sha256": "ab23667be6860f60ce767e38a7f9986a2cdf45dce14f1686d329a22a4da12bea",
+     "condition": "only outside residential areas; in them clause 5.3.3 asks for 9 m",
+     "value": 6
+    },
+    {
+     "plot_area": [
+      null,
+      2000.01
+     ],
+     "road_width": [
+      9,
+      null
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.1",
+     "page": "46",
+     "quote_sha256": "ab23667be6860f60ce767e38a7f9986a2cdf45dce14f1686d329a22a4da12bea",
+     "value": 6
+    },
+    {
+     "plot_area": [
+      2000.01,
+      null
+     ],
+     "road_width": [
+      null,
+      12
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.1",
+     "page": "46",
+     "quote_sha256": "ab23667be6860f60ce767e38a7f9986a2cdf45dce14f1686d329a22a4da12bea",
+     "condition": "only by the 6 m that clause 3.2.1 prints for this hotel; for a plot above 2,000 m² its next lines and clause 5.3.3 print 12 m",
+     "value": 6
+    },
+    {
+     "plot_area": [
+      2000.01,
+      null
+     ],
+     "road_width": [
+      12,
+      null
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.1",
+     "page": "46",
+     "quote_sha256": "ab23667be6860f60ce767e38a7f9986a2cdf45dce14f1686d329a22a4da12bea",
+     "value": 6
+    },
+    {
+     "plot_area": [
+      null,
+      2000.01
+     ],
+     "area_class": "non_built_up",
+     "clause": "3.2.1",
+     "page": "46",
+     "quote_sha256": "3f296928ce4efb833558e6cc9652f044d39b2932fac89058e2b5957d97761729",
+     "value": 9
+    },
+    {
+     "plot_area": [
+      2000.01,
+      null
+     ],
+     "area_class": "non_built_up",
+     "clause": "3.2.1",
+     "page": "46",
+     "quote_sha256": "6a1164576fe5450f58ae8b2bdd9b8142f98ceeab50ffd5d92b8bd697b22d7630",
+     "value": 12
+    }
+   ],
+   "note": "Not verified. For plot up to 2000 m², road below 9 m, built-up area; plot up to 2000 m², road from 9 m, built-up area: Clause 3.2.1 (PDF page 49) prints 6 m for this hotel in a built-up area, the zoning table 15.3.2 (page 163) 9 m; in a residential area clause 5.3.3 (page 94) asks 9 m. A road of 9 m meets all. For plot above 2000 m², road below 12 m, built-up area: Clause 3.2.1 (PDF page 49) prints both 6 m and 12 m for this hotel on a plot above 2000 m², clause 5.3.3 (page 94) 12 m. A road of 12 m meets all; below it the sheet says that it is not known."
+  },
+  {
+   "key": "coverage.max",
+   "unit": "fraction",
+   "clause": "3.2.2.3",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "area_class": "built_up",
+     "clause": "3.2.2.3",
+     "page": "50",
+     "quote_sha256": "7247164f3bf70e9943cdbab5392f4871d7396a38d13233a1da931c1605f28368",
+     "value": "after_setbacks"
+    },
+    {
+     "area_class": "non_built_up",
+     "clause": "3.2.2.3",
+     "page": "50",
+     "quote_sha256": "dd23979f9b3f8d9f426b250a2f8a472acf6e8428ec8956c85b698770bb0dac7f",
+     "value": "after_setbacks"
+    }
+   ],
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
+  },
+  {
+   "key": "far.base",
+   "unit": "ratio",
+   "clause": "3.2.2.3",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "road_width": [
+      null,
+      12
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.2.3",
+     "page": "50",
+     "quote_sha256": "f709e6367ad466597ccc07d211409e5b8a49db058bb028a1eab868a92ba7db07",
+     "value": 2
+    },
+    {
+     "road_width": [
+      12,
+      24
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.2.3",
+     "page": "50",
+     "quote_sha256": "f3e9b3168a842516aa12367320d548b580b8ebb291cc68c7177c2eab71b4f666",
+     "value": 2
+    },
+    {
+     "road_width": [
+      24,
+      45
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.2.3",
+     "page": "50",
+     "quote_sha256": "fa06eafd93dd469732f3c06efa924787107213e02bf19ef5e6774cf9d4bddbb8",
+     "value": 2
+    },
+    {
+     "road_width": [
+      45,
+      null
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.2.3",
+     "page": "50",
+     "quote_sha256": "4bfd77b57eb4b2dcf766b3287a2ba9d5ed06743a2c6c6701df35f94b5e3d93ce",
+     "value": 2
+    },
+    {
+     "road_width": [
+      null,
+      12
+     ],
+     "area_class": "non_built_up",
+     "clause": "3.2.2.3",
+     "page": "50",
+     "quote_sha256": "3be3ecab7bbebb86a60499df4a5c093abf78b180b2061614e20c6d03c4368803",
+     "value": 2.5
+    },
+    {
+     "road_width": [
+      12,
+      24
+     ],
+     "area_class": "non_built_up",
+     "clause": "3.2.2.3",
+     "page": "50",
+     "quote_sha256": "669c3b29b89b2f470abdbd3d5b8bfbb2812a489ff300af2570f1434befcd411c",
+     "value": 2.5
+    },
+    {
+     "road_width": [
+      24,
+      45
+     ],
+     "area_class": "non_built_up",
+     "clause": "3.2.2.3",
+     "page": "50",
+     "quote_sha256": "36a8c70a4957cf163aacb47fd76cec1dcb019600d5e07b6fec953981fad42acd",
+     "value": 2.5
+    },
+    {
+     "road_width": [
+      45,
+      null
+     ],
+     "area_class": "non_built_up",
+     "clause": "3.2.2.3",
+     "page": "51",
+     "quote_sha256": "c9498265d02388360b986e073c739431e32bb289c4bcc221746b9f26d8dc1168",
+     "value": 2.5
+    }
+   ],
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
+  },
+  {
+   "key": "far.max",
+   "unit": "ratio",
+   "clause": "3.2.2.3",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "road_width": [
+      null,
+      12
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.2.3",
+     "page": "50",
+     "quote_sha256": "f709e6367ad466597ccc07d211409e5b8a49db058bb028a1eab868a92ba7db07",
+     "value": 2
+    },
+    {
+     "road_width": [
+      12,
+      24
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.2.3",
+     "page": "50",
+     "quote_sha256": "f3e9b3168a842516aa12367320d548b580b8ebb291cc68c7177c2eab71b4f666",
+     "value": 4
+    },
+    {
+     "road_width": [
+      24,
+      45
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.2.3",
+     "page": "50",
+     "quote_sha256": "fa06eafd93dd469732f3c06efa924787107213e02bf19ef5e6774cf9d4bddbb8",
+     "value": 7
+    },
+    {
+     "road_width": [
+      45,
+      null
+     ],
+     "area_class": "built_up",
+     "clause": "3.2.2.3",
+     "page": "50",
+     "quote_sha256": "4bfd77b57eb4b2dcf766b3287a2ba9d5ed06743a2c6c6701df35f94b5e3d93ce",
+     "value": "no_restriction"
+    },
+    {
+     "road_width": [
+      null,
+      12
+     ],
+     "area_class": "non_built_up",
+     "clause": "3.2.2.3",
+     "page": "50",
+     "quote_sha256": "3be3ecab7bbebb86a60499df4a5c093abf78b180b2061614e20c6d03c4368803",
+     "value": 2.5
+    },
+    {
+     "road_width": [
+      12,
+      24
+     ],
+     "area_class": "non_built_up",
+     "clause": "3.2.2.3",
+     "page": "50",
+     "quote_sha256": "669c3b29b89b2f470abdbd3d5b8bfbb2812a489ff300af2570f1434befcd411c",
+     "value": 5
+    },
+    {
+     "road_width": [
+      24,
+      45
+     ],
+     "area_class": "non_built_up",
+     "clause": "3.2.2.3",
+     "page": "50",
+     "quote_sha256": "36a8c70a4957cf163aacb47fd76cec1dcb019600d5e07b6fec953981fad42acd",
+     "value": 8.75
+    },
+    {
+     "road_width": [
+      45,
+      null
+     ],
+     "area_class": "non_built_up",
+     "clause": "3.2.2.3",
+     "page": "51",
+     "quote_sha256": "c9498265d02388360b986e073c739431e32bb289c4bcc221746b9f26d8dc1168",
+     "value": "no_restriction"
+    }
+   ],
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31",
+   "note": "For road from 12 to below 24 m, built-up area: A road of exactly 12 m stands in two columns of the table of this use, with 4.00 and 2.00 (PDF page 95). It belongs to the wider one, 4.00: clause 9.2.1(ii) (PDF page 119) says “12 m and above”, and so do the tables of chapter 3. For road from 12 to below 24 m, non-built-up area: A road of exactly 12 m stands in two columns of the table of this use, with 5.00 and 2.50 (PDF page 95). It belongs to the wider one, 5.00: clause 9.2.1(ii) (PDF page 119) says “12 m and above”, and so do the tables of chapter 3."
+  },
+  {
+   "key": "height.max",
+   "unit": "m",
+   "clause": "3.2.3",
+   "page": "59",
+   "quote_sha256": "81c5e98a07a3b11bdcc397a7d5fa7c54cd160b0a4512411d7e08a9ed3f3d155d",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": "no_restriction",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
+  },
+  {
+   "key": "setback.front",
+   "unit": "m",
+   "clause": "3.2.4.3; 3.2.4.9",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "plot_area": [
+      null,
+      100
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "46f3fafe2773022780f307a0742f78e9d461f09823e7f7f18566a2660e90ba44",
+     "value": 1.5
+    },
+    {
+     "plot_area": [
+      100,
+      300
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "c9a45e22bc0bcae127aea965423bf8b6f18268d0acaddb797799209570f13124",
+     "value": 3
+    },
+    {
+     "plot_area": [
+      300,
+      1000
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "87e00fae030a8d374ba5bfac4693012c00a3ea292a40da573bec7f7690f49f79",
+     "value": 4.5
+    },
+    {
+     "plot_area": [
+      1000,
+      3000
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "007d7940956961394351ba9bcb0f5b097fc74ea3deafd915526b9c06be13ed35",
+     "value": 6
+    },
+    {
+     "plot_area": [
+      3000,
+      null
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "9d7d0faa5b43fa54c973cc25fad59474c0b6ec4d32a024faa6b9ab7ae5d03732",
+     "value": 12
+    },
+    {
+     "height": [
+      15,
+      17.5
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "753cc1d59f48c09ba9420ac3d28dbd46926110c2dc34b3c1198a0bb6228978c0",
+     "value": 5
+    },
+    {
+     "height": [
+      17.5,
+      21
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "4b19c1e328ac8e811bbf4d77a058ac2ea9783006f6467dccc73c42c4bc9da4c9",
+     "value": 6
+    },
+    {
+     "height": [
+      21,
+      27
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "d96bc74d5278ec9e8ce8a8b81bf58ccef1320ef749d464fbe30ca0aab0e8e65e",
+     "value": 7
+    },
+    {
+     "height": [
+      27,
+      33
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "965fa65700efeabff4f8bd096aa21a958da56c929feb621713a917c7ea1ad014",
+     "value": 8
+    },
+    {
+     "height": [
+      33,
+      39
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "9c7eda4aa3d44d3c810a147ff7879b02d4474f38d87c1f37ac8e47f2f56a0bba",
+     "value": 9
+    },
+    {
+     "height": [
+      39,
+      45
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "9e5319d0c4069767fcc579994c2e0aea9278dd5117376e94cc01cdc4867f265d",
+     "value": 10
+    },
+    {
+     "height": [
+      45,
+      51
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "ed211df03a1251e7612eaeef4c6ad828ff22c2913754f282b59f9b669c261ae8",
+     "value": 11
+    },
+    {
+     "height": [
+      51,
+      null
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
+     "value": 15
+    }
+   ],
+   "method": "largest",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
+  },
+  {
+   "key": "setback.rear",
+   "unit": "m",
+   "clause": "3.2.4.3; 3.2.4.9",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "plot_area": [
+      null,
+      100
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "46f3fafe2773022780f307a0742f78e9d461f09823e7f7f18566a2660e90ba44",
+     "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)",
+     "value": 0
+    },
+    {
+     "plot_area": [
+      100,
+      300
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "c9a45e22bc0bcae127aea965423bf8b6f18268d0acaddb797799209570f13124",
+     "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)",
+     "value": 0
+    },
+    {
+     "plot_area": [
+      300,
+      1000
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "87e00fae030a8d374ba5bfac4693012c00a3ea292a40da573bec7f7690f49f79",
+     "value": 3
+    },
+    {
+     "plot_area": [
+      1000,
+      3000
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "007d7940956961394351ba9bcb0f5b097fc74ea3deafd915526b9c06be13ed35",
+     "value": 3
+    },
+    {
+     "plot_area": [
+      3000,
+      null
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "9d7d0faa5b43fa54c973cc25fad59474c0b6ec4d32a024faa6b9ab7ae5d03732",
+     "value": 6
+    },
+    {
+     "height": [
+      15,
+      17.5
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "753cc1d59f48c09ba9420ac3d28dbd46926110c2dc34b3c1198a0bb6228978c0",
+     "value": 5
+    },
+    {
+     "height": [
+      17.5,
+      21
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "4b19c1e328ac8e811bbf4d77a058ac2ea9783006f6467dccc73c42c4bc9da4c9",
+     "value": 6
+    },
+    {
+     "height": [
+      21,
+      27
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "d96bc74d5278ec9e8ce8a8b81bf58ccef1320ef749d464fbe30ca0aab0e8e65e",
+     "value": 7
+    },
+    {
+     "height": [
+      27,
+      33
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "965fa65700efeabff4f8bd096aa21a958da56c929feb621713a917c7ea1ad014",
+     "value": 8
+    },
+    {
+     "height": [
+      33,
+      39
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "9c7eda4aa3d44d3c810a147ff7879b02d4474f38d87c1f37ac8e47f2f56a0bba",
+     "value": 9
+    },
+    {
+     "height": [
+      39,
+      45
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "9e5319d0c4069767fcc579994c2e0aea9278dd5117376e94cc01cdc4867f265d",
+     "value": 10
+    },
+    {
+     "height": [
+      45,
+      51
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "ed211df03a1251e7612eaeef4c6ad828ff22c2913754f282b59f9b669c261ae8",
+     "value": 11
+    },
+    {
+     "height": [
+      51,
+      null
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
+     "value": 12
+    }
+   ],
+   "method": "largest",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
+  },
+  {
+   "key": "setback.side_1",
+   "unit": "m",
+   "clause": "3.2.4.3; 3.2.4.9",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "plot_area": [
+      null,
+      100
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "46f3fafe2773022780f307a0742f78e9d461f09823e7f7f18566a2660e90ba44",
+     "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)",
+     "value": 0
+    },
+    {
+     "plot_area": [
+      100,
+      300
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "c9a45e22bc0bcae127aea965423bf8b6f18268d0acaddb797799209570f13124",
+     "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)",
+     "value": 0
+    },
+    {
+     "plot_area": [
+      300,
+      1000
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "87e00fae030a8d374ba5bfac4693012c00a3ea292a40da573bec7f7690f49f79",
+     "value": 1.5
+    },
+    {
+     "plot_area": [
+      1000,
+      3000
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "007d7940956961394351ba9bcb0f5b097fc74ea3deafd915526b9c06be13ed35",
+     "value": 3
+    },
+    {
+     "plot_area": [
+      3000,
+      null
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "9d7d0faa5b43fa54c973cc25fad59474c0b6ec4d32a024faa6b9ab7ae5d03732",
+     "value": 6
+    },
+    {
+     "height": [
+      15,
+      17.5
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "753cc1d59f48c09ba9420ac3d28dbd46926110c2dc34b3c1198a0bb6228978c0",
+     "value": 5
+    },
+    {
+     "height": [
+      17.5,
+      21
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "4b19c1e328ac8e811bbf4d77a058ac2ea9783006f6467dccc73c42c4bc9da4c9",
+     "value": 6
+    },
+    {
+     "height": [
+      21,
+      27
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "d96bc74d5278ec9e8ce8a8b81bf58ccef1320ef749d464fbe30ca0aab0e8e65e",
+     "value": 7
+    },
+    {
+     "height": [
+      27,
+      33
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "965fa65700efeabff4f8bd096aa21a958da56c929feb621713a917c7ea1ad014",
+     "value": 8
+    },
+    {
+     "height": [
+      33,
+      39
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "9c7eda4aa3d44d3c810a147ff7879b02d4474f38d87c1f37ac8e47f2f56a0bba",
+     "value": 9
+    },
+    {
+     "height": [
+      39,
+      45
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "9e5319d0c4069767fcc579994c2e0aea9278dd5117376e94cc01cdc4867f265d",
+     "value": 10
+    },
+    {
+     "height": [
+      45,
+      51
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "ed211df03a1251e7612eaeef4c6ad828ff22c2913754f282b59f9b669c261ae8",
+     "value": 11
+    },
+    {
+     "height": [
+      51,
+      null
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
+     "value": 12
+    }
+   ],
+   "method": "largest",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
+  },
+  {
+   "key": "setback.side_2",
+   "unit": "m",
+   "clause": "3.2.4.3; 3.2.4.9",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "plot_area": [
+      null,
+      100
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "46f3fafe2773022780f307a0742f78e9d461f09823e7f7f18566a2660e90ba44",
+     "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)",
+     "value": 0
+    },
+    {
+     "plot_area": [
+      100,
+      300
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "c9a45e22bc0bcae127aea965423bf8b6f18268d0acaddb797799209570f13124",
+     "condition": "only if every room gets the light and air the bye-law asks for and the ground floor covers no more than 500 m² (Note 1)",
+     "value": 0
+    },
+    {
+     "plot_area": [
+      300,
+      1000
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "87e00fae030a8d374ba5bfac4693012c00a3ea292a40da573bec7f7690f49f79",
+     "value": 1.5
+    },
+    {
+     "plot_area": [
+      1000,
+      3000
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "007d7940956961394351ba9bcb0f5b097fc74ea3deafd915526b9c06be13ed35",
+     "value": 3
+    },
+    {
+     "plot_area": [
+      3000,
+      null
+     ],
+     "clause": "3.2.4.3",
+     "page": "62",
+     "quote_sha256": "9d7d0faa5b43fa54c973cc25fad59474c0b6ec4d32a024faa6b9ab7ae5d03732",
+     "value": 6
+    },
+    {
+     "height": [
+      15,
+      17.5
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "753cc1d59f48c09ba9420ac3d28dbd46926110c2dc34b3c1198a0bb6228978c0",
+     "value": 5
+    },
+    {
+     "height": [
+      17.5,
+      21
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "4b19c1e328ac8e811bbf4d77a058ac2ea9783006f6467dccc73c42c4bc9da4c9",
+     "value": 6
+    },
+    {
+     "height": [
+      21,
+      27
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "d96bc74d5278ec9e8ce8a8b81bf58ccef1320ef749d464fbe30ca0aab0e8e65e",
+     "value": 7
+    },
+    {
+     "height": [
+      27,
+      33
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "965fa65700efeabff4f8bd096aa21a958da56c929feb621713a917c7ea1ad014",
+     "value": 8
+    },
+    {
+     "height": [
+      33,
+      39
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "9c7eda4aa3d44d3c810a147ff7879b02d4474f38d87c1f37ac8e47f2f56a0bba",
+     "value": 9
+    },
+    {
+     "height": [
+      39,
+      45
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "9e5319d0c4069767fcc579994c2e0aea9278dd5117376e94cc01cdc4867f265d",
+     "value": 10
+    },
+    {
+     "height": [
+      45,
+      51
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "ed211df03a1251e7612eaeef4c6ad828ff22c2913754f282b59f9b669c261ae8",
+     "value": 11
+    },
+    {
+     "height": [
+      51,
+      null
+     ],
+     "clause": "3.2.4.9",
+     "page": "63",
+     "quote_sha256": "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851",
+     "value": 12
+    }
+   ],
+   "method": "largest",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
+  },
+  {
+   "key": "plot.max_area",
+   "unit": "m2",
+   "clause": "3.2.1",
+   "page": "46",
+   "quote_sha256": "fb6a6ccea624922088e89b214ac555ef0cbe4aed72fecdaad4cf2bd2e1435299",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": "no_restriction",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
+  },
+  {
+   "key": "far.purchasable.factor",
+   "unit": "ratio",
+   "clause": "9.2.5",
+   "page": "118",
+   "quote_sha256": "d7916eb2cdc536a4ea16183771432717b81156a275cd0241b3c5fd203fd3c831",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 0.4,
+   "note": "Factor P for Hotels; the charge is C = Le × Rc × P (§ 9.2.5).",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
+  },
+  {
+   "key": "far.purchasable.share",
+   "unit": "fraction",
+   "clause": "9.2.3",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "rows": [
+    {
+     "road_width": [
+      null,
+      12
+     ],
+     "clause": "9.2.3",
+     "page": "116",
+     "quote_sha256": "e113efb870f47973e1e35837bf42f3fd35cf0b107adc3a92d18e0a1dd15cc609",
+     "value": 0
+    },
+    {
+     "road_width": [
+      12,
+      24
+     ],
+     "clause": "9.2.3",
+     "page": "116",
+     "quote_sha256": "901cd7168c98ff86f7c0c657c9078cfcc2b6b7264242c30aec1f7fe444bf8b61",
+     "value": 0.5
+    },
+    {
+     "road_width": [
+      24,
+      45
+     ],
+     "clause": "9.2.3",
+     "page": "116",
+     "quote_sha256": "54fe36174e634b7f15cf9ee60f71080d73444b4c4094890cb0bfad76cca1528b",
+     "value": 1.0
+    },
+    {
+     "road_width": [
+      45,
+      null
+     ],
+     "clause": "9.2.3",
+     "page": "116",
+     "quote_sha256": "e4fe0a8c82606f467f91d2b9b347bad36e56d25390277f71c1a9571fe40564ac",
+     "value": 1.0
+    }
+   ],
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31",
+   "note": "For road below 12 m: The table of this use prints no floor area above the base on a road below 12 m, so nothing can be bought: by § 9.2.3 Note-1 the figures of the use's own chapter go before the general table (PDF page 119). For road from 12 to below 24 m: A road of exactly 12 m stands in two rows of § 9.2.3 (PDF page 119), 50 % and 20 %. It belongs to the row from 12 m, 50 %: clause 9.2.1(ii) on the same page says “12 m and above”."
+  },
+  {
+   "key": "far.purchasable.min_road",
+   "unit": "m",
+   "clause": "9.2.1(ii)",
+   "page": "116",
+   "quote_sha256": "1f19a9ce14bf5ab3afe1b16a96701c43c4829b1aa4daa996a204d5e761cb9ff4",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 12,
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-25"
+  },
+  {
+   "key": "setback.second_road",
+   "unit": "m",
+   "clause": "3.2.4.3 Note 4",
+   "page": "62",
+   "quote_sha256": "0e60e372047604e5e2784b9d1ce6ed7d4f286a34e66ac028814b24b143d7bac8",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": "front",
+   "note": "For new layouts. In a layout already approved that prescribes no setback, the note allows a side of 1.5 m on a corner plot up to 500 m², and the side of the table above that. The sheet keeps the front's, the larger.",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
+  },
+  {
+   "key": "high_rise.threshold",
+   "unit": "m",
+   "clause": "1.2(m); 10.1.3(a)",
+   "page": "9",
+   "quote_sha256": "cd979c1284f3f077b867a49daf2341c1c83f9ea87c4d191841fe61ebbbe4bd57",
+   "source": "S1",
+   "adoption": "statutory",
+   "assurance": "A1",
+   "status": "verified",
+   "read": "2026-12-20",
+   "recheck_due": "2027-06-20",
+   "value": 15,
+   "guidance": {
+    "source": "NBCS 2026 (SP 7:2026)",
+    "value": 24,
+    "clause": "Part F, 2.39 (High Rise Building: 24 m or above, irrespective of occupancy); guidance only, Part F says it is for guidance and referral"
+   },
+   "note": "15 m without stilt and 17.5 m with stilt (definition 1.2(m)); § 10.1.3(a) asks a fire safety certificate above 15 m. The bye-laws cite the National Building Code as amended from time to time, not a named edition. Recorded and shown, applied from B1.",
+   "confirmed_by": "Claude, second reading",
+   "confirmed_on": "2026-12-31"
+  }
+ ]
+}

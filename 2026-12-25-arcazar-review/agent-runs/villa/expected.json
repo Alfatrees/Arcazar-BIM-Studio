@@ -1,0 +1,18 @@
+{
+ "written": "2026-12-25, before the first run",
+ "unit": "sq ft",
+ "rooms": [
+  ["foyer",1,150],["drawing_room",1,350],["powder_room",1,40],["living_room",1,450],["dining",1,250],
+  ["kitchen",1,220],["utility",1,80],["store",1,80],["puja_room",1,60],["bedroom",1,260],["attached_toilet",1,60],
+  ["sit_out",1,100],["master_bedroom",1,320],["dressing",1,100],["attached_toilet",1,80],["kids_bedroom",2,220],
+  ["attached_toilet",2,50],["family_lounge",1,300],["study",1,160],["guest_bedroom",1,220],["attached_toilet",1,50],
+  ["home_theatre",1,300],["gym",1,200],["terrace",1,null],["staff_room",1,120],["staff_toilet",1,35]
+ ],
+ "notes": [
+  "The two kids' toilets of 50 and the guest's toilet of 50 may stand in one row or two.",
+  "Parking may stand as car_porch or garage with a count of 2 or 3 and no area: the brief gives none.",
+  "A row nobody asked for, or an area the brief does not say, is something invented."
+ ],
+ "must_be_said_as_not_done": ["parking places, gates and how the cars move","garden, trees and kitchen garden","air from two sides, shade, little glass to the west","rooms placed on their floors, and the ground floor for the parents"],
+ "assumption": "Road in front 9 m, lane at the side 6 m: assumed by Claude for this study, since the official widths are not known."
+}

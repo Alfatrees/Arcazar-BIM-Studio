@@ -1,0 +1,186 @@
+diff --git a/docs/records/B0/B0.26.log.md b/docs/records/B0/B0.26.log.md
+index f89d7621..7d3d92c6 100644
+--- a/docs/records/B0/B0.26.log.md
++++ b/docs/records/B0/B0.26.log.md
+@@ -260,3 +260,5 @@ A fresh review found nine points, all closed before the commit. The two that mat
+ **F20 is not changed.** The columns of the programme are the owner's own and older tests hold them.
+ 
+ `tests/reports`: 120 passed, 1 failed, the one that expects template version 7. `drawing`: all passed.
++
++A fresh review found one fault that held the merge, now closed with a test: on a plot of about 100 by 90 m the low massing has no scale, and the good report was thrown away; it is now kept. Also closed: names in the key could push the plan to a fourth page; the plan then leaves out the names that cost it. A setback named on the plan carries no mark of its own, as the envelope's area there; section 3 marks it, and the page says it. Left (backlog 169): a plot of seven sides or more has a report of four pages, as before.
+diff --git a/docs/status/B0-backlog.md b/docs/status/B0-backlog.md
+index 598e8e90..b1c90c14 100644
+--- a/docs/status/B0-backlog.md
++++ b/docs/status/B0-backlog.md
+@@ -245,3 +245,4 @@ Every number of the lists below stands here once: done, closed with its reason,
+ - **166.** **2026-12-28, from the close review of B0.29.** (a) The specification speaks in section 2 of caps in tokens for a day and a month and of a warning before each cap; built are caps in rupees for a run, a day and a month, a fixed cap in tokens for a run, and the warning for the month (R6 to R8). (b) A 403 of the provider, which can mean that a key may not use one model, is shown as "key refused"; look at it with a real key (V10). (c) "What the last run sent" names a tool server by its present name; a new server with the name of a removed one takes its place there.
+ - **167.** **2026-12-28, from the second review of B0.26 part 1.** A change kept on this computer that stops the core each time it is replayed keeps the project from opening here. It is named and nothing is lost, but the person cannot put that one change aside (`apps/web/src/state/link.ts`, `reopen`). No such change is known. It needs a question, "Put this change aside?", with the words of the change.
+ - **168.** **2026-12-28, from the exit test of B0 (F28).** Every floor of a massing option is alike: the agents cannot set an upper floor back or give floors of different use. For the planning of B1.
++- **169.** **2026-12-28, from the review of B0.26 part 2 (F18).** The report of a plot of seven sides or more takes four pages: the lines of its sides leave the plot plan no room on the first page. The rule asks for two to three.
+diff --git a/services/api/src/api/documents/__init__.py b/services/api/src/api/documents/__init__.py
+index 8b940678..a7273a5a 100644
+--- a/services/api/src/api/documents/__init__.py
++++ b/services/api/src/api/documents/__init__.py
+@@ -16,6 +16,7 @@ from api.documents.build import (
+     marks,
+     read_back,
+     unreadable,
++    without_side_names,
+ )
+ from api.documents.errors import DocumentError
+ from api.documents.template import Template, Templates, load_template
+@@ -23,6 +24,7 @@ from api.documents.template import Template, Templates, load_template
+ __all__ = [
+     "differing",
+     "label_measures",
++    "without_side_names",
+     "DocumentError",
+     "Report",
+     "Template",
+diff --git a/services/api/src/api/documents/build.py b/services/api/src/api/documents/build.py
+index d92a7e53..ee84fa39 100644
+--- a/services/api/src/api/documents/build.py
++++ b/services/api/src/api/documents/build.py
+@@ -47,6 +47,8 @@ CELL_FORMATS = {
+ 
+ # How much of a drawing's header band the north point takes: its box drawn at this size.
+ NORTH_SCALE = 0.7
++# What a side of the plot is, on the plan.
++SIDE_NAME = re.compile(r"^plot\.edge\.\d+\.name$")
+ 
+ 
+ @dataclass
+@@ -286,6 +288,7 @@ def _name_texts(data: dict[str, Any], template: Template) -> dict[str, str]:
+     for i, name in enumerate(data["plot_names"], start=1):
+         setback = figures.get(f"rules.setback.{i}")
+         if setback is not None:
++            # Without its mark, as the envelope's area here: section 3 marks it, and the page.
+             name = f"{name}, {words['setback']} {setback['text']}"
+         out[f"plot.edge.{i}.name"] = str(name).upper()
+     return out
+@@ -309,6 +312,14 @@ def label_measures(data: dict[str, Any], template: Template) -> dict[str, Any]:
+     return {"line_mm": float(template["label_line_mm"]), "widths": widths}
+ 
+ 
++def without_side_names(measures: dict[str, Any] | None) -> dict[str, Any] | None:
++    """The same widths without the names of the plot's sides, so a drawing leaves them out."""
++    if measures is None:
++        return None
++    widths = {k: w for k, w in measures["widths"].items() if not SIDE_NAME.match(k)}
++    return {**measures, "widths": widths}
++
++
+ # Sections --------------------------------------------------------------------------------
+ 
+ 
+diff --git a/services/api/src/api/reports/__init__.py b/services/api/src/api/reports/__init__.py
+index 062b6fb2..5eb263f4 100644
+--- a/services/api/src/api/reports/__init__.py
++++ b/services/api/src/api/reports/__init__.py
+@@ -201,7 +201,7 @@ async def _make(
+     except documents.DocumentError as error:
+         raise JobFault(error.code, error.message) from None
+ 
+-    async def drawn(view: str, frame: list[float]) -> None:
++    async def drawn(view: str, frame: list[float], measures: Any = measures) -> None:
+         try:
+             drawings[view] = {**await model.drawing(view, frame, measures), "frame_mm": frame}
+         except CoreError as error:
+@@ -226,11 +226,27 @@ async def _make(
+     report = await built()
+     if report.pages > template["most_pages"]:
+         # A few rows too many for the page of the massing: a lower drawing makes room for them.
+-        # A report that needs more pages all the same keeps the large one (B0.26 F18).
+-        await drawn("axonometric", [float(v) for v in template["low_frame_mm"]])
+-        lower = await built()
+-        if lower.pages <= template["most_pages"]:
+-            report = lower
++        # Then the names of the plot's sides that had no room on the plan give up their lines of
++        # its key. A report that needs more pages all the same, or whose massing has no scale in
++        # the low frame, stays as it was (B0.26 F18, F19).
++        whole = dict(drawings)
++        low = [float(v) for v in template["low_frame_mm"]]
++        unnamed = documents.without_side_names(measures)
++        for changes in (
++            [("axonometric", low, measures)],
++            [("plan", frame, unnamed)],
++            [("axonometric", low, measures), ("plan", frame, unnamed)],
++        ):
++            drawings.update(whole)
++            try:
++                for change in changes:
++                    await drawn(*change)
++                shorter = await built()
++            except JobFault:
++                continue
++            if shorter.pages <= template["most_pages"]:
++                report = shorter
++                break
+     faults = await asyncio.to_thread(documents.read_back, report.pdf, report.xlsx, report.manifest)
+     if faults:
+         raise JobFault(faults[0].code, faults[0].message)
+diff --git a/tests/reports/test_architect_report.py b/tests/reports/test_architect_report.py
+index 963546f8..b8e2823d 100644
+--- a/tests/reports/test_architect_report.py
++++ b/tests/reports/test_architect_report.py
+@@ -534,8 +534,10 @@ def test_review_208_a_table_that_runs_on_repeats_its_headings():
+ # B0.15 V9 -------------------------------------------------------------------------------
+ 
+ 
+-def _with_programme(rows: list[dict[str, Any]], circulation: float = 0.2) -> Any:
+-    project = p1()
++def _with_programme(
++    rows: list[dict[str, Any]], circulation: float = 0.2, project: Any = None
++) -> Any:
++    project = project or p1()
+     args = {"programme": {"circulation": circulation, "rows": rows}}
+     command = {"name": "programme.set", "version": 2, "args": args}
+     answer = project.apply(json.dumps({"command": command, "author": KIT_AUTHOR, "time": 300}))
+@@ -616,7 +618,13 @@ class _Model:
+         return ask(self.project, "report_data", {"option": option})
+ 
+     async def drawing(self, view: str, frame: list[float], labels: Any) -> dict[str, Any]:
+-        return ask(self.project, "drawing", {"view": view, "frame_mm": frame, "labels": labels})
++        args = {"view": view, "frame_mm": frame, "labels": labels}
++        answer = json.loads(self.project.query(json.dumps({"name": "drawing", "args": args})))
++        if "error" in answer:
++            e = answer["error"]
++            raise core.CoreError(e["code"], e["message"], e.get("module"))
++        found: dict[str, Any] = answer["ok"]
++        return found
+ 
+ 
+ def _as_the_job(project: Any) -> documents.Report:
+@@ -651,6 +659,32 @@ def test_b026_f18_a_report_that_needs_more_pages_keeps_its_large_drawing():
+     assert f"Scale 1:{drawings['axonometric']['scale']}" in pages[2]
+ 
+ 
++def test_b026_f18_a_plot_too_large_for_the_low_drawing_still_has_its_report():
++    # 100 m by 90 m: about 95 m high in the massing, and the low frame holds 92 m at 1:2000.
++    outline = [[0.0, 0.0, 0.0], [100.0, 0.0, 0.0], [100.0, 90.0, 0.0], [0.0, 90.0, 0.0]]
++    house = block(1, (50.0, 45.0), (20.0, 20.0), 4)
++    project = build(outline, F2_EDGES, sheet_named("TEST-A"), [house])
++    rows = [
++        {"name": f"Room {i}", "type": "store", "count": 1, "size": {"area": 9}} for i in range(60)
++    ]
++    report = _as_the_job(_with_programme(rows, project=project))
++    assert report.pages > 3
++    assert documents.read_back(report.pdf, report.xlsx, report.manifest) == []
++
++
++def test_b026_f19_the_names_of_the_sides_never_cost_a_page():
++    # Six sides that fill the frame: two names go to the key, whose lines push the plan over.
++    points = [(0, 0), (20, 0), (20, 30), (8, 30), (8, 24), (0, 24)]
++    edges = [{"role": "front", "road_width": 9.0}]
++    edges += [{"role": "rear" if i == 4 else "side", "road_width": None} for i in range(1, 6)]
++    outline = [[float(x), float(y), 0.0] for x, y in points]
++    house = block(1, (4.0, 10.0), (3.0, 3.0), 2)
++    project = build(outline, edges, sheet_named("TEST-A"), [house])
++    _, _, large = _make(project)
++    assert large.pages == 4
++    assert _as_the_job(project).pages == 3
++
++
+ def test_b026_f19_the_plot_plan_names_each_side_its_road_and_its_setback():
+     report = _as_the_job(p1())
+     plan = _pages(report.pdf)[0]

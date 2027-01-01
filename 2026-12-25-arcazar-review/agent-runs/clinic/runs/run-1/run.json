@@ -1,0 +1,624 @@
+{
+ "id": "afb249330ab84e08ade1c81aa83b9ae8",
+ "request": "Read this brief into a programme, propose two options that keep the bye-law, say which limits matter, make the feasibility report, tell me what is missing before handing in, and recommend one.\n\nA day clinic without beds on our plot of 24 m by 36 m, with a road of 12 m in front. Ground floor: a reception of 25 sq m, a waiting area of 60 sq m, a pharmacy of 20 sq m, a laboratory of 30 sq m, a sample collection room of 9 sq m, and public toilets of 24 sq m. First floor: six consulting rooms of 14 sq m each, a treatment room of 20 sq m, a waiting area of 40 sq m and a store of 15 sq m. Second floor: a physiotherapy hall of 60 sq m, an office of 25 sq m, a meeting room of 25 sq m and a staff room of 18 sq m. Patients come in wheelchairs, so there must be a lift. We need parking for ten cars.\n",
+ "state": "waiting",
+ "source": "panel",
+ "expired": false,
+ "round": 2,
+ "summary": "I recommend the single compact block: it has 684.03 m² of floor area against 706.34 m² for the two blocks, with 1,296.00 m² permitted, and one stair and one lift can serve every floor, while two blocks split each storey's rooms and may need a stair and lift each. The check lists no findings for either option, but every bye-law value is still unverified; floor area and then coverage are the limits closest to being reached, and the feasibility report is in the list of reports. Before handing in, a person must confirm the bye-law values, show that the ten cars and the way in from the road fit (parking was neither drawn nor checked), and lay out the rooms, stair, lift and wheelchair access; the panel Issues, Ready to submit, has the full list.",
+ "headline": "3 of 6 tasks made an option.",
+ "not_looked_at": [
+  "You wrote \"24 m\", and no check covers it",
+  "You wrote \"36 m\", and no check covers it",
+  "You wrote \"12 m\", and no check covers it"
+ ],
+ "proposal": {
+  "met": true,
+  "odd": [],
+  "notes": [],
+  "unmet": [],
+  "limits": {
+   "far": {
+    "used": 684.0300000000002,
+    "limit": 1296.0,
+    "outcome": "pass"
+   },
+   "height": {
+    "used": 9.0,
+    "limit": null,
+    "outcome": "pass"
+   },
+   "coverage": {
+    "used": 228.01000000000008,
+    "limit": 513.0,
+    "outcome": "pass"
+   }
+  },
+  "passed": true,
+  "figures": {
+   "met": true,
+   "share": 0.5278009259259261,
+   "unmet": [],
+   "floors": [
+    {
+     "floors": 3,
+     "elements": 1,
+     "floor_height": 3.0
+    }
+   ],
+   "elements": 1,
+   "floor_area": 684.0300000000002,
+   "permitted_floor_area": 1296.0
+  },
+  "reasons": [],
+  "summary": null,
+  "findings": [],
+  "sequence": 1,
+  "unchecked": [],
+  "unverified": true
+ },
+ "error": null,
+ "created_at": "2026-12-25T00:39:54.801596+00:00",
+ "finished_at": null,
+ "base_option": "2efde5b91b5241e489e9b4ab4461564b",
+ "can_go_back": false,
+ "tasks": [
+  {
+   "number": 0,
+   "round": 0,
+   "agent": "supervisor",
+   "agent_name": "Supervisor",
+   "agent_version": "afe8e1bcb36c",
+   "title": "Plan and recommend",
+   "state": "done",
+   "attempt": 1,
+   "steps": 3,
+   "last": {
+    "step": 3,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": null,
+   "recommended": false,
+   "result": null,
+   "changed_since": false,
+   "error": null
+  },
+  {
+   "number": 1,
+   "round": 1,
+   "agent": "brief-reader",
+   "agent_name": "Brief reader",
+   "agent_version": "2048bb3ba8f8",
+   "title": "Programme of the day clinic",
+   "state": "done",
+   "attempt": 1,
+   "steps": 3,
+   "last": {
+    "step": 3,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": "08ab57b4ae97553ab975ab1401a421ab",
+   "recommended": false,
+   "result": {
+    "met": true,
+    "odd": [],
+    "notes": [],
+    "unmet": [],
+    "limits": null,
+    "passed": true,
+    "changes": [
+     {
+      "tool": "programme.propose",
+      "option": "08ab57b4ae97553ab975ab1401a421ab",
+      "sequences": [
+       1
+      ]
+     }
+    ],
+    "figures": {
+     "met": true,
+     "share": 0.0,
+     "unmet": [],
+     "floors": [],
+     "elements": 0,
+     "floor_area": 0.0,
+     "permitted_floor_area": 1296.0
+    },
+    "reasons": [],
+    "summary": "Every room the brief names is now a row on its own floor, but the lift for wheelchair users is not: the brief gives it no size and there is no space type for a lift, so it must be carried into the design separately. The parking is a row of car porches because the brief does not say whether it is covered, and its area is the library's size, not the client's; the pharmacy, laboratory, sample collection room and physiotherapy hall have no type of their own and stand under the nearest one, so please check these. The plot, the road in front, the clinic having no beds, and the request for options, limits, a feasibility report and a recommendation are not rooms and were left out, and the brief gives no share of circulation.",
+    "findings": [],
+    "sequence": 1,
+    "programme": {
+     "added": [
+      {
+       "area": 25.0,
+       "name": "reception",
+       "type": "Reception",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "a reception of 25 sq m"
+      },
+      {
+       "area": 60.0,
+       "name": "waiting area",
+       "type": "Waiting area",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "a waiting area of 60 sq m"
+      },
+      {
+       "area": 20.0,
+       "name": "pharmacy",
+       "type": "Shop",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "a pharmacy of 20 sq m"
+      },
+      {
+       "area": 30.0,
+       "name": "laboratory",
+       "type": "Science laboratory",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "a laboratory of 30 sq m"
+      },
+      {
+       "area": 9.0,
+       "name": "sample collection room",
+       "type": "Treatment room",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "a sample collection room of 9 sq m"
+      },
+      {
+       "area": 24.0,
+       "name": "public toilets",
+       "type": "Toilet block",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Ground floor” stands beside these words, not in them."
+       ],
+       "words": "public toilets of 24 sq m"
+      },
+      {
+       "area": 84.0,
+       "name": "consulting rooms",
+       "type": "Consultation room",
+       "count": 6,
+       "notes": [
+        "The storey “First floor” stands beside these words, not in them."
+       ],
+       "words": "six consulting rooms of 14 sq m each"
+      },
+      {
+       "area": 20.0,
+       "name": "treatment room",
+       "type": "Treatment room",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “First floor” stands beside these words, not in them."
+       ],
+       "words": "a treatment room of 20 sq m"
+      },
+      {
+       "area": 40.0,
+       "name": "waiting area",
+       "type": "Waiting area",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “First floor” stands beside these words, not in them."
+       ],
+       "words": "a waiting area of 40 sq m"
+      },
+      {
+       "area": 15.0,
+       "name": "store",
+       "type": "Store",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “First floor” stands beside these words, not in them."
+       ],
+       "words": "a store of 15 sq m"
+      },
+      {
+       "area": 60.0,
+       "name": "physiotherapy hall",
+       "type": "Gym or hobby room",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Second floor” stands beside these words, not in them."
+       ],
+       "words": "a physiotherapy hall of 60 sq m"
+      },
+      {
+       "area": 25.0,
+       "name": "office",
+       "type": "Open office",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Second floor” stands beside these words, not in them."
+       ],
+       "words": "an office of 25 sq m"
+      },
+      {
+       "area": 25.0,
+       "name": "meeting room",
+       "type": "Meeting room",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Second floor” stands beside these words, not in them."
+       ],
+       "words": "a meeting room of 25 sq m"
+      },
+      {
+       "area": 18.0,
+       "name": "staff room",
+       "type": "Staff room",
+       "count": 1,
+       "notes": [
+        "No count was given: 1 is taken.",
+        "The storey “Second floor” stands beside these words, not in them."
+       ],
+       "words": "a staff room of 18 sq m"
+      },
+      {
+       "area": 197.99999999999997,
+       "name": "parking",
+       "type": "Car porch",
+       "count": 10,
+       "notes": [
+        "No size was given: the library's size M is taken."
+       ],
+       "words": "parking for ten cars"
+      }
+     ],
+     "alone": true,
+     "refused": [],
+     "circulation": null
+    },
+    "unchecked": [],
+    "unverified": false
+   },
+   "changed_since": false,
+   "error": null
+  },
+  {
+   "number": 2,
+   "round": 1,
+   "agent": "massing-designer",
+   "agent_name": "Massing designer",
+   "agent_version": "84ad9b7c1351",
+   "title": "Single compact block",
+   "state": "done",
+   "attempt": 1,
+   "steps": 4,
+   "last": {
+    "step": 4,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": "5022e35def3657b2ada1d2b85d30c82e",
+   "recommended": true,
+   "result": {
+    "met": true,
+    "odd": [],
+    "notes": [],
+    "unmet": [],
+    "limits": {
+     "far": {
+      "used": 684.0300000000002,
+      "limit": 1296.0,
+      "outcome": "pass"
+     },
+     "height": {
+      "used": 9.0,
+      "limit": null,
+      "outcome": "pass"
+     },
+     "coverage": {
+      "used": 228.01000000000008,
+      "limit": 513.0,
+      "outcome": "pass"
+     }
+    },
+    "passed": true,
+    "changes": [
+     {
+      "tool": "massing.apply",
+      "option": "5022e35def3657b2ada1d2b85d30c82e",
+      "sequences": [
+       1
+      ]
+     }
+    ],
+    "figures": {
+     "met": true,
+     "share": 0.5278009259259261,
+     "unmet": [],
+     "floors": [
+      {
+       "floors": 3,
+       "elements": 1,
+       "floor_height": 3.0
+      }
+     ],
+     "elements": 1,
+     "floor_area": 684.0300000000002,
+     "permitted_floor_area": 1296.0
+    },
+    "reasons": [],
+    "summary": "One element with 3 floors is on the site, inside the setbacks. Floor area: 684.03 m², against 1,296.00 m² allowed at the base ratio. Coverage: 228.01 m², a share of 26.4%, against a limit of 513.00 m². Height: 9.00 m; the bye-law sheet sets no height limit. The check lists no findings, but the bye-law values it uses are still unverified.\n\nNo rule kept the floor area from being larger. I kept it small on purpose, to leave ground open. One floor is 228.01 m². The rooms alone need 168.00 m² on the ground floor, 159.00 m² on the first and 128.00 m² on the second. The programme has no circulation in it, so I added about a third for walls, stair, lift and passages. That third is my own starting value, and so is the floor height of 3.00 m.\n\nParking: the check gave no finding on it, and that does not show that ten cars fit. The programme lists 198.00 m² for the car spaces, and none of it is drawn. No tool of mine can place or check car spaces, the drive or the way in from the road. The element stands where the core put it, and I could not test whether the open ground around it suits parking. The rooms, stair and lift are not laid out either. A person needs to check all of this.",
+    "findings": [],
+    "sequence": 1,
+    "unchecked": [],
+    "unverified": true
+   },
+   "changed_since": false,
+   "error": null
+  },
+  {
+   "number": 3,
+   "round": 1,
+   "agent": "massing-designer",
+   "agent_name": "Massing designer",
+   "agent_version": "84ad9b7c1351",
+   "title": "Two separate blocks",
+   "state": "done",
+   "attempt": 1,
+   "steps": 4,
+   "last": {
+    "step": 4,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": "5cb6a00225ac5368b1413864fff91f23",
+   "recommended": false,
+   "result": {
+    "met": true,
+    "odd": [],
+    "notes": [],
+    "unmet": [],
+    "limits": {
+     "far": {
+      "used": 706.3350000000002,
+      "limit": 1296.0,
+      "outcome": "pass"
+     },
+     "height": {
+      "used": 9.0,
+      "limit": null,
+      "outcome": "pass"
+     },
+     "coverage": {
+      "used": 235.4450000040419,
+      "limit": 513.0,
+      "outcome": "pass"
+     }
+    },
+    "passed": true,
+    "changes": [
+     {
+      "tool": "massing.apply",
+      "option": "5cb6a00225ac5368b1413864fff91f23",
+      "sequences": [
+       1,
+       2
+      ]
+     }
+    ],
+    "figures": {
+     "met": true,
+     "share": 0.5450115740740742,
+     "unmet": [],
+     "floors": [
+      {
+       "floors": 3,
+       "elements": 2,
+       "floor_height": 3.0
+      }
+     ],
+     "elements": 2,
+     "floor_area": 706.3350000000002,
+     "permitted_floor_area": 1296.0
+    },
+    "reasons": [],
+    "summary": "Placed 2 equal elements of 3 floors each, inside the buildable shape. Floor area: 706.34 m², against 1,296.00 m² allowed at the base ratio. Coverage: 235.45 m², limit 513.00 m². Height: 9.00 m; the bye-law sheet sets no height limit. The check has no findings, but the bye-law values are still marked unverified.\n\nNo rule kept the floor area from being larger. I sized it for the ground storey, which needs the most rooms: 168.00 m². I added about a third for walls, stairs, lifts and passages, which is my own starting value. One floor of one element is 117.72 m², so each storey's rooms must be split between the two elements. If each needs its own stair and lift, that third may be too little.\n\nSpace between the elements: the gap is the tool's starting value, not a bye-law figure. The check lists no limit for it, so whether it is the open space the bye-law asks for is not confirmed.\n\nParking: not drawn or checked. The programme asks for 198.00 m² for the ten cars. Ground outside the elements is open, but I have no tool to test whether the cars, their turning space and the way in from the road fit there. The position of the elements was not chosen for parking. Both points need a person to check them.",
+    "findings": [],
+    "sequence": 2,
+    "unchecked": [],
+    "unverified": true
+   },
+   "changed_since": false,
+   "error": null
+  },
+  {
+   "number": 4,
+   "round": 2,
+   "agent": "rule-adviser",
+   "agent_name": "Rule adviser",
+   "agent_version": "756cd3c15531",
+   "title": "Limits that matter for the single block",
+   "state": "done",
+   "attempt": 1,
+   "steps": 2,
+   "last": {
+    "step": 2,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": null,
+   "recommended": false,
+   "result": {
+    "met": true,
+    "odd": [],
+    "notes": [],
+    "unmet": [],
+    "limits": {
+     "far": {
+      "used": 684.0300000000002,
+      "limit": 1296.0,
+      "outcome": "pass"
+     },
+     "height": {
+      "used": 9.0,
+      "limit": null,
+      "outcome": "pass"
+     },
+     "coverage": {
+      "used": 228.01000000000008,
+      "limit": 513.0,
+      "outcome": "pass"
+     }
+    },
+    "passed": true,
+    "changes": [],
+    "figures": null,
+    "reasons": [],
+    "summary": null,
+    "findings": [],
+    "sequence": null,
+    "unchecked": [],
+    "unverified": true,
+    "explanation": "No rule is broken in the check, so I changed nothing. Every bye-law value below is still unverified.\n\nClosest to its limit: floor area, then coverage.\n- Floor area (clause 3.2.2.4): 684.03 m² used, limit 1,296.00 m² at the base ratio.\n- Coverage (clause 3.2.2.4): 228.01 m² used, limit 513.00 m². The sheet sets no separate percentage; the limit is the area left inside the setbacks.\n- Setbacks (clause 3.2.4.5): front 4.50 m, sides 3.00 m, rear 3.00 m. The area of the block outside these lines is 0.00 m². The check does not give the block's distance to each boundary, so I cannot rank setbacks against the other limits.\n- Height (clause 3.2.3): the design has 9.00 m; the sheet sets no limit. Height still matters, because the sheet asks for larger setbacks for taller buildings (clause 3.2.4.9). Also: not checked: notes to clause 3.2.3 Note (ii)-(iii) (Not checked: Height is also governed by aerodrome orders, protected monument/heritage distance and airport funnel zone.)\n- Road width, a condition of the site (clause 3.2.1): at least 9.00 m is needed; the road is 12.00 m.\n\nNot covered:\n- Parking was not checked, so I have no limit or value for it.\n- Lift: the results show no lift rule. The sheet's table reached me cut short, so please look at the full sheet for both parking and lift.\n- Basement, distance between buildings and the fire safety certificate were not checked either."
+   },
+   "changed_since": false,
+   "error": null
+  },
+  {
+   "number": 5,
+   "round": 2,
+   "agent": "report-maker",
+   "agent_name": "Report maker",
+   "agent_version": "fbec7cb393c0",
+   "title": "Feasibility report of the single block",
+   "state": "done",
+   "attempt": 1,
+   "steps": 2,
+   "last": {
+    "step": 2,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": null,
+   "recommended": false,
+   "result": {
+    "met": true,
+    "odd": [],
+    "notes": [],
+    "unmet": [],
+    "limits": {
+     "far": {
+      "used": 684.0300000000002,
+      "limit": 1296.0,
+      "outcome": "pass"
+     },
+     "height": {
+      "used": 9.0,
+      "limit": null,
+      "outcome": "pass"
+     },
+     "coverage": {
+      "used": 228.01000000000008,
+      "limit": 513.0,
+      "outcome": "pass"
+     }
+    },
+    "passed": true,
+    "changes": [],
+    "figures": null,
+    "reasons": [],
+    "summary": "The feasibility report of the single block, as the model stands, is ready in the list of reports.\n\nFloor area: 684.03 m², against a limit of 1,296.00 m². The floor area ratio is 0.79.\nCoverage: 228.01 m², against a limit of 513.00 m². As a share of the plot it is 26.4%.\nHeight: 9.00 m. The check gave no height limit to set it against.\n\nState of the bye-law values: they are still marked as unverified, so the limits above are provisional until a person confirms them. The check listed no broken rules and no unchecked rules, but only the authority can decide on the design.\n\nWhat I could not confirm: I was told only that the report was made, not what it contains. I therefore cannot say whether the programme is set out in it, or list what it left out. Please look for both when you open it.",
+    "findings": [],
+    "sequence": null,
+    "unchecked": [],
+    "unverified": true
+   },
+   "changed_since": false,
+   "error": null
+  },
+  {
+   "number": 6,
+   "round": 2,
+   "agent": "ready-to-submit",
+   "agent_name": "Ready to submit",
+   "agent_version": "1b896495a5d9",
+   "title": "What is missing before handing in",
+   "state": "done",
+   "attempt": 2,
+   "steps": 5,
+   "last": {
+    "step": 5,
+    "tool": "check.request",
+    "state": "done"
+   },
+   "option": null,
+   "recommended": false,
+   "result": {
+    "met": true,
+    "odd": [],
+    "notes": [],
+    "unmet": [],
+    "limits": {
+     "far": {
+      "used": 684.0300000000002,
+      "limit": 1296.0,
+      "outcome": "pass"
+     },
+     "height": {
+      "used": 9.0,
+      "limit": null,
+      "outcome": "pass"
+     },
+     "coverage": {
+      "used": 228.01000000000008,
+      "limit": 513.0,
+      "outcome": "pass"
+     }
+    },
+    "passed": true,
+    "changes": [],
+    "figures": null,
+    "reasons": [],
+    "summary": "Broken: the list is empty (submission.check), but it rests on bye-law values no person has checked.\n\nMissing: 19 entries. I was given only the first twelve, all rooms not drawn (source: Programme).\n- Rooms: none is laid out. Reception, two waiting areas, pharmacy, laboratory, sample collection, public toilets, consulting rooms, treatment room, store, physiotherapy hall, office; the programme comparison adds the meeting and staff rooms.\n- Parking (programme comparison): 10 cars asked for, none drawn.\n- Values to fill in (readiness): project name, unit system, design phase, principal use; site address, authority; the block's occupancy group.\n\nNot checked: 17 entries. I was given only the first twelve, all unverified bye-law values (source: core.rules). A person must check each:\n- plot area, road width: 3.2.1\n- coverage, FAR: 3.2.2.4\n- height: 3.2.3\n- setbacks: 3.2.4.5\n- high-rise threshold: clauses in the panel.\nThe rule results also leave parking, basement, distance between buildings and the fire safety certificate unchecked.\n\nWay in from the road, lift, wheelchair access, stair: nothing I was given covers them, so look at each yourself. Only the road's width was compared.\n\nThe panel Issues, Ready to submit, shows every entry. I changed nothing. This is advice: only the authority decides on a design.",
+    "findings": [],
+    "sequence": null,
+    "unchecked": [],
+    "unverified": true
+   },
+   "changed_since": false,
+   "error": null
+  }
+ ],
+ "usage": {
+  "calls": 23,
+  "tokens": 211740,
+  "most_tokens": 1500000
+ },
+ "test_model": false,
+ "own_plan": true,
+ "seconds": 128
+}

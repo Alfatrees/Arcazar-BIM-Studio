@@ -1,0 +1,5 @@
+FAULT 23: An agent run says something other than what it did Medium. Issue 1, open
+   says: An agent run says something other than what it did Medium. Issue 1, open. In your project. Found Its summary says: A level was added. Expected The run changed nothing in the design. Fix and report Dismiss What happened
+   proposes: Writes the summary again from the history. | state before Keep: proposed
+   log: Issues Issues Ready to submit Repairs Found 1, fixed 1, 1 at the first try. Opened again: 0. Time to fix, on average: 8 seconds. Writes the summary again from the history Kept, issue 1. Dec 29, 2026, 4:07 AM Step by step
+   still open: none

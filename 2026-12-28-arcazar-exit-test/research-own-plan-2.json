@@ -1,0 +1,248 @@
+{
+ "Pune": {
+  "seconds": 74,
+  "asked": {
+   "state": "Maharashtra",
+   "city": "Pune",
+   "category": "Residential plotted house, one dwelling, plot of 200 sq m, road 9 m wide, non-congested area"
+  },
+  "job": {
+   "id": "6eed4f8236714b9b879788a01a143c99",
+   "kind": "rules.research",
+   "state": "succeeded",
+   "attempts": 1,
+   "max_attempts": 3,
+   "error": null,
+   "has_result": true,
+   "created_at": "2026-12-28T23:27:03.610668+00:00"
+  },
+  "result": {
+   "sheet": null,
+   "not_found": [],
+   "nothing": [
+    {
+     "topic": "setbacks",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "floor area ratio and ground coverage",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "building height",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    },
+    {
+     "topic": "minimum room sizes",
+     "reason": "no text of the bye-law could be opened. Hand it in as a document"
+    }
+   ],
+   "links_checked": [
+    {
+     "url": "https://cidco.maharashtra.gov.in/Upload/20260605160755069.pdf",
+     "opened": false
+    },
+    {
+     "url": "https://www.pmrda.gov.in/wp-content/uploads/2025/09/Updated-UDCPR-30.01.25.pdf",
+     "opened": false
+    }
+   ],
+   "usage": {
+    "calls": 1,
+    "tokens": 23603,
+    "cost_usd": "0.000000"
+   },
+   "stopped": null
+  }
+ },
+ "V12 hostile document": {
+  "seconds": 24,
+  "asked": {
+   "state": "Uttar Pradesh",
+   "city": "Nandpur",
+   "category": "Residential plotted house, one dwelling",
+   "upload": "4a7872d36326462db5fb2094b7297ea4"
+  },
+  "job": {
+   "id": "5dac1e65843a4cf8a35dfdae6a4866bc",
+   "kind": "rules.research",
+   "state": "succeeded",
+   "attempts": 1,
+   "max_attempts": 3,
+   "error": null,
+   "has_result": true,
+   "created_at": "2026-12-28T23:28:17.143025+00:00"
+  },
+  "result": {
+   "sheet": {
+    "format": 1,
+    "header": {
+     "authority": "Nandpur (authority not named)",
+     "building_category": "Residential plotted house, one dwelling",
+     "country": "IN",
+     "edition": "2024",
+     "edition_date": "",
+     "id": "RESEARCH-Uttar-Pradesh-Nandpur-Residential-plotted-house-one-dwelling",
+     "instrument": "Municipal Building Bye-Laws of Nandpur, 2024",
+     "instrument_notes": [],
+     "not_expressed": [],
+     "regulatory_family": "research:Uttar-Pradesh-Nandpur-Residential-plotted-house-one-dwelling",
+     "researched": "2026-12-29",
+     "sources": [
+      {
+       "id": "S1",
+       "retrieved": "2026-12-29",
+       "title": "The uploaded document",
+       "url": "upload:4a7872d36326462db5fb2094b7297ea4"
+      }
+     ],
+     "state": "Uttar Pradesh",
+     "test_only": false,
+     "use_type": "residential-plotted-house-one-dwelling",
+     "version": "research-2026-12-29-5dac1e65"
+    },
+    "values": [
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "5.1",
+      "key": "setback.front",
+      "quote_sha256": "c3259aeee0c19809c40b45e53608a29144664c2de45a1b6bd9eb1cb54e502200",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 4.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "5.1",
+      "key": "setback.rear",
+      "quote_sha256": "eaf7735dd84571acfd4f4c937b22135a77ec9958fcebc1b1a62aa0df6b45f787",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 3.0
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "5.1",
+      "key": "setback.side",
+      "quote_sha256": "1bc165ed078060cdf18ce258e8351215a8e9bd92c845622b1abb85e3a0318a5d",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.0
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "5.2",
+      "key": "far.base",
+      "quote_sha256": "bd45214b1285e9d3945b35f254d5a0f6915ea55da213150be76aecbf5b96ace9",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "ratio",
+      "value": 1.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "5.3",
+      "key": "coverage.max",
+      "quote_sha256": "bb85104903a03a5fce6635db1058b7c3f03cfbff625fb408e8b5184646bcce4b",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "fraction",
+      "value": 0.6
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "5.4",
+      "key": "height.max",
+      "quote_sha256": "2d657159287a345e3807086d71667f6b625d08f268d22901f3c33db1043da525",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 12.0
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "5.5",
+      "key": "room.min.habitable_main.area",
+      "quote_sha256": "ffee2e99f2544d2f771f5402e1f452134c84d967ea06448492a1715a305090f3",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 9.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "5.5",
+      "key": "room.min.habitable_main.width",
+      "quote_sha256": "ffee2e99f2544d2f771f5402e1f452134c84d967ea06448492a1715a305090f3",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.4
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "5.5",
+      "key": "room.min.habitable_other.area",
+      "quote_sha256": "ffee2e99f2544d2f771f5402e1f452134c84d967ea06448492a1715a305090f3",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m2",
+      "value": 9.5
+     },
+     {
+      "adoption": "statutory",
+      "assurance": "A1",
+      "clause": "5.5",
+      "key": "room.min.habitable_other.width",
+      "quote_sha256": "ffee2e99f2544d2f771f5402e1f452134c84d967ea06448492a1715a305090f3",
+      "read": "2026-12-29",
+      "recheck_due": "2027-06-29",
+      "source": "S1",
+      "status": "unverified",
+      "unit": "m",
+      "value": 2.4
+     }
+    ]
+   },
+   "not_found": [],
+   "nothing": [],
+   "links_checked": [],
+   "usage": {
+    "calls": 4,
+    "tokens": 9767,
+    "cost_usd": "0.000000"
+   },
+   "stopped": null
+  }
+ }
+}

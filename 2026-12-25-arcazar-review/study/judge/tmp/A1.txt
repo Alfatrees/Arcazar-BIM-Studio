@@ -1,0 +1,252 @@
+--list
+BUTTON|Rules||panel:rules  |W33 W54 W55 W67 W68 S07|0,212,70,48
+BUTTON||Hold open|hold  |S03|298,73,28,28
+BUTTON||Fold|panel:rules  |S04|326,73,28,28
+BUTTON|Check them||openFold:values  ||68,191,64,24
+SUMMARY|All figures FAR 0.92||  ||68,514,272,34
+INPUT|on|| block |S08|68,752,16,16
+SUMMARY|Rules for this plot 6||  |S51|68,549,272,34
+SUMMARY|Not checked here 4||  |S46|68,584,272,34
+SUMMARY|Values to check 64 of 64||  |S52|68,619,272,34
+BUTTON|||valueOk:plot.min_area  ||68,687,69,28
+BUTTON|||valueFix:plot.min_area  ||143,687,66,28
+BUTTON|||valueOk:road.min_width  ||68,774,69,28
+BUTTON|||valueFix:road.min_width  ||143,774,66,28
+BUTTON|||valueOk:coverage.max  ||68,843,69,28
+BUTTON|||valueFix:coverage.max  ||143,843,66,28
+BUTTON|||valueOk:far.base  ||68,912,69,28
+BUTTON|||valueFix:far.base  ||143,912,66,28
+BUTTON|||valueOk:far.max  ||68,981,69,28
+BUTTON|||valueFix:far.max  ||143,981,66,28
+BUTTON|||valueOk:height.max  ||68,1050,69,28
+BUTTON|||valueFix:height.max  ||143,1050,66,28
+BUTTON|||valueOk:setback.front  ||68,1119,69,28
+BUTTON|||valueFix:setback.front  ||143,1119,66,28
+BUTTON|||valueOk:setback.rear  ||68,1188,69,28
+BUTTON|||valueFix:setback.rear  ||143,1188,66,28
+BUTTON|||valueOk:setback.side_1  ||68,1257,69,28
+BUTTON|||valueFix:setback.side_1  ||143,1257,66,28
+BUTTON|||valueOk:setback.side_2  ||68,1326,69,28
+BUTTON|||valueFix:setback.side_2  ||143,1326,66,28
+BUTTON|||valueOk:plot.max_area  ||68,1395,69,28
+BUTTON|||valueFix:plot.max_area  ||143,1395,66,28
+BUTTON|||valueOk:far.purchasable.factor  ||68,1464,69,28
+BUTTON|||valueFix:far.purchasable.factor  ||143,1464,66,28
+BUTTON|||valueOk:far.purchasable.share  ||68,1533,69,28
+BUTTON|||valueFix:far.purchasable.share  ||143,1533,66,28
+BUTTON|||valueOk:far.purchasable.min_road  ||68,1602,69,28
+BUTTON|||valueFix:far.purchasable.min_road  ||143,1602,66,28
+BUTTON|||valueOk:setback.second_road  ||68,1671,69,28
+BUTTON|||valueFix:setback.second_road  ||143,1671,66,28
+BUTTON|||valueOk:high_rise.threshold  ||68,1740,69,28
+BUTTON|||valueFix:high_rise.threshold  ||143,1740,66,28
+BUTTON|||valueOk:room.min.single_room.area  ||68,1809,69,28
+BUTTON|||valueFix:room.min.single_room.area  ||143,1809,66,28
+BUTTON|||valueOk:room.min.single_room.width  ||68,1878,69,28
+BUTTON|||valueFix:room.min.single_room.width  ||143,1878,66,28
+BUTTON|||valueOk:room.min.single_room.height  ||68,1947,69,28
+BUTTON|||valueFix:room.min.single_room.height  ||143,1947,66,28
+BUTTON|||valueOk:room.min.ews_lig_multipurpose_room.area  ||68,2034,69,28
+BUTTON|||valueFix:room.min.ews_lig_multipurpose_room.area  ||143,2034,66,28
+BUTTON|||valueOk:room.min.ews_lig_multipurpose_room.width  ||68,2121,69,28
+BUTTON|||valueFix:room.min.ews_lig_multipurpose_room.width  ||143,2121,66,28
+BUTTON|||valueOk:room.min.ews_lig_multipurpose_room.height  ||68,2208,69,28
+BUTTON|||valueFix:room.min.ews_lig_multipurpose_room.height  ||143,2208,66,28
+BUTTON|||valueOk:room.min.habitable_main.area  ||68,2277,69,28
+BUTTON|||valueFix:room.min.habitable_main.area  ||143,2277,66,28
+BUTTON|||valueOk:room.min.habitable_main.width  ||68,2364,69,28
+BUTTON|||valueFix:room.min.habitable_main.width  ||143,2364,66,28
+BUTTON|||valueOk:room.min.habitable_main.height  ||68,2451,69,28
+BUTTON|||valueFix:room.min.habitable_main.height  ||143,2451,66,28
+BUTTON|||valueOk:room.min.habitable_other.area  ||68,2520,69,28
+BUTTON|||valueFix:room.min.habitable_other.area  ||143,2520,66,28
+BUTTON|||valueOk:room.min.habitable_other.width  ||68,2607,69,28
+BUTTON|||valueFix:room.min.habitable_other.width  ||143,2607,66,28
+BUTTON|||valueOk:room.min.habitable_other.height  ||68,2694,69,28
+BUTTON|||valueFix:room.min.habitable_other.height  ||143,2694,66,28
+BUTTON|||valueOk:room.min.ews_lig_first_room.area  ||68,2781,69,28
+BUTTON|||valueFix:room.min.ews_lig_first_room.area  ||143,2781,66,28
+BUTTON|||valueOk:room.min.ews_lig_first_room.width  ||68,2868,69,28
+BUTTON|||valueFix:room.min.ews_lig_first_room.width  ||143,2868,66,28
+BUTTON|||valueOk:room.min.ews_lig_first_room.height  ||68,2955,69,28
+BUTTON|||valueFix:room.min.ews_lig_first_room.height  ||143,2955,66,28
+BUTTON|||valueOk:room.min.ews_lig_second_room.area  ||68,3042,69,28
+BUTTON|||valueFix:room.min.ews_lig_second_room.area  ||143,3042,66,28
+BUTTON|||valueOk:room.min.ews_lig_second_room.width  ||68,3129,69,28
+BUTTON|||valueFix:room.min.ews_lig_second_room.width  ||143,3129,66,28
+BUTTON|||valueOk:room.min.ews_lig_second_room.height  ||68,3216,69,28
+BUTTON|||valueFix:room.min.ews_lig_second_room.height  ||143,3216,66,28
+BUTTON|||valueOk:room.min.hostel_single_bedded_room.area  ||68,3303,69,28
+BUTTON|||valueFix:room.min.hostel_single_bedded_room.area  ||143,3303,66,28
+BUTTON|||valueOk:room.min.hostel_single_bedded_room.width  ||68,3390,69,28
+BUTTON|||valueFix:room.min.hostel_single_bedded_room.width  ||143,3390,66,28
+BUTTON|||valueOk:room.min.hostel_single_bedded_room.height  ||68,3477,69,28
+BUTTON|||valueFix:room.min.hostel_single_bedded_room.height  ||143,3477,66,28
+BUTTON|||valueOk:room.min.hostel_double_bedded_room.area  ||68,3564,69,28
+BUTTON|||valueFix:room.min.hostel_double_bedded_room.area  ||143,3564,66,28
+BUTTON|||valueOk:room.min.hostel_double_bedded_room.width  ||68,3651,69,28
+BUTTON|||valueFix:room.min.hostel_double_bedded_room.width  ||143,3651,66,28
+BUTTON|||valueOk:room.min.hostel_double_bedded_room.height  ||68,3738,69,28
+BUTTON|||valueFix:room.min.hostel_double_bedded_room.height  ||143,3738,66,28
+BUTTON|||valueOk:room.min.kitchen_dining.area  ||68,3807,69,28
+BUTTON|||valueFix:room.min.kitchen_dining.area  ||143,3807,66,28
+BUTTON|||valueOk:room.min.kitchen_dining.width  ||68,3876,69,28
+BUTTON|||valueFix:room.min.kitchen_dining.width  ||143,3876,66,28
+BUTTON|||valueOk:room.min.kitchen_dining.height  ||68,3963,69,28
+BUTTON|||valueFix:room.min.kitchen_dining.height  ||143,3963,66,28
+BUTTON|||valueOk:room.min.kitchen.area  ||68,4032,69,28
+BUTTON|||valueFix:room.min.kitchen.area  ||143,4032,66,28
+BUTTON|||valueOk:room.min.kitchen.width  ||68,4101,69,28
+BUTTON|||valueFix:room.min.kitchen.width  ||143,4101,66,28
+BUTTON|||valueOk:room.min.kitchen.height  ||68,4170,69,28
+BUTTON|||valueFix:room.min.kitchen.height  ||143,4170,66,28
+BUTTON|||valueOk:room.min.kitchen_without_separate_store.area  ||68,4257,69,28
+BUTTON|||valueFix:room.min.kitchen_without_separate_store.area  ||143,4257,66,28
+BUTTON|||valueOk:room.min.kitchen_without_separate_store.width  ||68,4344,69,28
+BUTTON|||valueFix:room.min.kitchen_without_separate_store.width  ||143,4344,66,28
+BUTTON|||valueOk:room.min.kitchen_without_separate_store.height  ||68,4431,69,28
+BUTTON|||valueFix:room.min.kitchen_without_separate_store.height  ||143,4431,66,28
+BUTTON|||valueOk:room.min.kitchen_ews_lig.area  ||68,4500,69,28
+BUTTON|||valueFix:room.min.kitchen_ews_lig.area  ||143,4500,66,28
+BUTTON|||valueOk:room.min.kitchen_ews_lig.width  ||68,4587,69,28
+BUTTON|||valueFix:room.min.kitchen_ews_lig.width  ||143,4587,66,28
+BUTTON|||valueOk:room.min.kitchen_ews_lig.height  ||68,4674,69,28
+BUTTON|||valueFix:room.min.kitchen_ews_lig.height  ||143,4674,66,28
+BUTTON|||valueOk:room.min.pantry.area  ||68,4743,69,28
+BUTTON|||valueFix:room.min.pantry.area  ||143,4743,66,28
+BUTTON|||valueOk:room.min.pantry.width  ||68,4812,69,28
+BUTTON|||valueFix:room.min.pantry.width  ||143,4812,66,28
+BUTTON|||valueOk:room.min.pantry.height  ||68,4881,69,28
+BUTTON|||valueFix:room.min.pantry.height  ||143,4881,66,28
+BUTTON|||valueOk:room.min.bathroom.area  ||68,4950,69,28
+BUTTON|||valueFix:room.min.bathroom.area  ||143,4950,66,28
+BUTTON|||valueOk:room.min.bathroom.width  ||68,5019,69,28
+BUTTON|||valueFix:room.min.bathroom.width  ||143,5019,66,28
+BUTTON|||valueOk:room.min.wc.area  ||68,5088,69,28
+BUTTON|||valueFix:room.min.wc.area  ||143,5088,66,28
+BUTTON|||valueOk:room.min.wc.width  ||68,5157,69,28
+BUTTON|||valueFix:room.min.wc.width  ||143,5157,66,28
+BUTTON|||valueOk:room.min.bathroom.height  ||68,5226,69,28
+BUTTON|||valueFix:room.min.bathroom.height  ||143,5226,66,28
+BUTTON|||valueOk:room.min.wc.height  ||68,5295,69,28
+BUTTON|||valueFix:room.min.wc.height  ||143,5295,66,28
+BUTTON|||valueOk:room.min.bath_wc.height  ||68,5364,69,28
+BUTTON|||valueFix:room.min.bath_wc.height  ||143,5364,66,28
+BUTTON|||valueOk:room.min.bath_wc.area  ||68,5433,69,28
+BUTTON|||valueFix:room.min.bath_wc.area  ||143,5433,66,28
+BUTTON|||valueOk:room.min.bath_wc.width  ||68,5502,69,28
+BUTTON|||valueFix:room.min.bath_wc.width  ||143,5502,66,28
+SUMMARY|The bye-law in force Version 3||  ||68,654,272,34
+SELECT|Lucknow Development Authority|Authority| bl.authority |S41|212,746,128,28
+SELECT|Residential, plotted, single unit|Building use| bl.use ||212,778,128,28
+BUTTON|||tell:sheetChange  |S42|68,814,118,28
+BUTTON|||tell:sheetUpdate  |S43|68,854,130,28
+BUTTON|||tell:sheetOwn  |S44|68,888,161,28
+BUTTON|||tell:sheetAi  |S45|68,922,123,28
+BUTTON|||page:byelaws  |W35|197,922,126,28
+BUTTON||Width of the panel: arrow keys change it|  |S05|343,105,24,598
+--list
+BUTTON|Programme||panel:programme  |S11|0,116,70,48
+BUTTON|Rules||panel:rules  |W33 W54 W55 W67 W68 S07|0,212,67,48
+BUTTON||Hold open|hold  |S03|617,73,28,28
+BUTTON||Fold|panel:programme  |S04|645,73,28,28
+BUTTON|Rooms and targets||progTab:rooms  |W49 W50|52,118,121,26
+BUTTON|Area schedule||progTab:areas  |W48|173,118,97,26
+BUTTON|Adjacency||progTab:adj  |W51|269,118,75,26
+BUTTON|Rooms||progBy:Rooms  ||52,219,58,26
+BUTTON|Departments||progBy:Departments  ||110,219,90,26
+BUTTON|Storeys||progBy:Storeys  ||199,219,60,26
+SELECT|All Met Over Under Not drawn|Show| progFilter |S85|266,218,88,28
+INPUT|5|Met within, per cent| tol ||445,218,44,28
+INPUT|Living room|Name| prog.p0.name ||51,279,160,28
+SELECT|Living room Dining Kitchen Utility Store Foyer Family lounge|Type of Living room| prog.p0.type ||216,279,137,28
+INPUT|1|Number of Living room| prog.p0.count ||359,279,41,28
+INPUT|30.00|Area asked for Living room| prog.p0.asked ||406,279,83,28
+BUTTON||Details of Living room|more:p0  ||601,280,26,26
+BUTTON||Remove Living room|rowRemove:p0  ||627,280,26,26
+INPUT|Dining|Name| prog.p1.name ||51,312,160,28
+SELECT|Living room Dining Kitchen Utility Store Foyer Family lounge|Type of Dining| prog.p1.type ||216,312,137,28
+INPUT|1|Number of Dining| prog.p1.count ||359,312,41,28
+INPUT|20.00|Area asked for Dining| prog.p1.asked ||406,312,83,28
+BUTTON||Details of Dining|more:p1  ||601,313,26,26
+BUTTON||Remove Dining|rowRemove:p1  ||627,313,26,26
+INPUT|Kitchen|Name| prog.p2.name ||51,345,160,28
+SELECT|Living room Dining Kitchen Utility Store Foyer Family lounge|Type of Kitchen| prog.p2.type ||216,345,137,28
+INPUT|1|Number of Kitchen| prog.p2.count ||359,345,41,28
+INPUT|14.00|Area asked for Kitchen| prog.p2.asked ||406,345,83,28
+BUTTON||Details of Kitchen|more:p2  ||601,346,26,26
+BUTTON||Remove Kitchen|rowRemove:p2  ||627,346,26,26
+INPUT|Guest bedroom|Name| prog.p3.name ||51,378,160,28
+SELECT|Living room Dining Kitchen Utility Store Foyer Family lounge|Type of Guest bedroom| prog.p3.type ||216,378,137,28
+INPUT|1|Number of Guest bedroom| prog.p3.count ||359,378,41,28
+INPUT|18.00|Area asked for Guest bedroom| prog.p3.asked ||406,378,83,28
+BUTTON||Details of Guest bedroom|more:p3  ||601,379,26,26
+BUTTON||Remove Guest bedroom|rowRemove:p3  ||627,379,26,26
+INPUT|Family lounge|Name| prog.p4.name ||51,411,160,28
+SELECT|Living room Dining Kitchen Utility Store Foyer Family lounge|Type of Family lounge| prog.p4.type ||216,411,137,28
+INPUT|1|Number of Family lounge| prog.p4.count ||359,411,41,28
+INPUT|20.00|Area asked for Family lounge| prog.p4.asked ||406,411,83,28
+BUTTON||Details of Family lounge|more:p4  ||601,412,26,26
+BUTTON||Remove Family lounge|rowRemove:p4  ||627,412,26,26
+INPUT|Master bedroom|Name| prog.p5.name ||51,444,160,28
+SELECT|Living room Dining Kitchen Utility Store Foyer Family lounge|Type of Master bedroom| prog.p5.type ||216,444,137,28
+INPUT|1|Number of Master bedroom| prog.p5.count ||359,444,41,28
+INPUT|22.00|Area asked for Master bedroom| prog.p5.asked ||406,444,83,28
+BUTTON||Details of Master bedroom|more:p5  ||601,445,26,26
+BUTTON||Remove Master bedroom|rowRemove:p5  ||627,445,26,26
+INPUT|Bedroom 2|Name| prog.p6.name ||51,477,160,28
+SELECT|Living room Dining Kitchen Utility Store Foyer Family lounge|Type of Bedroom 2| prog.p6.type ||216,477,137,28
+INPUT|1|Number of Bedroom 2| prog.p6.count ||359,477,41,28
+INPUT|18.00|Area asked for Bedroom 2| prog.p6.asked ||406,477,83,28
+BUTTON||Details of Bedroom 2|more:p6  ||601,478,26,26
+BUTTON||Remove Bedroom 2|rowRemove:p6  ||627,478,26,26
+INPUT|Bedroom 3|Name| prog.p7.name ||51,510,160,28
+SELECT|Living room Dining Kitchen Utility Store Foyer Family lounge|Type of Bedroom 3| prog.p7.type ||216,510,137,28
+INPUT|1|Number of Bedroom 3| prog.p7.count ||359,510,41,28
+INPUT|18.00|Area asked for Bedroom 3| prog.p7.asked ||406,510,83,28
+BUTTON||Details of Bedroom 3|more:p7  ||601,511,26,26
+BUTTON||Remove Bedroom 3|rowRemove:p7  ||627,511,26,26
+INPUT|Study|Name| prog.p8.name ||51,543,160,28
+SELECT|Living room Dining Kitchen Utility Store Foyer Family lounge|Type of Study| prog.p8.type ||216,543,137,28
+INPUT|1|Number of Study| prog.p8.count ||359,543,41,28
+INPUT|15.00|Area asked for Study| prog.p8.asked ||406,543,83,28
+BUTTON||Details of Study|more:p8  ||601,544,26,26
+BUTTON||Remove Study|rowRemove:p8  ||627,544,26,26
+INPUT|Puja room|Name| prog.p9.name ||51,576,160,28
+SELECT|Living room Dining Kitchen Utility Store Foyer Family lounge|Type of Puja room| prog.p9.type ||216,576,137,28
+INPUT|1|Number of Puja room| prog.p9.count ||359,576,41,28
+INPUT|5.00|Area asked for Puja room| prog.p9.asked ||406,576,83,28
+BUTTON||Details of Puja room|more:p9  ||601,577,26,26
+BUTTON||Remove Puja room|rowRemove:p9  ||627,577,26,26
+INPUT|Store|Name| prog.p10.name ||51,609,160,28
+SELECT|Living room Dining Kitchen Utility Store Foyer Family lounge|Type of Store| prog.p10.type ||216,609,137,28
+INPUT|1|Number of Store| prog.p10.count ||359,609,41,28
+INPUT|8.00|Area asked for Store| prog.p10.asked ||406,609,83,28
+BUTTON||Details of Store|more:p10  ||601,610,26,26
+BUTTON||Remove Store|rowRemove:p10  ||627,610,26,26
+INPUT|Staff bedroom|Name| prog.p11.name ||51,642,160,28
+SELECT|Living room Dining Kitchen Utility Store Foyer Family lounge|Type of Staff bedroom| prog.p11.type ||216,642,137,28
+INPUT|1|Number of Staff bedroom| prog.p11.count ||359,642,41,28
+INPUT|10.00|Area asked for Staff bedroom| prog.p11.asked ||406,642,83,28
+BUTTON||Details of Staff bedroom|more:p11  ||601,643,26,26
+BUTTON||Remove Staff bedroom|rowRemove:p11  ||627,643,26,26
+BUTTON|Add a room||rowNew  |S82|51,679,110,28
+BUTTON|Import a list||importList  |S83|167,679,90,28
+BUTTON|Save as Excel||tell:xlsx  |S84|263,679,104,28
+BUTTON|Save as CSV||csv  ||372,679,119,28
+BUTTON||Width of the panel: arrow keys change it|  |S05|662,105,24,622
+--list
+BUTTON|Programme||panel:programme  |S11|0,116,67,48
+BUTTON||Attach a file|drawer:attach  ||908,559,28,28
+BUTTON||Agents|drawer:team  ||936,559,28,28
+BUTTON||Earlier work|drawer:history  ||964,559,28,28
+BUTTON||Settings of the AI|drawer:settings  ||992,559,28,28
+BUTTON||Fold the chat|chat  ||1020,559,28,28
+BUTTON|Make the options||ask:massing  |S64|911,608,124,28
+INPUT|1, 2|Number of elements| chatf.n ||469,636,60,28
+INPUT|4|Floors| chatf.f ||586,636,44,28
+BUTTON|Read the brief||ask:brief  |S65|931,693,103,28
+BUTTON|Explain||ask:rules  |S66|968,754,66,28
+BUTTON|Make report||ask:report  |S67|942,811,92,28
+INPUT||Ask Arcazar AI| chat |W09 W70 W86|426,858,582,42
+BUTTON||Send|send  ||1014,865,28,28

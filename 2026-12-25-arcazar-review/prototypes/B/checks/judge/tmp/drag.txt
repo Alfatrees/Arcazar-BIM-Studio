@@ -1,0 +1,8 @@
+== B house [ 501, 313, 333, 286 ] pav [ 513, 225, 193, 76 ] [ 'Permitted' ]
+handles [["Handle 1. Arrow keys change the size",516,298,10],["Handle 2. Arrow keys change the size",609,298,10],["Handle 3. Arrow keys change the size",703,298,10],["Handle 4. Arrow keys change the size",703,263,10],["Handle 5. Arrow keys change the size",703,228,10],["Handle 6. Arrow keys change the size",609,228,10],["Handle 7. Arrow keys change the size",516,228,10],["Handle 8. Arrow keys change the size",516,263,10],["Turn. Arrow keys turn by 15 degrees",609,204,12]]
+after body drag 60px right [ 570, 224, 195, 78 ]
+after east side drag 47px [ 570, 224, 241, 78 ] [ 'Permitted' ]
+undo1 [ 570, 224, 195, 78 ]
+undo2 [ 512, 224, 195, 78 ]
+pushed 140px over the left plot line [ 372, 224, 194, 78 ] Rules Setback broken
+errs []

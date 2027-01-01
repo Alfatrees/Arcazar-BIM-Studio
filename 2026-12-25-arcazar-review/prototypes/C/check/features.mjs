@@ -1,0 +1,16 @@
+import fs from 'fs';import {chromium,open,R} from './lib.mjs';import {W} from './places.mjs';
+const inv=JSON.parse(fs.readFileSync('inventory.json')),all=[...inv.A,...inv.B];const b=await chromium.launch();const bad=[],rows=[];let slow='';
+for(const w of [[1440,900],[1024,768]]){const p=await open(b,...w);let n=0;
+ const click=async s=>{if(s.startsWith('do:'))await p.locator(`[data-do="${s.slice(3)}"]:visible`).first().click({timeout:2500});else if(s.startsWith('el:')){const q=await p.evaluate(n=>{const e=M.els.find(e=>e.name===n),s=toS(e.name==='Main house'?[8.5,12.5]:[e.cx,e.cy]),b=$('#pane-plan').getBoundingClientRect();return[s[0]+b.left,s[1]+b.top]},s.slice(3));await p.mouse.click(...q);}await p.waitForTimeout(30);};
+ const starts={sample:()=>p.evaluate(()=>{loadSample()}),five:()=>p.evaluate(()=>loadSample(1)),plot:()=>p.evaluate(()=>{startNew('X');M.plot=clone(D.plot.outline_m);M.edges=M.plot.map(()=>({role:'',road:null}));draw()}),
+  drawn:async()=>{await starts.sample();await click('do:tool:free');for(const c of[[300,300],[380,300]])await p.mouse.click(...c);},queued:async()=>{await starts.drawn();await click('do:tool:box');},
+  running:async()=>{await p.evaluate(()=>{loadSample();window.FAST=0;start('massing','x')})},waiting:async()=>{await p.evaluate(()=>{loadSample();window.FAST=1;start('massing','x')});await p.waitForTimeout(1300);},kept:async()=>{await starts.waiting();await click('do:keep:0');},
+  repair:async()=>{await starts.five();await click('do:panel:issues');await click('do:tab:issues:issues');await click('do:fixissue:height');await p.waitForTimeout(500);},repaired:async()=>{await starts.repair();await click('do:repairkeep');await p.evaluate(()=>{S.panel=null;S.pinned=false;draw()});},more:async()=>{await starts.sample();}};
+ for(const f of all){const m=W[f.id];if(!m){bad.push(f.id+' has no place');continue;}
+  try{await p.evaluate(()=>{Object.assign(S,{chat:{open:false,side:false,view:'talk',log:[],text:'',chips:[],agent:null,wait:[]},menu:null,page:null,folds:{},tab:{issues:'layout',programme:'targets'},form:null,queue:null,draw:null,only:false,repair:null,lawForm:false,run:null})});await starts[m[1]]();for(const s of m.slice(2)){await click(s);if(s==='do:report')await p.waitForTimeout(1600);}
+   const ok=await p.evaluate(id=>$$(`[data-feature~="${id}"]`).some(e=>{const r=e.getBoundingClientRect();if(!r.width||!r.height||getComputedStyle(e).visibility==='hidden')return false;e.scrollIntoView({block:'nearest'});const q=e.getBoundingClientRect();return q.left>=-1&&q.right<=innerWidth+1&&q.top<innerHeight&&q.bottom>0}),f.id);
+   if(ok)n++;else if(f.id==='B02'||f.id==='B06'||f.id==='B07')n+=0,bad.push(w[0]+' '+f.id+' '+f.name+' [structural]');else bad.push(w[0]+' '+f.id+' '+f.name);}catch(e){bad.push(w[0]+' '+f.id+' '+f.name+' ERR '+e.message.split('\n')[0]);}
+  if(w[0]===1440)rows.push({...f,place:m[0],from:m[1],clicks:m.length-2});}
+ // planned tools
+ await p.evaluate(()=>loadSample());await click('do:menu:account');await click('do:planned');const pl=await p.evaluate(()=>INV.P.filter(x=>$(`#left [data-feature="${x.id}"]`)).length);console.log(w[0],'reached',n,'of',all.length,'planned',pl,'errors',p.errs);}
+console.log(bad.join('\n'));fs.writeFileSync('rows.json',JSON.stringify(rows));await b.close();

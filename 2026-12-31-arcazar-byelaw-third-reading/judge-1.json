@@ -1,0 +1,677 @@
+[
+ {
+  "no": 1,
+  "verdict": "AGREE",
+  "value": 0.15,
+  "condition": "road of 18 m or wider",
+  "why": "S2 item 8 (PDF page 9) reprints row 8(b) of 3.2.2.3 with 0.15 from an 18 m road; 5.5.5 (S1 PDF page 99) prints the same 0.15.",
+  "other": "",
+  "stricter": null
+ },
+ {
+  "no": 2,
+  "verdict": "AGREE",
+  "value": "no largest plot",
+  "condition": "",
+  "why": "Both 3.2.1 row II-13 (S1 PDF page 49, \"No restriction\") and 5.2.2 (page 92, \"The minimum area of the plot\") set smallest plots only, so the \"<3000\" of 5.2.2 ends a size class and is not printed as a largest plot.",
+  "other": "\"≥300 to <3000\", 5.2.2 (S1 PDF page 92), a class of minimum plot areas",
+  "stricter": null
+ },
+ {
+  "no": 3,
+  "verdict": "OPEN",
+  "value": "1000 or 2000",
+  "condition": "plot below 2000 m²",
+  "why": "7.3.2 (S1 PDF page 111) and the dairy row of 3.2.1 (page 50) both name the dairy farm and both set its smallest plot; no order or precedence clause chooses, and the setback table 7.3.6 starting at 1000 is only a sign.",
+  "other": "1000 in 7.3.2 and 7.3.6 (S1 PDF page 111); 2000 in 3.2.1 row IV-2 (page 50)",
+  "stricter": 2000
+ },
+ {
+  "no": 4,
+  "verdict": "AGREE",
+  "value": "met: a plot of 2000 m² or more satisfies both 1000 and 2000",
+  "condition": "plot of 2000 m² or more",
+  "why": "Neither 7.3.2 (1000, S1 PDF page 111) nor 3.2.1 (2000, page 50) stops a plot of this size, so the open question of entry 3 changes no result here; the readers' 1000 is not itself settled.",
+  "other": "2000 in 3.2.1 row IV-2 (S1 PDF page 50)",
+  "stricter": null
+ },
+ {
+  "no": 5,
+  "verdict": "AGREE",
+  "value": 7,
+  "condition": "",
+  "why": "The amended 3.2.2.7 of 15 May 2026 (S3 PDF page 6) prints both uses with a road of 7 m and wider, later than the zoning table, and 3.2.1, 7.2.3 and 7.3.3 agree.",
+  "other": "9 in 15.3.2 rows 9.1 to 9.3 (S1 PDF page 166)",
+  "stricter": null
+ },
+ {
+  "no": 6,
+  "verdict": "AGREE",
+  "value": "20 % for non-farm activities; farm buildings up to the setbacks",
+  "condition": "the 20 % binds non-farm activities only; the ratio of 0.20 binds all floor area",
+  "why": "7.2.4 (S1 PDF page 110) allows cover up to the setbacks and limits only non-farm activities to 20 %, and 3.2.2.7 as amended (S3 PDF page 6) says the same.",
+  "other": "",
+  "stricter": null
+ },
+ {
+  "no": 7,
+  "verdict": "AGREE",
+  "value": 3.0,
+  "condition": "road from 12 m to below 24 m, a road of exactly 12 m included",
+  "why": "Clause 9.2.1(ii) (S1 PDF page 119) allows buying on roads of \"12m and above\", and 3.2.2.3 (page 52) prints 3.0 for \"≥12 to <24m\".",
+  "other": "1.5 in 5.1.4, column \"Upto12m\" (S1 PDF page 91)",
+  "stricter": null
+ },
+ {
+  "no": 8,
+  "verdict": "AGREE",
+  "value": 3.5,
+  "condition": "road from 12 m to below 24 m, a road of exactly 12 m included",
+  "why": "Clause 9.2.1(ii) (S1 PDF page 119) allows buying on roads of \"12m and above\", and 3.2.2.3 (page 52) prints 3.5 for \"≥12 to <24m\".",
+  "other": "1.75 in 5.1.4, column \"Upto12m\" (S1 PDF page 91)",
+  "stricter": null
+ },
+ {
+  "no": 9,
+  "verdict": "AGREE",
+  "value": 0.5,
+  "condition": "plot in commercial or bazaar-street use; a plot wholly in another permitted use pays the factor of that use",
+  "why": "9.2.5 (S1 PDF page 121) gives Commercial 0.50 and 15.3.1 (page 162) puts bazaar streets by name in Commercial 1.",
+  "other": "0.45 in Appendix-16 Case-8 (S1 PDF page 240), a plot used wholly as a nursing home",
+  "stricter": null
+ },
+ {
+  "no": 10,
+  "verdict": "AGREE",
+  "value": "50 %",
+  "condition": "road from 12 m to below 24 m, a road of exactly 12 m included",
+  "why": "9.2.1(ii) (S1 PDF page 119) allows buying from \"12m and above\", and both 9.2.3 and 5.1.4 give half the base for \"≥12\".",
+  "other": "NA in 5.1.4, column \"Upto12m\" (S1 PDF page 91); 20 % in 9.2.3 row \"Up to 12m\" (page 119)",
+  "stricter": null
+ },
+ {
+  "no": 11,
+  "verdict": "AGREE",
+  "value": "0.50, without effect",
+  "condition": "",
+  "why": "3.2.2.3 row 11 (S1 PDF page 55) prints the largest ratio equal to the base, 1.20, so nothing is bought; the use is commercial by 15.3.2 row 2.10, which S5 item 19 (PDF page 5) makes overriding.",
+  "other": "0.40 for Industrial, 9.2.5 (S1 PDF page 121)",
+  "stricter": null
+ },
+ {
+  "no": 12,
+  "verdict": "OPEN",
+  "value": "0.50 or 0.40",
+  "condition": "",
+  "why": "9.2.5 (S1 PDF page 121) does not name service apartments; 3.2.1 (page 49) lists them as a separate commercial use, 15.3.2 row 2.6 (page 163) lists them with hotels, and nothing says which category sets the fee.",
+  "other": "0.50 Commercial and 0.40 Hotels, both in 9.2.5 (S1 PDF page 121)",
+  "stricter": 0.5
+ },
+ {
+  "no": 13,
+  "verdict": "AGREE",
+  "value": "without effect: no charge can arise (0.50 as commercial, 0.40 as industry)",
+  "condition": "",
+  "why": "3.2.2.3 rows 12(a) and 12(b) (S1 PDF page 55) print the largest ratio equal to the base, so nothing is bought and the factor is never used.",
+  "other": "0.40 for Industrial, 9.2.5 (S1 PDF page 121); S3 item 3 (PDF page 1) says warehousing has the status of industry",
+  "stricter": null
+ },
+ {
+  "no": 14,
+  "verdict": "AGREE",
+  "value": "0 %: nothing can be bought",
+  "condition": "any road",
+  "why": "3.2.2.3 row 11 (S1 PDF page 55) prints base and largest ratio both 1.20, so nothing can be bought on any road; by Note-1 of 9.2.3 (page 119) this goes before the general 50 %.",
+  "other": "50 % in the general table 9.2.3 (S1 PDF page 119)",
+  "stricter": null
+ },
+ {
+  "no": 15,
+  "verdict": "AGREE",
+  "value": "0 %: nothing can be bought",
+  "condition": "any road",
+  "why": "3.2.2.3 row 13 (S1 PDF page 55) prints base and largest ratio both 1.00, so nothing can be bought on any road; by Note-1 of 9.2.3 (page 119) this goes before the general 50 %.",
+  "other": "50 % in the general table 9.2.3 (S1 PDF page 119)",
+  "stricter": null
+ },
+ {
+  "no": 16,
+  "verdict": "AGREE",
+  "value": "0 %: nothing can be bought",
+  "condition": "any road",
+  "why": "3.2.2.3 row 9 (S1 PDF page 54) and 5.6.5 (page 100) print 0.30 as base and as largest ratio, so nothing can be bought on any road; by Note-1 of 9.2.3 (page 119) this goes before the general 50 %.",
+  "other": "50 % in the general table 9.2.3 (S1 PDF page 119)",
+  "stricter": null
+ },
+ {
+  "no": 17,
+  "verdict": "AGREE",
+  "value": "50 %",
+  "condition": "road from 12 m to below 24 m, a road of exactly 12 m included",
+  "why": "S4 item 5 (PDF page 3) orders the office rows of 3.2.2.3 to be read \"≥12 to <24m\", where the largest ratio is twice the base, as 9.2.3 gives for \"≥12\".",
+  "other": "20 % in 9.2.3 row \"Up to 12m\" (S1 PDF page 119)",
+  "stricter": null
+ },
+ {
+  "no": 18,
+  "verdict": "AGREE",
+  "value": "0 %: nothing can be bought",
+  "condition": "any road",
+  "why": "5.5.5 (S1 PDF page 99) prints the maximum permissible ratio as 0.2 and 0.15, equal to the base in 3.2.2.3 rows 8(c) and 8(d) (page 54), so nothing can be bought on any road; by Note-1 of 9.2.3 (page 119) this goes before the general 50 %.",
+  "other": "50 % in the general table 9.2.3 (S1 PDF page 119)",
+  "stricter": null
+ },
+ {
+  "no": 19,
+  "verdict": "AGREE",
+  "value": "0 %: nothing can be bought",
+  "condition": "any road",
+  "why": "5.5.5 (S1 PDF page 99) prints the maximum permissible ratio as 0.1 and 0.15, equal to the base in 3.2.2.3 rows 8(a) and 8(b) (page 54), so nothing can be bought on any road; by Note-1 of 9.2.3 (page 119) this goes before the general 50 %.",
+  "other": "50 % in the general table 9.2.3 (S1 PDF page 119)",
+  "stricter": null
+ },
+ {
+  "no": 20,
+  "verdict": "AGREE",
+  "value": "50 %",
+  "condition": "road from 12 m to below 24 m, a road of exactly 12 m included",
+  "why": "3.2.2.3 rows 10(a) and 10(b) (S1 PDF pages 54 and 55) print twice the base for \"≥12 to <24m\", and 9.2.3 with 9.2.1(ii) (page 119) gives 50 % from 12 m.",
+  "other": "20 % in 9.2.3 row \"Up to 12m\" (S1 PDF page 119)",
+  "stricter": null
+ },
+ {
+  "no": 21,
+  "verdict": "AGREE",
+  "value": "0 %: nothing can be bought",
+  "condition": "any road",
+  "why": "3.2.2.3 rows 12(a) and 12(b) (S1 PDF page 55) print the largest ratio equal to the base, so nothing can be bought on any road; by Note-1 of 9.2.3 (page 119) this goes before the general 50 %.",
+  "other": "50 % in the general table 9.2.3 (S1 PDF page 119)",
+  "stricter": null
+ },
+ {
+  "no": 22,
+  "verdict": "AGREE",
+  "value": "0 %: nothing can be bought",
+  "condition": "any road",
+  "why": "3.2.2.3 rows 14(a) and 14(b) (S1 PDF page 55) print the largest ratio equal to the base, so nothing can be bought on any road; by Note-1 of 9.2.3 (page 119) this goes before the general 50 %.",
+  "other": "50 % in the general table 9.2.3 (S1 PDF page 119)",
+  "stricter": null
+ },
+ {
+  "no": 23,
+  "verdict": "AGREE",
+  "value": 1.5,
+  "condition": "building up to 15 m high (above that 3.2.4.9)",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints 1.5 m in front (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "",
+  "stricter": null
+ },
+ {
+  "no": 24,
+  "verdict": "AGREE",
+  "value": 3,
+  "condition": "building up to 15 m high (above that 3.2.4.9)",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints 3 m in front (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "",
+  "stricter": null
+ },
+ {
+  "no": 25,
+  "verdict": "AGREE",
+  "value": 4.5,
+  "condition": "building up to 15 m high (above that 3.2.4.9)",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints 4.5 m in front (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "",
+  "stricter": null
+ },
+ {
+  "no": 26,
+  "verdict": "AGREE",
+  "value": 6,
+  "condition": "building up to 15 m high (above that 3.2.4.9)",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints 6 m in front (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "",
+  "stricter": null
+ },
+ {
+  "no": 27,
+  "verdict": "AGREE",
+  "value": 12,
+  "condition": "building up to 15 m high (above that 3.2.4.9)",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints 12 m in front (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "",
+  "stricter": null
+ },
+ {
+  "no": 28,
+  "verdict": "AGREE",
+  "value": 0,
+  "condition": "building up to 15 m high (above that 3.2.4.9); light and air ensured and ground floor up to 500 m² (3.2.4.3 Note-1); on a corner plot the road side follows Notes 1 and 4",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints a dash, no setback, (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "",
+  "stricter": null
+ },
+ {
+  "no": 29,
+  "verdict": "AGREE",
+  "value": 0,
+  "condition": "building up to 15 m high (above that 3.2.4.9); light and air ensured and ground floor up to 500 m² (3.2.4.3 Note-1); on a corner plot the road side follows Notes 1 and 4",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints a dash, no setback, (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "",
+  "stricter": null
+ },
+ {
+  "no": 30,
+  "verdict": "AGREE",
+  "value": 3,
+  "condition": "building up to 15 m high (above that 3.2.4.9); not mandatory where the ground floor covers no more than 500 m² and light and air are ensured (3.2.4.3 Note-1)",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints 3 m (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "0 under Note-1 of 3.2.4.3 (S1 PDF page 65) when its conditions are met",
+  "stricter": null
+ },
+ {
+  "no": 31,
+  "verdict": "AGREE",
+  "value": 3,
+  "condition": "building up to 15 m high (above that 3.2.4.9); not mandatory where the ground floor covers no more than 500 m² and light and air are ensured (3.2.4.3 Note-1)",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints 3 m (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "0 under Note-1 of 3.2.4.3 (S1 PDF page 65) when its conditions are met",
+  "stricter": null
+ },
+ {
+  "no": 32,
+  "verdict": "AGREE",
+  "value": 6,
+  "condition": "building up to 15 m high (above that 3.2.4.9); not mandatory where the ground floor covers no more than 500 m² and light and air are ensured (3.2.4.3 Note-1)",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints 6 m (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "0 under Note-1 of 3.2.4.3 (S1 PDF page 65) when its conditions are met",
+  "stricter": null
+ },
+ {
+  "no": 33,
+  "verdict": "AGREE",
+  "value": 0,
+  "condition": "building up to 15 m high (above that 3.2.4.9); light and air ensured and ground floor up to 500 m² (3.2.4.3 Note-1); on a corner plot the road side follows Notes 1 and 4",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints a dash, no setback, (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "",
+  "stricter": null
+ },
+ {
+  "no": 34,
+  "verdict": "AGREE",
+  "value": 0,
+  "condition": "building up to 15 m high (above that 3.2.4.9); light and air ensured and ground floor up to 500 m² (3.2.4.3 Note-1); on a corner plot the road side follows Notes 1 and 4",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints a dash, no setback, (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "",
+  "stricter": null
+ },
+ {
+  "no": 35,
+  "verdict": "AGREE",
+  "value": 1.5,
+  "condition": "building up to 15 m high (above that 3.2.4.9); not mandatory where the ground floor covers no more than 500 m² and light and air are ensured (3.2.4.3 Note-1); on a corner plot the road side follows Notes 1 and 4",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints 1.5 m (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "0 under Note-1 of 3.2.4.3 (S1 PDF page 65) when its conditions are met",
+  "stricter": null
+ },
+ {
+  "no": 36,
+  "verdict": "AGREE",
+  "value": 3,
+  "condition": "building up to 15 m high (above that 3.2.4.9); not mandatory where the ground floor covers no more than 500 m² and light and air are ensured (3.2.4.3 Note-1); on a corner plot the road side follows Notes 1 and 4",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints 3 m (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "0 under Note-1 of 3.2.4.3 (S1 PDF page 65) when its conditions are met",
+  "stricter": null
+ },
+ {
+  "no": 37,
+  "verdict": "AGREE",
+  "value": 6,
+  "condition": "building up to 15 m high (above that 3.2.4.9); not mandatory where the ground floor covers no more than 500 m² and light and air are ensured (3.2.4.3 Note-1); on a corner plot the road side follows Notes 1 and 4",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints 6 m (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "0 under Note-1 of 3.2.4.3 (S1 PDF page 65) when its conditions are met",
+  "stricter": null
+ },
+ {
+  "no": 38,
+  "verdict": "AGREE",
+  "value": 0,
+  "condition": "building up to 15 m high (above that 3.2.4.9); light and air ensured and ground floor up to 500 m² (3.2.4.3 Note-1); on a corner plot the road side follows Notes 1 and 4",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints a dash, no setback, (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "",
+  "stricter": null
+ },
+ {
+  "no": 39,
+  "verdict": "AGREE",
+  "value": 0,
+  "condition": "building up to 15 m high (above that 3.2.4.9); light and air ensured and ground floor up to 500 m² (3.2.4.3 Note-1); on a corner plot the road side follows Notes 1 and 4",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints a dash, no setback, (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "",
+  "stricter": null
+ },
+ {
+  "no": 40,
+  "verdict": "AGREE",
+  "value": 1.5,
+  "condition": "building up to 15 m high (above that 3.2.4.9); not mandatory where the ground floor covers no more than 500 m² and light and air are ensured (3.2.4.3 Note-1); on a corner plot the road side follows Notes 1 and 4",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints 1.5 m (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "0 under Note-1 of 3.2.4.3 (S1 PDF page 65) when its conditions are met",
+  "stricter": null
+ },
+ {
+  "no": 41,
+  "verdict": "AGREE",
+  "value": 3,
+  "condition": "building up to 15 m high (above that 3.2.4.9); not mandatory where the ground floor covers no more than 500 m² and light and air are ensured (3.2.4.3 Note-1); on a corner plot the road side follows Notes 1 and 4",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints 3 m (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "0 under Note-1 of 3.2.4.3 (S1 PDF page 65) when its conditions are met",
+  "stricter": null
+ },
+ {
+  "no": 42,
+  "verdict": "AGREE",
+  "value": 6,
+  "condition": "building up to 15 m high (above that 3.2.4.9); not mandatory where the ground floor covers no more than 500 m² and light and air are ensured (3.2.4.3 Note-1); on a corner plot the road side follows Notes 1 and 4",
+  "why": "S2 item 10, Note 3 (PDF page 9), sends commercial buildings not specified elsewhere to table 3.2.4.3, which prints 6 m (S1 PDF page 65); 3.2.2.3 (pages 54 and 55) lists these four uses under Commercial.",
+  "other": "0 under Note-1 of 3.2.4.3 (S1 PDF page 65) when its conditions are met",
+  "stricter": null
+ },
+ {
+  "no": 43,
+  "verdict": "OPEN",
+  "value": "5.25 or 5.00",
+  "condition": "road from 24 m to below 45 m",
+  "why": "5.2.5 (S1 PDF page 93) and 3.2.2.3 rows 4(a) and 4(c) (page 53) are both operative tables for the same units; Note-1 of 9.2.3 does not choose between chapters, and the note \"calculated as per Chapter-9\" does not decide because 3.2.2.2 row 2(d) carries the same note and also departs from the formula.",
+  "other": "5.25 in 5.2.5 (S1 PDF page 93); 5.00 in 3.2.2.3 rows 4(a), 4(c) (page 53)",
+  "stricter": 5.0
+ },
+ {
+  "no": 44,
+  "verdict": "AGREE",
+  "value": "50 %",
+  "condition": "road from 12 m to below 24 m, a road of exactly 12 m included",
+  "why": "9.2.3 (S1 PDF page 119) and 5.2.5 (page 93) give half the base from \"≥12\", and 3.2.2.3 (pages 52 to 55) ends the lower band at \"<12m\", so exactly 12 m is in the upper band.",
+  "other": "20 % in 9.2.3 row \"Up to 12m\" (S1 PDF page 119) and 5.2.5 column \"Upto12m\" (page 93)",
+  "stricter": null
+ },
+ {
+  "no": 45,
+  "verdict": "AGREE",
+  "value": "50 %",
+  "condition": "a mall needs a road of 18 m, so in practice 18 m to below 24 m",
+  "why": "5.2.5 (S1 PDF page 93) and 9.2.3 (page 119) give half the base for this band, and 3.2.1 (page 49) asks an 18 m road for a mall, so exactly 12 m cannot arise.",
+  "other": "",
+  "stricter": null
+ },
+ {
+  "no": 46,
+  "verdict": "AGREE",
+  "value": 4.0,
+  "condition": "road from 12 m to below 24 m, a road of exactly 12 m included",
+  "why": "3.2.2.3 row 6(a) (S1 PDF page 53) parts its bands at \"<12m\" and \"≥12\" and prints 4.0 for the upper one; 9.2.1(ii) (page 119) agrees.",
+  "other": "2.0 in 5.3.5, column \"Upto12m\" (S1 PDF page 95)",
+  "stricter": null
+ },
+ {
+  "no": 47,
+  "verdict": "AGREE",
+  "value": 5.0,
+  "condition": "road from 12 m to below 24 m, a road of exactly 12 m included",
+  "why": "3.2.2.3 row 6(b) (S1 PDF page 53) parts its bands at \"<12m\" and \"≥12\" and prints 5.0 for the upper one; 9.2.1(ii) (page 119) agrees.",
+  "other": "2.5 in 5.3.5, column \"Upto12m\" (S1 PDF page 95)",
+  "stricter": null
+ },
+ {
+  "no": 48,
+  "verdict": "AGREE",
+  "value": "0 %: nothing can be bought",
+  "condition": "road below 12 m",
+  "why": "3.2.2.3 rows 6(a) and 6(b) (S1 PDF page 53) print the largest ratio equal to the base below 12 m, and Note-1 of 9.2.3 (page 119) lets the chapter figure prevail.",
+  "other": "20 % in the general table 9.2.3, row \"Up to 12m\" (S1 PDF page 119)",
+  "stricter": null
+ },
+ {
+  "no": 49,
+  "verdict": "AGREE",
+  "value": "0 %: nothing can be bought",
+  "condition": "road below 12 m",
+  "why": "7.1.5 (S1 PDF page 110) prints NA and a largest ratio equal to the base, and Note-1 of 9.2.3 (page 119) lets the chapter figure prevail.",
+  "other": "20 % in the general table 9.2.3, row \"Up to 12m\" (S1 PDF page 119)",
+  "stricter": null
+ },
+ {
+  "no": 50,
+  "verdict": "AGREE",
+  "value": "0 %: nothing can be bought",
+  "condition": "road below 12 m",
+  "why": "7.1.5 (S1 PDF page 109) prints NA and a largest ratio equal to the base, and Note-1 of 9.2.3 (page 119) lets the chapter figure prevail.",
+  "other": "20 % in the general table 9.2.3, row \"Up to 12m\" (S1 PDF page 119)",
+  "stricter": null
+ },
+ {
+  "no": 51,
+  "verdict": "AGREE",
+  "value": "0 %: nothing can be bought",
+  "condition": "road below 12 m",
+  "why": "7.1.5 (S1 PDF page 109) prints NA and a largest ratio equal to the base, and Note-1 of 9.2.3 (page 119) lets the chapter figure prevail.",
+  "other": "20 % in the general table 9.2.3, row \"Up to 12m\" (S1 PDF page 119)",
+  "stricter": null
+ },
+ {
+  "no": 52,
+  "verdict": "AGREE",
+  "value": "0 %: nothing can be bought",
+  "condition": "road below 12 m",
+  "why": "8.1.3.1 (S1 PDF page 114) prints NA below 12 m and 9.2.1(ii) (page 119) allows buying only from 12 m; Note-1 of 9.2.3 does not help here, as it speaks of chapters 3 to 7 only.",
+  "other": "20 % in the general table 9.2.3, row \"Up to 12m\" (S1 PDF page 119)",
+  "stricter": null
+ },
+ {
+  "no": 53,
+  "verdict": "AGREE",
+  "value": "50 %",
+  "condition": "road from 12 m to below 24 m, a road of exactly 12 m included",
+  "why": "3.2.2.3 rows 6(a) and 6(b) (S1 PDF page 53) print twice the base for \"≥12 to <24m\", and 9.2.1(ii) and 9.2.3 (page 119) give 50 % from 12 m.",
+  "other": "nothing in 5.3.5, column \"Upto12m\" (S1 PDF page 95); 20 % in 9.2.3 row \"Up to 12m\" (page 119)",
+  "stricter": null
+ },
+ {
+  "no": 54,
+  "verdict": "OPEN",
+  "value": "9 or 12",
+  "condition": "plot up to 2000 m²",
+  "why": "3.2.1 row II-4b (S1 PDF page 49) and 5.3.3 (page 94) print 9 m, but zoning row 2.6 (page 163) names the same hotels with 12 m and was printed again on 15 May 2026 (S3 PDF page 7); S5 item 1 points to 3.2.1 for road width while S5 items 19 and 21 point to 15.3.2.",
+  "other": "9 in 3.2.1 row II-4b (S1 PDF page 49) and 5.3.3 (page 94); 12 in 15.3.2 row 2.6 (page 163, again S3 PDF page 7)",
+  "stricter": 12
+ },
+ {
+  "no": 55,
+  "verdict": "OPEN",
+  "value": "6 or 9",
+  "condition": "built-up area, plot up to 2000 m²; in a residential area 9 m is settled by 5.3.3; a road of 9 m or wider meets both",
+  "why": "3.2.1 row II-4a (S1 PDF page 49) prints 6 m for built-up areas, but zoning row 2.5 (page 163) prints 9 m for the same hotels with the built-up zone among those allowed, and no paper says which table rules on road width.",
+  "other": "6 in 3.2.1 row II-4a (S1 PDF page 49); 9 in 15.3.2 row 2.5 (page 163, again S3 PDF page 7) and, in residential areas, in 5.3.3 (page 94)",
+  "stricter": 9
+ },
+ {
+  "no": 56,
+  "verdict": "OPEN",
+  "value": "6 or 12",
+  "condition": "built-up area, plot above 2000 m², road below 12 m",
+  "why": "One cell of 3.2.1 row II-4a (S1 PDF page 49) prints both \"6 (Built-up)\" and \"12 (plot area >2000 sqm)\" without saying which binds a large built-up plot; 5.3.3 (page 94) asks 12 m but only in residential areas.",
+  "other": "6 and 12 in 3.2.1 row II-4a (S1 PDF page 49); 12 in 5.3.3 (page 94); 9 in 15.3.2 row 2.5 (page 163)",
+  "stricter": 12
+ },
+ {
+  "no": 57,
+  "verdict": "AGREE",
+  "value": "met: 12 is the largest figure printed",
+  "condition": "road of 12 m or wider",
+  "why": "A road of 12 m or more meets every width printed for this hotel in 3.2.1 (S1 PDF page 49), 5.3.3 (page 94) and 15.3.2 row 2.5 (page 163); the lone figure of 6 is not settled (entry 56).",
+  "other": "6 in 3.2.1 row II-4a (S1 PDF page 49)",
+  "stricter": null
+ },
+ {
+  "no": 58,
+  "verdict": "AGREE",
+  "value": 6,
+  "condition": "",
+  "why": "3.2.3 row II-7 (S1 PDF page 62) prints a largest height of 6 m, and the 6 m of 5.6.4 is a least height, so they do not clash.",
+  "other": "6 as the least height, 5.6.4 (S1 PDF page 100)",
+  "stricter": null
+ },
+ {
+  "no": 59,
+  "verdict": "AGREE",
+  "value": "50 %",
+  "condition": "road from 12 m to below 24 m, a road of exactly 12 m included (cinema and miniplex); a multiplex needs 18 m",
+  "why": "3.2.2.3 rows 7(a) to 7(d) (S1 PDF page 54) print twice the base below 24 m and begin at 12 m or 18 m, and 9.2.1(ii) with 9.2.3 (page 119) gives 50 % from 12 m.",
+  "other": "NA in 5.4.4, column \"Upto12m\" (S1 PDF page 97); 20 % in 9.2.3 row \"Up to 12m\" (page 119)",
+  "stricter": null
+ },
+ {
+  "no": 60,
+  "verdict": "AGREE",
+  "value": 12,
+  "condition": "in a residential zone 24 m for government, corporation and business offices (row 4.1); private offices and banks (row 4.2) there only up to 25 % of the ratio",
+  "why": "S4 item 5 (PDF page 3) confirms 12 m from both 3.2.1 and 15.3.2; it does not remove condition 3 of zoning row 4.1, which is for the residential zone only.",
+  "other": "24 in 15.3.2 row 4.1, condition 3 (S1 PDF pages 164 and 167)",
+  "stricter": null
+ },
+ {
+  "no": 61,
+  "verdict": "AGREE",
+  "value": 3.0,
+  "condition": "road from 12 m to below 24 m, a road of exactly 12 m included",
+  "why": "3.2.2.3 row 16(a) (S1 PDF page 55) prints 3.0 for \"≥12 to <24m\" and ends the lower band at \"<12m\", and the \"≥12\" column of 5.2.5 (page 93) agrees.",
+  "other": "2.1 in 5.2.5, column \"Upto12m\" (S1 PDF page 93)",
+  "stricter": null
+ },
+ {
+  "no": 62,
+  "verdict": "AGREE",
+  "value": 3.5,
+  "condition": "road from 12 m to below 24 m, a road of exactly 12 m included",
+  "why": "3.2.2.3 row 16(b) (S1 PDF page 55) prints 3.5 for \"≥12 to <24m\" and has no lower band, and the \"≥12\" column of 5.2.5 (page 93) agrees.",
+  "other": "2.45 in 5.2.5, column \"Upto12m\" (S1 PDF page 93)",
+  "stricter": null
+ },
+ {
+  "no": 63,
+  "verdict": "OPEN",
+  "value": "12, or no road limit of its own",
+  "condition": "",
+  "why": "9.2.1(ii) (S1 PDF page 119) allows buying \"only on roads with ROW 12m and above\", but 3.2.2.3 row 16(a) (page 55) prints 2.10 over a base of 1.50 below 12 m in built-up areas; no clause says which yields.",
+  "other": "12 in 9.2.1(ii) (S1 PDF page 119); below 12 m allowed in 3.2.2.3 row 16(a) (page 55) and in 9.2.3 row \"Up to 12m\" (page 119)",
+  "stricter": 12
+ },
+ {
+  "no": 64,
+  "verdict": "OPEN",
+  "value": "12, or no road limit of its own",
+  "condition": "",
+  "why": "9.2.1(ii) (S1 PDF page 119) allows buying \"only on roads with ROW 12m and above\", but 3.2.2.3 rows 4(a) and 4(b) (pages 52 and 53) and 5.2.5 (page 93) print bought floor area for these units below 12 m; no clause says which yields.",
+  "other": "12 in 9.2.1(ii) (S1 PDF page 119); below 12 m allowed in 3.2.2.3 rows 4(a), 4(b) (pages 52, 53) and 5.2.5 (page 93) and in 9.2.3 row \"Up to 12m\" (page 119)",
+  "stricter": 12
+ },
+ {
+  "no": 65,
+  "verdict": "AGREE",
+  "value": 9,
+  "condition": "",
+  "why": "9.2.1(ii) (S1 PDF page 119) names residential plotted development and gives it 9 m; \"irrespective of the width\" in Note-3 of 9.2.3 speaks only of the size of the maximum.",
+  "other": "",
+  "stricter": null
+ },
+ {
+  "no": 66,
+  "verdict": "AGREE",
+  "value": "9 up to 300 m² of plot; 12 above 300 m²",
+  "condition": "built-up area, by plot size",
+  "why": "3.2.1 row II-13 (S1 PDF page 49) prints 9 m and sends to Chapter 5 for details, where 5.2.3 row 5 (page 93) asks 12 m for other commercial above 300 m².",
+  "other": "9 for any plot in 3.2.1 row II-13 (S1 PDF page 49); 12 in 15.3.2 row 2.2 (page 163) for shops and commercial units above 100 m², a row that does not name other commercial",
+  "stricter": null
+ },
+ {
+  "no": 67,
+  "verdict": "OPEN",
+  "value": "24 or 18",
+  "condition": "non-built-up area, road from 18 m to below 24 m",
+  "why": "3.2.1 row II-6b (S1 PDF page 49) and 3.2.2.3 row 8(d) (page 54) print 24 m, 5.5.3 (page 99) and 15.3.2 row 2.8(b) (page 163) print 18 m, and S2 item 8 lowered only the station without service.",
+  "other": "24 in 3.2.1 row II-6b and 3.2.2.3 row 8(d) (S1 PDF pages 49, 54); 18 in 5.5.3 and 15.3.2 row 2.8(b) (pages 99, 163)",
+  "stricter": 24
+ },
+ {
+  "no": 68,
+  "verdict": "AGREE",
+  "value": "10 %",
+  "condition": "road of 18 m or wider",
+  "why": "S2 item 8 (PDF page 9) prints 10 % in row 8(b) for roads of 18 m and wider, and 5.5.5 (S1 PDF page 99) prints the same 10 %.",
+  "other": "",
+  "stricter": null
+ },
+ {
+  "no": 69,
+  "verdict": "AGREE",
+  "value": 9,
+  "condition": "only a station that serves two- and three-wheelers alone; for all vehicles 12 m",
+  "why": "The last sentence of 5.5.3 (S1 PDF page 99) is an express exception for stations exclusively for two- and three-wheelers and goes before the width for all stations.",
+  "other": "12 in 3.2.1 row II-6a (S1 PDF page 49), all stations in a built-up area",
+  "stricter": null
+ },
+ {
+  "no": 70,
+  "verdict": "AGREE",
+  "value": 9,
+  "condition": "only a station that serves two- and three-wheelers alone; for all vehicles 18 m",
+  "why": "The last sentence of 5.5.3 (S1 PDF page 99) is an express exception for stations exclusively for two- and three-wheelers and goes before the width for all stations.",
+  "other": "24 in 3.2.1 row II-6a (S1 PDF page 49); 18 in the first sentence of 5.5.3 (page 99)",
+  "stricter": null
+ },
+ {
+  "no": 71,
+  "verdict": "AGREE",
+  "value": 18,
+  "condition": "",
+  "why": "S2 item 8 (PDF pages 8 and 9), headed \"3.2.2.3 & 15.3.2\", lowers this very station from 24 m to 18 m, as 5.5.3 (S1 PDF page 99) and 15.3.2 row 2.8(b) (page 163) already had it; the 24 m of 3.2.1 would empty the amended row.",
+  "other": "24 in 3.2.1 row II-6a (S1 PDF page 49)",
+  "stricter": null
+ },
+ {
+  "no": 72,
+  "verdict": "AGREE",
+  "value": 18,
+  "condition": "a road of 24 m or wider meets both figures",
+  "why": "S2 item 8 (PDF pages 8 and 9), headed \"3.2.2.3 & 15.3.2\", lowers this very station from 24 m to 18 m, as 5.5.3 (S1 PDF page 99) and 15.3.2 row 2.8(b) (page 163) already had it.",
+  "other": "24 in 3.2.1 row II-6a (S1 PDF page 49)",
+  "stricter": null
+ },
+ {
+  "no": 73,
+  "verdict": "AGREE",
+  "value": 3.0,
+  "condition": "road from 12 m to below 24 m, a road of exactly 12 m included",
+  "why": "3.2.2.3 row 4(a) (S1 PDF page 52) prints 3.0 for \"≥12 to <24m\" and ends the lower band at \"<12m\", and the \"≥12\" column of 5.2.5 (page 93) agrees.",
+  "other": "2.1 in 5.2.5, column \"Upto12m\" (S1 PDF page 93)",
+  "stricter": null
+ },
+ {
+  "no": 74,
+  "verdict": "AGREE",
+  "value": 3.5,
+  "condition": "road from 12 m to below 24 m, a road of exactly 12 m included",
+  "why": "3.2.2.3 row 4(b) (S1 PDF page 53) prints 3.5 for \"≥12 to <24m\" and ends the lower band at \"<12m\", and the \"≥12\" column of 5.2.5 (page 93) agrees.",
+  "other": "2.45 in 5.2.5, column \"Upto12m\" (S1 PDF page 93)",
+  "stricter": null
+ },
+ {
+  "no": 75,
+  "verdict": "AGREE",
+  "value": "below 100 (exactly 100 m² is convenience shopping)",
+  "condition": "",
+  "why": "3.2.1 rows II-1a and II-1b (S1 PDF page 49) end retail shops at \"<100\" and start convenience shopping at \"≥100\", as the second row of 5.2.2 also does.",
+  "other": "\"≥10 to 100\" in 5.2.2 row 1 (S1 PDF page 92)",
+  "stricter": null
+ }
+]

@@ -1,0 +1,448 @@
+{
+ "folded": {
+  "free": 75.5,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Line, planned, phase B1 24x23",
+   "Polyline, planned, phase B1 24x23",
+   "Arc, planned, phase B1 24x23",
+   "Circle, planned, phase B1 24x23",
+   "Curve, planned, phase B1 24x23",
+   "Ellipse, planned, phase B1 24x23",
+   "Link, planned, phase B1 24x23",
+   "Group, planned, phase B1 24x23"
+  ],
+  "errs": []
+ },
+ "rules": {
+  "free": 53.1,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Line, planned, phase B1 24x23",
+   "Polyline, planned, phase B1 24x23",
+   "Arc, planned, phase B1 24x23",
+   "Circle, planned, phase B1 24x23",
+   "Curve, planned, phase B1 24x23",
+   "Ellipse, planned, phase B1 24x23",
+   "Link, planned, phase B1 24x23",
+   "Group, planned, phase B1 24x23"
+  ],
+  "errs": []
+ },
+ "programme": {
+  "free": 47,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Line, planned, phase B1 24x23",
+   "Polyline, planned, phase B1 24x23",
+   "Arc, planned, phase B1 24x23",
+   "Circle, planned, phase B1 24x23",
+   "Curve, planned, phase B1 24x23",
+   "Ellipse, planned, phase B1 24x23",
+   "Link, planned, phase B1 24x23",
+   "Group, planned, phase B1 24x23"
+  ],
+  "errs": []
+ },
+ "chat": {
+  "free": 64.2,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Line, planned, phase B1 24x23",
+   "Polyline, planned, phase B1 24x23",
+   "Arc, planned, phase B1 24x23",
+   "Circle, planned, phase B1 24x23",
+   "Curve, planned, phase B1 24x23",
+   "Ellipse, planned, phase B1 24x23",
+   "Link, planned, phase B1 24x23",
+   "Group, planned, phase B1 24x23"
+  ],
+  "errs": []
+ },
+ "site": {
+  "free": 53.1,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Line, planned, phase B1 24x23",
+   "Polyline, planned, phase B1 24x23",
+   "Arc, planned, phase B1 24x23",
+   "Circle, planned, phase B1 24x23",
+   "Curve, planned, phase B1 24x23",
+   "Ellipse, planned, phase B1 24x23",
+   "Link, planned, phase B1 24x23",
+   "Group, planned, phase B1 24x23"
+  ],
+  "errs": []
+ },
+ "layers": {
+  "free": 53.1,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Line, planned, phase B1 24x23",
+   "Polyline, planned, phase B1 24x23",
+   "Arc, planned, phase B1 24x23",
+   "Circle, planned, phase B1 24x23",
+   "Curve, planned, phase B1 24x23",
+   "Ellipse, planned, phase B1 24x23",
+   "Link, planned, phase B1 24x23",
+   "Group, planned, phase B1 24x23"
+  ],
+  "errs": []
+ },
+ "issues": {
+  "free": 53.1,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Line, planned, phase B1 24x23",
+   "Polyline, planned, phase B1 24x23",
+   "Arc, planned, phase B1 24x23",
+   "Circle, planned, phase B1 24x23",
+   "Curve, planned, phase B1 24x23",
+   "Ellipse, planned, phase B1 24x23",
+   "Link, planned, phase B1 24x23",
+   "Group, planned, phase B1 24x23"
+  ],
+  "errs": []
+ },
+ "report": {
+  "free": 53.1,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Line, planned, phase B1 24x23",
+   "Polyline, planned, phase B1 24x23",
+   "Arc, planned, phase B1 24x23",
+   "Circle, planned, phase B1 24x23",
+   "Curve, planned, phase B1 24x23",
+   "Ellipse, planned, phase B1 24x23",
+   "Link, planned, phase B1 24x23",
+   "Group, planned, phase B1 24x23"
+  ],
+  "errs": []
+ },
+ "library": {
+  "free": 53.1,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Line, planned, phase B1 24x23",
+   "Polyline, planned, phase B1 24x23",
+   "Arc, planned, phase B1 24x23",
+   "Circle, planned, phase B1 24x23",
+   "Curve, planned, phase B1 24x23",
+   "Ellipse, planned, phase B1 24x23",
+   "Link, planned, phase B1 24x23",
+   "Group, planned, phase B1 24x23"
+  ],
+  "errs": []
+ },
+ "activity": {
+  "free": 53.1,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Line, planned, phase B1 24x23",
+   "Polyline, planned, phase B1 24x23",
+   "Arc, planned, phase B1 24x23",
+   "Circle, planned, phase B1 24x23",
+   "Curve, planned, phase B1 24x23",
+   "Ellipse, planned, phase B1 24x23",
+   "Link, planned, phase B1 24x23",
+   "Group, planned, phase B1 24x23"
+  ],
+  "errs": []
+ },
+ "views": {
+  "free": 53.1,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Line, planned, phase B1 24x23",
+   "Polyline, planned, phase B1 24x23",
+   "Arc, planned, phase B1 24x23",
+   "Circle, planned, phase B1 24x23",
+   "Curve, planned, phase B1 24x23",
+   "Ellipse, planned, phase B1 24x23",
+   "Link, planned, phase B1 24x23",
+   "Group, planned, phase B1 24x23",
+   "Find a view 222x18"
+  ],
+  "errs": []
+ },
+ "elements": {
+  "free": 53.1,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Line, planned, phase B1 24x23",
+   "Polyline, planned, phase B1 24x23",
+   "Arc, planned, phase B1 24x23",
+   "Circle, planned, phase B1 24x23",
+   "Curve, planned, phase B1 24x23",
+   "Ellipse, planned, phase B1 24x23",
+   "Link, planned, phase B1 24x23",
+   "Group, planned, phase B1 24x23"
+  ],
+  "errs": []
+ },
+ "element": {
+  "free": 75.5,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Line, planned, phase B1 24x23",
+   "Polyline, planned, phase B1 24x23",
+   "Arc, planned, phase B1 24x23",
+   "Circle, planned, phase B1 24x23",
+   "Curve, planned, phase B1 24x23",
+   "Ellipse, planned, phase B1 24x23",
+   "Link, planned, phase B1 24x23",
+   "Group, planned, phase B1 24x23"
+  ],
+  "errs": []
+ },
+ "room": {
+  "free": 54.2,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Line, planned, phase B1 24x23",
+   "Polyline, planned, phase B1 24x23",
+   "Arc, planned, phase B1 24x23",
+   "Circle, planned, phase B1 24x23",
+   "Curve, planned, phase B1 24x23",
+   "Ellipse, planned, phase B1 24x23",
+   "Link, planned, phase B1 24x23",
+   "Group, planned, phase B1 24x23"
+  ],
+  "errs": []
+ },
+ "elementRules": {
+  "free": 53.1,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Line, planned, phase B1 24x23",
+   "Polyline, planned, phase B1 24x23",
+   "Arc, planned, phase B1 24x23",
+   "Circle, planned, phase B1 24x23",
+   "Curve, planned, phase B1 24x23",
+   "Ellipse, planned, phase B1 24x23",
+   "Link, planned, phase B1 24x23",
+   "Group, planned, phase B1 24x23"
+  ],
+  "errs": []
+ },
+ "all3": {
+  "free": 64.2,
+  "covered": [],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Line, planned, phase B1 24x23",
+   "Polyline, planned, phase B1 24x23",
+   "Arc, planned, phase B1 24x23",
+   "Circle, planned, phase B1 24x23",
+   "Curve, planned, phase B1 24x23",
+   "Ellipse, planned, phase B1 24x23",
+   "Link, planned, phase B1 24x23",
+   "Group, planned, phase B1 24x23"
+  ],
+  "errs": []
+ },
+ "options": {
+  "free": 57.7,
+  "covered": [
+   "Two elements <- chat:Compare side by side Discard all",
+   "Built-up <- chat:Compare side by side",
+   "804.00 m² <- chat:Compare side by side Discard all",
+   "Coverage <- chat:Compare side by side Discard all",
+   "201.00 m² <- chat:Compare side by side Discard all"
+  ],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Line, planned, phase B1 24x23",
+   "Polyline, planned, phase B1 24x23",
+   "Arc, planned, phase B1 24x23",
+   "Circle, planned, phase B1 24x23",
+   "Curve, planned, phase B1 24x23",
+   "Ellipse, planned, phase B1 24x23",
+   "Link, planned, phase B1 24x23",
+   "Group, planned, phase B1 24x23"
+  ],
+  "errs": []
+ },
+ "five": {
+  "free": 55.6,
+  "covered": [
+   "Coverage <- chat:Keep it all the same",
+   "33.6% <- chat:Discard",
+   "33.6% <- chat:Keep it all the same Discard Compare",
+   "FAR <- chat:Keep it all the same Discard Compare",
+   "0.92 <- chat:Keep it all the same Discard Compare",
+   "1.51 <- chat:Keep it all the same Discard Compare"
+  ],
+  "cut": [],
+  "small": [
+   "plan:14.08 m 1.4",
+   "plan:15.3 m 2.6"
+  ],
+  "contrast": [],
+  "out": [],
+  "lab": [],
+  "scroll": false,
+  "tiny": [
+   "Line, planned, phase B1 24x23",
+   "Polyline, planned, phase B1 24x23",
+   "Arc, planned, phase B1 24x23",
+   "Circle, planned, phase B1 24x23",
+   "Curve, planned, phase B1 24x23",
+   "Ellipse, planned, phase B1 24x23",
+   "Link, planned, phase B1 24x23",
+   "Group, planned, phase B1 24x23"
+  ],
+  "errs": []
+ }
+}

@@ -1,0 +1,156 @@
+[
+ {
+  "no": 1,
+  "use": "da-residential-affordable-group-housing",
+  "what": "room.min.bathroom.height",
+  "unit": "m",
+  "cases": [
+   {}
+  ]
+ },
+ {
+  "no": 2,
+  "use": "da-residential-affordable-group-housing",
+  "what": "room.min.habitable_main.height",
+  "unit": "m",
+  "cases": [
+   {}
+  ]
+ },
+ {
+  "no": 3,
+  "use": "da-residential-plotted-multi-unit",
+  "what": "room.min.bath_wc.height",
+  "unit": "m",
+  "cases": [
+   {}
+  ]
+ },
+ {
+  "no": 4,
+  "use": "da-commercial-office",
+  "what": "far.base",
+  "unit": "ratio",
+  "cases": [
+   {
+    "road_width": [
+     12,
+     24
+    ],
+    "area_class": "built_up"
+   },
+   {
+    "road_width": [
+     24,
+     45
+    ],
+    "area_class": "built_up"
+   },
+   {
+    "road_width": [
+     45,
+     null
+    ],
+    "area_class": "built_up"
+   },
+   {
+    "road_width": [
+     12,
+     24
+    ],
+    "area_class": "non_built_up"
+   },
+   {
+    "road_width": [
+     24,
+     45
+    ],
+    "area_class": "non_built_up"
+   },
+   {
+    "road_width": [
+     45,
+     null
+    ],
+    "area_class": "non_built_up"
+   }
+  ]
+ },
+ {
+  "no": 5,
+  "use": "da-residential-plotted-multi-unit",
+  "what": "room.min.ews_lig_first_room.height",
+  "unit": "m",
+  "cases": [
+   {}
+  ]
+ },
+ {
+  "no": 6,
+  "use": "da-residential-plotted-multi-unit",
+  "what": "room.min.kitchen_dining.height",
+  "unit": "m",
+  "cases": [
+   {}
+  ]
+ },
+ {
+  "no": 7,
+  "use": "da-residential-plotted-multi-unit",
+  "what": "room.min.habitable_main.height",
+  "unit": "m",
+  "cases": [
+   {}
+  ]
+ },
+ {
+  "no": 8,
+  "use": "da-residential-group-housing",
+  "what": "plot.min_area",
+  "unit": "m2",
+  "cases": [
+   {
+    "area_class": "built_up"
+   },
+   {
+    "area_class": "non_built_up"
+   }
+  ]
+ },
+ {
+  "no": 9,
+  "use": "da-commercial-warehousing",
+  "what": "coverage.max",
+  "unit": "fraction",
+  "cases": [
+   {
+    "area_class": "built_up"
+   },
+   {
+    "area_class": "non_built_up"
+   }
+  ]
+ },
+ {
+  "no": 10,
+  "use": "da-commercial-wholesale-market",
+  "what": "far.base",
+  "unit": "ratio",
+  "cases": [
+   {
+    "road_width": [
+     12,
+     null
+    ],
+    "area_class": "built_up"
+   },
+   {
+    "road_width": [
+     12,
+     null
+    ],
+    "area_class": "non_built_up"
+   }
+  ]
+ }
+]
