@@ -129,6 +129,6 @@ On 2026-12-12 the reviewed plan was adopted and folded into this plan. Each chan
 | D-108 | The connection for outside assistants was built in B0.7 (D-148). The Delhi rule sheet is now in B2.5 (D-213) |
 | D-109 | Our own sweep-and-clip geometry kernel is primary; a mesh-boolean fallback is decided by a trial in B3 |
 | D-110 | Office accounts, share links and working together come at the very end of B5 (B5.10 to B5.12) |
-| D-111 | The licence stays "proprietary and confidential"; the repository stays public; real rule packs and prompts are kept outside it |
+| D-111 | The licence stays "proprietary and confidential"; the repository stays public; real rule packs and prompts are kept outside it. Amended by D-220 item 12: packs and official sources stand in it |
 | D-112 | Corrections to the reviewed plan, found against the code and the decision log |
 | D-113 | The host's ruleset guards the main branch; scanning and other protections are on |
