@@ -1,0 +1,198 @@
+{
+ "4b6824f1970521083e10f920200d1e41f6e6de17812ef597c3eb5904abb09afa": {
+  "text": "Note 2: For built up areas, if road width less than 4 meters is available then Building permit can be sanctioned if the front of the plot is 2 meters from road centre line.",
+  "clause": "3.2.1 Note 2",
+  "pdf_page": 8,
+  "printed_page": 8,
+  "source": "S2",
+  "transcribed": true
+ },
+ "67a10c3505d896c7f0fb1f8c192086d954a5995e0e78955725910decd2fdd4f5": {
+  "text": "Note 3: Setbacks for other commercial buildings not specified elsewhere will be as per 3.2.4.3.",
+  "clause": "3.2.4.7 Note 3",
+  "pdf_page": 9,
+  "printed_page": 9,
+  "source": "S2",
+  "transcribed": true
+ },
+ "b0806d311c55a4755d28c6ecad3c8459629583ce0c312b18a13bd8a086569056": {
+  "text": "8 Service Apartment No restriction 12",
+  "clause": "3.2.1",
+  "pdf_page": 49,
+  "printed_page": 46
+ },
+ "afecf3f95c7fbeedb509216591b3d4ace9acee521f1d1350e3688526e926152c": {
+  "text": "10(a) Service Apartment (Built- up) Max. coverage after ensuring setbacks",
+  "clause": "3.2.2.3",
+  "pdf_page": 54,
+  "printed_page": 51
+ },
+ "33d5ecddca0d11f98c61dc61728b00caf5adceb34c13f234c16cc563199ce081": {
+  "text": "10(b) Service Apartment (Non- Built up) Max. coverage after ensuring setbacks",
+  "clause": "3.2.2.3",
+  "pdf_page": 54,
+  "printed_page": 51
+ },
+ "f3e9b3168a842516aa12367320d548b580b8ebb291cc68c7177c2eab71b4f666": {
+  "text": "≥12 to <24m 2.00 4.00",
+  "clause": "3.2.2.3",
+  "pdf_page": 54,
+  "printed_page": 51
+ },
+ "fa06eafd93dd469732f3c06efa924787107213e02bf19ef5e6774cf9d4bddbb8": {
+  "text": "≥24 to <45m 2.00 7.00",
+  "clause": "3.2.2.3",
+  "pdf_page": 54,
+  "printed_page": 51
+ },
+ "4bfd77b57eb4b2dcf766b3287a2ba9d5ed06743a2c6c6701df35f94b5e3d93ce": {
+  "text": "≥45m 2.00 Unrestricted",
+  "clause": "3.2.2.3",
+  "pdf_page": 54,
+  "printed_page": 51
+ },
+ "669c3b29b89b2f470abdbd3d5b8bfbb2812a489ff300af2570f1434befcd411c": {
+  "text": "≥12 to <24m 2.50 5.00",
+  "clause": "3.2.2.3",
+  "pdf_page": 54,
+  "printed_page": 51
+ },
+ "36a8c70a4957cf163aacb47fd76cec1dcb019600d5e07b6fec953981fad42acd": {
+  "text": "≥24 to <45m 2.50 8.75",
+  "clause": "3.2.2.3",
+  "pdf_page": 55,
+  "printed_page": 52
+ },
+ "c9498265d02388360b986e073c739431e32bb289c4bcc221746b9f26d8dc1168": {
+  "text": "≥45m 2.50 Unrestricted",
+  "clause": "3.2.2.3",
+  "pdf_page": 55,
+  "printed_page": 52
+ },
+ "46f3fafe2773022780f307a0742f78e9d461f09823e7f7f18566a2660e90ba44": {
+  "text": "<100 1.5 - - -",
+  "clause": "3.2.4.3",
+  "pdf_page": 65,
+  "printed_page": 62
+ },
+ "c9a45e22bc0bcae127aea965423bf8b6f18268d0acaddb797799209570f13124": {
+  "text": "≥100 to <300 3 - - -",
+  "clause": "3.2.4.3",
+  "pdf_page": 65,
+  "printed_page": 62
+ },
+ "87e00fae030a8d374ba5bfac4693012c00a3ea292a40da573bec7f7690f49f79": {
+  "text": "≥300 to <1000 4.5 3 1.5 1.5",
+  "clause": "3.2.4.3",
+  "pdf_page": 65,
+  "printed_page": 62
+ },
+ "007d7940956961394351ba9bcb0f5b097fc74ea3deafd915526b9c06be13ed35": {
+  "text": "≥1000 to <3000 6 3 3 3",
+  "clause": "3.2.4.3",
+  "pdf_page": 65,
+  "printed_page": 62
+ },
+ "9d7d0faa5b43fa54c973cc25fad59474c0b6ec4d32a024faa6b9ab7ae5d03732": {
+  "text": "≥3000 12 6 6 6",
+  "clause": "3.2.4.3",
+  "pdf_page": 65,
+  "printed_page": 62
+ },
+ "753cc1d59f48c09ba9420ac3d28dbd46926110c2dc34b3c1198a0bb6228978c0": {
+  "text": "≥15 to <17.5 5 5 5 5",
+  "clause": "3.2.4.9",
+  "pdf_page": 66,
+  "printed_page": 63
+ },
+ "4b19c1e328ac8e811bbf4d77a058ac2ea9783006f6467dccc73c42c4bc9da4c9": {
+  "text": "≥17.5 to <21 6 6 6 6",
+  "clause": "3.2.4.9",
+  "pdf_page": 66,
+  "printed_page": 63
+ },
+ "d96bc74d5278ec9e8ce8a8b81bf58ccef1320ef749d464fbe30ca0aab0e8e65e": {
+  "text": "≥21 to <27 7 7 7 7",
+  "clause": "3.2.4.9",
+  "pdf_page": 66,
+  "printed_page": 63
+ },
+ "965fa65700efeabff4f8bd096aa21a958da56c929feb621713a917c7ea1ad014": {
+  "text": "≥27 to <33 8 8 8 8",
+  "clause": "3.2.4.9",
+  "pdf_page": 66,
+  "printed_page": 63
+ },
+ "9c7eda4aa3d44d3c810a147ff7879b02d4474f38d87c1f37ac8e47f2f56a0bba": {
+  "text": "≥33 to <39 9 9 9 9",
+  "clause": "3.2.4.9",
+  "pdf_page": 66,
+  "printed_page": 63
+ },
+ "9e5319d0c4069767fcc579994c2e0aea9278dd5117376e94cc01cdc4867f265d": {
+  "text": "≥39 to <45 10 10 10 10",
+  "clause": "3.2.4.9",
+  "pdf_page": 66,
+  "printed_page": 63
+ },
+ "ed211df03a1251e7612eaeef4c6ad828ff22c2913754f282b59f9b669c261ae8": {
+  "text": "≥45 to <51 11 11 11 11",
+  "clause": "3.2.4.9",
+  "pdf_page": 66,
+  "printed_page": 63
+ },
+ "6518421719a35e2e652a3626f4f179944438e0c7639d6f0bb88ee6b2979e2851": {
+  "text": "≥51 15 12 12 12",
+  "clause": "3.2.4.9",
+  "pdf_page": 66,
+  "printed_page": 63
+ },
+ "36d58ed7559ce41523d266a3118c0a285ce791878f67004d7e764200e82310b2": {
+  "text": "1 Commercial 0.50 1.00",
+  "clause": "9.2.5",
+  "pdf_page": 121,
+  "printed_page": 118
+ },
+ "e113efb870f47973e1e35837bf42f3fd35cf0b107adc3a92d18e0a1dd15cc609": {
+  "text": "Up to 12m B1 Up to 20% of B1 Up to 20% of B1 140% of B1",
+  "clause": "9.2.3",
+  "pdf_page": 119,
+  "printed_page": 116
+ },
+ "901cd7168c98ff86f7c0c657c9078cfcc2b6b7264242c30aec1f7fe444bf8b61": {
+  "text": "≥12 to <24m B2 Up to 50% of B2 Up to 50% of B2 200% of B1",
+  "clause": "9.2.3",
+  "pdf_page": 119,
+  "printed_page": 116
+ },
+ "54fe36174e634b7f15cf9ee60f71080d73444b4c4094890cb0bfad76cca1528b": {
+  "text": "≥24 to <45m B3 Up to 100% of B3 Up to 150% of B3 350% of B1",
+  "clause": "9.2.3",
+  "pdf_page": 119,
+  "printed_page": 116
+ },
+ "e4fe0a8c82606f467f91d2b9b347bad36e56d25390277f71c1a9571fe40564ac": {
+  "text": "≥45m B4 Up to 100% of B4 Unrestricted Unrestricted",
+  "clause": "9.2.3",
+  "pdf_page": 119,
+  "printed_page": 116
+ },
+ "1f19a9ce14bf5ab3afe1b16a96701c43c4829b1aa4daa996a204d5e761cb9ff4": {
+  "text": "Purchasable and premium purchasable FAR shall be allowed only on roads with ROW 12m and above",
+  "clause": "9.2.1(ii)",
+  "pdf_page": 119,
+  "printed_page": 116
+ },
+ "0e60e372047604e5e2784b9d1ce6ed7d4f286a34e66ac028814b24b143d7bac8": {
+  "text": "The side setback in a corner plot in the new layouts shall be the same as the front setback of the concerned plot.",
+  "clause": "3.2.4.3 Note 4",
+  "pdf_page": 65,
+  "printed_page": 62
+ },
+ "cd979c1284f3f077b867a49daf2341c1c83f9ea87c4d191841fe61ebbbe4bd57": {
+  "text": "a building exceeding 15 meters or more in height (without stilt) and 17.5 meters (including stilt)",
+  "clause": "1.2(m)",
+  "pdf_page": 12,
+  "printed_page": 9
+ }
+}

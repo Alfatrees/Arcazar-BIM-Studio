@@ -5,3 +5,5 @@
 *.wasm binary
 *.dump binary
 *.zip binary
+# The official documents are kept byte for byte.
+bye-law-sources/** -text

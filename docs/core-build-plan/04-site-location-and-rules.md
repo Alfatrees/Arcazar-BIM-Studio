@@ -173,7 +173,7 @@ The first answer is whether the use is permitted, not permitted or not known; a 
 - **Official sources.** Each value names its source, from a list of official domains kept as data. What was not compared with its own text says "not checked".
 - **Beside the working.** The value is shown in the working it affects, with your own plot filled in and the clause beside it.
 - **Listed on the sheet.** Every statutory sheet lists the rule sheet or pack, its assurance, the values not yet confirmed, and who confirmed or replaced each of the others.
-- **Where real packs live (D-111).** The engine, the pack format and synthetic example packs are in the repository. Real jurisdiction packs with quoted bye-law and BIS text and their archived sources, and production prompts, are kept outside the public repository and loaded by hash. No verbatim text of NBCS 2026, NBC 2016 or any IS code is placed in the repository; packs cite clause numbers. The position on quotation goes to a lawyer.
+- **Where real packs live (D-111, D-220).** The engine, the packs and the official documents of the state are in the repository, the documents in `bye-law-sources/`. No verbatim text of NBCS 2026, NBC 2016 or any IS code is placed there; packs cite clause numbers. The position on quotation goes to a lawyer.
 - **Signing.** Shipped packs are signed. A revoked pack is marked on every project pinned to it and on every sheet made from it.
 
 ## 4.10 The authority question, site facts and the boundary
