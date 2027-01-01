@@ -101,15 +101,17 @@ Rules for a group:
 
 1. **One owner for each part.** In a group, one package at a time changes the working of a module. Lists that every package adds to (commands, tools, screens' registry, agents' tools, migrations, audit checks) are only added to, never rearranged.
 2. **Agree first.** Before a group starts, one short pull request reserves the names, the decision numbers and the migration numbers of its packages, and settles what two of them share.
-3. **One merge at a time,** with `just merge`. A branch takes in the latest main and passes the full suite again before it is merged. Pull requests are not stacked (D-200).
+3. **One merge at a time,** with `just merge`. The status file holds the order. Only the branch that is next takes in the latest main, and passes the full suite once on exactly the files that will be merged; the others wait and do not update. Pull requests are not stacked (D-200). After the merge nothing is tested a second time if main holds the same files (D-221).
 4. **Save often.** A cloud machine can stop when idle. Every finished task is committed and pushed.
 5. **A fresh reviewer** for every change of the core, the server, data or security, as before.
-6. **The group is closed together:** main is run as one application on the real database, the try-outs are made, faults are repaired first, and then one session writes the new backup of the database.
+6. **The group is closed together:** main is run as one application on the real database in one walk of about ten steps through the group's work together, faults are repaired first. The packages' own try-outs are not repeated, and then one session writes the new backup of the database.
 7. **The proofs hold the next group.** Group 6 begins after the first proof and group 8 after the second; the result stands in the status file.
 8. **Speed is measured on one kind of machine,** GitHub's standard Windows machine, named with its size in the log.
 9. **Start early when it is free.** A package of a later group may start when all it needs is merged, no open package changes the same part, and it does not stand behind a proof. The status file shows which are open and what each one holds.
 10. **Recorded as it goes.** Each session keeps its own log and its own row in the status file: branch, state, checks, what it holds, what comes next. The session that closes a group brings the plan in line.
 11. **A session that is blocked stops alone.** The others go on, unless the fault is in something they share.
+12. **Every repair has an end (D-221).** A target of quality (a share of plans, tasks or opinions, and the two proofs) gets at most two rounds of repair, the second measured on new cases. Then the result is recorded and the owner decides: accept it, change the approach, or leave it out.
+13. **New tools are built for the new screen only.** The earlier screen gets nothing new, and B1.14 takes it out.
 
 **Precision checks of stages 2 to 4,** each with values worked out by hand: plan against 3D; section against plan; one area read three ways (plan, 3D, schedule); a sheet's printed dimensions against the model; browser against server; storeys stacked on G+3 and G+7 buildings (D-150).
 

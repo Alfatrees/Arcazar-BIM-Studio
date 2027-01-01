@@ -15,7 +15,7 @@ read_when: "Before verifying or closing a work package, and when setting up the 
 | Gate | Between | Passes when | Who decides |
 | --- | --- | --- | --- |
 | G0 Ready | Select and Understand | Specification is `ready`. Every `depends_on` package is `done`. Required owner inputs exist. | Claude |
-| G1 Plan approved | Plan and Tests | The plan covers every requirement and check. Libraries and their licences are listed. The owner has approved. | Owner |
+| G1 Plan approved | Plan and Tests | The plan covers every requirement and check. Libraries and their licences are listed. The owner has approved; for Release 1 he did so for all 32 packages on 2027-01-02 (D-221). | Owner |
 | G2 Tests fail first | Tests and Build | Each automatable acceptance check has a test that fails because the feature is missing. | Claude |
 | G3 Local checks | Build and Verify | Format, lint, type checks, unit tests and the package's own tests all pass locally. | Claude |
 | G4 Verified | Verify and Review | Every acceptance check passes in this session. The pipeline is green. Evidence is in the log. | Claude |
@@ -92,6 +92,8 @@ The cheapest tests run first. After a fix, only the tests of what it touched run
 | The owner's written acceptance | An assumption that the owner would accept |
 
 Evidence for a number always shows the expected value, the actual value and the tolerance.
+
+**After a fault (D-221).** The fault is repeated by a test in its own module, mended there, and only that module is tested, in the session. Then it is pushed once, and the full suite runs once on the files that will be merged. A change of documents alone never starts the heavy tests.
 
 A green pipeline run on the exact commit being verified is the evidence for the suite-wide checks it ran: format, lint, build, licences, the tests and the rest, and for each acceptance check implemented by a test in it. Record its run number; do not run them again (D-131). Acceptance checks the pipeline cannot run, such as those judged on a real computer or by the owner, are run and recorded in the session (D-066).
 

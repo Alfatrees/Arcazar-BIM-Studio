@@ -46,7 +46,7 @@ There are no other planning files. Anything that would otherwise become a new do
 - Break the work into tasks small enough to finish and test one at a time. Each task names the requirement (`R…`) and the check (`V…`) it serves. Every requirement and every check is covered by at least one task.
 - List risks and the choice made for each. A choice inside the package goes in the log's decisions table. A decision record is written only for architecture and data formats, security and project isolation, licences, the owner's product choices, any change to a test, check or expected value, and process changes; a detail goes in the commit message (D-150 P1). Read `docs/decisions/index.md` first and open only the records that bear on the work (D-150 P2).
 - **Output:** log sections "Plan", "Tasks" and "Risks".
-- **Gate G1:** the owner approves the plan. For packages marked `plan_approval: required` nothing is built before this.
+- **Gate G1:** the owner approves the plan. For packages marked `plan_approval: required` nothing is built before this. For the 32 packages of Release 1 his approval of the plan on 2027-01-02 is this approval; a package asks again only when its scope, a check or a cost changes (D-221).
 
 ## Step 3. Tests first
 
@@ -58,7 +58,7 @@ There are no other planning files. Anything that would otherwise become a new do
 
 ## Step 4. Build
 
-- Work through the tasks in order. After each task: run the relevant tests (tier 1), format, lint, and commit with a message that names the task. The commit check runs the quick tests of the modules touched and of the modules that depend on them (D-077).
+- Work through the tasks in order. After each task: run the relevant tests (tier 1), format, lint, and commit with a message that names the task. The commit check runs the quick tests of the modules touched (D-221, from B1.31 on; until then also those of the modules that depend on them, D-077). The modules that depend on them are tested once, on the pull request.
 - **Agent parity (D-150).** Every new capability ships in one pull request as its core command, its agent tool (the same command through the connector server, the same checks, author mark and undo, with a test that screen and agent make the same change) and a short skill beside it. Its screen may start thin.
 - Build module by module, as the specification divides the package into the modules of `docs/core-build-plan/14-modules.md`, each with its contract card (D-076). A module's code stays inside the paths the module register gives it (`tools/modules/modules.toml`); a new file is added to the register in the same commit. A module reaches another only through that module's interface, never into its data.
 - Fixing a fault: reproduce it with a test in the module where it lies, fix it there, and run `just test-module <id>`. If the fix changes the module's interface, update its contract card and run `just test-module` for each module that depends on it.
@@ -102,7 +102,7 @@ Adopted by the owner on 2026-12-14 (D-125 item 3), from D-107 and D-121 item 1.
 - Claude runs the script in the browser, as a person would. The session takes five to ten minutes. Use only the controls on the screen: no hidden command, test hook or direct server call. Try every feature the package touches. Look at the layout too: where each panel sits, what it covers, and whether the model stays in view.
 - Write in the log, for each step: what was done and what happened. Check each number shown by hand calculation, and write the expected value beside the shown one. Save a screenshot of every fault, and give its path in the log.
 - The try-out **passes** when every step can be done and no critical or high fault is open in the package's own scope.
-- A fault found is logged with its severity and fixed inside its module, with a test that fails first. Then the try-out is run again.
+- A fault found is logged with its severity and fixed inside its module, with a test that fails first. Then the failed step is done again, with those after it that build on it, and nothing else (D-221).
 - Until the try-out has passed, or the owner has waived it in writing, the package is `in-review`, not `done`. There is no limit on how many packages may wait for a try-out (D-121 item 2).
 - The owner may try any package at any time. What he finds is logged as a fault in the same way.
 

@@ -218,3 +218,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-218 | 2027-01-02 | Documents are made on request, and the person chooses what is in them |  |
 | D-219 | 2027-01-02 | What counts as done, and who checks |  |
 | D-220 | 2027-01-02 | Built in the cloud, several packages at once, on the real database |  |
+| D-221 | 2027-01-02 | No work twice, every repair with an end, one approval for the plan |  |

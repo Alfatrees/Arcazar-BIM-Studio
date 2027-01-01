@@ -4200,3 +4200,21 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 13. **Everything else the work needs is on GitHub as well.** The working files of earlier packages stand in the branch `archive`, apart from the application. Only keys and passwords stay out, with the pictures of earlier try-outs, in which a key cannot be searched for.
 **Supersedes.** D-061 as to where development runs; D-131 and D-150 as to "once locally", which now means once in the session's own machine. D-111 as to the text of bye-laws being kept outside the repository. D-200 stands: pull requests are not stacked.
 **Consequences.** New package B1.31, so phase B1 has 32 packages where D-213 counts 31; plan § 12.2 and § 12.5; the session protocol, the workflow and CLAUDE.md.
+
+## D-221: No work twice, every repair with an end, one approval for the plan
+
+**Date.** 2027-01-02. **Package.** All of B1; the tools change in B1.31. **Decided** by Prakash (no work done twice, no open loops, after a fault only the component concerned is mended and tested, each part handles its own errors); the method by Claude, after an audit of the plan and of the pipeline's last 200 runs by a fresh reader.
+**Context.** The full suite ran on each pull request and again on main after each merge, about 16 minutes each time, although the files were the same in all of the last ten merges. A change of one document started everything. One run of main in seven failed, and the failures looked at were unsteady browser tests. The exit test and the try-outs were planned twice. Several targets had no limit on the rounds of repair.
+**Decision.**
+1. **After a merge only a difference is tested.** Main compares its files with those of the pull request's green run. The same: the main guard alone. Different, or no green run: the full suite. B1.31 first makes `just merge` refuse a branch without the latest main. The nightly full run stays.
+2. **A change of documents alone runs the short checks.** So does a pull request whose only change since its last green full run is documents. Skills and prompts of the agents are code.
+3. **After a fault** the module concerned is mended and tested in the session, then pushed once, and the full suite runs once on the files that will be merged.
+4. **The commit check** tests the modules touched. Those that depend on them are tested on the pull request.
+5. **Only the branch that is next to merge takes in main.** The others wait.
+6. **A try-out repeats only the failed step and what builds on it.** The close of a group is one walk through its work together. The exit test is done in the trial, and on the last installer only E6, E7, E12 and what a repair touched.
+7. **A target of quality gets two rounds of repair at most,** the second on new cases. Then the owner decides.
+8. **Each part of the screen is made to fail by a test,** and a change the server cannot store no longer holds up the ones behind it (B1.18). A gate that cannot be read never opens by that fault (B1.11).
+9. **The owner's approval of the plan on 2 January 2027 is the approval of all 32 package plans.** A package asks again only when its scope, a check or a cost changes.
+10. **A run in stages (B1.13) may use 1,500,000 tokens on the person's subscription too,** after he has seen the estimate and said yes. It was 150,000, and a full run needs about 792,000. It costs no money beyond the subscription.
+**Supersedes.** D-200 item 3 and D-131 item 1 as to the run of main; D-077 as to dependent modules at a commit; D-166 as to the tokens of a run in stages.
+**Consequences.** Plan § 12.2 and § 12.9; `docs/process/`; B1.3, B1.6, B1.10, B1.11, B1.13, B1.18, B1.19, B1.21, B1.23, B1.26, B1.28 and B1.31.
