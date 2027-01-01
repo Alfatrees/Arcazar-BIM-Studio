@@ -593,7 +593,7 @@ Every element also carries two marks: **how it was made** (by hand, or by an age
 8. **A line put in between 2 and 3 is 2A.** Nothing is renumbered unless asked.
 9. **A column runs through every storey between its lowest and its highest.** One that stops in between is marked for the engineer.
 10. **Locked means locked** for people and agents alike: the move is refused and the reason is shown.
-11. **Several changes as one step.** A list of commands is stored whole or not at all, and undone in one step. B1.24 builds the sending of such a list; later packages use it.
+11. **Several changes as one step.** A list of commands is stored whole or not at all, and undone in one step. B1.18 builds the sending of such a list; later packages use it.
 12. **Nothing here refuses an unusual building** (D-100). Only what cannot exist is refused, such as a door wider than its wall.
 
 ### The commands
@@ -607,14 +607,17 @@ Each is a command of the core, a tool on the screen with its parameters, and a t
 | Openings, slabs, stairs | `opening.place`, `opening.set`, `opening.delete`, `slab.set`, `stair.place`, `stair.set` | B2.3 |
 | Grid and structure | `gridline.add`, `gridline.set`, `gridline.move`, `gridline.delete`, `column.place`, `column.move`, `column.set`, `beam.place`, `beam.set`, `structure.accept` | B2.9 |
 | Items | `item.place`, `item.set`, `item.delete` | B1.24 |
-| Cores | `core.place`, `core.set` | B1.29 |
+| Cores, and one grid for several buildings | `core.place`, `core.set`, `grid.share` | B1.29 |
 | Plot and surroundings | `context.bring`, `context.set`, `context.add`, `context.delete`, `feature.add`, `feature.set`, `feature.delete`, `ground.set`, `pad.set`, `pad.delete`, `plots.join`, `plots.part` | B1.1 |
 | Drawings underneath | `underlay.add`, `underlay.set`, `underlay.delete`, `trace.apply` | B2.13 |
 | Editing of any mix of elements | `elements.transform`, `elements.copy`, `elements.offset`, `elements.match`, `elements.lock`, `wall.trim`, `shape.edit`, `shape.combine`, `shape.split`, `group.set`, `group.delete`, `sketch.link`, `refline.add`, `refline.set`, `refline.delete`, `level.insert` | B1.25 |
+| Zones | `zone.add`, `zone.set`, with an outline, a level and a use | B1.25 |
 | Marks of made parts | `made.update`, `made.release` | B1.5 |
 | Dwellings and cost | `dwelling.set`, `dwelling.delete`, `cost.set_rates`, `cost.set_pro_forma` | B1.9 |
 | Sheets and drawing | `sheet.add`, `sheet.set`, `sheet.delete`, `sheet.place`, `sheet.take_off`, `drawing.annotate`, `drawing.unannotate`, `drawing.set_style` | B2.6 |
 
-Questions, which change nothing, are named in the specification that builds them. Joining two walls is `wall.set` with `join_with`; deleting a stair is `object.delete`.
+Questions, which change nothing, are named in the specification that builds them. Those used across packages: `plan.brief` (B1.6), `options.propose` and `options.compare` (B1.7), `structure.check` and `structure.sizes` (B1.27), and the agents' tool `change.request` (B1.28). Joining two walls is `wall.set` with `join_with`; deleting a stair is `object.delete`.
+
+**Applying a proposal a second time** replaces what the same kind of generator wrote before in the same scope, in one step of undo. What a person made, changed or locked, and what an engineer accepted, stays. The one exception is a replacement that the person chose with the list of what goes in front of them; what is locked or accepted stays even then (B1.5). Furnishing takes over the items that the floor layout placed.
 
 What the core proposes comes as numbered candidates that an agent or a person applies, as massing does today: `plan.propose` and `plan.apply` (B1.6), `columns.propose` and `columns.apply` (B1.27), `furnish.propose` and `furnish.apply` (B1.28, on the templates of B1.24). `sheets.propose` and `sheets.apply` (B2.6). `plan.judge` (B1.26) measures a plan, whoever made it.

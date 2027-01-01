@@ -127,7 +127,7 @@ Budgets are measured by the pipeline from the package that introduces them. A ch
 
 1. **Every session that writes a screen first loads the design skill and the design system file** named in the work package.
 2. **Design tokens only.** Colours, type sizes and spacing come from the design system. No literal values in components.
-3. **Keyboard and touch.** Every action reachable by pointer is reachable by keyboard. Touch targets are at least 44 px.
+3. **Keyboard and touch.** Every action reachable by pointer is reachable by keyboard. Touch targets are at least 44 px. Nothing may depend on hover or a right click alone, and no calculation, command or server answer may depend on the size of the screen, so that the mobile version can use it later (D-220).
 4. **Contrast** of text against its background is at least 4.5 to 1.
 5. **Screens are verified by looking at them:** a browser test with a screenshot, checked by the session and recorded as evidence.
 

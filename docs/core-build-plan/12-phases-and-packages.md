@@ -62,7 +62,7 @@ Seven phases. B0 to B5 build the desktop application; B6 takes it to mobile. B0 
 9. **Re-plan at the end of each phase from measured speed** (D-039). No other calendar promise is made.
 10. **Work-package numbers.** A number is a name, not a place in the order: § 12.3 gives the order of B0 and the table below that of B1. The packages of B1 are specified in `docs/specs/B1/`, five of them with a number of B2 (D-213). Packages in B2 to B6 are a provisional list, given so that every improvement has a destination. `/phase-plan` writes their specifications against the code as it then stands, and may merge or split them; none is dropped without the owner's decision. Each package has its own specification, built module by module, one pull request per module (D-066).
 11. **Non-code tracks** run beside the packages and are not packages: the field study, the portal spike, the lawyer's work, and the dated owner-input list (§ 12.12).
-12. **One person per account until B5.10** (D-006, D-110). Everything for several people in one office (office accounts, share links, comments and review by others, live co-editing) is the last group of B5, after the complete pipeline has worked with one account, tested hands-on on this computer over an extended period. The data already carries the account and the project on every record, so adding offices later needs no rebuild.
+12. **One person per account until B5.10** (D-006, D-110). Everything for several people in one office (office accounts, share links, comments and review by others, live co-editing) is the last group of B5, after the complete pipeline has worked with one account, tested hands-on in real use over an extended period. The data already carries the account and the project on every record, so adding offices later needs no rebuild.
 13. **Skip and return holds always, from B0.** Any stage can stay empty; its status reads "not done", never "error"; assumptions made in its absence are marked.
 14. **Phase gate (D-118, D-219).** A phase ends, and the next begins, when every package of the phase is done, or waits only for a check that needs a hosted server or a key, its exit test has passed, and no serious fault is open. Claude runs the exit test and the sittings on real work; the owner may look at any time, and what he finds is logged as a fault. A note "owner's review later" holds nothing back.
 15. **Order of Release 1 (D-213, D-220).** The six stages below say what exists when. The groups after them say what is built at the same time, and that is the order of work. The two proofs are the points where the release is judged: if one fails, planning is repaired before anything after it is built.
@@ -80,17 +80,19 @@ Seven phases. B0 to B5 build the desktop application; B6 takes it to mobile. B0 
 
 **Groups: what is built at the same time (D-220).** A group begins when the packages it needs are merged. Packages joined by "then" change the same part of the code, or need each other, and follow one another; all others run side by side, each in its own session.
 
+The column "Sessions" shows how many packages are independent of each other when the group begins. It is a count, not a limit: more may run whenever more are independent (D-220).
+
 | Group | Side by side | Sessions | Then checked together |
 | --- | --- | --- | --- |
 | 0 | B1.31 | 1 | The real database opens in the cloud with the same figures |
-| 1 | B1.22; B1.3 | 2 | The desktop base, with the bye-laws of every major city |
-| 2 | B1.18; B1.8; B1.1; B1.12, then B1.11 (also after B1.18) | 4 | Nothing is lost; levels, site, attachments, approvals |
+| 1 | B1.22; B1.3. First merged: the one helper of B1.22 that finds packed files, which B1.3 uses | 2 | The desktop base, with the bye-laws of every major city |
+| 2 | B1.18; B1.8; B1.1; B1.12, then B1.11 (also after B1.18). First merged: how half-made work is registered (B1.18), and the change of the spreadsheet reader (B1.12) | 4 | Nothing is lost; levels, site, attachments, approvals |
 | 3 | B2.2, then B2.3, then B1.4; B1.23 | 2 | Real walls, rooms and openings; the installer |
-| 4 | B2.9, then B1.24, then B1.9; B1.5; B1.2; B2.13 | 4 | Columns, furniture, areas; marks, sun, underlays |
+| 4 | B2.9, then B1.24; B1.5, then B1.9 (also after B1.24); B1.2; B2.13 | 4 | Columns, furniture, areas; marks, sun, underlays |
 | 5 | B1.25; B1.26; B2.6 | 3 | **First proof** of stage 2, before group 6 begins |
-| 6 | B1.6; B1.10; B1.14 | 3 | Generated floors |
-| 7 | B1.27, then B1.7; B1.28; B1.29 (the last two after B1.27) | 3 | **Second proof** of stage 3, before group 8 begins |
-| 8 | B1.13, then B1.30; B1.19 | 2 | A whole run from a brief to compared options |
+| 6 | B1.6; B1.14; B1.10; then B1.7 (after B1.6 and B1.14) | 3 | Generated floors, and options of them |
+| 7 | B1.27, then B1.28, then B1.29 | 1 | **Second proof** of stage 3, before group 8 begins |
+| 8 | B1.13, then B1.30 and B1.19 side by side | 2 | A whole run from a brief to compared options |
 | 9 | B1.21 | 1 | The release test and the exit test |
 
 The modules named in the table of B1 are those whose working a package changes. What it only adds to a shared list stands in its specification, section 5.
@@ -103,7 +105,11 @@ Rules for a group:
 4. **Save often.** A cloud machine can stop when idle. Every finished task is committed and pushed.
 5. **A fresh reviewer** for every change of the core, the server, data or security, as before.
 6. **The group is closed together:** main is run as one application on the real database, the try-outs are made, faults are repaired first, and then one session writes the new backup of the database.
-7. **A session that is blocked stops alone.** The others go on, unless the fault is in something they share.
+7. **The proofs hold the next group.** Group 6 begins after the first proof and group 8 after the second; the result stands in the status file.
+8. **Speed is measured on one kind of machine,** GitHub's standard Windows machine, named with its size in the log.
+9. **Start early when it is free.** A package of a later group may start when all it needs is merged, no open package changes the same part, and it does not stand behind a proof. The status file shows which are open and what each one holds.
+10. **Recorded as it goes.** Each session keeps its own log and its own row in the status file: branch, state, checks, what it holds, what comes next. The session that closes a group brings the plan in line.
+11. **A session that is blocked stops alone.** The others go on, unless the fault is in something they share.
 
 **Precision checks of stages 2 to 4,** each with values worked out by hand: plan against 3D; section against plan; one area read three ways (plan, 3D, schedule); a sheet's printed dimensions against the model; browser against server; storeys stacked on G+3 and G+7 buildings (D-150).
 
@@ -259,30 +265,30 @@ In the order of building. Each has its specification in `docs/specs/B1/`. Deferr
 | **B2.2** Walls and rooms | The shared-wall model and the plan editor: draw, move, cut and join walls; rooms worked out from walls and followed through changes; "Make walls" | `core.topology`, `core.model`, `core.api`, `web.plan_editor` | B1.8 |
 | **B2.3** Doors, windows, stairs, slabs and 3D | Doors, windows and plain openings in walls; slabs with holes; straight, L and dog-leg stairs; the 3D raised from the plan; sections of walls and slabs | `core.topology`, `core.model`, `core.tessellate`, `core.api`, `web.plan_editor`, `web.view3d` | B2.2 |
 | **B2.9** Columns, beams and the grid | Grid lines with identity: unequal, close, partial, turned; columns that carry their line; beams; types of wall and column | `core.model`, `core.structure`, `core.planning`, `data.catalogue`, `web.plan_editor`, `web.planning` | B2.3 |
-| **B1.24** Furniture, kitchens and bathrooms | Furniture, kitchen counters, appliances and bathroom fittings with true sizes and the free space each needs; templates by room type; swing and clearance checks | `data.catalogue`, `core.catalogue`, `core.model`, `core.planning`, `web.plan_editor` | B2.3 |
+| **B1.24** Furniture, kitchens and bathrooms | Furniture, kitchen counters, appliances and bathroom fittings with true sizes and the free space each needs; templates by room type; swing and clearance checks | `data.catalogue`, `core.catalogue`, `core.model`, `core.planning`, `web.plan_editor` | B2.3, B2.9 |
 | **B1.25** Drawing and editing tools | Cut, copy, paste, mirror, offset, array, trim, extend, align, scale, join, split, group, link, lock; lines, arcs and ready shapes; reference lines; typed lengths; the right-click menu; copying between levels; movement diagrams | `core.geometry`, `core.model`, `web.canvas`, `web.plan_editor`, `web.shell` | B2.9, B1.24 |
 | **B1.26** Honest checks and the judge | Circulation through real doors; the measures a plan must pass and those that rank; sizes and proportions; 12 to 15 reference plans | `core.planning`, `core.api`, `web.planning` | B2.9, B1.24 |
-| **B1.4** Where each figure comes from | Every figure says what it was worked out from, its rounding and its unit; rules and their values as links of the design graph; the speed at 50,000 elements | `core.graph`, `core.model`, `core.units`, `server.reports` | B2.2 |
-| **B1.5** Out-of-date marking | What each result reads and writes; a list of what is out of date, with what changed and one button to update; work done by hand is not touched; nothing old is printed unmarked | `core.graph`, `core.api`, `web.state`, `web.shell` | B1.4 |
-| **B1.6** Floor layout engine | The layout engine of D-217: brief check, circulation patterns, rooms on shared walls, L shapes, exact dimensions, doors, windows and furniture by rule; pinned rooms; Vastu as an option | `core.layout`, `core.planning`, `core.api`, `web.planning` | B1.26, B1.5 |
+| **B1.4** Where each figure comes from | Every figure says what it was worked out from, its rounding and its unit; rules and their values as links of the design graph; the speed at 50,000 elements | `core.graph`, `core.model`, `core.units`, `server.reports` | B2.2, B2.3 |
+| **B1.5** Out-of-date marking | What each result reads and writes; a list of what is out of date, with what changed and one button to update; work done by hand is not touched; nothing old is printed unmarked | `core.graph`, `core.api`, `web.state`, `web.shell`, `server.projects`, `server.reports` | B1.4 |
+| **B1.6** Floor layout engine | The layout engine of D-217: brief check, circulation patterns, rooms on shared walls, L shapes, exact dimensions, doors, windows and furniture by rule; pinned rooms; Vastu as an option | `core.layout`, `core.planning`, `core.api`, `web.planning` | B1.5, B1.25, B1.26 |
 | **B1.27** Structural layout | Columns, beams and first sizes proposed on all floors together, fitted to the walls; checks of span, stacking and openings; the engineer's acceptance recorded | `core.structure`, `core.layout`, `core.api`, `web.planning` | B1.6 |
-| **B1.28** Three specialist agents | Floor planner, interior planner and structural assistant, their tools, limits and tests; how they hand work to one another | `agents.profiles`, `agents.runtime`, `agents.evals`, `core.api`, `web.chat` | B1.27 |
-| **B1.7** Options | Options made by a person or the core; compared on the judge's measures; made current; put aside with a reason; own or shared programme | `core.api`, `core.layout`, `server.projects`, `web.canvas` | B1.6 |
-| **B1.29** Larger buildings | Stair and lift cores through the storeys; repeated floors and units from templates; parking, open space and arrangement of several buildings on the site | `core.layout`, `core.model`, `core.planning`, `data.templates`, `web.planning` | B1.27 |
+| **B1.28** Three specialist agents | Floor planner, interior planner and structural assistant, their tools, limits and tests; how they hand work to one another | `agents.profiles`, `agents.runtime`, `agents.evals`, `core.api`, `web.chat`, `web.plan_editor` | B1.7, B1.27 |
+| **B1.7** Options | Options made by a person or the core; compared on the judge's measures; made current; put aside with a reason; own or shared programme | `core.api`, `core.layout`, `server.projects`, `web.canvas` | B1.6, B1.9, B1.11, B1.14 |
+| **B1.29** Larger buildings | Stair and lift cores through the storeys; repeated floors and units from templates; parking, open space and arrangement of several buildings on the site | `core.layout`, `core.model`, `core.planning`, `data.templates`, `web.planning` | B1.9, B1.25, B1.27, B1.28 |
 | **B1.1** Site and surroundings | Roads, neighbouring buildings, water and ground levels in one action; datum, spot levels and pads; trees, structures and easements; plots joined; KML, GeoJSON and CSV | `server.context`, `core.site`, `core.interop`, `web.map`, `web.plot` | B1.22 |
 | **B1.2** Sun and shadow | Sun path, hours of sun and shadows, computed; saved analysis views; wind and noise as indications only | `core.site`, `web.map`, `web.view3d` | B1.1, B2.3 |
 | **B1.12** Attachments read safely | PDF, Word, spreadsheet and picture attachments read in a closed process with limits; hidden text found; values shown beside the piece they came from; a person's own files as knowledge. No deed intake | `server.files`, `agents.runtime`, `agents.profiles`, `web.chat` | B1.22 |
 | **B2.13** Drawings underneath | A PDF, picture or DXF under the plan, set to scale by two points, with opacity and order; traced into walls and rooms as a proposal | `web.plot`, `web.canvas`, `core.geometry`, `core.interop` | B2.3, B1.12 |
 | **B2.6** Drawing sheets | Plans, sections and elevations as vector sheets with dimensions, tags, schedules and a title block; scales and paper sizes; DXF out; PDF on request with the content the person chooses | `core.drawings`, `core.interop`, `web.drawings`, `server.reports` | B2.9, B1.24, B1.5 |
-| **B1.9** Area statement and first estimate | Carpet area as RERA defines it, built-up area per floor; an estimate on area rates as a range; a developer's pro forma | `core.planning`, `core.cost`, `data.rates`, `server.reports`, `web.reports` | B2.3, B1.4 |
+| **B1.9** Area statement and first estimate | Carpet area as RERA defines it, built-up area per floor; an estimate on area rates as a range; a developer's pro forma | `core.planning`, `core.cost`, `data.rates`, `server.reports`, `web.reports` | B1.4, B1.5, B1.24, B2.3 |
 | **B1.10** Preliminary design set | The set for a client: plans, site plan, FAR statement, a note on the approval route, areas and estimate; PDF and Word; the record of the client's approval | `core.drawings`, `server.reports`, `web.reports` | B2.6, B1.9, B1.3 |
-| **B1.11** Approvals | Keep, Confirm and Issue; a signature the authority verifies and cannot make; "Suggest or Propose" for each run; stage gates Off, Advisory or Required, Off by default; browser protections | `server.approvals`, `core.authority`, `web.chat`, `web.shell` | B1.22 |
-| **B1.13** From brief to compared options | Stages from brief to compared options; questions and decision points; pause, redirect, take over and hand back; caps that pause; every part marked as made by hand or by an agent; the project's brief page; the agent looks at its own drawing | `agents.runtime`, `agents.profiles`, `agents.evals`, `server.gateway`, `web.chat` | B1.28, B1.7, B1.11, B1.12 |
+| **B1.11** Approvals | Keep, Confirm and Issue; a signature the authority verifies and cannot make; "Suggest or Propose" for each run; stage gates Off, Advisory or Required, Off by default; browser protections | `server.approvals`, `core.authority`, `web.chat`, `web.shell` | B1.12, B1.18, B1.22 |
+| **B1.13** From brief to compared options | Stages from brief to compared options; questions and decision points; pause, redirect, take over and hand back; caps that pause; every part marked as made by hand or by an agent; the project's brief page; the agent looks at its own drawing | `agents.runtime`, `agents.profiles`, `agents.evals`, `server.gateway`, `web.chat` | B1.7, B1.11, B1.12, B1.28, B1.29 |
 | **B1.30** Other AI providers and the agents' memory | OpenAI, Google and OpenRouter, each with the person's own key and marked supported only after the tests; search of clauses and of earlier work; skills of an agent on or off; recipes, after the owner is asked | `server.gateway`, `agents.runtime`, `agents.profiles`, `web.chat` | B1.13 |
 | **B1.14** Interface | Typed commands and search; voice; history with restore and named versions; shortcuts; "What did this change?"; feet and inches in every field; saved looks | `web.shell`, `web.state`, `web.voice`, `web.properties`, `web.view3d` | B1.18, B1.25 |
 | **B1.19** Samples, templates and help | A short guided start with a sample project; full samples; templates of briefs; "Save programme as template"; help | `web.onboarding`, `data.templates`, `server.library`, `web.programme` | B1.13, B1.14, B1.10 |
 | **B1.23** Installer, updates, backup and restore | The installer; updates; backup, restore and moving a project to another computer from the screen; a diagnostic file; the repair tools started by hand; signing, with any purchase asked first | `infra.desktop`, `infra.localdb`, `server.projects`, `server.audit`, `web.shell` | B1.22, B1.18, B1.11 |
-| **B1.21** Release test | Every feature tried in the installed application; all findings recorded, then one plan of repair; the release gates; the exit test | `infra.pipeline`, `agents.evals` | B1.2, B2.13, B1.29, B1.30, B1.19, B1.23 |
+| **B1.21** Release test | Every feature tried in the installed application; all findings recorded, then one plan of repair; the release gates; the exit test | `infra.pipeline`, `agents.evals` | B1.2, B1.19, B1.23, B1.29, B1.30, B2.13 |
 
 **Optional, in no order and without a specification (D-213):**
 
@@ -344,7 +350,7 @@ Provisional B4.1 (teams and live co-editing) is retired: it moved to B5.10 (D-11
 
 #### B5 Delivery, estimation, studio rendering, building services, then working together
 
-Deferred, with trigger: the BBS draft group waits for the engineer's detailed bar data as input; IS 13920 and the seismic zone in the detailing pack; two contractors and two structural engineers consulted; the owner's confirmation of the market (FO-5). The last group, B5.10 to B5.12 with B5.5, starts only after the complete pipeline has worked with one account, tested hands-on on this computer over an extended period (D-110).
+Deferred, with trigger: the BBS draft group waits for the engineer's detailed bar data as input; IS 13920 and the seismic zone in the detailing pack; two contractors and two structural engineers consulted; the owner's confirmation of the market (FO-5). The last group, B5.10 to B5.12 with B5.5, starts only after the complete pipeline has worked with one account, tested hands-on in real use over an extended period (D-110).
 
 | Package | What | Modules | Depends on |
 | --- | --- | --- | --- |
@@ -372,7 +378,7 @@ Deferred beyond B6: construction tracking, energy and carbon analysis, automatic
 | **B6.2** Voice and the hands-free run | Voice-first use; a run followed and directed from a phone; review on site | `web.voice`, `agents.runtime` | B6.1 |
 | **B6.3** B6 exit | The exit test | All | All above |
 
-**Count of work packages.** B0: 29, built. B1: 31, all specified. B2: 10. B3: 8. B4: 8. B5: 13. B6: 3. In all 102, of which 73 are to build; 2 more are optional (B1.17, B1.20). Packages of B2 to B6 are provisional (rule 10).
+**Count of work packages.** B0: 29, built. B1: 32, all specified. B2: 10. B3: 8. B4: 8. B5: 13. B6: 3. In all 103, of which 74 are to build; 2 more are optional (B1.17, B1.20). Packages of B2 to B6 are provisional (rule 10).
 
 ### Plan 12's own estimates
 
@@ -581,10 +587,10 @@ The work-package method stays. It produced tested code with evidence. Its one fa
 | Tool | Use it for | Why |
 | --- | --- | --- |
 | **This planning conversation** | Research, plans, reviews, documents | Its workspace is temporary, so it is the wrong home for a codebase that will grow for two years |
-| **Claude Code on your computer** | The build itself, in a real repository | It works in your project folder, runs the Rust and web builds and the tests, and keeps everything in version control. The terminal, the desktop app and the editor extensions run the same engine and share project settings. |
+| **Claude Code cloud sessions** | The build itself, several packages at once, by the groups of § 12.2 (D-220) | Each session has a machine of its own, runs the builds and the tests, and keeps running when your computer is off. Started and followed from the desktop or the phone. |
 | **Claude Code desktop app** | Interface work and reviewing changes | It shows differences visually, previews the running web application in a browser pane, and runs sessions side by side |
 | **Claude Code in the terminal** | Scripted and automated work | It has the complete feature set, including scripting |
-| **Claude Code cloud sessions** | Long tasks that need little steering | They keep running after you disconnect |
+| **Claude Code on your computer** | Looking at a result, and the build only until B1.31 is done | The same engine and the same project settings |
 | **The repository host** | The code, automated checks, review of changes | One history, backed up, with checks on every change. The repository is public by the owner's choice and guarded by a ruleset on `main` (D-113) |
 
 > Claude Code details are from its documentation, listed under Sources, and may change. The working practices are my recommendation.
@@ -678,7 +684,7 @@ Other questions from the original list, still the owner's: which element familie
 | FO-15 | The lawyer's work | Wording for assurance and liability, the Issue declaration, terms and privacy notice, the retention table, the evidence retention period (proposal: project life plus eight years), DPDP roles, BIS quotation | Giving the application to the public (§ 12.13); the Issue dialog (B2.7); DPDP roles and retention for hosting only | The owner is asked before the application is given to the public (D-214) |
 | FO-16 | Owner inputs | A dated list at the top of the status file of each phase (§ 12.12) | Nothing waits for them in Release 1 | Adopted (D-112); the inputs of B0 are answered or no longer needed (D-219) |
 | FO-17 | Urgent actions for the next build session | Turn on the ruleset on `main`, secret scanning, push protection, Dependabot, CodeQL, private vulnerability reporting and interaction limits; rotate every credential ever committed; add a rule on instructions to `CLAUDE.md` (the owner approves that change); correct `LICENSE` and `automation.md` | B0.13; the release gates (§ 12.13) | **Done in part (D-113):** ruleset on `main`, secret scanning, push protection, Dependabot, private vulnerability reporting, CodeQL, pinning by commit and interaction limits are on; the credentials of D-086 were changed. Not adopted: the `CLAUDE.md` line (replaced by the instruction boundary of D-106) and the `LICENSE` change (D-111). `SECURITY.md` and `docs/process/automation.md` were done in B0.13 (D-124) |
-| FO-18 | Tax, payment and insurance | Prices quoted with and without GST; annual prepaid plans and UPI; errors-and-omissions insurance before the paid launch (unverified, U-27) | Hosting only (B1.20) | Not needed for Release 1 (D-213) |
+| FO-18 | Tax, payment and insurance | Prices quoted with and without GST; annual prepaid plans and UPI; errors-and-omissions insurance before any paid launch (unverified, U-27) | Hosting only (B1.20) | Not needed for Release 1 (D-213) |
 | FO-19 | Urdu and right-to-left | Deferred; no evidence of need. Logical CSS keeps it possible | Nothing now | Deferred |
 | FO-20 | Decision-rights matrix and process changes | Approve the matrix; adopt the two-in-review limit and the owner try-out script; do not adopt the heavier process proposals (DORA metrics, mutation-score gate, merge queue, a second decision-record system) | Repository process documents, in a build session | In part (D-114 item 3). Adopted: the try-out script (D-107), which Claude may run (D-121 item 1). Not adopted: the two-in-review limit (O-13 answered: no cap, D-121 item 2). Adopted since: decision records only for binding choices (D-150). Proposals, waiting for the owner: the risk tiers (low, normal, high); the decision-rights matrix (§ 12.5) |
 | FO-21 | The full list of plan decisions the documents change | The table of decisions and plan sections changed, for his approval. Most original decisions stand | The decision records D-103 to D-113 | Adopted with corrections (D-103, D-112) |
@@ -714,7 +720,7 @@ Every deferred item names the measurement or event that brings it back. Triggers
 | Embodied carbon | The material record's carbon field | The owner's decision and a licensed factor source |
 | The Revit add-in | IFC export with a fidelity report | Chosen at B2.14 from pilot users' needs |
 | The BBS draft group | The schedule tool takes the engineer's design as input | Its four entry conditions; FO-5 |
-| Office accounts, share links, comments by others and every feature for several collaborators | Account and project on every record (already so) | The complete pipeline has worked with one account, tested hands-on on this computer over an extended period; then built as B5.10 to B5.12, the last group of B5 (D-110) |
+| Office accounts, share links, comments by others and every feature for several collaborators | Account and project on every record (already so) | The complete pipeline has worked with one account, tested hands-on in real use over an extended period; then built as B5.10 to B5.12, the last group of B5 (D-110) |
 | Construction tracking, energy and carbon analysis, automatic routing of services, a marketplace | — | Beyond B6 (§ 12.4) |
 
 ## 12.9 Numbers that must agree
@@ -723,7 +729,7 @@ One value each, in every plan file. "Proposal" and "estimate" are part of the va
 
 | Subject | Value |
 | --- | --- |
-| Exchange rate | ₹93 to the US dollar (re-check against the RBI reference rate on the day) |
+| Exchange rate | ₹100 to the US dollar, as in the program, from one setting. Costs worked out earlier in this plan used ₹93 |
 | Cost of one "plot and brief to LOD 300" run | Sequential design: about ₹90 to ₹250. Parallel design: about ₹1,100 to ₹2,500. Estimate, not measured |
 | AI cost per architect per month, typical use | Sequential: about ₹1,300 to ₹1,900. Parallel: about ₹8,400. Estimate, not measured; usage is assumed |
 | Spending caps, on the person's own key | ₹150 per run, raisable to ₹500 with a Confirm; ₹500 per project per day; ₹3,000 per account per month. Proposal (FO-7) |
@@ -962,7 +968,7 @@ The phase schemes "Stage 0", BP0 to BP6, R0 to R5, M0 to M10 and NEW-01 to NEW-3
 | The nine packages from B0.13 to B0.16 that were estimated (B0.13, B0.18, B0.14, B0.6, B0.8, B0.7, B0.15, B0.9, B0.16) | Estimated 20 to 41 agent days: the 21 to 42 below, less one for B0.17. Built in 10 working days, 13 to 24 December |
 | Packages nobody had foreseen | 5 (B0.19 to B0.23), built inside the same 10 days |
 
-**Release 1.** The estimate made at the end of B0 was for the 19 packages of the old B1. Release 1 has 31 (D-213). They have not been estimated again, and no date is promised: each package records its days, and the plan is measured against them. No check by the owner and no outside person holds up the building (D-214, D-219).
+**Release 1.** The estimate made at the end of B0 was for the 19 packages of the old B1. Release 1 has 32 (D-213, D-220). They have not been estimated again, and no date is promised: each package records its days, and the plan is measured against them. No check by the owner and no outside person holds up the building (D-214, D-219).
 
 ### Made on 12 December 2026
 

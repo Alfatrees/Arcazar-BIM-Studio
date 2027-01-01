@@ -57,7 +57,7 @@ These run locally before G3 and again in the pipeline before G4. Work package B0
 
 ## Test tiers
 
-The cheapest tests run first. After a fix, only the tests of what it touched run again. Each piece of work is tested **once locally** (tiers 1 and 2, with the module's own browser files) and **once on GitHub** (the complete suite, on its pull request). Green on GitHub means done; nothing is run again for the same commit (D-058, D-066, D-131).
+The cheapest tests run first. After a fix, only the tests of what it touched run again. Each piece of work is tested **once in the session's own machine** (D-220) (tiers 1 and 2, with the module's own browser files) and **once on GitHub** (the complete suite, on its pull request). Green on GitHub means done; nothing is run again for the same commit (D-058, D-066, D-131).
 
 | Tier | What | When | Target time |
 | --- | --- | --- | --- |

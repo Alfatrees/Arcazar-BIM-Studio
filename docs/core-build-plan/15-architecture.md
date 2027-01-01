@@ -15,6 +15,8 @@ editable_by_agent: false
 
 ## 0. How to read this section
 
+**"Go-live" in this file means B1.20,** hosting, which is built only if the owner orders it (D-213, D-214). It holds nothing back.
+
 **What it covers.** The design of the whole system: what it must do and how well (section 1), the rules that always hold (section 2), its parts and how they connect (sections 3 to 5), how the model and its history are stored (section 6), how a project moves from brief to a finished set (section 7), each component (sections 8 to 17), the interface (section 18), security (section 19), how it runs, fails and recovers (sections 20 to 22), the architecture decision records ADR-001 to ADR-066 (section 23), and how the code built so far becomes this system (section 24).
 
 **Release 1 runs on one computer (D-213).** The application is installed on the person's own computer, with the program, a private PostgreSQL and the files in a folder. The shell is Tauri 2 and starts the present Python server; the screens run in it as they do in a browser. Where this section says "browser", read the screen side of that application. **Hosting, payment and customer accounts are an option (B1.20), built only if the owner orders them.** "Go-live" in this section means the day such a hosted service opens; nothing in the order of work waits for it. The server and its migrations stay one set for both, chosen by one setting. What a check needs before the installer is given to others is in `docs/core-build-plan/12-phases-and-packages.md` § 12.13.

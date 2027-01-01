@@ -27,7 +27,7 @@ There are no other planning files. Anything that would otherwise become a new do
 
 ## Step 0. Select
 
-- Read `docs/status/<phase>.md`. Take the first package whose status is `ready` and whose `depends_on` packages are all `done`. The owner may name a different one.
+- Read `docs/status/<phase>.md`. Take the first package whose status is `ready`, whose `depends_on` packages are all `done`, and whose group has begun (plan § 12.2). The owner may name a different one.
 - Never start a second package in the same session.
 - **Output:** the package id, stated to the owner.
 - **Gate G0:** specification status is `ready`, dependencies are `done`, the owner's inputs listed under `human_inputs` are available or the package says they are needed only later.
@@ -63,7 +63,7 @@ There are no other planning files. Anything that would otherwise become a new do
 - Build module by module, as the specification divides the package into the modules of `docs/core-build-plan/14-modules.md`, each with its contract card (D-076). A module's code stays inside the paths the module register gives it (`tools/modules/modules.toml`); a new file is added to the register in the same commit. A module reaches another only through that module's interface, never into its data.
 - Fixing a fault: reproduce it with a test in the module where it lies, fix it there, and run `just test-module <id>`. If the fix changes the module's interface, update its contract card and run `just test-module` for each module that depends on it.
 - Each module has its own branch (`wp/<id>-<module>`), its own tests and checks, and merges into main through its own pull request when they and the pipeline are green. Open the pull request when the module has a complete, tested piece of work, not for each fix; modules that change the same crate and are reviewed together may share one pull request (D-150 P7); all faults of one module found in one try-out sitting go into one pull request. The log and status changes ride in the pull request of the work they describe (D-131).
-- Before the pull request, run once locally: `just test-module <id> --own` for each module touched, the module's own browser files (`just e2e <files>`), format, lint and type check. The modules that depend on it are tested once, in the complete suite on GitHub (D-150 P4). Then push: the pipeline runs the complete suite once. Green there means done (D-131). Bring the branch up to date with main before the pull request. A shared file (a migration number, the route cases, the library register) belongs to the module that claims it in the plan (D-066).
+- Before the pull request, run once in the session's own machine: `just test-module <id> --own` for each module touched, the module's own browser files (`just e2e <files>`), format, lint and type check. The modules that depend on it are tested once, in the complete suite on GitHub (D-150 P4). Then push: the pipeline runs the complete suite once. Green there means done (D-131). Bring the branch up to date with main before the pull request. A shared file (a migration number, the route cases, the library register) belongs to the module that claims it in the plan (D-066).
 - Keep to the scope. An idea outside it goes to the phase's backlog, `docs/status/<phase>-backlog.md`.
 - Follow `engineering-rules.md` and the path rules in `.claude/rules/`.
 - If a task turns out to need a change to the specification, stop and go to "When the specification is wrong" below.

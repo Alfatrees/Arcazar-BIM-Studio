@@ -1108,7 +1108,7 @@ The record of every approval holds the weight, the role, which groups, levels an
 | --- | --- | --- | --- | --- |
 | `site_facts` | authority; regulatory family (for example `IN-UP:DA-2025`); edge roles (front, side, rear); corner flag; abutting road per edge with existing and master-plan width; built-up or non-built-up area; layout approval status; allotment date and conditions | merge | person, on `gate_site_facts` | core (site model, on the branch until DP-BOUNDARY) |
 | `pin`, `bbox` | numbers | set-once | person | run row |
-| `deed_fields` | bearings, distances, stated area, each with a source crop reference | replace | `read_deed`, or the person on `gate_enter_bearings` | journal |
+| `deed_fields` | **Not built (D-213).** bearings, distances, stated area, each with a source crop reference | replace | `read_deed`, or the person on `gate_enter_bearings` | journal |
 | `boundary_candidates` | list of `{source, polygon_ref, area ResultRef, closure ResultRef}` | replace | `compute_boundaries` | core (branch) |
 | `boundary_card` | differences between sources; each deed value beside its crop; rows that do not reconcile with the stated area | replace | `compare_sources` | `decision` row |
 | `context_ref`, `context_date` | roads, buildings, trees, terrain with attribution; date of fetch | replace | `context_fetch` | core (per project) |
@@ -1126,8 +1126,8 @@ The record of every approval holds the weight, the role, which groups, levels an
 | `route_facts` | ROUTER | missing list | next node | — | — | — | — | — |
 | `gate_site_facts` | GATE (input card; not an approval) | missing facts | typed answers: authority and regulatory family; edge roles; corner flag; road widths; built-up or not; layout status; allotment date and conditions | approvals component records the answers | gate | none | card ID | stays open; card expires after 7 days |
 | `route_inputs` | ROUTER | uploads | next node | — | — | — | — | — |
-| `read_deed` | LLM (quarantined reader; from B1) | deed document (untrusted); hidden-text report from code | typed numeric fields with a crop reference per value | quarantined reader in `agents.runtime`; no tools | model | 120 s | `(run_id, deed hash)` | `route_deed` → the person enters bearings |
-| `route_deed` | ROUTER | deed fields | next node | — | — | — | — | — |
+| `read_deed` | **Not built (D-213).** LLM (quarantined reader; from B1) | deed document (untrusted); hidden-text report from code | typed numeric fields with a crop reference per value | quarantined reader in `agents.runtime`; no tools | model | 120 s | `(run_id, deed hash)` | `route_deed` → the person enters bearings |
+| `route_deed` | **Not built (D-213).** ROUTER | deed fields | next node | — | — | — | — | — |
 | `gate_enter_bearings` | GATE (input card; not an approval) | the deed page | typed bearings and distances (the person's own input) | approvals component records the input | gate | none | card ID | stays open; card expires after 7 days |
 | `compute_boundaries` | CORE | deed fields, survey points, map trace | polygon, area and closure error per source, on the branch | `core.site` boundary commands (propose-only) | core | 60 s | `(run_id, node, branch state fingerprint)` | `pause_card` |
 | `compare_sources` | CORE | candidates, crops | differences between sources; closure; each deed value beside its source crop; rows not reconciling with the stated area flagged | `core.site` query | core | 30 s | pure query | `pause_card` |
@@ -1159,9 +1159,9 @@ The record of every approval holds the weight, the role, which groups, levels an
 | `gate_site_facts` | `check_site_facts` | gate | facts entered |
 | `route_inputs` | `read_deed` | conditional | `uploads.has_deed` |
 | `route_inputs` | `compute_boundaries` | conditional | `not uploads.has_deed` (survey or trace only) |
-| `read_deed` | `route_deed` | normal |  |
-| `route_deed` | `compute_boundaries` | conditional | `deed_fields.ok` |
-| `route_deed` | `gate_enter_bearings` | conditional | `not deed_fields.ok` (unreadable, hidden text found, or the reader failed) |
+| `read_deed` | **Not built (D-213).** `route_deed` | normal |  |
+| `route_deed` | **Not built (D-213).** `compute_boundaries` | conditional | `deed_fields.ok` |
+| `route_deed` | **Not built (D-213).** `gate_enter_bearings` | conditional | `not deed_fields.ok` (unreadable, hidden text found, or the reader failed) |
 | `gate_enter_bearings` | `compute_boundaries` | gate | bearings entered by the person |
 | `compute_boundaries` | `compare_sources` | normal |  |
 | `compare_sources` | `context_fetch` | normal |  |

@@ -240,7 +240,7 @@ Each area gives: what Snaptrude has (with its label); what Arcazar plans; the ga
 
 **Where the plan differs.** The isolation rule is testable: every record carries account and project, tools are bound to the project, row-level security is forced on every table (D-105), and a leak test with two separate accounts runs on every change; it is a gate if the service is hosted (D-110, D-214). Snaptrude states that its AI queries are "ring-fenced" (vendor claim).
 
-**Roadmap.** One person per account (D-006) until the whole pipeline has run with one account, tested hands-on on this computer over an extended period. Office accounts (owner, editor, viewer, plus an export permission), all roles including Structural engineer, Licensed technical person and the six-role table, and share links come in the last group of B5: B5.10 Office accounts and roles, B5.11 Share links, B5.12 Comments and review by others (D-110).
+**Roadmap.** One person per account (D-006) until the whole pipeline has run with one account, tested hands-on in real use over an extended period. Office accounts (owner, editor, viewer, plus an export permission), all roles including Structural engineer, Licensed technical person and the six-role table, and share links come in the last group of B5: B5.10 Office accounts and roles, B5.11 Share links, B5.12 Comments and review by others (D-110).
 
 ### SF-02 Site, location and context
 

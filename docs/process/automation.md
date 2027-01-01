@@ -59,7 +59,7 @@ Claude Code can be run from a script, and from the repository host's automation.
 | --- | --- | --- |
 | The independent review at gate G5 | A scripted run that receives the specification and the diff, and writes its findings as a comment on the pull request | It reports. It does not change code. |
 | The nightly status report | A scripted run of `/project-status` | Read-only |
-| A long, well-specified package | A cloud session started by the owner with `/wp-start <id>` after the plan is approved | It stops at any stop condition and at gate G5 |
+| Building the packages (D-220) | One cloud session for each package, started with `/wp-start <id>`, side by side by the groups of plan § 12.2 | Each stops alone at a stop condition |
 
 Scripted runs are given only the tools they need, and never the permission to merge, to change a check, or to edit `docs/core-build-plan/` or `docs/process/`.
 
