@@ -222,3 +222,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-222 | 2027-01-02 | The tests of the commit check follow D-221, and the real database is part of "Tests" |  |
 | D-223 | 2027-01-02 | How the unsteady tests are mended, and which documents count as code |  |
 | D-224 | 2027-01-02 | A read-only key reads GitHub's settings every night, and a merge trusts a fresh reading |  |
+| D-225 | 2027-01-02 | B1.22 and B1.3 begin before the owner's last looks at B1.31 |  |

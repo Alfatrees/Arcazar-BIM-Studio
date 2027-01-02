@@ -272,6 +272,7 @@ def test_every_action_is_pinned_to_a_commit(root):
 
     files = [root / ".github" / "workflows" / "checks.yml"]
     files += [root / ".github" / "workflows" / "nightly.yml"]
+    files += [root / ".github" / "workflows" / "settings.yml"]
     files += [root / ".github" / "actions" / "setup" / "action.yml"]
     for file in files:
         for line in file.read_text(encoding="utf-8").splitlines():

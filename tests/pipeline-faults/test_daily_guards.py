@@ -155,7 +155,7 @@ PRINTED = """2026-12-24T01:24:20.1234567Z   on              secret scanning
 """
 
 
-def _night(log: str = PRINTED, commit: str = "other", **job: Any) -> set[str]:
+def _night(log: str = PRINTED, ours: bool = False, **job: Any) -> set[str]:
     """What the nightly reading vouches for, with one run and its job changed as planted."""
     run = {"id": 7, "head_branch": job.pop("branch", "main"), "head_sha": "abc"}
     made = {
@@ -167,11 +167,11 @@ def _night(log: str = PRINTED, commit: str = "other", **job: Any) -> set[str]:
         **job,
     }
     answers = {
-        "/actions/workflows/nightly.yml/runs?per_page=20": {"workflow_runs": [run]},
+        "/actions/workflows/settings.yml/runs?per_page=20": {"workflow_runs": [run]},
         "/actions/runs/7/jobs?per_page=100": {"jobs": [made]},
     }
     return guards.read_at_night(
-        lambda path: answers.get(path, guards.UNREADABLE), lambda _: log, commit, NOW
+        lambda path: answers.get(path, guards.UNREADABLE), lambda _: log, lambda _: ours, NOW
     )
 
 
@@ -217,8 +217,8 @@ def test_an_old_red_or_foreign_nightly_reading_vouches_for_nothing(planted):
     assert _night(**planted) == set()
 
 
-def test_a_reading_on_the_commit_to_be_merged_counts():
-    assert _night(branch="elsewhere", commit="abc") == {"secret scanning"}
+def test_a_reading_on_a_commit_of_this_branch_counts():
+    assert _night(branch="elsewhere", ours=True) == {"secret scanning"}
 
 
 def test_a_newer_red_reading_is_not_passed_over_for_an_older_green_one():
@@ -234,11 +234,13 @@ def test_a_newer_red_reading_is_not_passed_over_for_an_older_green_one():
     ]
     runs = [{"id": n, "head_branch": "main", "head_sha": "abc"} for n in (1, 2)]
     answers: dict[str, Any] = {
-        "/actions/workflows/nightly.yml/runs?per_page=20": {"workflow_runs": runs},
+        "/actions/workflows/settings.yml/runs?per_page=20": {"workflow_runs": runs},
         "/actions/runs/1/jobs?per_page=100": {"jobs": jobs[:1]},
         "/actions/runs/2/jobs?per_page=100": {"jobs": jobs[1:]},
     }
-    assert guards.read_at_night(answers.__getitem__, lambda _: PRINTED, "", NOW) == set()
+    assert (
+        guards.read_at_night(answers.__getitem__, lambda _: PRINTED, lambda _: False, NOW) == set()
+    )
 
 
 @pytest.mark.parametrize(("days", "count"), [(29, 1), (30, 1), (31, 0), (-1, 1)])
@@ -428,6 +430,10 @@ def test_a_source_that_does_not_answer_is_a_failure(which, bad):
 
 def test_both_guards_run_every_night(root):
     nightly = (root / ".github" / "workflows" / "nightly.yml").read_text(encoding="utf-8")
-    assert "just settings --all" in nightly
-    assert "GH_TOKEN: ${{ secrets.SETTINGS_READ_KEY }}" in nightly
+    settings = (root / ".github" / "workflows" / "settings.yml").read_text(encoding="utf-8")
+    assert "schedule:" in settings
+    assert "pull_request" not in settings
+    assert "just settings --all" in settings
+    assert "GH_TOKEN: ${{ secrets.SETTINGS_READ_KEY }}" in settings
+    assert "schedule:" in nightly
     assert "just advisories" in nightly

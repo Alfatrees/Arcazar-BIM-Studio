@@ -71,12 +71,19 @@ def _log(job: int) -> str:
     return _run("gh", "api", f"{REPOSITORY}/actions/jobs/{job}/logs").stdout
 
 
-def read_at_night(read: Read, log: Callable[[int], str], commit: str, now: datetime) -> set[str]:
+def _holds(commit: str) -> bool:
+    """Whether the commit checked out is this one or comes after it."""
+    return _run("git", "merge-base", "--is-ancestor", commit, "HEAD").returncode == 0
+
+
+def read_at_night(
+    read: Read, log: Callable[[int], str], ours: Callable[[str], bool], now: datetime
+) -> set[str]:
     """The settings that the newest finished nightly reading found on. It counts when it is fresh,
-    passed, and ran on main or on the very commit that is here."""
-    runs = read("/actions/workflows/nightly.yml/runs?per_page=20")
+    passed, and ran on main or on a commit that the checked out one holds."""
+    runs = read("/actions/workflows/settings.yml/runs?per_page=20")
     for run in _get(runs, "workflow_runs") if isinstance(runs, dict) else []:
-        if run["head_branch"] != "main" and run["head_sha"] != commit:
+        if run["head_branch"] != "main" and not ours(run["head_sha"]):
             continue
         jobs = read(f"/actions/runs/{run['id']}/jobs?per_page=100")
         if not isinstance(jobs, dict):
@@ -314,8 +321,7 @@ def main() -> int:
     if args.guard == "settings":
 
         def night() -> set[str]:
-            commit = _run("git", "rev-parse", "HEAD").stdout.strip()
-            return read_at_night(_github, _log, commit, now) if args.here else set()
+            return read_at_night(_github, _log, _holds, now) if args.here else set()
 
         return report(
             "settings", settings_findings(_github, args.all or args.here, today, ROOT, night)

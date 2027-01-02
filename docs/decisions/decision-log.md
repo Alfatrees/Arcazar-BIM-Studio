@@ -4245,8 +4245,18 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Context.** `just merge` refuses while a protection of the repository is off. A cloud session may not read eight of them, so it could merge nothing. The nightly run could not read them either.
 **Decision.**
 1. The owner makes one key that may only read the administration settings of this repository. It stands in GitHub's store of secrets as `SETTINGS_READ_KEY`, and nowhere else. It costs nothing.
-2. The nightly run reads every setting with it, and fails when one is off or cannot be read. Before, an unread setting was only named. A key that has lapsed therefore shows the next morning.
-3. Before a merge, a setting that the machine cannot read counts as on when the newest finished nightly reading passed, is at most 30 hours old, and printed that setting as on. It must have run on main, or on the commit that is checked out. A setting that the machine reads as off stays off.
+2. A small workflow of its own reads every setting with it each night, and again when the reading itself changes. It fails when one is off or cannot be read. Before, an unread setting was only named. A key that has lapsed therefore shows the next morning.
+3. Before a merge, a setting that the machine cannot read counts as on when the newest finished nightly reading passed, is at most 30 hours old, and printed that setting as on. It must have run on main, or on a commit that the checked out one holds. A setting that the machine reads as off stays off.
 **Supersedes.** D-190 item 2.
 **Alternatives considered.** Merging with the eight named as unread: a looser check. The owner merging by hand: every pull request would wait.
-**Consequences.** `tools/daily-guards/daily_guards.py`, `.github/workflows/nightly.yml`, plan 15 § 19.6 and FF-08. The danger that D-190 named, a stronger key in a public repository, is held small: runs from forks get no secret, and the key can change nothing.
+**Consequences.** `tools/daily-guards/daily_guards.py`, `.github/workflows/settings.yml`, plan 15 § 19.6 and FF-08. The danger that D-190 named, a stronger key in a public repository, is held small: runs from forks get no secret, and the key can change nothing.
+
+## D-225: B1.22 and B1.3 begin before the owner's last looks at B1.31
+
+**Date.** 2027-01-02. **Package.** B1.31, B1.22, B1.3. **Decided** by Prakash: "keep working through the whole plan and don't stop at every moment for these", "continue without stopping", in answer to a list that named what was still open in B1.31 and said that B1.22 and B1.3 could start only once it is settled.
+**Context.** After the merge of B1.31 four things wait for the owner alone: the budget of Codespaces (V10), the try from another computer and a phone (V9), a 0 in the bye-law check (V16), and a word on the seven projects of old formats (V2).
+**Decision.**
+1. B1.22 and B1.3 begin when B1.31 is merged, and do not wait for these four. B1.31 stays open until they are settled.
+2. No check is loosened by this. The bye-law check goes on naming the 35 sheets until the owner says otherwise. The seven old projects stay stored and refused (D-115).
+3. What the owner alone can do is gathered in one list for the whole plan, and the work goes round it.
+**Consequences.** `docs/status/B1.md`.
