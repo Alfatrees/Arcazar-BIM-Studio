@@ -153,12 +153,31 @@ def stop_postgres(data: Path) -> None:
     )
 
 
+class Guard:
+    """Cleans up after this run when it is killed: see `pg_guard.py`."""
+
+    def __init__(self, folder: Path) -> None:
+        # In a session of its own, so that what kills the run's group does not reach it.
+        self.process = subprocess.Popen(
+            [sys.executable, str(ROOT / "tests" / "pg_guard.py"), str(folder)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+
+    def done(self) -> None:
+        """The run has cleaned up itself."""
+        self.process.communicate(b"done", timeout=30)
+
+
 @pytest.fixture(scope="session")
 def pg_cluster() -> Iterator[Cluster]:
     """Starts PostgreSQL in a temporary folder, creates the two roles, and stops it at the end."""
     bindir = _pg_bin()
     exe = ".exe" if sys.platform == "win32" else ""
     folder = Path(tempfile.mkdtemp(prefix="arcazar-pg-"))
+    guard = Guard(folder)
     data = folder / "data"
     port = _free_port()
     subprocess.run(
@@ -211,6 +230,7 @@ def pg_cluster() -> Iterator[Cluster]:
     finally:
         stop_postgres(data)
         remove_folder(folder)
+        guard.done()
 
 
 def new_database(cluster: Cluster, migrate: bool = True) -> str:

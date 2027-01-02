@@ -119,6 +119,10 @@ const SINGLE_HOUSE = fileURLToPath(
   ),
 );
 const box = (page: Page, name: string) => page.locator(".rail").getByRole("button", { name });
+/** The bye-laws of the place are read, and the panel Rules stands still (B1.31 R25). */
+const bylawsRead = (page: Page) =>
+  expect(panel(page).getByText("Use a sheet of your own")).toBeVisible();
+
 const names = async (page: Page) =>
   (await ask<Entry[]>(page, "history", { from: 1, limit: 1000 }))
     .filter((e) => e.kind === "command")
@@ -430,7 +434,11 @@ const TESTED: Record<string, [name: RegExp, file: string, words: string][]> = {
   Rules: [
     [/^Figures$/, HERE, "folds the figures"],
     [/^Limits from the rule sheet$/, "screens/controls.spec.ts", '"figures.limits"'],
-    [/^Use a sheet of your own$|^Add a sheet from a file$/, HERE, "Add a sheet from a file"],
+    [
+      /^Use a sheet of your own$|^Add a sheet from a file$/,
+      "tools/rules.spec.ts",
+      "Add a sheet from a file",
+    ],
     [/./, "tools/rules.spec.ts", "Choose the bye-law"],
   ],
   Issues: [
@@ -453,6 +461,8 @@ test("V22: every control of every panel is tested by name, or grey with its phas
     if (name === "Rooms") await expect(body.getByLabel("Template")).toBeVisible();
     // The list comes from the server.
     if (name === "Elements") await expect(body.locator("[data-cell]").first()).toBeVisible();
+    // So do the bye-laws: what is listed before they are read lacks their controls.
+    if (name === "Rules") await bylawsRead(page);
     const before = await names(page);
     for (const c of await listed(page)) {
       if (c.grey) {
@@ -568,6 +578,7 @@ test("Rooms in a window, and Rules folds the figures", async ({ page }) => {
   await box(page, "Rules").click();
   const figures = panel(page).getByRole("button", { name: "Figures", exact: true });
   await expect(panel(page)).toContainText("Coverage");
+  await bylawsRead(page);
   await figures.click();
   await expect(figures).toHaveAttribute("aria-expanded", "false");
 });

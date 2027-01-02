@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The module register (D-076): who owns a file, a module's tests, and the register's check.
 
-    modules.py check [--register <file>]        every file owned, ids in the plan, tests exist, no loops
+    modules.py check [--register <file>]        every file owned, ids in the plan, tests exist, no loops,
+                                                every import between modules declared (B1.31 R20)
     modules.py owner <file> ...                 JSON: the module that owns each file
     modules.py test <id> [--dry-run]            the module's tests, then the quick tests of every module it affects
     modules.py test <id> --own [--dry-run]      the module's own tests only (D-150: locally; dependents run on GitHub)
@@ -21,6 +22,9 @@ import sys
 import tomllib
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import imports  # noqa: E402
 
 Module = dict[str, Any]
 ROOT = Path(__file__).resolve().parents[2]
@@ -93,7 +97,7 @@ def problems(mods: dict[str, Module]) -> list[str]:
             if p in seen:
                 out.append(f"{ident}: path {p} is also owned by {seen[p]}")
             seen[p] = ident
-        for dep in mod.get("depends_on", []):
+        for dep in needs(mod):
             if dep not in mods:
                 out.append(f"{ident}: depends on {dep}, which is not in the register")
         for args in mod.get("cargo", []):
@@ -105,10 +109,30 @@ def problems(mods: dict[str, Module]) -> list[str]:
             if not (WEB / p).exists():
                 out.append(f"{ident}: test {p} does not exist in apps/web")
     out += loops(mods)
-    for f in tracked():
+    files = tracked()
+    for f in files:
         if owner(mods, f) is None:
             out.append(f"{f}: owned by no module")
-    return out
+    return out + undeclared(mods, files)
+
+
+def needs(mod: Module) -> list[str]:
+    """Every module this one uses: in order, and the imports that run against the order."""
+    return [*mod.get("depends_on", []), *mod.get("also_imports", [])]
+
+
+def undeclared(mods: dict[str, Module], files: list[str], root: Path = ROOT) -> list[str]:
+    """Each module whose code imports another that the register does not name for it, with the
+    first place where it does."""
+    found: dict[tuple[str, str], str] = {}
+    for file, line, target in imports.used(root, files):
+        user, other = owner(mods, file), owner(mods, target)
+        if user and other and user != other and other not in needs(mods[user]):
+            found.setdefault((user, other), f"{file}:{line}")
+    return [
+        f"{user}: {place} imports {other}, which the register does not name for it"
+        for (user, other), place in sorted(found.items())
+    ]
 
 
 def loops(mods: dict[str, Module]) -> list[str]:
@@ -150,7 +174,7 @@ def affected(mods: dict[str, Module], idents: set[str]) -> list[str]:
     module sharing a `group` with any of them (code that still imports each other), each once."""
     found = set(idents)
     while True:
-        more = {o for o, m in mods.items() if found & set(m.get("depends_on", []))}
+        more = {o for o, m in mods.items() if found & set(needs(m))}
         groups = {mods[i].get("group") for i in found} - {None}
         more |= {o for o, m in mods.items() if m.get("group") in groups}
         if more <= found:

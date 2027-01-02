@@ -29,8 +29,17 @@ test("V9: a form that fails while holding typed values leaves no record; the que
   await expect(status(page)).toHaveText(
     "Next: Box. Finish the typed value with Apply, or discard it.",
   );
+  // Planted by the typing itself. Planted before it, any drawing of the form for another reason
+  // made it fail too early: the field was gone, and the typing waited for it until the test ran
+  // out of time (backlog 149).
   await page.evaluate(() => {
-    sessionStorage.setItem("arcazar.plant", "web.plot.form");
+    document.addEventListener(
+      "input",
+      () => {
+        sessionStorage.setItem("arcazar.plant", "web.plot.form");
+      },
+      { capture: true, once: true },
+    );
   });
   await page.locator('[data-panel="site"]').getByLabel("Side 1 length").fill("12");
   await expect(toolButton(page, "Box")).toHaveAttribute("aria-pressed", "true");

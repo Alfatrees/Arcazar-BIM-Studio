@@ -8,13 +8,14 @@ killed rather than shut down, so its helper processes ran on and a client still 
 """
 
 import os
+import signal
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 import pytest
-from server_kit import remove_folder
+from server_kit import ROOT, remove_folder
 from web.server.harness import FOLDER_PREFIX, Database, _remove_stale_folders
 
 
@@ -71,6 +72,46 @@ def test_a_database_stopped_at_the_end_of_a_run_shuts_down_cleanly() -> None:
     assert "database system is shut down" in text, text[-1500:]
     assert "recovery" not in text.split("database system is ready")[-1]
     remove_folder(db.folder)
+
+
+RUNS = {
+    # As Playwright's web server starts it, and as the database tests of pytest do.
+    "harness": "from web.server.harness import Database; d = Database(); f = d.folder",
+    "pytest": "from server_kit import pg_cluster; c = pg_cluster.__wrapped__(); next(c); f = folder()",
+}
+
+
+@pytest.mark.database
+@pytest.mark.parametrize("kind", RUNS)
+def test_a_run_killed_by_force_leaves_no_database_and_no_folder(kind: str, tmp_path: Path) -> None:
+    # B1.31 R24 (backlog 74): the whole run is killed, as Playwright and a cancelled job do it.
+    # Nobody starts a next run that would clean up: it is gone within seconds by itself.
+    code = f"""
+import sys, tempfile, time
+from pathlib import Path
+sys.path.insert(0, {str(ROOT / "tests")!r})
+tempfile.tempdir = {str(tmp_path)!r}
+folder = lambda: next(Path(tempfile.tempdir).glob("arcazar-pg-*"))
+{RUNS[kind]}
+print((f / "data" / "postmaster.pid").read_text().split()[0], flush=True)
+time.sleep(600)
+"""
+    run = subprocess.Popen(
+        [sys.executable, "-c", code], stdout=subprocess.PIPE, text=True, start_new_session=True
+    )
+    assert run.stdout is not None
+    pid = int(run.stdout.readline())
+    assert _postgres(pid)
+    if sys.platform == "win32":
+        run.kill()
+    else:
+        os.killpg(run.pid, signal.SIGKILL)
+    run.wait(timeout=30)
+    deadline = time.monotonic() + 40
+    while (_postgres(pid) or any(tmp_path.iterdir())) and time.monotonic() < deadline:
+        time.sleep(0.2)
+    assert not _postgres(pid)
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_a_link_is_never_followed_or_removed(tmp_path: Path) -> None:

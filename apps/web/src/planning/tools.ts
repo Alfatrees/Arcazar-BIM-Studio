@@ -16,7 +16,7 @@ import type {
   Snapped,
 } from "../state/generated/core-api.js";
 import type { StoreApi } from "zustand";
-import type { ShellState } from "../shell/store.js";
+import { afterHold, type ShellState } from "../shell/store.js";
 import type { ModelTools } from "../state/modelContext.js";
 import { formatQuantity, parseQuantity, type ProjectUnits } from "../state/units.js";
 import type { Vertex } from "./rooms.js";
@@ -161,6 +161,49 @@ export async function placeDragged(
   if (said !== null) shell.getState().setStatus(said);
 }
 
+/** Why undo and redo wait while the place of a grid is asked of the core. */
+export const PLACING_GRID = "the grid is still being placed";
+
+/**
+ * Sends the change of a click whose command the core helps to work out. Until `make` has it, undo
+ * and redo wait and say `why`, and every other change goes after it: an Undo pressed right after
+ * a room's second corner was faster than the room, took back the element under it, and the room
+ * was lost (backlog 146). A later click waits for the one before it. When another project was
+ * opened meanwhile, nothing is sent.
+ */
+export function sendPlaced<T>(
+  shell: StoreApi<ShellState>,
+  why: string,
+  make: () => Promise<RawCommand>,
+  send: (command: RawCommand) => Promise<T>,
+  wait = SNAP_WAIT_MS,
+): Promise<T | null> {
+  return afterHold(shell, async () => {
+    const owner = `web.planning.click.${String(++drags)}`;
+    const project = shell.getState().project;
+    shell.getState().hold(owner, why);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, fail) => {
+      timer = setTimeout(() => {
+        fail(
+          new Error(
+            `web.planning.place_timeout: the core did not answer within ${String(wait / 1000)} s; nothing was placed.`,
+          ),
+        );
+      }, wait);
+    });
+    let command: RawCommand;
+    try {
+      command = await Promise.race([make(), late]);
+    } finally {
+      clearTimeout(timer);
+      // What waited goes on a moment later, after the change sent here.
+      shell.getState().release(owner);
+    }
+    return shell.getState().project === project ? send(command) : null;
+  });
+}
+
 /** `space.place`: a rectangle from corner `a` to corner `b` on the chosen level; with the plan's
  * Snap off (`snapOn` false), exactly between the clicked corners. */
 export async function roomCommand(
@@ -169,8 +212,8 @@ export async function roomCommand(
   a: Point,
   b: Point,
   snapOn: boolean,
+  choice = usePlanning.getState().choice,
 ): Promise<RawCommand> {
-  const { choice } = usePlanning.getState();
   // The room lies above its lower edge and below its upper edge; each edge runs between the
   // clicked corners.
   const xs: [number, number] = [a[0], b[0]];
@@ -190,7 +233,7 @@ export async function roomCommand(
       id,
       level: choice.level,
       type: choice.type,
-      name: chosenName(),
+      name: chosenName(choice),
       outline: [
         [x0, y0, 0],
         [x1, y0, 0],
@@ -202,8 +245,8 @@ export async function roomCommand(
 }
 
 /** The name a room of the chosen type is given: its type's label. */
-function chosenName(): string {
-  const { choice, types } = usePlanning.getState();
+function chosenName(choice = usePlanning.getState().choice): string {
+  const { types } = usePlanning.getState();
   return types.find((t) => t.type === choice.type)?.label ?? choice.type;
 }
 

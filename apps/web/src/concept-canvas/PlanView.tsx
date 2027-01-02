@@ -88,6 +88,9 @@ import {
   planningToolOf,
   promoteRoom,
   roomCommand,
+  PLACING,
+  PLACING_GRID,
+  sendPlaced,
 } from "../planning/tools.js";
 import { isOff } from "../shell/switches.js";
 import { AnnotationLayer } from "../annotations/AnnotationLayer.js";
@@ -862,13 +865,20 @@ export function PlanView() {
         setRoomStart((now) => now ?? start);
       };
       setRoomStart(null);
-      roomCommand(tools, id, start, at, snapOn).then(
+      // As chosen at this click, also when it waits for the one before it.
+      const { choice } = usePlanning.getState();
+      sendPlaced(
+        shellStore,
+        PLACING,
+        () => roomCommand(tools, id, start, at, snapOn, choice),
         (c) =>
           run(c, () => {
             choose(id);
-          }).then((ok) => {
-            if (!ok) giveBack();
           }),
+      ).then(
+        (ok) => {
+          if (ok === false) giveBack();
+        },
         (err: unknown) => {
           giveBack();
           failed(err);
@@ -911,8 +921,14 @@ export function PlanView() {
       refuse("Grid: click inside an element.");
       return;
     }
+    const block = hit;
     if (units !== null)
-      gridCommand(tools, newId(), hit, snapped(at), units, snapOn).then((c) => run(c), failed);
+      sendPlaced(
+        shellStore,
+        PLACING_GRID,
+        () => gridCommand(tools, newId(), block, snapped(at), units, snapOn),
+        (c) => run(c),
+      ).catch(failed);
   };
 
   const worldAt = (e: { clientX: number; clientY: number }): Point => {
