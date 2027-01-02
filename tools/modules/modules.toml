@@ -719,6 +719,7 @@ pytest = ["tests/pipeline-faults", "tests/tools", "tests/web/server"]
 [modules."infra.desktop"]
 paths = ["apps/desktop/", "trials/desktop/"]
 depends_on = ["server.app", "infra.localdb"]
+pytest = ["tests/desktop"]
 
 [modules."infra.localdb"]
 paths = ["services/localdb/", "tools/localdb/", "project-data/"]

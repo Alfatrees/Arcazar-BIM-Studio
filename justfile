@@ -32,6 +32,19 @@ build: build-wasm
     pnpm --dir apps/web run build
     uv run python tools/notices/notices.py
 
+# The window of the installed application, from the sources; on Windows (B1.22)
+desktop: build-wasm
+    pnpm --dir apps/web run build
+    cargo run --locked --manifest-path apps/desktop/shell/Cargo.toml
+
+# The folder of the installed application, which runs from wherever it is put; on Windows (B1.22)
+desktop-pack folder="dist/Arcazar": build-wasm
+    pnpm --dir apps/web run build
+    uv run --no-project --with meson==1.13.1 --with ninja==1.13.2 python apps/desktop/postgresql/build.py dist/postgresql
+    cargo build --locked --release --manifest-path apps/desktop/shell/Cargo.toml
+    uv run python apps/desktop/pack.py {{ folder }} --postgresql dist/postgresql --shell apps/desktop/shell/target/release/arcazar.exe
+    uv run python apps/desktop/inventory.py {{ folder }} --out dist/inventory.json
+
 # Format all three languages
 fmt:
     cargo fmt --all

@@ -111,6 +111,15 @@ ul {
   gap: 8px;
   margin-top: 20px;
 }
+.earlier {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--hair);
+}
 button {
   height: 32px;
   padding: 0 14px;
@@ -119,12 +128,21 @@ button {
   background: none;
   color: var(--text);
   font: inherit;
+  white-space: nowrap;
 }
 button.accent {
   border-color: var(--sel);
   background: var(--sel);
   color: var(--sel-ink);
   font-weight: 600;
+}
+#names {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+#names button {
+  text-align: left;
 }
 button:disabled {
   opacity: 0.4;

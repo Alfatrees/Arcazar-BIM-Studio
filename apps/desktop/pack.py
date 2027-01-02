@@ -37,6 +37,8 @@ RESOURCES = (
 NOT_SHIPPED = (
     "tcl include libs Scripts Lib/tkinter Lib/idlelib Lib/turtledemo Lib/test Lib/ensurepip"
     " Lib/venv Lib/pydoc_data DLLs/_tkinter.pyd Lib/turtle.py"
+    # SQLite and bzip2, whose licences are in no group of ours; nothing here uses them.
+    " DLLs/_sqlite3.pyd DLLs/sqlite3.dll Lib/sqlite3 DLLs/_bz2.pyd"
 ).split()
 
 
@@ -88,6 +90,9 @@ def packages(exe: Path) -> None:
         install = ("uv", "pip", "install", "--python", exe, "--target", site, "--no-deps")
         run(*install, "--require-hashes", "--only-binary", ":all:", "-r", wanted)
         run(*install, *sorted(wheels.glob("*.whl")))
+    # Of pywin32, which mcp needs for four of its modules: adodbapi is LGPL, and the rest is unused.
+    for unused in ("adodbapi", "pythonwin", "isapi", "win32comext"):
+        shutil.rmtree(site / unused, ignore_errors=True)
     # Programs that packages bring carry the builder's own paths; the application calls none.
     shutil.rmtree(site / "bin", ignore_errors=True)
     shutil.rmtree(site / "Scripts", ignore_errors=True)
@@ -137,6 +142,8 @@ def main() -> int:
     commit = run("git", "rev-parse", "--short=10", "HEAD")
     version = tomllib.loads((ROOT / "apps/desktop/shell/Cargo.toml").read_text("utf-8"))
     (target / "version.txt").write_text(f"{version['package']['version']} ({commit})\n", "utf-8")
+    notices = target / "THIRD-PARTY-NOTICES.txt"
+    run(sys.executable, "tools/notices/notices.py", "--desktop", "--out", notices)
     if options.shell:
         shutil.copy(options.shell, target / "Arcazar.exe")
     size = sum(f.stat().st_size for f in target.rglob("*") if f.is_file())

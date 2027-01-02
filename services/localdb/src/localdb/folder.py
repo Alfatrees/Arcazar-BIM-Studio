@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from localdb import Local, LocalError, _sql
+from localdb import Local, LocalError, _long, _sql
 
 FORMAT = 1
 MARK = "arcazar.json"
@@ -206,19 +206,19 @@ class Folder(Local):
     def open(self, step: Callable[[str], None] = lambda _: None) -> None:
         """Makes the data folder at the first start, and starts its database with the newest
         tables. `step` is told what is being done."""
-        if self.mark.is_file():
-            if json.loads(self.mark.read_text(encoding="utf-8"))["format"] > FORMAT:
-                raise self._newer()
-        else:
-            faults = place_faults(self.home, self.program)
-            if faults:
-                raise FolderError(
-                    "bad_place",
-                    f"This folder cannot hold your projects: {'; '.join(faults)}.",
-                )
-        if not self.settings_file.is_file():
+        if self._marked().get("format", 0) > FORMAT:
+            raise self.newer()
+        if not self.made():
             step("making")
-            self.make()
+            self.found()
+            self.init()
+            self.finish()
+        elif not self.settings_file.is_file():
+            raise FolderError(
+                "settings_missing",
+                f"The file settings.json is missing from {self.home}, and without it your projects"
+                " cannot be opened. Nothing was changed. Put it back from a copy of the folder.",
+            )
         step("database")
         self.start()
         lacking = self.durable()
@@ -231,26 +231,55 @@ class Folder(Local):
             )
         if self.unknown_migrations():
             self.stop()
-            raise self._newer()
+            raise self.newer()
         step("tables")
         self.migrate()
 
-    def make(self) -> None:
-        """A new, empty data folder."""
+    def _marked(self) -> dict[str, Any]:
+        found: dict[str, Any] = (
+            json.loads(self.mark.read_text(encoding="utf-8")) if self.mark.is_file() else {}
+        )
+        return found
+
+    def made(self) -> bool:
+        """Whether a first start, or a copy, was finished here: a person's work may be in it."""
+        return self.mark.is_file() and not self._marked().get("unfinished", False)
+
+    def finish(self) -> None:
+        """Ends what `found` began."""
+        self.change(screens_port=_some_port())
+        self._put(self.mark, {"format": FORMAT})
+
+    def found(self) -> None:
+        """The folder itself, with its mark and its rights, before anything is put in it. What a
+        first start left that was cut goes: nobody has worked in it."""
+        if self.made():
+            raise FolderError("bad_place", "This folder already holds projects. Choose a new one.")
+        faults = [] if self.mark.is_file() else place_faults(self.home, self.program)
+        if faults:
+            raise FolderError(
+                "bad_place", f"This folder cannot hold your projects: {'; '.join(faults)}."
+            )
         self.home.mkdir(parents=True, exist_ok=True)
         # The mark first: a start that was cut is taken up again here, and not refused.
-        self.mark.write_text(json.dumps({"format": FORMAT}, indent=1), encoding="utf-8")
+        self._put(self.mark, {"format": FORMAT, "unfinished": True})
         only_this_person(self.home)
         for name in ("logs", "window", "backups"):
             (self.home / name).mkdir(exist_ok=True)
-        if self.data.exists():
-            # Without settings its passwords are not known: a first start that was cut short.
-            shutil.rmtree(self.data)
-        self.init()
-        self.change(screens_port=_some_port())
+        self.empty()
+
+    def empty(self) -> None:
+        """Takes away what an unfinished first start or copy has made."""
+        if self.made():
+            raise LocalError("a finished data folder is never emptied")
+        if self.running():
+            self.stop()
+        self.settings_file.unlink(missing_ok=True)
+        for part in (self.data, self.files):
+            shutil.rmtree(_long(part), ignore_errors=True)
 
     @staticmethod
-    def _newer() -> FolderError:
+    def newer() -> FolderError:
         return FolderError(
             "newer_data",
             "These projects were last opened by a newer version of Arcazar. Nothing was changed."
@@ -276,12 +305,19 @@ class Folder(Local):
     def read(self, name: str) -> Any:
         return self._settings().get(name)
 
+    def begin_settings(self, port: int, passwords: dict[str, str]) -> None:
+        self._put(self.settings_file, {"port": port, "passwords": passwords})
+
     def change(self, **values: Any) -> None:
-        """Writes the settings anew, whole or not at all."""
-        beside = self.settings_file.with_suffix(".new")
+        self._put(self.settings_file, {**self._settings(), **values})
+
+    @staticmethod
+    def _put(file: Path, values: dict[str, Any]) -> None:
+        """Writes a file anew, whole or not at all, for this person alone."""
+        beside = file.with_suffix(".new")
         fd = os.open(beside, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as out:
-            out.write(json.dumps({**self._settings(), **values}, indent=1, ensure_ascii=False))
+            out.write(json.dumps(values, indent=1, ensure_ascii=False))
             out.flush()
             os.fsync(out.fileno())
-        beside.replace(self.settings_file)
+        beside.replace(file)

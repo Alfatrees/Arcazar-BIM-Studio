@@ -38,12 +38,18 @@ struct StartState {
     step: &'static str,
     message: String,
     folder: String,
+    /// Whose projects stand in the earlier folder, where one of them must be chosen.
+    persons: Vec<server::Person>,
 }
 
 /// Kept for this Windows person, outside the data folder: where that folder is.
 #[derive(Serialize, Deserialize)]
 struct Place {
     data: PathBuf,
+    /// The first window as it was closed last: left, top, width and height, and whether it filled
+    /// the screen.
+    #[serde(default)]
+    window: Option<(f64, f64, f64, f64, bool)>,
 }
 
 struct Shell {
@@ -56,6 +62,8 @@ struct Shell {
     server: Mutex<Option<Server>>,
     restarts: Mutex<Vec<Instant>>,
     closing: AtomicBool,
+    /// Until this folder has started once.
+    first: AtomicBool,
     windows: AtomicU32,
     /// The windows that were asked whether they may close, and have not answered.
     asked: Mutex<HashMap<String, Instant>>,
@@ -74,6 +82,7 @@ impl Shell {
             step,
             message: message.to_owned(),
             folder: held(&self.data).display().to_string(),
+            persons: Vec::new(),
         };
     }
 }
@@ -83,6 +92,36 @@ fn place_file(app: &AppHandle) -> PathBuf {
         .app_config_dir()
         .unwrap_or_else(|_| PathBuf::from("."))
         .join("place.json")
+}
+
+fn read_place(app: &AppHandle) -> Option<Place> {
+    serde_json::from_str(&std::fs::read_to_string(place_file(app)).ok()?).ok()
+}
+
+fn keep_place(app: &AppHandle, place: &Place) {
+    let file = place_file(app);
+    let _ = file.parent().map(std::fs::create_dir_all);
+    let _ = std::fs::write(file, serde_json::to_string(place).unwrap_or_default());
+}
+
+/// Remembers where a window stands, for the first one of the next start.
+fn keep_window(window: &tauri::Window) -> Option<()> {
+    let app = window.app_handle();
+    let mut place = read_place(app)?;
+    let filled = window.is_maximized().ok()?;
+    if window.is_minimized().ok()? {
+        return None;
+    }
+    let scale = window.scale_factor().ok()?;
+    let at = window.outer_position().ok()?.to_logical::<f64>(scale);
+    let size = window.inner_size().ok()?.to_logical::<f64>(scale);
+    // A window that fills the screen keeps the size it had before.
+    place.window = match place.window {
+        Some((x, y, w, h, _)) if filled => Some((x, y, w, h, true)),
+        _ => Some((at.x, at.y, size.width, size.height, filled)),
+    };
+    keep_place(app, &place);
+    Some(())
 }
 
 // The commands of the start screen.
@@ -124,10 +163,37 @@ fn ours_in(folder: &Path) -> PathBuf {
     }
 }
 
-/// Starts, on the folder shown: after the question of the first start, and by Try again.
+/// Starts, on the folder shown: after the question of the first start, and by Try again. A first
+/// start that failed asks again.
 #[tauri::command]
 fn begin(app: AppHandle, shell: State<'_, Held>) {
-    start_server(&app, &shell);
+    if shell.first.load(SeqCst) && held(&shell.state).step == "failed" {
+        return shell.show("ask", "");
+    }
+    start_server(&app, &shell, None);
+}
+
+/// The first start with the projects of the earlier application, whose folder the person shows.
+#[tauri::command]
+async fn copy_present(app: AppHandle, shell: State<'_, Held>) -> Result<(), String> {
+    let chosen = rfd::AsyncFileDialog::new()
+        .set_title("Where is the earlier Arcazar? Choose its folder.")
+        .pick_folder()
+        .await;
+    if let Some(earlier) = chosen {
+        start_server(&app, &shell, Some(earlier.path()));
+    }
+    Ok(())
+}
+
+/// Whose projects are wanted, of those the start screen names.
+#[tauri::command]
+fn choose_person(shell: State<'_, Held>, user: &str) {
+    let known = held(&shell.state).persons.iter().any(|p| p.user == user);
+    if known && let Some(running) = held(&shell.server).as_mut() {
+        shell.show("copying", "");
+        running.answer(user);
+    }
 }
 
 // The commands of the page.
@@ -211,7 +277,7 @@ fn open_with_windows(_: &std::ffi::OsStr) -> Result<(), String> {
 
 // The life of the server.
 
-fn start_server(app: &AppHandle, shell: &Held) {
+fn start_server(app: &AppHandle, shell: &Held, copy_from: Option<&Path>) {
     let mut running = held(&shell.server);
     if running.as_mut().is_some_and(|s| !s.ended()) {
         return;
@@ -221,19 +287,35 @@ fn start_server(app: &AppHandle, shell: &Held) {
     let (to_app, to_shell, kept) = (app.clone(), shell.clone(), data.clone());
     let told = move |said| match said {
         Said::Making => to_shell.show("making", ""),
+        Said::Copying => to_shell.show("copying", ""),
+        Said::Persons { persons } => {
+            to_shell.show("persons", "");
+            held(&to_shell.state).persons = persons;
+        }
         Said::Database => to_shell.show("database", ""),
         Said::Tables => to_shell.show("tables", ""),
         Said::Server => to_shell.show("server", ""),
         Said::Ready { address } => {
-            let file = place_file(&to_app);
-            let place = serde_json::to_string(&Place { data: kept.clone() }).unwrap_or_default();
-            let _ = file.parent().map(std::fs::create_dir_all);
-            let _ = std::fs::write(file, place);
+            keep_place(
+                &to_app,
+                &Place {
+                    data: kept.clone(),
+                    window: read_place(&to_app).and_then(|p| p.window),
+                },
+            );
+            to_shell.first.store(false, SeqCst);
             ready(&to_app, &to_shell, &address);
         }
         Said::Failed { message, .. } => to_shell.show("failed", &message),
     };
-    match Server::start(&shell.program, &data, &shell.secret, &shell.job, told) {
+    match Server::start(
+        &shell.program,
+        &data,
+        copy_from,
+        &shell.secret,
+        &shell.job,
+        told,
+    ) {
         Ok(started) => *running = Some(started),
         Err(_) => cannot_start(
             shell,
@@ -296,7 +378,7 @@ fn watch(app: &AppHandle, shell: &Held) {
         if restarts.len() < RESTARTS {
             restarts.push(Instant::now());
             drop(restarts);
-            start_server(app, shell);
+            start_server(app, shell, None);
         } else {
             restarts.clear();
             cannot_start(shell, "it stopped three times in ten minutes");
@@ -331,7 +413,7 @@ fn open_start(app: &AppHandle) -> tauri::Result<()> {
     }
     WebviewWindowBuilder::new(app, "start", WebviewUrl::App("index.html".into()))
         .title(NAME)
-        .inner_size(560.0, 420.0)
+        .inner_size(620.0, 460.0)
         .resizable(false)
         .center()
         .build()
@@ -349,11 +431,24 @@ fn open_page(app: &AppHandle, path: &str) -> tauri::Result<()> {
         url = home.clone();
     }
     let number = shell.windows.fetch_add(1, SeqCst) + 1;
-    WebviewWindowBuilder::new(app, format!("page-{number}"), WebviewUrl::External(url))
+    let was = read_place(app).and_then(|p| p.window);
+    let mut window =
+        WebviewWindowBuilder::new(app, format!("page-{number}"), WebviewUrl::External(url));
+    window = match was {
+        // Only where a screen still is: one may have been unplugged since.
+        Some((x, y, w, h, filled))
+            if number == 1
+                && app
+                    .monitor_from_point(x + 60.0, y + 20.0)
+                    .is_ok_and(|m| m.is_some()) =>
+        {
+            window.inner_size(w, h).position(x, y).maximized(filled)
+        }
+        _ => window.inner_size(1440.0, 900.0).maximized(number == 1),
+    };
+    window
         .title(NAME)
-        .inner_size(1440.0, 900.0)
         .min_inner_size(900.0, 600.0)
-        .maximized(number == 1)
         // The page's own storage stands in the data folder, with everything else of the person.
         .data_directory(held(&shell.data).join("window"))
         .initialization_script(include_str!("page.js"))
@@ -392,6 +487,7 @@ fn on_window(window: &tauri::Window, event: &WindowEvent) {
     match event {
         WindowEvent::CloseRequested { api, .. } if window.label().starts_with("page-") => {
             api.prevent_close();
+            keep_window(window);
             held(&shell.asked)
                 .entry(window.label().to_owned())
                 .or_insert_with(Instant::now);
@@ -452,6 +548,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             start_state,
             choose_folder,
+            copy_present,
+            choose_person,
             begin,
             session_code,
             open_outside,
@@ -462,10 +560,7 @@ fn main() {
         .on_window_event(on_window)
         .setup(move |app| {
             let handle = app.handle().clone();
-            let kept = named_data().or_else(|| {
-                let text = std::fs::read_to_string(place_file(&handle)).ok()?;
-                Some(serde_json::from_str::<Place>(&text).ok()?.data)
-            });
+            let kept = named_data().or_else(|| read_place(&handle).map(|p| p.data));
             let first = kept.is_none();
             let data = match kept {
                 Some(data) => data,
@@ -481,6 +576,7 @@ fn main() {
                 server: Mutex::default(),
                 restarts: Mutex::default(),
                 closing: AtomicBool::new(false),
+                first: AtomicBool::new(first),
                 windows: AtomicU32::new(0),
                 asked: Mutex::default(),
             });
@@ -488,7 +584,7 @@ fn main() {
             if first {
                 shell.show("ask", "");
             } else {
-                start_server(&handle, &shell);
+                start_server(&handle, &shell, None);
             }
             open_start(&handle)?;
             std::thread::spawn(move || watch(&handle, &shell));

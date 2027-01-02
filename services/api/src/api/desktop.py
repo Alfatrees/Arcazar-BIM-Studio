@@ -4,6 +4,12 @@ one person of this computer (B1.22).
     python -m api.desktop --data <folder>     the shell starts this, and ends it
     python -m api.desktop --place <folder>    only says what is wrong with a folder
 
+With `--copy-from <folder>` the first start fills the data folder with the projects of the earlier
+application. It says whose they are, and waits for one more line with the user that was chosen:
+
+    {"state": "copying"}
+    {"state": "persons", "persons": [{"user": ..., "name": ..., "projects": ...}]}
+
 The shell writes the start secret, one line of hexadecimal digits, on the standard input, and keeps
 that open: when it closes, for whatever reason, this program stops what it started and ends. What
 is being done goes to the standard output, one JSON object a line:
@@ -23,6 +29,7 @@ import json
 import logging
 import logging.handlers
 import os
+import queue
 import shutil
 import socket
 import sys
@@ -51,14 +58,46 @@ LOOK_S, RESTARTS, WITHIN_S = 2.0, 3, 600.0
 log = logging.getLogger("api.desktop")
 
 
-def say(state: str, **more: str) -> None:
+def say(state: str, **more: Any) -> None:
     print(json.dumps({"state": state, **more}), flush=True)
+
+
+class Shell:
+    """What the shell says on the standard input: lines, and then that it is closed."""
+
+    def __init__(self) -> None:
+        self.closed = threading.Event()
+        self._lines: queue.SimpleQueue[str | None] = queue.SimpleQueue()
+        threading.Thread(target=self._listen, daemon=True).start()
+
+    def line(self) -> str | None:
+        """The next line; none once the input is closed."""
+        return None if self.closed.is_set() else self._lines.get()
+
+    def _listen(self) -> None:
+        # Past Python's own buffer, whose lock a waiting thread would hold when the program ends.
+        rest = b""
+        with contextlib.suppress(OSError):
+            while more := os.read(sys.stdin.fileno(), 1024):
+                *whole, rest = (rest + more).split(b"\n")
+                for line in whole:
+                    self._lines.put(line.decode("utf-8", "replace").strip())
+        self.closed.set()
+        self._lines.put(None)
 
 
 class CannotStart(Exception):
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
         self.code, self.message = code, message
+
+
+def could_not(reason: str, data: Path) -> CannotStart:
+    return CannotStart(
+        "infra.desktop.cannot_start",
+        f"Arcazar could not start: {reason}. Your projects are in {data}; do not delete it."
+        " Press Try again. If it fails again, restart the computer and open Arcazar once more.",
+    )
 
 
 def program_folder() -> Path | None:
@@ -157,20 +196,32 @@ def _logs(folder: Path) -> None:
     )
 
 
-def run(data: Path, secret: bytes, closing: threading.Event) -> None:
-    from localdb import LocalError
+def run(data: Path, secret: bytes, shell: Shell, copy_from: Path | None = None) -> None:
+    from localdb import LocalError, present
     from localdb.folder import Folder
+    from localdb.present import Person
 
     folder = Folder(data, program=program_folder())
+
+    def whose(found: list[Person]) -> str | None:
+        say("persons", persons=[dataclasses.asdict(p) for p in found])
+        return shell.line()
+
+    if folder.made():
+        _logs(data)
     try:
+        if copy_from is not None and not present.copy_from(folder, copy_from, whose, say):
+            return
         # Before the database, so that two starts never meet in it.
-        known = folder.settings_file.is_file()
+        known = folder.made() and folder.settings_file.is_file()
         address = _bound(folder.read("screens_port")) if known else None
         folder.open(say)
         address = address or _bound(folder.read("screens_port"))
     except LocalError as error:
-        code = getattr(error, "code", "infra.desktop.cannot_start")
-        raise CannotStart(code, str(error)) from error
+        log.error("%s", error)
+        if code := getattr(error, "code", None):
+            raise CannotStart(code, str(error)) from error
+        raise could_not("the database did not start", data) from error
     stop = threading.Event()
     try:
         say("server")
@@ -202,7 +253,7 @@ def run(data: Path, secret: bytes, closing: threading.Event) -> None:
         threading.Thread(target=_told, args=(server, settings.server_url), daemon=True).start()
 
         def close() -> None:
-            closing.wait()
+            shell.closed.wait()
             # The jobs need the server until they are done: its agents ask it.
             stop.set()
             jobs.join(JOBS_END_S)
@@ -221,19 +272,12 @@ def _told(server: uvicorn.Server, address: str) -> None:
     say("ready", address=address)
 
 
-def _until_closed(closing: threading.Event) -> None:
-    with contextlib.suppress(Exception):
-        # Past Python's own buffer, whose lock a waiting thread would hold when the program ends.
-        while os.read(sys.stdin.fileno(), 1024):
-            pass
-    closing.set()
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m api.desktop")
     what = parser.add_mutually_exclusive_group(required=True)
     what.add_argument("--data", type=Path, help="the data folder; made at the first start")
     what.add_argument("--place", type=Path, help="say what is wrong with this folder")
+    parser.add_argument("--copy-from", type=Path, help="a folder of the earlier application")
     options = parser.parse_args(argv)
     if options.place is not None:
         from localdb.folder import place_faults
@@ -241,18 +285,20 @@ def main(argv: list[str] | None = None) -> int:
         faults = place_faults(options.place, program_folder())
         print(json.dumps({"faults": faults}), flush=True)
         return 0
+    shell = Shell()
     try:
-        secret = bytes.fromhex(sys.stdin.buffer.readline().decode("ascii").strip())
+        secret = bytes.fromhex(shell.line() or "")
     except ValueError:
         secret = b""
     if len(secret) < 32:
         say("failed", code="infra.desktop.cannot_start", message="The start was not complete.")
         return FAILED
-    closing = threading.Event()
-    threading.Thread(target=_until_closed, args=(closing,), daemon=True).start()
     try:
-        run(options.data, secret, closing)
-    except CannotStart as error:
+        run(options.data, secret, shell, options.copy_from)
+    except Exception as error:
+        if not isinstance(error, CannotStart):
+            log.exception("the start failed")
+            error = could_not("the part that keeps your work did not answer", options.data)
         say("failed", code=error.code, message=error.message)
         return FAILED
     return 0

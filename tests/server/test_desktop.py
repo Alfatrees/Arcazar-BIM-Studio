@@ -364,5 +364,25 @@ def test_a_start_without_its_secret_and_a_bad_place_are_said(
     assert "folder of the program" in json.loads(asked_of.stdout)["faults"][0]
 
 
+@pytest.mark.database
+def test_v5_a_broken_database_is_said_in_words(place: tuple[Path, Path]) -> None:
+    data, resources = place
+    first = Started(data, resources)
+    first.until("ready")
+    assert first.close() == 0
+    kept = (data / "pgdata/PG_VERSION").rename(data / "pgdata/PG_VERSION.away")
+    broken = Started(data, resources)
+    said = broken.until("ready")[-1]
+    assert said["code"] == "infra.desktop.cannot_start"
+    for words in ("the database did not start", str(data), "do not delete it", "Try again"):
+        assert words in said["message"]
+    assert broken.close() == 3
+    assert "did not start" in (data / "logs/server.log").read_text(encoding="utf-8")
+    kept.rename(data / "pgdata/PG_VERSION")
+    again = Started(data, resources)
+    assert again.until("ready")[-1]["state"] == "ready"
+    assert again.close() == 0
+
+
 def test_the_name_rule_is_the_one_shown() -> None:
     assert "1 to 40" in this_computer.NAME_RULE

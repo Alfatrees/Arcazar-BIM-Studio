@@ -2,6 +2,8 @@
 const COMMANDS: &[&str] = &[
     "start_state",
     "choose_folder",
+    "copy_present",
+    "choose_person",
     "begin",
     "session_code",
     "open_outside",

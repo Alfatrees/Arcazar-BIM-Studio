@@ -190,11 +190,21 @@ def test_a_taken_port_of_the_database_is_changed(folder: Folder) -> None:
 @pytest.mark.database
 def test_a_first_start_that_was_cut_is_taken_up_again(folder: Folder) -> None:
     folder.home.mkdir(parents=True)
-    folder.mark.write_text('{"format": 1}', encoding="utf-8")
+    folder.mark.write_text('{"format": 1, "unfinished": true}', encoding="utf-8")
     folder.data.mkdir()
     (folder.data / "half").write_text("", encoding="utf-8")
     folder.open()
     assert folder.durable() == []
+    # Its settings gone afterwards, the folder is never taken for an unfinished one.
+    folder.stop()
+    folder.settings_file.unlink()
+    with pytest.raises(LocalError, match="settings.json is missing"):
+        folder.open()
+    with pytest.raises(LocalError, match="already holds projects"):
+        folder.found()
+    with pytest.raises(LocalError, match="never emptied"):
+        folder.empty()
+    assert (folder.data / "PG_VERSION").is_file()
 
 
 def test_a_bad_place_is_refused_before_anything_is_made(

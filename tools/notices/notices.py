@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Collects the licence notices of the libraries that are shipped with the product.
 
-    notices.py [--out dist/THIRD-PARTY-NOTICES.txt]
+    notices.py [--out dist/THIRD-PARTY-NOTICES.txt] [--desktop]
 
 Shipped means: the Rust crates the core is built from, the web packages under
 `dependencies`, and the Python packages the server needs to run. Tools that only build or
@@ -48,10 +48,11 @@ def _notice_files(folder: Path) -> list[Path]:
     )
 
 
-def rust() -> list[Entry]:
-    """The crates the core depends on, with every feature switched on."""
+def rust(*of: str) -> list[Entry]:
+    """The crates the core depends on, with every feature switched on; or those of another
+    program, as `cargo metadata` is told."""
     meta = json.loads(
-        _out("cargo", "metadata", "--locked", "--format-version", "1", "--all-features")
+        _out("cargo", "metadata", "--locked", "--format-version", "1", "--all-features", *of)
     )
     return [
         (
@@ -128,8 +129,15 @@ def python() -> list[Entry]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=ROOT / "dist" / "THIRD-PARTY-NOTICES.txt")
+    parser.add_argument(
+        "--desktop", action="store_true", help="with the window of the installed application"
+    )
     args = parser.parse_args()
-    entries = sorted(rust() + web() + python())
+    found = rust() + web() + python()
+    if args.desktop:
+        window = ("--manifest-path", "apps/desktop/shell/Cargo.toml")
+        found += rust(*window, "--filter-platform", "x86_64-pc-windows-msvc")
+    entries = sorted({e[:3]: e for e in found}.values())
     lines = [
         "Arcazar BIM Studio: third-party notices",
         "",
@@ -146,10 +154,7 @@ def main() -> int:
             ]
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-    print(
-        f"notices: {len(entries)} shipped libraries written to "
-        f"{args.out.relative_to(ROOT).as_posix()}"
-    )
+    print(f"notices: {len(entries)} shipped libraries written to {args.out.as_posix()}")
     return 0
 
 

@@ -6,6 +6,7 @@ const the = (id) => document.getElementById(id);
 
 const WORDS = {
   making: "Making the folder for your projects. This happens once.",
+  copying: "Copying your projects. The earlier folder stays as it is.",
   database: "Opening your projects.",
   tables: "Getting your projects ready for this version.",
   server: "Starting Arcazar.",
@@ -23,12 +24,14 @@ function showFolder([folder, faults]) {
     }),
   );
   the("use").disabled = faults.length > 0;
+  the("copy").disabled = faults.length > 0;
 }
 
 /** Lets the person choose, or only looks at the folder that is named. */
 async function choose(folder) {
   the("choose").disabled = true;
   the("use").disabled = true;
+  the("copy").disabled = true;
   try {
     showFolder(await call("choose_folder", { folder }));
   } catch {
@@ -41,7 +44,21 @@ async function choose(folder) {
   }
 }
 
-function show({ step, message, folder }) {
+function showPersons(persons) {
+  the("names").replaceChildren(
+    ...persons.map(({ user, name, projects }) => {
+      const choice = document.createElement("button");
+      choice.type = "button";
+      choice.textContent = `${name}: ${projects} ${projects === 1 ? "project" : "projects"}`;
+      choice.addEventListener("click", () => call("choose_person", { user }));
+      return choice;
+    }),
+  );
+}
+
+function show({ step, message, folder, persons }) {
+  if (step === "persons" && the("persons").hidden) showPersons(persons);
+  the("persons").hidden = step !== "persons";
   the("ask").hidden = step !== "ask";
   the("failed").hidden = step !== "failed";
   the("doing").hidden = !(step in WORDS);
@@ -59,6 +76,7 @@ function show({ step, message, folder }) {
 }
 
 the("choose").addEventListener("click", () => choose(null));
+the("copy").addEventListener("click", () => call("copy_present"));
 the("use").addEventListener("click", () => call("begin"));
 the("again").addEventListener("click", () => call("begin"));
 the("log").addEventListener("click", () => call("show_folder", { which: "logs" }));

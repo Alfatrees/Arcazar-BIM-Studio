@@ -2,7 +2,7 @@
 //! stop by closing its standard input, and says on its standard output what it is doing.
 
 use crate::{code::Secret, job::Job};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -13,11 +13,21 @@ use std::time::{Duration, Instant};
 #[serde(tag = "state", rename_all = "lowercase")]
 pub enum Said {
     Making,
+    Copying,
+    Persons { persons: Vec<Person> },
     Database,
     Tables,
     Server,
     Ready { address: String },
     Failed { code: String, message: String },
+}
+
+/// One whose projects stand in the folder of the earlier application.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Person {
+    pub user: String,
+    pub name: String,
+    pub projects: u32,
 }
 
 pub struct Server {
@@ -26,12 +36,22 @@ pub struct Server {
 }
 
 fn python(program: &Path) -> Command {
-    let mut python = Command::new(program.join("python").join("python.exe"));
+    let shipped = program.join("python").join("python.exe");
+    let from_sources = cfg!(debug_assertions) && !shipped.exists();
+    let mut python = if from_sources {
+        // `just desktop`: the repository's own Python, which finds the packed files there.
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+        Command::new(root.join(".venv").join("Scripts").join("python.exe"))
+    } else {
+        let mut shipped = Command::new(shipped);
+        shipped
+            .env("ARCAZAR_RESOURCES", program.join("resources"))
+            .env("ARCAZAR_PG_BIN", program.join("postgresql").join("bin"));
+        shipped
+    };
     python
         // Nothing of another Python on this computer is read, and nothing is written in our folder.
-        .args(["-I", "-B", "-X", "utf8", "-m", "api.desktop"])
-        .env("ARCAZAR_RESOURCES", program.join("resources"))
-        .env("ARCAZAR_PG_BIN", program.join("postgresql").join("bin"));
+        .args(["-I", "-B", "-X", "utf8", "-m", "api.desktop"]);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -43,17 +63,21 @@ fn python(program: &Path) -> Command {
 
 impl Server {
     /// Starts the server on `data` and gives each of its lines to `told`, on a thread of its own,
-    /// until it ends.
+    /// until it ends. With `copy_from` a new folder is filled from that of the earlier application.
     pub fn start(
         program: &Path,
         data: &Path,
+        copy_from: Option<&Path>,
         secret: &Secret,
         job: &Job,
         told: impl Fn(Said) + Send + 'static,
     ) -> Result<Self, String> {
-        let mut child = python(program)
-            .arg("--data")
-            .arg(data)
+        let mut command = python(program);
+        command.arg("--data").arg(data);
+        if let Some(earlier) = copy_from {
+            command.arg("--copy-from").arg(earlier);
+        }
+        let mut child = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -79,6 +103,13 @@ impl Server {
             child,
             input: Some(input),
         })
+    }
+
+    /// The person's answer to a question of the server.
+    pub fn answer(&mut self, line: &str) {
+        if let Some(input) = &mut self.input {
+            let _ = writeln!(input, "{line}").and_then(|()| input.flush());
+        }
     }
 
     pub fn ended(&mut self) -> bool {
