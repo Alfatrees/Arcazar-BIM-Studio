@@ -160,11 +160,12 @@ def affected(mods: dict[str, Module], idents: set[str]) -> list[str]:
 
 
 def quick_steps(
-    mods: dict[str, Module], idents: set[str], marker: str
+    mods: dict[str, Module], idents: set[str], marker: str, own: bool = False
 ) -> list[tuple[str, list[str]]]:
-    """The quick tests of these modules and of every module `affected` by them, each test once.
+    """The quick tests of these modules and of every module `affected` by them, each test once;
+    with `own`, of these modules alone.
     `marker` filters the Python tests (for example "not slow and not database")."""
-    order = affected(mods, idents)
+    order = sorted(idents) if own else affected(mods, idents)
     out: list[tuple[str, list[str]]] = []
     seen: set[tuple[str, ...]] = set()
     for ident in order:

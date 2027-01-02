@@ -20,7 +20,7 @@ HEAVY = {
     "image": "image",
     "speed": "speed",
 }
-TEST_PARTS = ["unit", "database", "slow", "browser", "timing"]
+TEST_PARTS = ["unit", "database", "real-database", "slow", "browser", "timing"]
 
 
 def workflow(root):

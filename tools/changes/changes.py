@@ -39,7 +39,10 @@ JOBS = {
 
 
 def area(path: str) -> str:
-    """The area of one changed file: docs, rust, python, web or tooling."""
+    """The area of one changed file: docs, rust, python, web or tooling. The agents' skills and
+    prompts, in `packs/`, are code although they are written as documents (B1.31 R28)."""
+    if path.startswith("packs/"):
+        return "tooling"
     if path.endswith(".md") or path.startswith(("docs/", ".claude/")):
         return "docs"
     if path.startswith(RUST) or path in RUST_FILES:

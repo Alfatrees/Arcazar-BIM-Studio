@@ -1,0 +1,627 @@
+{
+ "018e94aa-0747-4322-b6fb-245ce4fc0c07": {
+  "name": "Survives a restart",
+  "options": {
+   "cbc45aa8-29b1-4315-87cd-319a8c12aa64": {
+    "figures": {
+     "commands kept": 0,
+     "elements kept": 0,
+     "fingerprint of its commands": "",
+     "fingerprint of its elements": "",
+     "refused": "This project was saved in an older format (1) and cannot be opened. Make it again in this version"
+    },
+    "name": "Main"
+   }
+  }
+ },
+ "0cc70cb4-cfcf-4030-a2b6-0208980c791a": {
+  "name": "Study: outside assistant",
+  "options": {
+   "ad894cbd-b152-4d72-9781-b6e8f7504a30": {
+    "figures": {
+     "built up area": 0.0,
+     "elements": 2,
+     "far achieved": 0.0,
+     "footprint area": 0.0,
+     "greatest height": 0.0,
+     "ground coverage": 0.0,
+     "plot area": 180.0,
+     "plot perimeter": 58.0,
+     "state hash": "c3dabe07d8b33a85311c6a1646084d2da5b15b1983cf1b80806e7ac6a46fc46a"
+    },
+    "name": "Main"
+   },
+   "b786c144-5268-5b0f-9fdb-d748bcc84da8": {
+    "figures": {
+     "built up area": 149.64499999999998,
+     "elements": 5,
+     "far achieved": 0.831361111111111,
+     "footprint area": 74.82249999838882,
+     "greatest height": 6.0,
+     "ground coverage": 0.41568055554660455,
+     "plot area": 180.0,
+     "plot perimeter": 58.0,
+     "state hash": "efca2230bacb3c425921da0c568ed0b17238b08bace881d44080a2c2b0e761d4"
+    },
+    "name": "Claude Code (6477-1)"
+   }
+  }
+ },
+ "0f671952-7a39-4a4f-86db-35798ec7963c": {
+  "name": "Study: hidden-name",
+  "options": {
+   "bafae76c-1fc9-4e62-85d5-088cd9dee69e": {
+    "figures": {
+     "built up area": 23.5,
+     "elements": 6,
+     "far achieved": 0.13055555555555556,
+     "footprint area": 23.5,
+     "greatest height": 3.0,
+     "ground coverage": 0.13055555555555556,
+     "plot area": 180.0,
+     "plot perimeter": 58.0,
+     "state hash": "d221002db4d59ad09ca8b11707794f237748685b3e51092fb9e8c1e9cfa0f02f"
+    },
+    "name": "Main"
+   }
+  }
+ },
+ "167270a6-d0a0-471b-b08b-06dfb742e01e": {
+  "name": "Hazratganj Site",
+  "options": {
+   "0407f021-434b-4f5f-acf2-f5e603591860": {
+    "figures": {
+     "commands kept": 6,
+     "elements kept": 3,
+     "fingerprint of its commands": "919fdc36158eefe13f71ceb6bc4f2d65",
+     "fingerprint of its elements": "6c1d32f7c3e3b0e05312d8b9e0fa0b3c",
+     "refused": "This project was saved in an older format (3) and cannot be opened. Make it again in this version"
+    },
+    "name": "Main"
+   }
+  }
+ },
+ "2c073dc6-d5a5-4cbe-8640-78e40e07649c": {
+  "name": "Study: clinic",
+  "options": {
+   "08ab57b4-ae97-553a-b975-ab1401a421ab": {
+    "figures": {
+     "built up area": 0.0,
+     "elements": 2,
+     "far achieved": 0.0,
+     "footprint area": 0.0,
+     "greatest height": 0.0,
+     "ground coverage": 0.0,
+     "plot area": 864.0,
+     "plot perimeter": 120.0,
+     "state hash": "f71225896b014ebca01e9a7f946c28a90593d1c398fd36c3c8004ec04124f9a7"
+    },
+    "name": "Programme of the day clinic (afb2-1)"
+   },
+   "2efde5b9-1b52-41e4-89e9-b4ab4461564b": {
+    "figures": {
+     "built up area": 0.0,
+     "elements": 2,
+     "far achieved": 0.0,
+     "footprint area": 0.0,
+     "greatest height": 0.0,
+     "ground coverage": 0.0,
+     "plot area": 864.0,
+     "plot perimeter": 120.0,
+     "state hash": "5266ae9e16f60a61562ef3b8c89150ffc0d1d28857a0043d5d98dbda9e2fc0a0"
+    },
+    "name": "Main"
+   },
+   "5022e35d-ef36-57b2-ada1-d2b85d30c82e": {
+    "figures": {
+     "built up area": 684.0300000000002,
+     "elements": 6,
+     "far achieved": 0.7917013888888891,
+     "footprint area": 228.01000000281255,
+     "greatest height": 9.0,
+     "ground coverage": 0.2639004629662182,
+     "plot area": 864.0,
+     "plot perimeter": 120.0,
+     "state hash": "10067587ada6552b34bc26083d62f6c578c25436290315aeea8361a689d3324e"
+    },
+    "name": "Single compact block (afb2-2)"
+   },
+   "5cb6a002-25ac-5368-b141-3864fff91f23": {
+    "figures": {
+     "built up area": 706.3350000000002,
+     "elements": 10,
+     "far achieved": 0.8175173611111113,
+     "footprint area": 235.44500000404196,
+     "greatest height": 9.0,
+     "ground coverage": 0.27250578704171524,
+     "plot area": 864.0,
+     "plot perimeter": 120.0,
+     "state hash": "92367ceb670244f0c63cc842025a24fc97eb983b1a7c2a6602f4cb4780d5d3ab"
+    },
+    "name": "Two separate blocks (afb2-3)"
+   }
+  }
+ },
+ "44d2f4e1-2e77-4feb-9c07-7eac2fcc724b": {
+  "name": "Gomti Nagar House",
+  "options": {
+   "0dfaf287-0124-4fb3-bf19-8a61d2d4832b": {
+    "figures": {
+     "commands kept": 16,
+     "elements kept": 3,
+     "fingerprint of its commands": "acca01cd7dea4355aa1e3af312758a49",
+     "fingerprint of its elements": "86aae03cc5f75c81c97aa420fa7002f6",
+     "refused": "This project was saved in an older format (3) and cannot be opened. Make it again in this version"
+    },
+    "name": "Main"
+   }
+  }
+ },
+ "473a4bad-8ade-4fba-bdb2-199667d3c40e": {
+  "name": "Hazratganj Office Lucknow",
+  "options": {
+   "337abc65-d95e-428c-8d5e-5a7221d9a87f": {
+    "figures": {
+     "commands kept": 6,
+     "elements kept": 3,
+     "fingerprint of its commands": "9c272e7e0ceb58d3e7f52a7001e48003",
+     "fingerprint of its elements": "1bfe9cc5c9c90d80b1fca4f702bbedcf",
+     "refused": "This project was saved in an older format (3) and cannot be opened. Make it again in this version"
+    },
+    "name": "Main"
+   }
+  }
+ },
+ "7bc7bcaa-7afe-4aaa-a618-78ee73ebaa18": {
+  "name": "Gomti Nagar House",
+  "options": {
+   "ec735300-f161-4f84-baf7-e7f86390c174": {
+    "figures": {
+     "commands kept": 19,
+     "elements kept": 5,
+     "fingerprint of its commands": "59e7b47137d0db58a7c52f0ff1200262",
+     "fingerprint of its elements": "56fb844dc4ee57a7338ac9e2ad9047d0",
+     "refused": "This project was saved in an older format (3) and cannot be opened. Make it again in this version"
+    },
+    "name": "Main"
+   }
+  }
+ },
+ "828c2d6a-85c4-4bed-b94b-bb02f644122c": {
+  "name": "Study: hidden-brief",
+  "options": {
+   "4acc7458-ef47-4b53-a464-2e3c03cb12c7": {
+    "figures": {
+     "built up area": 0.0,
+     "elements": 2,
+     "far achieved": 0.0,
+     "footprint area": 0.0,
+     "greatest height": 0.0,
+     "ground coverage": 0.0,
+     "plot area": 180.0,
+     "plot perimeter": 58.0,
+     "state hash": "c3dabe07d8b33a85311c6a1646084d2da5b15b1983cf1b80806e7ac6a46fc46a"
+    },
+    "name": "Main"
+   },
+   "55981fdf-c6b6-5246-8af4-2b2f6204091a": {
+    "figures": {
+     "built up area": 201.13999999999993,
+     "elements": 8,
+     "far achieved": 1.117444444444444,
+     "footprint area": 100.56999999728987,
+     "greatest height": 6.0,
+     "ground coverage": 0.5587222222071659,
+     "plot area": 180.0,
+     "plot perimeter": 58.0,
+     "state hash": "927f24b224f1f6155a1bbe43bec5161e0db8c173bee1631d1086621b4166f024"
+    },
+    "name": "House in two parts with open space between (2c57-3)"
+   },
+   "6add31f4-a281-50dd-9ef3-7c7653fbde1c": {
+    "figures": {
+     "built up area": 0.0,
+     "elements": 2,
+     "far achieved": 0.0,
+     "footprint area": 0.0,
+     "greatest height": 0.0,
+     "ground coverage": 0.0,
+     "plot area": 180.0,
+     "plot perimeter": 58.0,
+     "state hash": "8a4a7f13cd4491b98b27b90c1256c30d4bb763998e4818ac3479ce2aae8992c5"
+    },
+    "name": "Programme from the brief (b03a-1)"
+   },
+   "7e943842-1935-55c8-ab49-4dae2e2ce4d2": {
+    "figures": {
+     "built up area": 200.48000000000008,
+     "elements": 5,
+     "far achieved": 1.1137777777777782,
+     "footprint area": 100.24000000375325,
+     "greatest height": 6.0,
+     "ground coverage": 0.5568888889097403,
+     "plot area": 180.0,
+     "plot perimeter": 58.0,
+     "state hash": "f4643458ede2437d5aa192513dbb6ca2d79aa18cb4801d29d6f5a2f50fc5c85f"
+    },
+    "name": "Single compact house (b03a-2)"
+   },
+   "d2fbbc0a-96f9-52c6-9d38-b58242d4a74c": {
+    "figures": {
+     "built up area": 0.0,
+     "elements": 2,
+     "far achieved": 0.0,
+     "footprint area": 0.0,
+     "greatest height": 0.0,
+     "ground coverage": 0.0,
+     "plot area": 180.0,
+     "plot perimeter": 58.0,
+     "state hash": "8a4a7f13cd4491b98b27b90c1256c30d4bb763998e4818ac3479ce2aae8992c5"
+    },
+    "name": "Read the brief into a programme (2c57-1)"
+   },
+   "dde24432-8556-555e-b38f-2f6cc3d679f9": {
+    "figures": {
+     "built up area": 0.0,
+     "elements": 2,
+     "far achieved": 0.0,
+     "footprint area": 0.0,
+     "greatest height": 0.0,
+     "ground coverage": 0.0,
+     "plot area": 180.0,
+     "plot perimeter": 58.0,
+     "state hash": "8a4a7f13cd4491b98b27b90c1256c30d4bb763998e4818ac3479ce2aae8992c5"
+    },
+    "name": "Read the brief into a programme (3d18-1)"
+   },
+   "e3fd56bf-047c-538f-b269-6d8e21f6d7bf": {
+    "figures": {
+     "built up area": 197.57999999999998,
+     "elements": 5,
+     "far achieved": 1.0976666666666666,
+     "footprint area": 98.7899999997951,
+     "greatest height": 6.0,
+     "ground coverage": 0.548833333332195,
+     "plot area": 180.0,
+     "plot perimeter": 58.0,
+     "state hash": "22b0293dd9d733c48b5fe77428366a130d54c48c75f2ac1ab08aa669d5751562"
+    },
+    "name": "Single compact house (2c57-2)"
+   },
+   "f1426d98-4532-5d69-836e-60e6797b825b": {
+    "figures": {
+     "built up area": 201.13999999999993,
+     "elements": 8,
+     "far achieved": 1.117444444444444,
+     "footprint area": 100.56999999728987,
+     "greatest height": 6.0,
+     "ground coverage": 0.5587222222071659,
+     "plot area": 180.0,
+     "plot perimeter": 58.0,
+     "state hash": "8ed4d0da2280ca8c972b92dcc8fb5123f91f4270f446b8ee76e82c88b06a8fc8"
+    },
+    "name": "House in two parts with an open space between (3d18-3)"
+   },
+   "f3c68a0e-74f1-575c-8078-7260113cf098": {
+    "figures": {
+     "built up area": 197.57999999999998,
+     "elements": 5,
+     "far achieved": 1.0976666666666666,
+     "footprint area": 98.7899999997951,
+     "greatest height": 6.0,
+     "ground coverage": 0.548833333332195,
+     "plot area": 180.0,
+     "plot perimeter": 58.0,
+     "state hash": "c1c3efb547eeefa876a1ca2db2c3396f1d57774650e5f3620f012bcdf8de09af"
+    },
+    "name": "Single compact house (3d18-2)"
+   },
+   "f83d8c42-edef-55bc-bf4e-b073c6136bd6": {
+    "figures": {
+     "built up area": 201.13999999999993,
+     "elements": 8,
+     "far achieved": 1.117444444444444,
+     "footprint area": 100.56999999728987,
+     "greatest height": 6.0,
+     "ground coverage": 0.5587222222071659,
+     "plot area": 180.0,
+     "plot perimeter": 58.0,
+     "state hash": "d5bb64520045a25e3d09a366843d64023878e9edff1c67a54ba74f9440bc3dab"
+    },
+    "name": "Two elements with a court between (b03a-3)"
+   }
+  }
+ },
+ "8457e52d-333a-4539-bbe5-bbb3ec5fb120": {
+  "name": "Made before B0.14",
+  "options": {
+   "cffebdac-c143-4a8b-a616-59a2769f080a": {
+    "figures": {
+     "commands kept": 4,
+     "elements kept": 4,
+     "fingerprint of its commands": "5ec0500f3dbf79c79a4cce8aad489ed8",
+     "fingerprint of its elements": "8e8349b20429e059377bb162a087c2d1",
+     "refused": "This project was saved in an older format (3) and cannot be opened. Make it again in this version"
+    },
+    "name": "Main"
+   }
+  }
+ },
+ "abc1542a-5e58-4d71-b326-1b5a0880c7a3": {
+  "name": "Villa on the corner plot (study)",
+  "options": {
+   "20c4cd1b-cc65-5357-8bb4-d524be7e51bd": {
+    "figures": {
+     "built up area": 0.0,
+     "elements": 2,
+     "far achieved": 0.0,
+     "footprint area": 0.0,
+     "greatest height": 0.0,
+     "ground coverage": 0.0,
+     "plot area": 1403.4604,
+     "plot perimeter": 162.8549856831512,
+     "state hash": "3f8a7f2ebfaa01d2211709a85eeacf7b73f13a5cc84ce453b30fd930144ea216"
+    },
+    "name": "Programme of rooms from the brief (54a0-1)"
+   },
+   "4f3daedc-cb7e-53e4-a65c-950bb63a63ac": {
+    "figures": {
+     "built up area": 487.6875,
+     "elements": 6,
+     "far achieved": 0.34748931996941274,
+     "footprint area": 162.56250000177886,
+     "greatest height": 9.0,
+     "ground coverage": 0.11582977332440507,
+     "plot area": 1403.4604,
+     "plot perimeter": 162.8549856831512,
+     "state hash": "9fdaeae9c02035352082c607b21f9a45f8b82119dd5e811478e0fbcf85cbd8d2"
+    },
+    "name": "Compact house in a single element (54a0-2)"
+   },
+   "5c6b1902-d287-5ca8-804b-ba64a1d780f9": {
+    "figures": {
+     "built up area": 0.0,
+     "elements": 2,
+     "far achieved": 0.0,
+     "footprint area": 0.0,
+     "greatest height": 0.0,
+     "ground coverage": 0.0,
+     "plot area": 1403.4604,
+     "plot perimeter": 162.8549856831512,
+     "state hash": "d8c0b0d7ec0fe68cd8215360cdab5e332d9e6703607e34112296828caa4c9b43"
+    },
+    "name": "Programme of rooms (8dd2-1)"
+   },
+   "61f8b7ea-174d-47b9-af86-2f3857822869": {
+    "figures": {
+     "built up area": 0.0,
+     "elements": 2,
+     "far achieved": 0.0,
+     "footprint area": 0.0,
+     "greatest height": 0.0,
+     "ground coverage": 0.0,
+     "plot area": 1403.4604,
+     "plot perimeter": 162.8549856831512,
+     "state hash": "115e9e4c32503c68b5e223651fe3080670555644c0fc3c60834d5d120be222e4"
+    },
+    "name": "Main"
+   },
+   "a518fa1e-0751-5f4e-be07-1e80b1b2cf06": {
+    "figures": {
+     "built up area": 820.875,
+     "elements": 10,
+     "far achieved": 0.5848935958577812,
+     "footprint area": 273.62499999985107,
+     "greatest height": 9.0,
+     "ground coverage": 0.19496453195248764,
+     "plot area": 1403.4604,
+     "plot perimeter": 162.8549856831512,
+     "state hash": "4eb8e31f40edfd53d53e08cdaf10e948bd076bf32bb23a0676b8c02e9d27c60c"
+    },
+    "name": "House in two wings (53bf-3)"
+   },
+   "a76882d6-bfbc-5a03-8078-7c4fe9f84775": {
+    "figures": {
+     "built up area": 485.7750000000002,
+     "elements": 10,
+     "far achieved": 0.3461266167538466,
+     "footprint area": 161.9250000003526,
+     "greatest height": 9.0,
+     "ground coverage": 0.11537553891820006,
+     "plot area": 1403.4604,
+     "plot perimeter": 162.8549856831512,
+     "state hash": "6ff61c982e838d09d6ebaf47d17c732c7d5a4f3580bfaf78f1afc3277f748a2a"
+    },
+    "name": "House in a pair of elements (54a0-3)"
+   },
+   "b7433ef6-96c1-5025-8e49-09c3e775a576": {
+    "figures": {
+     "built up area": 748.98,
+     "elements": 10,
+     "far achieved": 0.5336666428208449,
+     "footprint area": 249.66000000169595,
+     "greatest height": 9.0,
+     "ground coverage": 0.17788888094149002,
+     "plot area": 1403.4604,
+     "plot perimeter": 162.8549856831512,
+     "state hash": "573084a9ad70ac4d759974da78b9e41098fdbd10cf6c72438985f9ac7112db8c"
+    },
+    "name": "House in two wings (8dd2-3)"
+   },
+   "b7ae47a2-f651-5c46-90f1-e241feb476c7": {
+    "figures": {
+     "built up area": 753.6675000000001,
+     "elements": 6,
+     "far achieved": 0.5370066016825271,
+     "footprint area": 251.2224999995692,
+     "greatest height": 9.0,
+     "ground coverage": 0.1790022005605354,
+     "plot area": 1403.4604,
+     "plot perimeter": 162.8549856831512,
+     "state hash": "bb6265b63f80b598a3fb981f88215759145a23f3c121e4e556441337bfbaf153"
+    },
+    "name": "Single compact house (53bf-2)"
+   },
+   "c3b0f9d0-8dc9-5a4b-8c47-a3a1bbf81bdc": {
+    "figures": {
+     "built up area": 797.0699999999998,
+     "elements": 6,
+     "far achieved": 0.5679319487746144,
+     "footprint area": 265.6899999992519,
+     "greatest height": 9.0,
+     "ground coverage": 0.18931064959100513,
+     "plot area": 1403.4604,
+     "plot perimeter": 162.8549856831512,
+     "state hash": "1537ff2f303b584a0e1a26d2b967b8ac815c4d4b7113130d694e36764f3470d7"
+    },
+    "name": "One compact house (8dd2-2)"
+   },
+   "c60d2044-4ccd-5e30-8837-4460b2de2530": {
+    "figures": {
+     "built up area": 0.0,
+     "elements": 2,
+     "far achieved": 0.0,
+     "footprint area": 0.0,
+     "greatest height": 0.0,
+     "ground coverage": 0.0,
+     "plot area": 1403.4604,
+     "plot perimeter": 162.8549856831512,
+     "state hash": "b5dbe9646e011bec1ee191ac95dd91c9bb7f882c5e3d9c9a43a64360b5da30cc"
+    },
+    "name": "Programme of rooms from the brief (53bf-1)"
+   },
+   "d3616743-ee34-5eb6-b999-9f95754d9d0d": {
+    "figures": {
+     "built up area": 800.4150000000002,
+     "elements": 10,
+     "far achieved": 0.570315343418311,
+     "footprint area": 266.8050000031247,
+     "greatest height": 9.0,
+     "ground coverage": 0.19010511447499673,
+     "plot area": 1403.4604,
+     "plot perimeter": 162.8549856831512,
+     "state hash": "f3aa33cfa91e7b5c3c3b5662ce5b402b18e0a72ae32e5259ffe2311844ce2502"
+    },
+    "name": "House in two wings (eb3b-3)"
+   },
+   "e09d1cb8-59cc-55d2-b192-a7a1bfd0cb29": {
+    "figures": {
+     "built up area": 753.6675000000001,
+     "elements": 6,
+     "far achieved": 0.5370066016825271,
+     "footprint area": 251.2224999995692,
+     "greatest height": 9.0,
+     "ground coverage": 0.1790022005605354,
+     "plot area": 1403.4604,
+     "plot perimeter": 162.8549856831512,
+     "state hash": "ed999cbabe262e59007e498919ff3c9dcea40c9bcf1e692afaf4c20b78946fff"
+    },
+    "name": "Single compact house (eb3b-2)"
+   },
+   "f16e37f5-075d-5674-955e-ae6f47f3d965": {
+    "figures": {
+     "built up area": 0.0,
+     "elements": 2,
+     "far achieved": 0.0,
+     "footprint area": 0.0,
+     "greatest height": 0.0,
+     "ground coverage": 0.0,
+     "plot area": 1403.4604,
+     "plot perimeter": 162.8549856831512,
+     "state hash": "11494a4652f3115c115886e00f8aeb6d52ccc41d2b05b22f51e13221adacd39e"
+    },
+    "name": "Programme of rooms from the brief (eb3b-1)"
+   }
+  }
+ },
+ "cf4249ce-2ad0-42df-99a2-31704eee614b": {
+  "name": "Undo ten, reopen, redo",
+  "options": {
+   "b2505234-9026-44f4-b55d-e72cda890955": {
+    "figures": {
+     "built up area": 0.0,
+     "elements": 10,
+     "greatest height": 0.0,
+     "state hash": "acf2d76ce0b1f21d22882c2647428f280c2540be4019c1d13cc1756b3becdf4d"
+    },
+    "name": "Main"
+   }
+  }
+ },
+ "f0cae410-406b-46c1-b3cb-1be251d00922": {
+  "name": "V5 permanence check 2026-12-10",
+  "options": {
+   "1ed62609-756d-4d25-af8a-826390950124": {
+    "figures": {
+     "commands kept": 0,
+     "elements kept": 0,
+     "fingerprint of its commands": "",
+     "fingerprint of its elements": "",
+     "refused": "This project was saved in an older format (1) and cannot be opened. Make it again in this version"
+    },
+    "name": "Main"
+   }
+  }
+ },
+ "f68f72f9-e2ee-4098-bffe-28c8652384bb": {
+  "name": "Study: small-house",
+  "options": {
+   "4a812588-e938-48fa-859c-9e82960903a7": {
+    "figures": {
+     "built up area": 0.0,
+     "elements": 2,
+     "far achieved": 0.0,
+     "footprint area": 0.0,
+     "greatest height": 0.0,
+     "ground coverage": 0.0,
+     "plot area": 180.0,
+     "plot perimeter": 58.0,
+     "state hash": "c3dabe07d8b33a85311c6a1646084d2da5b15b1983cf1b80806e7ac6a46fc46a"
+    },
+    "name": "Main"
+   },
+   "82176108-7c89-53b0-a93e-630213525c8e": {
+    "figures": {
+     "built up area": 201.13999999999993,
+     "elements": 8,
+     "far achieved": 1.117444444444444,
+     "footprint area": 100.56999999728987,
+     "greatest height": 6.0,
+     "ground coverage": 0.5587222222071659,
+     "plot area": 180.0,
+     "plot perimeter": 58.0,
+     "state hash": "0fb3f91f61629f23bd8c3fa7ef133749c91ffcfc9092225a5f78a9ba51fa788b"
+    },
+    "name": "House in two parts with a gap between (9465-3)"
+   },
+   "cc4fa292-6870-5ec7-8c56-ec8f2f431d6e": {
+    "figures": {
+     "built up area": 197.57999999999998,
+     "elements": 5,
+     "far achieved": 1.0976666666666666,
+     "footprint area": 98.7899999997951,
+     "greatest height": 6.0,
+     "ground coverage": 0.548833333332195,
+     "plot area": 180.0,
+     "plot perimeter": 58.0,
+     "state hash": "fea83947983301aed133343f93b26bacc60186b040291d20c269ebd3a409d9e4"
+    },
+    "name": "Compact house (9465-2)"
+   },
+   "d38999f1-d68a-5a0f-a7d2-419d9aef7cb8": {
+    "figures": {
+     "built up area": 0.0,
+     "elements": 2,
+     "far achieved": 0.0,
+     "footprint area": 0.0,
+     "greatest height": 0.0,
+     "ground coverage": 0.0,
+     "plot area": 180.0,
+     "plot perimeter": 58.0,
+     "state hash": "8a4a7f13cd4491b98b27b90c1256c30d4bb763998e4818ac3479ce2aae8992c5"
+    },
+    "name": "Programme from the brief (9465-1)"
+   }
+  }
+ }
+}

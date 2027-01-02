@@ -8,14 +8,19 @@ the commit runs in (a worktree has its own), as every changed, staged or new fil
 command such as `git add -A && git commit` stages only after this hook has run. What runs:
 - documents alone: the pack check, no tests (D-082);
 - files inside known modules (`tools/modules/modules.toml`): the module register check, then the
-  quick tests of those modules, of every module that depends on them, and of their group (D-080);
+  quick tests of those modules (D-221). Those that depend on them are tested on the pull request;
 - tooling, a file no module owns, or nothing at all: the register check and all quick tests.
 The secrets scan runs on every commit. If a step fails, the commit is refused and the end of its
 output is shown. Exit code 2 refuses.
+
+In a cloud session git itself starts this check (`tools/cloud/pre-commit`), because threads of a
+project run no hook of Claude Code (B1.31 R19). Claude Code's own call then steps back, so that
+nothing runs twice.
 """
 
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -68,8 +73,9 @@ def steps(files: list[str]) -> list[tuple[str, list[str]]]:
     """The checks a change to these files needs, in order (D-076, D-077).
 
     Documents alone: the secrets scan. Files inside known modules: the register check, then the
-    quick tests of those modules and of the modules that depend on them directly. Tooling, a file
-    no module owns, or no files at all: the register check and every quick test."""
+    quick tests of those modules; the full suite on the pull request tests those that depend on
+    them (D-221). Tooling, a file no module owns, or no files at all: the register check and
+    every quick test."""
     code = [f for f in files if changes.area(f) != "docs"]
     if files and not code:
         return [PACK, SECRETS]
@@ -77,7 +83,7 @@ def steps(files: list[str]) -> list[tuple[str, list[str]]]:
     owners = {modules.owner(mods, f) for f in code}
     if not code or None in owners or "infra.pipeline" in owners:
         return [REGISTER, QUICK, SECRETS]
-    return [REGISTER, *modules.quick_steps(mods, owners, QUICK_MARKER), SECRETS]
+    return [REGISTER, *modules.quick_steps(mods, owners, QUICK_MARKER, own=True), SECRETS]
 
 
 def changed(folder: Path) -> list[str]:
@@ -113,15 +119,37 @@ def top(folder: Path) -> Path:
     return Path(done.stdout.strip()) if done.returncode == 0 else ROOT
 
 
+def git_checks(folder: Path) -> bool:
+    """Whether git itself starts this check in `folder`, as in a cloud session."""
+    done = subprocess.run(
+        ["git", "-C", str(folder), "rev-parse", "--git-path", "hooks/pre-commit"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return done.returncode == 0 and (folder / done.stdout.strip()).is_file()
+
+
+def environment(step: list[str]) -> dict[str, str]:
+    """Git tells its hooks which repository they serve. Only the secrets scan may hear it: a test
+    that makes a repository of its own would work on ours instead."""
+    if step[0] == "gitleaks":
+        return dict(os.environ)
+    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_") or "SSL" in k}
+
+
 def main() -> int:
+    by_git = "--git" in sys.argv[1:]
     try:
-        event = json.loads(sys.stdin.read() or "{}")
+        event = {} if by_git else json.loads(sys.stdin.read() or "{}")
     except json.JSONDecodeError:
         event = {}
     command = str(event.get("tool_input", {}).get("command", ""))
     if command and not is_commit(command):
         return 0
     folder = top(Path(event.get("cwd") or ROOT))
+    if not by_git and git_checks(folder):
+        return 0
     for name, step in steps(changed(folder)):
         exe = shutil.which(step[0])
         if exe is None:
@@ -130,6 +158,7 @@ def main() -> int:
         done = subprocess.run(
             [exe, *step[1:]],
             cwd=folder,
+            env=environment(step),
             capture_output=True,
             text=True,
             encoding="utf-8",

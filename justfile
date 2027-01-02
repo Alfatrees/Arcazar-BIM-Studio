@@ -297,6 +297,22 @@ db-restore folder:
 db-check:
     uv run --no-sync python tools/localdb/localdb.py check
 
+# B1.31: the owner's real projects, kept in `project-data/`. `data-open` opens them on this
+# machine, `data-check` compares every project and option with `figures.json`, `data-figures`
+# writes those figures anew after a change that rightly alters one, and `data-publish` puts a
+# cleaned and searched backup of this machine's database in their place (it commits nothing).
+data-open:
+    uv run --no-sync python tools/localdb/realdata.py open
+
+data-check:
+    uv run --no-sync python tools/localdb/realdata.py check
+
+data-figures:
+    uv run --no-sync python tools/localdb/realdata.py figures
+
+data-publish:
+    uv run --no-sync python tools/localdb/realdata.py publish
+
 # B0.11 (D-096): rebuild every option's elements table from its history. Asks you first: a
 # rebuild needs a person's approval (D-079).
 db-rebuild-elements:

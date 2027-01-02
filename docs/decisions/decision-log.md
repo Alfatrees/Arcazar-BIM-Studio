@@ -4218,3 +4218,13 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 10. **A run in stages (B1.13) may use 1,500,000 tokens on the person's subscription too,** after he has seen the estimate and said yes. It was 150,000, and a full run needs about 792,000. It costs no money beyond the subscription.
 **Supersedes.** D-200 item 3 and D-131 item 1 as to the run of main; D-077 as to dependent modules at a commit; D-166 as to the tokens of a run in stages.
 **Consequences.** Plan § 12.2 and § 12.9; `docs/process/`; B1.3, B1.6, B1.10, B1.11, B1.13, B1.18, B1.19, B1.21, B1.23, B1.26, B1.28 and B1.31.
+
+## D-222: The tests of the commit check follow D-221, and the real database is part of "Tests"
+
+**Date.** 2027-01-02. **Package.** B1.31. **Decided** by Claude, carrying out D-221 item 4 and D-220 item 5, both decided by Prakash.
+**Context.** Since D-077 the check before a commit also ran the tests of every module that depends on the changed one. D-221 item 4 moves those to the pull request. Four tests in `tests/pipeline-faults/test_before_commit.py` still asked for the old behaviour. The specification of B1.31 expected no old test to change.
+**Decision.**
+1. Four tests get the new expected value and a name that says it: a screen module, a server module, a core module and the catalogue each run their own tests alone. Each also asserts that the module register still knows the modules that depend on them, which the full suite tests on the pull request.
+2. The list of parts in `tests/pipeline-faults/test_pipeline_parts.py` gains "real-database". "Tests", which GitHub already requires, cannot pass without it, so no setting of GitHub changes.
+**Supersedes.** D-077 and D-080 as to what those four tests ask.
+**Consequences.** No test is dropped. `tools/hooks/before_commit.py`, `.github/workflows/checks.yml`.

@@ -15,7 +15,18 @@
   "0013_agents.sql",
   "0014_history_kept.sql",
   "0015_brief.sql",
-  "0016_audit.sql"
+  "0016_audit.sql",
+  "0017_approval_state.sql",
+  "0018_workspaces.sql",
+  "0019_ai_settings.sql",
+  "0020_tool_servers.sql",
+  "0021_privacy.sql",
+  "0022_ai_states.sql",
+  "0023_audit_words.sql"
  ],
- "postgres_major": 18
+ "postgres_major": 18,
+ "sha256": {
+  "arcazar.dump": "c8ba7961f2f767305045d421ebd2d882b9e698b87d57dba0ede3cc509cec577c",
+  "files.zip": "a4b8eacdf442a55211da098109e2b7aa3615888af83d2e12ca3097ebb1214a89"
+ }
 }

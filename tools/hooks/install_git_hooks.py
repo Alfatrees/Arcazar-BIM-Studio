@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Puts the pre-push hook into the clone's own hooks folder.
 
-    install_git_hooks.py [folder]
+    install_git_hooks.py [folder] [--commit]
+
+`--commit`, which the start of a cloud session gives, installs the check before a commit as well
+(B1.31 R19).
 
 The hook refuses a direct push to main (decision D-017). It is copied into the clone, so
 it stays in force whichever commit is checked out, also one that does not hold `.githooks/`.
@@ -13,11 +16,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-SOURCE = Path(__file__).resolve().parents[2] / ".githooks" / "pre-push"
+ROOT = Path(__file__).resolve().parents[2]
+PRE_PUSH = ROOT / ".githooks" / "pre-push"
+PRE_COMMIT = ROOT / "tools" / "cloud" / "pre-commit"
 
 
 def main() -> int:
-    repo = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
+    folders = [a for a in sys.argv[1:] if a != "--commit"]
+    repo = Path(folders[0] if folders else ".").resolve()
     git = shutil.which("git") or "git"
     subprocess.run([git, "-C", str(repo), "config", "--unset", "core.hooksPath"], check=False)
     hooks = subprocess.run(
@@ -26,11 +32,12 @@ def main() -> int:
         text=True,
         check=True,
     ).stdout.strip()
-    target = (repo / hooks).resolve() / "pre-push"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(SOURCE.read_bytes().replace(b"\r\n", b"\n"))
-    target.chmod(0o755)
-    print(f"pre-push hook installed in {target}")
+    for source in (PRE_PUSH, PRE_COMMIT) if "--commit" in sys.argv else (PRE_PUSH,):
+        target = (repo / hooks).resolve() / source.name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(source.read_bytes().replace(b"\r\n", b"\n"))
+        target.chmod(0o755)
+        print(f"{source.name} hook installed in {target}")
     return 0
 
 

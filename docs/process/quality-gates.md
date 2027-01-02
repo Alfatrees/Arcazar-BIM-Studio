@@ -62,8 +62,8 @@ The cheapest tests run first. After a fix, only the tests of what it touched run
 | Tier | What | When | Target time |
 | --- | --- | --- | --- |
 | 1 | Tests of the code just changed (`just test-module <id>`, or narrower: `just test-crate`, `just test-py`, `just test-web`, `just e2e <files>`) | After every task and every fix | Seconds |
-| 2 | Quick tests of the modules touched and of the modules that depend on them (the commit check runs them, D-077; `just affected` lists the pipeline jobs a branch needs) | On every commit, and before a module's pull request | A minute or two |
-| 3 | Complete suite, reference sites and reference projects, browser tests | In the pipeline: once on each pull request (again on each new commit to it) and once on main after the merge. Locally (`just check`) only for what the pipeline cannot run, or when it is unavailable (D-131) | Minutes |
+| 2 | Quick tests of the modules touched (the commit check runs them, D-221); those that depend on them run on the pull request (`just affected` lists the pipeline jobs a branch needs) | On every commit, and before a module's pull request | A minute or two |
+| 3 | Complete suite, reference sites and reference projects, browser tests | In the pipeline: once on each pull request (again on each new commit to it that changes more than documents), and on main after the merge only when its files differ from those that were tested (D-221). Locally (`just check`) only for what the pipeline cannot run, or when it is unavailable (D-131) | Minutes |
 | 4 | Agent evaluation suite | Only when prompts, skills, tools or the agent runtime changed, and before a phase exit | As budgeted |
 | 5 | Phase exit test | End of the phase | Run by Claude (D-219) |
 

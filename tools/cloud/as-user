@@ -1,0 +1,41 @@
+#!/bin/bash
+# Runs one command as the ordinary user of a cloud machine, with the project's own tools (B1.31
+# R17). PostgreSQL refuses to start under the administrator, as whom a cloud session works.
+#
+#   as-user just test
+#
+# Files that the session made as the administrator are given to the ordinary user first.
+set -euo pipefail
+BASE=/opt/arcazar
+[ -f "$BASE/user" ] || { echo "This machine is not set up: run tools/cloud/setup.sh first." >&2; exit 1; }
+user=$(cat "$BASE/user")
+
+export CARGO_HOME="$BASE/cargo" RUSTUP_HOME="$BASE/rustup" UV_PYTHON_INSTALL_DIR="$BASE/python" \
+    UV_CACHE_DIR="$BASE/uv-cache" ARCAZAR_PG_BIN=/usr/lib/postgresql/18/bin ARCAZAR_CLOUD=1
+# A browser that is on the machine already is used; otherwise Playwright finds its own.
+if [ -z "${ARCAZAR_CHROMIUM:-}" ] && [ -x /opt/pw-browsers/chromium ]; then
+    export ARCAZAR_CHROMIUM=/opt/pw-browsers/chromium
+fi
+export PATH="$BASE/bin:$BASE/node/bin:$BASE/cargo/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+if [ "$(id -u)" = 0 ] && [ "$user" != root ]; then
+    # The session's certificates stand in the administrator's folder.
+    bundle=${SSL_CERT_FILE:-}
+    if [ -n "$bundle" ] && [ -f "$bundle" ]; then
+        cmp -s "$bundle" "$BASE/ca.crt" || install -m 644 "$bundle" "$BASE/ca.crt"
+        while IFS='=' read -r name value; do
+            [ "$value" = "$bundle" ] && export "$name=$BASE/ca.crt"
+        done < <(env)
+    fi
+    unset NPM_CONFIG_USERCONFIG PIP_CONFIG_FILE XDG_CONFIG_HOME XDG_CACHE_HOME XDG_DATA_HOME
+    repo=$(git -c safe.directory='*' rev-parse --show-toplevel 2> /dev/null || true)
+    if [ -n "$repo" ]; then
+        find "$repo" -xdev -user root -exec chown -h "$user" {} +
+        git config --global --get-all safe.directory | grep -qxF "$repo" ||
+            git config --global --add safe.directory "$repo"
+    fi
+    HOME=$(getent passwd "$user" | cut -d: -f6)
+    export HOME USER="$user" LOGNAME="$user"
+    exec setpriv --reuid "$user" --regid "$(id -g "$user")" --init-groups "$@"
+fi
+exec "$@"

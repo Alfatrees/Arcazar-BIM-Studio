@@ -15,7 +15,8 @@ outside the repository, D-111):
    A quotation from an order of 2025 or 2026 (scans without usable text) is looked for in the
    transcription kept beside that order's archived file, and counted apart (B0.20);
 6. a row an order amended has that order's own quotation, for or naming the row's clause;
-7. no quotation of 20 characters or more appears in any file of the repository (D-111).
+7. no quotation of 20 characters or more appears in any file of the repository (D-111), but in
+   `bye-law-sources/`, where the official documents stand (D-220 item 12).
 
 With `--fetch`, each source link is fetched once and its SHA-256 compared with the archive's.
 It runs locally only: the archive is not in the repository. Exit code 0 means every check held.
@@ -106,7 +107,8 @@ def quoted_in_repository(quotes: set[str]) -> list[str]:
     found = []
     for name in listed.stdout.decode("utf-8").split("\0"):
         path = ROOT / name
-        if not name or not path.is_file():
+        # The one folder where the official documents themselves stand (D-220 item 12).
+        if not name or name.startswith("bye-law-sources/") or not path.is_file():
             continue
         try:
             text = collapse(path.read_text(encoding="utf-8")).replace('" "', "")

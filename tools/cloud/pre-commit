@@ -1,0 +1,9 @@
+#!/bin/sh
+# The three automatic checks of a cloud session, where git starts them (B1.31 R19): the format of
+# the changed files, the tests of the modules touched with the secrets scan, and the hand-off.
+exec as-user sh -c '
+python="uv run --no-sync python"
+git diff --cached --name-only --diff-filter=ACMR -z | $python tools/hooks/format_file.py --staged || exit 1
+$python tools/hooks/before_commit.py --git || exit 1
+echo "{}" | $python tools/hooks/handoff_check.py || echo "The commit goes on; bring the hand-off up to date before the session ends." >&2
+'
