@@ -332,6 +332,8 @@ test("V7: a section has its own depth, is copied and deleted, and the foot chang
   const depth = list.getByRole("textbox", { name: "Depth of this view" });
   // With 0.1 m of depth nothing behind the line is seen: only what it cuts is left.
   const seen = window.locator(".drawn-area.is-seen");
+  // The window names its view before the core has drawn it.
+  await expect(window.locator(".drawn-area").first()).toBeAttached();
   const all = await window.locator(".drawn-area").count();
   expect(all).toBeGreaterThan(0);
   await depth.fill("0.1 m");
