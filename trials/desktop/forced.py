@@ -10,20 +10,20 @@ away while the changes are written (the power cut of the specification).
 """
 
 import argparse
-import hashlib
-import hmac
 import json
 import os
 import random
-import secrets
 import signal
 import subprocess
 import sys
 import threading
 import time
-import urllib.request
 from pathlib import Path
 from typing import Any
+
+# Python runs apart from the folder it is started in, so this file's own is named.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from server import Server  # noqa: E402
 
 parser = argparse.ArgumentParser()
 parser.add_argument("program", type=Path)
@@ -33,7 +33,6 @@ parser.add_argument("--rounds", type=int, default=100)
 parser.add_argument("--disk", type=Path, help="the file of a virtual disk that holds the data")
 options = parser.parse_args()
 WINDOWS = sys.platform == "win32"
-SECRET = secrets.token_bytes(32)
 
 
 class Job:
@@ -71,51 +70,9 @@ class Job:
         self.process.wait(30)
 
 
-class Server:
-    def __init__(self) -> None:
-        began = time.monotonic()
-        python = options.program / "python/python.exe"
-        self.job = Job()
-        self.process = subprocess.Popen(
-            [python, "-I", "-B", "-X", "utf8", "-m", "api.desktop", "--data", options.data],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            encoding="utf-8",
-            env={
-                **os.environ,
-                "ARCAZAR_RESOURCES": str(options.program / "resources"),
-                "ARCAZAR_PG_BIN": str(options.program / "postgresql/bin"),
-            },
-        )
-        self.job.hold(self.process)
-        assert self.process.stdin is not None and self.process.stdout is not None
-        print(SECRET.hex(), file=self.process.stdin, flush=True)
-        for line in self.process.stdout:
-            said = json.loads(line)
-            if said["state"] in ("ready", "failed"):
-                break
-        if said["state"] != "ready":
-            sys.exit(f"it did not start: {said}")
-        self.took = time.monotonic() - began
-        self.address, self.token = said["address"], ""
-        half = f"{secrets.token_hex(16)}.{int(time.time())}"
-        code = f"{half}.{hmac.new(SECRET, half.encode(), hashlib.sha256).hexdigest()}"
-        self.token = self("POST", "/desktop/session", {"code": code, "name": "Trial"})["token"]
-
-    def __call__(self, method: str, path: str, body: object = None) -> Any:
-        request = urllib.request.Request(
-            f"{self.address}/api/v1{path}",
-            method=method,
-            data=None if body is None else json.dumps(body).encode(),
-            headers={"authorization": f"Bearer {self.token}", "content-type": "application/json"},
-        )
-        with urllib.request.urlopen(request, timeout=30) as answer:
-            return json.loads(answer.read())
-
-    def close(self) -> None:
-        assert self.process.stdin is not None
-        self.process.stdin.close()
-        self.process.wait(60)
+def start() -> tuple[Server, Job]:
+    job = Job()
+    return Server(options.program, options.data, "Trial", job.hold), job
 
 
 def rename(n: int) -> dict[str, Any]:
@@ -141,7 +98,7 @@ if not WINDOWS:
     # The programs whose parent has gone come to this one, which buries them (PR_SET_CHILD_SUBREAPER).
     ctypes.CDLL(None).prctl(36, 1, 0, 0, 0)
 chance = random.Random(20270102)
-server = Server()
+server, job = start()
 first = server.took
 project = server("POST", "/projects", {"name": "Forced"})["project"]["id"]
 answered: list[tuple[int, str]] = []  # the sequence of each change, and the state after it
@@ -150,10 +107,10 @@ began = time.monotonic()
 for turn in range(options.rounds):
     going = True
 
-    def end(at: Server = server) -> None:
+    def end(job: Job = job) -> None:
         if options.disk:
             diskpart("detach vdisk")
-        at.job.end()
+        job.end()
 
     timer = threading.Timer(chance.uniform(0.05, 1.5), end)
     timer.start()
@@ -171,7 +128,7 @@ for turn in range(options.rounds):
         time.sleep(1)
         diskpart("attach vdisk")
         time.sleep(2)
-    server = Server()
+    server, job = start()
     starts.append(server.took)
     state = server("GET", f"/projects/{project}/state")
     last, kept = answered[-1]

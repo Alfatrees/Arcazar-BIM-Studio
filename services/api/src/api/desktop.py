@@ -197,7 +197,7 @@ def _logs(folder: Path) -> None:
 
 
 def run(data: Path, secret: bytes, shell: Shell, copy_from: Path | None = None) -> None:
-    from localdb import LocalError, present
+    from localdb import LocalError, _sql, present
     from localdb.folder import Folder
     from localdb.present import Person
 
@@ -237,6 +237,11 @@ def run(data: Path, secret: bytes, shell: Shell, copy_from: Path | None = None) 
         api = create_app(settings, this_computer=person)
         app = Guard(with_pages(api, packed("screens")), port)
         worker = dataclasses.replace(settings, database_url=folder.dsn("arcazar_worker"))
+        # A job that the last closing cut is taken up at once: no other worker can still hold it.
+        _sql(
+            folder.dsn(),
+            "UPDATE app.jobs SET lease_until = clock_timestamp() WHERE state = 'running'",
+        )
         jobs = threading.Thread(
             target=lambda: asyncio.run(run_forever(worker, 0.5, stop)), daemon=True
         )

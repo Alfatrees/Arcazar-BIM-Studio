@@ -14,7 +14,7 @@ import { createInterface } from "node:readline";
 import { chromium } from "playwright-core";
 
 export const WINDOWS = process.platform === "win32";
-const PORT = 9333;
+export const PORT = 9333;
 const SECRET = randomBytes(32);
 const [program] = process.argv.slice(2);
 
@@ -89,6 +89,30 @@ export async function server(data) {
     }
   }
   throw new Error("the server ended");
+}
+
+/** Makes a project of `commands` in the running server, one at a time; its identity. */
+export async function make(address, name, commands) {
+  const api = async (path, body, token = "") => {
+    const answer = await fetch(`${address}/api/v1${path}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(body),
+    });
+    if (!answer.ok) throw new Error(`${path}: ${await answer.text()}`);
+    return answer.json();
+  };
+  const { token } = await api("/desktop/session", {
+    code: code(),
+    name: "Trial",
+  });
+  const { project } = await api("/projects", { name }, token);
+  for (const command of commands)
+    await api(`/projects/${project.id}/commands`, { command }, token);
+  return project.id;
 }
 
 /** A page of a browser beside the server, signed in as the window's page is. */

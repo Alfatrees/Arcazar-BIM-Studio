@@ -18,6 +18,7 @@ from typing import Any
 
 import httpx
 import pytest
+from agent_kit import ATTACH, F2
 from api import guard
 from api.auth import this_computer
 from api.auth.this_computer import ThisComputer, make_code
@@ -340,6 +341,42 @@ def test_v10_the_database_is_started_again_when_it_ends_by_itself(place: tuple[P
         assert [p["name"] for p in answer.json()["projects"]] == ["House"]
     finally:
         assert started.close() == 0
+
+
+@pytest.mark.database
+def test_v10_a_job_that_the_closing_cut_is_taken_up_at_once(place: tuple[Path, Path]) -> None:
+    from localdb import _sql
+    from localdb.folder import Folder
+
+    data, resources = place
+    started = Started(data, resources)
+    client = signed_in(started, started.until("ready")[-1]["address"], "Asha")
+    project = client.post("/api/v1/projects", json={"name": "House"}).json()["project"]["id"]
+    client.post(f"/api/v1/projects/{project}/commands", json={"command": F2}).raise_for_status()
+    client.post(f"/api/v1/projects/{project}/commands", json={"command": ATTACH}).raise_for_status()
+    client.post(f"/api/v1/projects/{project}/reports", json={}).raise_for_status()
+    assert started.close() == 0
+    # As it stands when the time of the closing was over before the job was done.
+    folder = Folder(data)
+    folder.start()
+    _sql(
+        folder.dsn(),
+        "UPDATE app.jobs SET state = 'running', attempts = 1, finished_at = NULL,"
+        " lease_until = clock_timestamp() + interval '1 hour' WHERE kind = 'report'",
+    )
+    folder.stop()
+    again = Started(data, resources)
+    try:
+        client = signed_in(again, again.until("ready")[-1]["address"])
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            report = client.get(f"/api/v1/projects/{project}/reports").json()["reports"][0]
+            if report["state"] in ("done", "failed"):
+                break
+            time.sleep(0.2)
+        assert report["state"] == "done", report
+    finally:
+        assert again.close() == 0
 
 
 def test_a_start_without_its_secret_and_a_bad_place_are_said(

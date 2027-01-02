@@ -131,10 +131,19 @@ jobs:
           path: evidence
 
   window:
-    name: P3, the window
+    name: ${{ matrix.what }}
     needs: folder
     runs-on: windows-2025
-    timeout-minutes: 20
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { script: window, what: "P3, the window" }
+          - { script: speed, what: "P3, the window against Edge" }
+          - { script: kept, what: "50 closings with a kept change" }
+          - { script: times, what: "Times and memory" }
+          - { script: life, what: "What listens, outside links, a halt, a failed start" }
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -143,7 +152,7 @@ jobs:
       - run: |
           tar -xf here/arcazar.zip -C here
           npm install --prefix here/kit --no-save --ignore-scripts playwright-core@1.65.2
-          node here/kit/window.mjs "$PWD/here/Arcazar" "$env:USERPROFILE/Arcazar trial" "$PWD/evidence"
+          node here/kit/${{ matrix.script }}.mjs "$PWD/here/Arcazar" "$env:USERPROFILE/Arcazar trial" "$PWD/evidence"
           exit $LASTEXITCODE
       - if: always()
         run: |
@@ -151,15 +160,20 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: evidence-p3
+          name: evidence-${{ matrix.script }}
           path: evidence
 
-  speed:
-    name: P3, the window against Edge
+  old:
+    name: The real and the saved projects, without internet
     needs: folder
     runs-on: windows-2025
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+          python-workspace: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: arcazar
@@ -167,12 +181,15 @@ jobs:
       - run: |
           tar -xf here/arcazar.zip -C here
           npm install --prefix here/kit --no-save --ignore-scripts playwright-core@1.65.2
-          node here/kit/speed.mjs "$PWD/here/Arcazar" "$env:USERPROFILE/Arcazar trial" "$PWD/evidence"
+          $env:ARCAZAR_PG_BIN = "$PWD/here/Arcazar/postgresql/bin"
+          uv run --no-sync python trials/desktop/real.py here/Arcazar "$env:USERPROFILE/real" evidence
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node here/kit/old.mjs "$PWD/here/Arcazar" "$env:USERPROFILE/real/folders.json" "$PWD/evidence"
           exit $LASTEXITCODE
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: evidence-p3-speed
+          name: evidence-old
           path: evidence
 
   forced:

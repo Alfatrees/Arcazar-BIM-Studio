@@ -6,92 +6,36 @@
  * It starts the program as a person does and looks into its window through the port that Windows'
  * web component opens for tests (https://playwright.dev/docs/webview2). Needs playwright-core.
  */
-import { spawn, execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { chromium } from "playwright-core";
+import {
+  closeAll,
+  end,
+  leftOver,
+  list,
+  pages,
+  sleep,
+  start,
+  until,
+} from "./app.mjs";
 
 const [program, data, evidence] = process.argv.slice(2);
 mkdirSync(evidence, { recursive: true });
-const PORT = 9333;
 const found = {};
-const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-const ours = () => {
-  const told = execFileSync("tasklist", ["/fo", "csv", "/nh"], {
-    encoding: "utf-8",
-  });
-  return told
-    .split("\n")
-    .filter((l) => /^"(Arcazar|python|postgres)\.exe"/i.test(l)).length;
-};
-
-function start() {
-  const began = Date.now();
-  const app = spawn(join(program, "Arcazar.exe"), ["--data", data], {
-    env: {
-      ...process.env,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`,
-    },
-    stdio: "ignore",
-  });
-  return { app, began };
-}
-
-async function until(what, get, ms = 60_000) {
-  const end = Date.now() + ms;
-  for (;;) {
-    const got = await Promise.resolve()
-      .then(get)
-      .catch(() => undefined);
-    if (got) return got;
-    if (Date.now() > end) throw new Error(`waited in vain for ${what}`);
-    await sleep(100);
-  }
-}
-
-/** The list of projects, which says that the person is signed in. */
-const list = (page) => page.getByLabel("New project name");
-
-/** The pages of our server that are open, each in a window of its own. */
-async function pages(count = 1) {
-  return until(`${count} window(s)`, async () => {
-    const browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`);
-    const all = browser.contexts().flatMap((c) => c.pages());
-    const shown = all.filter((p) => p.url().startsWith("http://127.0.0.1:"));
-    if (shown.length === count) return shown;
-    await browser.close();
-  });
-}
-
-/** Closes every window as its cross does, until no program of ours is left; the milliseconds from
- * the last window asked. */
-async function closeAll() {
-  let asked = Date.now();
-  await until(
-    "the end of every program of ours",
-    () => {
-      if (ours() === before) return true;
-      const told = execFileSync(
-        "powershell",
-        ["-NoProfile", "-Command", "(Get-Process Arcazar).CloseMainWindow()"],
-        { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] },
-      );
-      if (told.includes("True")) asked = Date.now();
-      return false;
-    },
-    40_000,
-  );
-  return Date.now() - asked;
-}
-
-const before = ours();
-let { app, began } = start();
+let began = Date.now();
+let app = start(data);
 try {
   let [page] = await pages();
   const name = page.getByRole("textbox").first();
   await name.waitFor({ timeout: 60_000 });
   found.first_start_s = (Date.now() - began) / 1000;
   await page.screenshot({ path: join(evidence, "1-name.png") });
+  await name.fill("x".repeat(41));
+  await page.keyboard.press("Enter");
+  const rule = page.getByRole("alert").filter({ hasText: "40" });
+  found.long_name_refused = await rule.first().isVisible();
+  await page.screenshot({ path: join(evidence, "1-long-name.png") });
   await name.fill("प्रकाश");
   await page.keyboard.press("Enter");
   await list(page).waitFor();
@@ -145,7 +89,8 @@ try {
   found.server_started_again = true;
   found.first_close_ms = await closeAll();
 
-  ({ app, began } = start());
+  began = Date.now();
+  app = start(data);
   [page] = await pages();
   await list(page).waitFor();
   found.later_start_s = (Date.now() - began) / 1000;
@@ -154,17 +99,16 @@ try {
 } catch (error) {
   found.fault = String(error);
 } finally {
-  found.programs_left = ours() - before;
+  found.programs_left = leftOver();
   app.kill();
-  writeFileSync(join(evidence, "window.json"), JSON.stringify(found, null, 1));
-  console.log(JSON.stringify(found, null, 1));
 }
 const good =
   found.fault === undefined &&
   found.three_d !== null &&
   found.refused.startsWith("refused") &&
+  found.long_name_refused &&
   found.second_start_ended &&
   found.stayed_at_home &&
   found.storage_kept === "kept" &&
   found.programs_left === 0;
-process.exit(good ? 0 : 1);
+end(evidence, "window.json", found, good);
