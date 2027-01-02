@@ -17,9 +17,8 @@ import {
 import { createServer } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { chromium } from "playwright-core";
 import {
-  PORT,
+  looked,
   closeAll,
   end,
   leftOver,
@@ -97,7 +96,7 @@ async function change(page, role, ms = 30_000) {
 /** The start screen, which is a page of the program itself. */
 const startScreen = () =>
   until("the start screen", async () => {
-    const browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`);
+    const browser = await looked("start");
     const all = browser.contexts().flatMap((c) => c.pages());
     return all.find((p) => p.url().includes("tauri.localhost"));
   });

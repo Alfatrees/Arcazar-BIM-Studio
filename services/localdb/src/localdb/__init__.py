@@ -350,6 +350,7 @@ class Local:
                 ],
                 capture_output=True,
                 text=True,
+                errors="replace",  # Windows tells some of it in older letters
                 check=False,
             )
         finally:
@@ -438,6 +439,7 @@ class Local:
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
+            errors="replace",
             check=False,
         )
         if done.returncode != 0:
@@ -489,6 +491,7 @@ class Local:
             env=self._password_env(),
             capture_output=True,
             text=True,
+            errors="replace",
             check=False,
         )
         if done.returncode != 0:
@@ -574,6 +577,7 @@ class Local:
             env=self._password_env(),
             capture_output=True,
             text=True,
+            errors="replace",
             check=False,
         )
         if done.returncode != 0:

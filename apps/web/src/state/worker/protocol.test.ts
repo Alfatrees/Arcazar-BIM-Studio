@@ -107,7 +107,7 @@ describe("the worker protocol", () => {
         },
       ],
     ] as const)
-      await apply(w, { name, version, args } as RawCommand);
+      await apply(w, { name, version, args });
     // What the server sends: the core's text, in which the numbers stand as the core wrote them.
     const direct = core.openProject(JSON.stringify({ project: PROJECT, option: OPTION }));
     for (const e of await w.query<Entry[]>("history", { from: 1, limit: 10 }))

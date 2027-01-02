@@ -222,7 +222,7 @@ jobs:
           tar -xf here/arcazar.zip -C here
           npm install --prefix here/kit --no-save --ignore-scripts playwright-core@1.65.2
           $env:ARCAZAR_PG_BIN = "$PWD/here/Arcazar/postgresql/bin"
-          uv run --no-sync python trials/desktop/real.py here/Arcazar "$env:USERPROFILE/real" evidence
+          uv run --no-sync python trials/desktop/as_person.py uv run --no-sync python trials/desktop/real.py here/Arcazar "$env:USERPROFILE/real" evidence
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node here/kit/old.mjs "$PWD/here/Arcazar" "$env:USERPROFILE/real/folders.json" "$PWD/evidence"
           exit $LASTEXITCODE

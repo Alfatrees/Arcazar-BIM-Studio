@@ -61,7 +61,9 @@ if reports[0]["state"] != "done":
 pdf = server.read("GET", f"/projects/{project}/reports/{reports[0]['id']}/pdf")
 modules = loaded()
 ours = [m for m in modules if Path(m).is_relative_to(program)]
-foreign = [m for m in modules if m not in ours and not m.lower().startswith("c:\\windows\\")]
+# Windows itself, and its guard against harmful programs, which looks into every program.
+WINDOWS = ("c:\\windows\\", "c:\\programdata\\microsoft\\windows defender\\")
+foreign = [m for m in modules if m not in ours and not m.lower().startswith(WINDOWS)]
 first_stop = server.close()
 server = Server(program, data, None)
 second = server.took

@@ -8,13 +8,12 @@
  */
 import { execFileSync, spawn } from "node:child_process";
 import { createHmac, randomBytes } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { chromium } from "playwright-core";
 
 export const WINDOWS = process.platform === "win32";
-export const PORT = 9333;
 const SECRET = randomBytes(32);
 const [program] = process.argv.slice(2);
 
@@ -22,12 +21,13 @@ export const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 export async function until(what, get, ms = 60_000) {
   const end = Date.now() + ms;
+  let fault = "";
   for (;;) {
     const got = await Promise.resolve()
       .then(get)
-      .catch(() => undefined);
+      .catch((error) => void (fault = `: ${String(error).split("\n")[0]}`));
     if (got) return got;
-    if (Date.now() > end) throw new Error(`waited in vain for ${what}`);
+    if (Date.now() > end) throw new Error(`waited in vain for ${what}${fault}`);
     await sleep(100);
   }
 }
@@ -132,21 +132,39 @@ export async function besides(browser, options = {}) {
   return context.newPage();
 }
 
-/** Starts the program itself. */
+/** The data folder of the program that was started last. */
+let started;
+
+/** Starts the program itself. Its start screen and its pages are two browsers, each of which takes
+ * a port of its own and writes it into its folder. */
 export function start(data) {
+  started = data;
   return spawn(join(program, "Arcazar.exe"), ["--data", data], {
     env: {
       ...process.env,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`,
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=0",
     },
     stdio: "ignore",
   });
 }
 
+/** The browser of the start screen, or that of the pages. */
+export function looked(of) {
+  const folder =
+    of === "start"
+      ? join(process.env.LOCALAPPDATA, "in.arcazar.bimstudio")
+      : join(started, "window");
+  const told = readFileSync(
+    join(folder, "EBWebView", "DevToolsActivePort"),
+    "utf-8",
+  );
+  return chromium.connectOverCDP(`http://127.0.0.1:${told.split("\n")[0]}`);
+}
+
 /** The pages of our server that are open, each in a window of its own. */
 export async function pages(count = 1) {
   return until(`${count} window(s)`, async () => {
-    const browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`);
+    const browser = await looked("pages");
     const all = browser.contexts().flatMap((c) => c.pages());
     const shown = all.filter((p) => p.url().startsWith("http://127.0.0.1:"));
     if (shown.length === count) return shown;
