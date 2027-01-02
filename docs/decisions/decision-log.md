@@ -4238,3 +4238,15 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 2. A change of a document that a test reads, or of `.claude/settings.json`, runs the full suite. `READ_BY_TESTS` in `tools/changes/changes.py` lists them, and a test fails when one is missing from it.
 3. "Pack check" also fails when the index of decisions is out of date, so that a pull request of documents alone finds it.
 **Consequences.** `apps/web/tests/`, `tools/changes/changes.py`, `justfile`.
+
+## D-224: A read-only key reads GitHub's settings every night, and a merge trusts a fresh reading
+
+**Date.** 2027-01-02. **Package.** B1.31. **Decided** by Prakash, who chose "Read-only key, stored in GitHub" on a card.
+**Context.** `just merge` refuses while a protection of the repository is off. A cloud session may not read eight of them, so it could merge nothing. The nightly run could not read them either.
+**Decision.**
+1. The owner makes one key that may only read the administration settings of this repository. It stands in GitHub's store of secrets as `SETTINGS_READ_KEY`, and nowhere else. It costs nothing.
+2. The nightly run reads every setting with it, and fails when one is off or cannot be read. Before, an unread setting was only named. A key that has lapsed therefore shows the next morning.
+3. Before a merge, a setting that the machine cannot read counts as on when the newest finished nightly reading passed, is at most 30 hours old, and printed that setting as on. It must have run on main, or on the commit that is checked out. A setting that the machine reads as off stays off.
+**Supersedes.** D-190 item 2.
+**Alternatives considered.** Merging with the eight named as unread: a looser check. The owner merging by hand: every pull request would wait.
+**Consequences.** `tools/daily-guards/daily_guards.py`, `.github/workflows/nightly.yml`, plan 15 § 19.6 and FF-08. The danger that D-190 named, a stronger key in a public repository, is held small: runs from forks get no secret, and the key can change nothing.

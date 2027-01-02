@@ -221,3 +221,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-221 | 2027-01-02 | No work twice, every repair with an end, one approval for the plan |  |
 | D-222 | 2027-01-02 | The tests of the commit check follow D-221, and the real database is part of "Tests" |  |
 | D-223 | 2027-01-02 | How the unsteady tests are mended, and which documents count as code |  |
+| D-224 | 2027-01-02 | A read-only key reads GitHub's settings every night, and a merge trusts a fresh reading |  |
