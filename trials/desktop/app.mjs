@@ -135,6 +135,15 @@ export async function besides(browser, options = {}) {
 /** The data folder of the program that was started last. */
 let started;
 
+const LOOK = "--remote-debugging-port=0";
+if (process.env.GITHUB_ACTIONS && WINDOWS) {
+  // Programs run as an administrator there, and for such a one Windows' web component no longer
+  // reads the environment, only this key of the whole machine (WebView2Feedback 5645).
+  const key =
+    "HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
+  execFileSync("reg", ["add", key, "/v", "*", "/d", LOOK, "/f"]);
+}
+
 /** Starts the program itself. Its start screen and its pages are two browsers, each of which takes
  * a port of its own and writes it into its folder. */
 export function start(data) {
@@ -142,7 +151,7 @@ export function start(data) {
   return spawn(join(program, "Arcazar.exe"), ["--data", data], {
     env: {
       ...process.env,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=0",
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: LOOK,
     },
     stdio: "ignore",
   });
