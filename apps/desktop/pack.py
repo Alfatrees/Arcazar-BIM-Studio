@@ -52,7 +52,9 @@ def python(into: Path) -> Path:
     """A copy of the Python that uv fetched and compared with its checksum, without its tools."""
     version = (ROOT / ".python-version").read_text(encoding="utf-8").strip()
     run("uv", "python", "install", version)
-    found = Path(run("uv", "python", "find", "--managed-python", "--no-project", version))
+    # `--system`: not the environment this script itself runs in.
+    find = ("uv", "python", "find", "--managed-python", "--no-project", "--system", version)
+    found = Path(run(*find))
     shutil.copytree(found.resolve().parent, into)
     for name in NOT_SHIPPED:
         part = into / name

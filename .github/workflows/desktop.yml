@@ -247,5 +247,5 @@ jobs:
           path: made/postgresql
       - run: |
           $env:ARCAZAR_PG_BIN = "$PWD/made/postgresql/bin"
-          just test-db
+          uv run --no-sync python trials/desktop/as_person.py just test-db
           exit $LASTEXITCODE

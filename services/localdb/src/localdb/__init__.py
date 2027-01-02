@@ -30,7 +30,6 @@ import shutil
 import socket
 import subprocess
 import sys
-import tempfile
 import time
 import zipfile
 from datetime import UTC, datetime
@@ -329,9 +328,13 @@ class Local:
         self.files.mkdir(exist_ok=True)
         passwords = {role: secrets.token_hex(16) for role in ROLE_NAMES}
         port = _free_port()
-        with tempfile.TemporaryDirectory() as scratch:
-            pwfile = Path(scratch) / "pw"
-            pwfile.write_text(passwords["postgres"], encoding="utf-8")
+        # Beside the data, which the person may read. `initdb` gives up the rights of an
+        # administrator first, and could then not read a file that Windows holds to be theirs.
+        pwfile = self.home / "initdb.pw"
+        fd = os.open(pwfile, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            out.write(passwords["postgres"])
+        try:
             done = subprocess.run(
                 [
                     _program("initdb"),
@@ -349,6 +352,8 @@ class Local:
                 text=True,
                 check=False,
             )
+        finally:
+            pwfile.unlink()
         if done.returncode != 0:
             raise LocalError(f"initdb failed:\n{done.stdout}{done.stderr}")
         with (self.data / "postgresql.conf").open("a", encoding="utf-8") as conf:

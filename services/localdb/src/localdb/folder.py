@@ -274,7 +274,8 @@ class Folder(Local):
             raise LocalError("a finished data folder is never emptied")
         if self.running():
             self.stop()
-        self.settings_file.unlink(missing_ok=True)
+        for made in (self.settings_file, self.home / "initdb.pw"):
+            made.unlink(missing_ok=True)
         for part in (self.data, self.files):
             shutil.rmtree(_long(part), ignore_errors=True)
 

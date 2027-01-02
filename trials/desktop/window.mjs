@@ -34,7 +34,8 @@ try {
   await name.fill("x".repeat(41));
   await page.keyboard.press("Enter");
   const rule = page.getByRole("alert").filter({ hasText: "40" });
-  found.long_name_refused = await rule.first().isVisible();
+  await rule.first().waitFor();
+  found.long_name_refused = true;
   await page.screenshot({ path: join(evidence, "1-long-name.png") });
   await name.fill("प्रकाश");
   await page.keyboard.press("Enter");
