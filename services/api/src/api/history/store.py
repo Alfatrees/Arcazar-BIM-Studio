@@ -28,9 +28,10 @@ from api import library
 from api.core import CoreError, Model, entry_text, params_hash
 from api.core_api import Entry
 from api.db import Conn
-from api.errors import ApiError, Invalid, NotFound
+from api.errors import ApiError, Invalid
 from api.history import rule_results
 from api.history.cache import ModelCache
+from api.rows import option_row
 from api.storage import Damaged, Storage, project_path
 
 
@@ -321,25 +322,6 @@ async def open_model(
     for entry in model.opened["upgrades"]:
         await insert_entry(c, account, project, entry)
     return model, model.opened["sequence"]
-
-
-async def option_row(c: Conn, project: str, option: str | None, lock: bool) -> dict[str, Any]:
-    """The option asked for, or the project's current one. Not found when not in the project."""
-    if option is None:
-        option = await c.fetchval(
-            "SELECT current_option FROM app.projects WHERE project_id = $1::uuid", project
-        )
-        if option is None:
-            raise NotFound()
-    row = await c.fetchrow(
-        "SELECT option_id, name, parent_option, branched_at, last_sequence FROM app.options"
-        " WHERE project_id = $1::uuid AND option_id = $2::uuid" + (" FOR UPDATE" if lock else ""),
-        project,
-        option,
-    )
-    if row is None:
-        raise NotFound("option")
-    return row
 
 
 async def append(

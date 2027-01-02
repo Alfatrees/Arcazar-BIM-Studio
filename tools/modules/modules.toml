@@ -12,8 +12,9 @@
 # also_imports  what its code uses against that order, so that the two form a loop (B1.31 R20):
 #               a change there tests this module too. None may be added for new code; each is
 #               a place to be untangled.
-# group   modules whose code still imports each other in a loop: a change to one tests them all
-#         (D-080). Breaking the server's loops is in the backlog; then the group goes.
+#               The server and the agents have none, and the check refuses a new one (B1.22 R37).
+# pytest_through  tests of the module that need a module above it, such as one that makes a project
+#                 over the web. They run with `pytest`, but not when it is tested alone.
 
 # Core ----------------------------------------------------------------------------------
 
@@ -141,34 +142,96 @@ cargo = ["-p core-model --test catalogue --test spaces"]
 
 # Server --------------------------------------------------------------------------------
 
-[modules."server.app"]
-group = "server"
+[modules."server.base"]
+# What every module of the server stands on: settings, the database connection, errors, the bridge
+# to the core, the packed files, the checks of a sign-in token, the rows of a project and an
+# option, and what a job is (B1.22 R27, R37).
 paths = [
-    "services/api/",
-    "services/api/src/api/__init__.py",
-    "services/api/src/api/__main__.py",
     "services/api/src/api/config.py",
     "services/api/src/api/db.py",
     "services/api/src/api/errors.py",
-    "services/api/src/api/web.py",
     "services/api/src/api/core.py",
     "services/api/src/api/core_api.py",
-    "services/api/src/api/routes/__init__.py",
+    "services/api/src/api/packed.py",
+    "services/api/src/api/rows.py",
+    "services/api/src/api/auth/",
+    "services/api/src/api/jobs/__init__.py",
+    "services/api/src/api/jobs/waker.py",
+    "services/api/src/api/jobs/work.py",
+    "services/api/src/api/history/__init__.py",
+    "services/api/src/api/history/cache.py",
+]
+depends_on = ["core.api", "server.storage"]
+pytest = ["tests/server/test_packed.py", "tests/modules/test_alone_base.py"]
+pytest_through = [
+    "tests/server/test_signin.py",
+    "tests/server/test_key_fetch.py",
+    "tests/server/test_faults.py",
+    "tests/server/test_no_secrets.py",
+    "tests/server/test_jobs.py",
+    "tests/server/test_ai_state.py",
+    "tests/isolation/",
+]
+
+[modules."server.storage"]
+# The one way to the files of projects: on this computer's disk, or in a cloud's store.
+# It stands on nothing else, so the empty file that makes the folder a package is its own.
+paths = ["services/api/src/api/storage/", "services/api/src/api/__init__.py"]
+pytest = ["tests/server/test_storage.py"]
+pytest_through = ["tests/server/test_google_cloud.py"]
+
+[modules."server.app"]
+# The frame: it puts the server and the worker together from the parts that `parts.py` lists. It
+# knows every module, and no module knows it (B1.22 R37).
+paths = [
+    "services/api/",
+    "services/api/src/api/__main__.py",
+    "services/api/src/api/web.py",
+    "services/api/src/api/parts.py",
+    "services/api/src/api/jobs/worker.py",
     "services/api/src/api/routes/engine.py",
 ]
-depends_on = ["core.api"]
-also_imports = ["agents.profiles", "agents.runtime", "agents.servers", "agents.tool_server", "server.accounts", "server.approvals", "server.audit", "server.files", "server.gateway", "server.jobs", "server.library", "server.projects", "server.register", "server.reports", "server.research"]
-pytest = ["tests/server/test_faults.py", "tests/server/test_no_secrets.py", "tests/server/test_speed.py"]
+depends_on = ["core.api", "server.base", "server.storage", "server.accounts", "server.approvals", "server.library", "server.history", "server.register", "server.projects", "server.jobs", "server.files", "server.gateway", "server.reports", "server.research", "server.audit", "agents.profiles", "agents.servers", "agents.runtime", "agents.tool_server"]
+pytest = [
+    "tests/server/test_faults.py",
+    "tests/server/test_no_secrets.py",
+    "tests/server/test_speed.py",
+    "tests/server/test_jobs.py",
+    "tests/server/test_hard_use.py",
+    "tests/server/test_switches.py",
+    "tests/server/test_signin.py",
+    "tests/server/test_key_fetch.py",
+    "tests/server/test_register_speed.py",
+    "tests/isolation/",
+    "tests/agents/test_door.py",
+    "tests/agents/test_outside.py",
+    "tests/web/server",
+    "tests/localdb",
+]
 
 [modules."server.accounts"]
-group = "server"
-paths = ["services/api/src/api/accounts.py", "services/api/src/api/auth/", "services/api/src/api/routes/account.py"]
-depends_on = ["server.app"]
-also_imports = ["server.files"]
-pytest = ["tests/server/test_signin.py", "tests/server/test_key_fetch.py", "tests/isolation"]
+# Who asks, and what every route is given: the signed-in account and the server's services.
+paths = [
+    "services/api/src/api/accounts.py",
+    "services/api/src/api/services.py",
+    "services/api/src/api/routes/__init__.py",
+    "services/api/src/api/routes/account.py",
+]
+depends_on = ["server.base", "server.storage", "infra.migrations"]
+pytest = [
+    "tests/server/test_signin.py",
+    "tests/server/test_key_fetch.py",
+    "tests/server/test_google_cloud.py",
+    "tests/isolation/",
+]
+pytest_through = [
+    "tests/isolation/test_database_refuses.py",
+    "tests/isolation/test_leak.py",
+    "tests/isolation/test_route_coverage.py",
+    "tests/server/test_google_cloud.py::test_the_worker_runs_once_and_exits_with_the_once_option",
+]
 
 [modules."server.library"]
-group = "server"
 # The catalogue's office and project layers: versioned, checked by the core before they are
 # stored, seen only by their account and project (B0.11 C4, D-074, D-095). The rule sheet
 # library, in versions, and a version attached to a project (B0.6 module F).
@@ -179,27 +242,41 @@ paths = [
     "services/api/src/api/routes/rule_sheets.py",
     # The bye-law that governs a project, from its place and use (B0.20 module B).
     "services/api/src/api/governing.py",
+    "services/api/src/api/questions.py",
 ]
-depends_on = ["server.app", "server.accounts", "server.approvals", "core.api", "data.rule_sheets", "infra.migrations"]
-also_imports = ["server.files", "server.projects"]
-pytest = [
+depends_on = ["server.base", "server.accounts", "server.storage", "server.approvals", "core.api", "data.rule_sheets", "infra.migrations"]
+pytest = ["tests/modules/test_alone_library.py"]
+pytest_through = [
     "tests/server/test_library.py",
     "tests/server/test_pin.py",
     "tests/server/test_rule_library.py",
     "tests/server/test_governing.py",
+    "tests/server/test_open_questions.py",
+]
+
+[modules."server.history"]
+# The store of an option: its commands, its saved states and the rule results kept beside them.
+paths = ["services/api/src/api/history/"]
+depends_on = ["server.base", "server.storage", "server.library", "infra.migrations"]
+pytest = ["tests/modules/test_alone_history.py"]
+pytest_through = [
+    "tests/server/test_rule_results.py",
+    "tests/server/test_authority_host.py",
+    "tests/server/test_reopen.py",
 ]
 
 [modules."server.projects"]
-group = "server"
 paths = [
     "services/api/src/api/projects.py",
-    "services/api/src/api/history/",
+    "services/api/src/api/history/changes.py",
+    "services/api/src/api/history/repair.py",
     "services/api/src/api/routes/projects.py",
     "services/api/src/api/routes/history.py",
     "services/api/src/api/routes/governing.py",
+    "services/api/src/api/routes/elements.py",
+    "services/api/src/api/routes/register_tools.py",
 ]
-depends_on = ["server.app", "server.accounts", "server.register", "server.library", "server.approvals"]
-also_imports = ["server.files"]
+depends_on = ["server.base", "server.accounts", "server.storage", "server.approvals", "server.library", "server.history", "server.register"]
 pytest = [
     "tests/server/test_projects.py",
     "tests/server/test_reopen.py",
@@ -214,19 +291,19 @@ pytest = [
     # The rule results stored after each change (B0.6 module G).
     "tests/server/test_rule_results.py",
 ]
+pytest_through = [
+    "tests/server/test_projects.py::test_projects_delete_asks_for_the_name_and_removes_rows_and_files",
+]
 
 [modules."server.register"]
-group = "server"
 # The elements register: stores the core's rows, edits through commands, rebuilds on a
 # person's approval (B0.11 C2, D-092, D-093).
 paths = [
     "services/api/src/api/register.py",
-    "services/api/src/api/routes/elements.py",
-    "services/api/src/api/routes/register_tools.py",
 ]
-depends_on = ["server.app", "server.accounts", "server.approvals", "server.library", "core.api", "infra.migrations"]
-also_imports = ["server.projects"]
-pytest = [
+depends_on = ["server.base", "server.library", "server.history", "core.api", "infra.migrations"]
+pytest = ["tests/modules/test_alone_register.py"]
+pytest_through = [
     "tests/server/test_register.py",
     "tests/server/test_register_tables.py",
     "tests/server/test_register_tools.py",
@@ -234,42 +311,34 @@ pytest = [
 ]
 
 [modules."server.approvals"]
-group = "server"
 # The server-side record of a person's approval: an action that needs approval, the rebuild of
 # the elements table, runs only on an unused record of its account, project, option and action
 # (B0.13 R16, R17, D-079).
 paths = ["services/api/src/api/approvals.py", "services/api/src/api/routes/approvals.py"]
-depends_on = ["server.app", "server.accounts", "infra.migrations"]
-also_imports = ["server.projects"]
-pytest = ["tests/server/test_approvals.py"]
+depends_on = ["server.base", "server.accounts", "infra.migrations"]
+pytest = ["tests/modules/test_alone_approvals.py"]
+pytest_through = ["tests/server/test_approvals.py"]
 
 [modules."server.files"]
-group = "server"
-paths = ["services/api/src/api/storage/", "services/api/src/api/export/", "services/api/src/api/routes/files.py"]
-depends_on = ["server.app", "server.accounts", "server.projects", "server.jobs", "server.library"]
-pytest = [
-    "tests/server/test_storage.py",
-    "tests/server/test_uploads_are_data.py",
-    "tests/server/test_export_import.py",
-    "tests/server/test_google_cloud.py",
-]
+paths = ["services/api/src/api/export/", "services/api/src/api/routes/files.py"]
+depends_on = ["server.base", "server.accounts", "server.storage", "server.library", "server.history", "server.jobs"]
+pytest = ["tests/modules/test_alone_files.py"]
+pytest_through = ["tests/server/test_uploads_are_data.py", "tests/server/test_export_import.py"]
 
 [modules."server.jobs"]
-group = "server"
 paths = ["services/api/src/api/jobs/", "services/api/src/api/routes/jobs.py"]
-depends_on = ["server.app", "server.accounts"]
-also_imports = ["agents.runtime", "server.audit", "server.files", "server.reports", "server.research"]
-pytest = ["tests/server/test_jobs.py"]
+depends_on = ["server.base", "server.accounts", "server.storage", "infra.migrations"]
+pytest = ["tests/modules/test_alone_jobs.py"]
+pytest_through = ["tests/server/test_jobs.py"]
 
 [modules."server.gateway"]
-group = "server"
 # The one route to an AI model: budget in tokens, a usage record per call, the fake model of
 # the tests (B0.6 module H).
 # A person's key, its caps and the choice of a model (B0.29 part 1).
-paths = ["services/api/src/api/gateway/", "services/api/src/api/routes/ai.py", "infra/migrations/0019_ai_settings.sql", "tests/provider_kit.py"]
-depends_on = ["server.app", "server.accounts", "infra.migrations"]
-also_imports = ["agents.runtime"]
-pytest = [
+paths = ["services/api/src/api/gateway/", "infra/migrations/0019_ai_settings.sql", "tests/provider_kit.py"]
+depends_on = ["server.base", "infra.migrations"]
+pytest = ["tests/modules/test_alone_gateway.py"]
+pytest_through = [
     "tests/server/test_gateway.py",
     "tests/server/test_own_plan.py",
     "tests/server/test_ai_keys.py",
@@ -278,7 +347,6 @@ pytest = [
 ]
 
 [modules."server.reports"]
-group = "server"
 # The feasibility report: the documents interface (PDF, spreadsheet, manifest, read-back) and,
 # from module D2, the report job and its routes (B0.8).
 paths = [
@@ -289,11 +357,11 @@ paths = [
     "packs/report-templates/",
     "tests/reports/",
 ]
-depends_on = ["core.api", "server.jobs", "server.files", "server.projects", "server.accounts", "server.app"]
+depends_on = ["core.api", "server.base", "server.accounts", "server.storage", "server.history", "server.jobs", "server.projects"]
 pytest = ["tests/reports/"]
+pytest_through = ["tests/reports/test_service.py::test_v19_a_failed_section_fails_the_job_and_editing_and_other_jobs_go_on"]
 
 [modules."server.audit"]
-group = "server"
 # The self-audit: its checks, the issues, Fix and report, the ready list and its routes (B0.9).
 paths = [
     "services/api/src/api/audit/",
@@ -302,62 +370,120 @@ paths = [
     "tests/audit-faults/",
     "tests/audit_bench.py",
 ]
-depends_on = ["core.api", "server.app", "server.accounts", "server.jobs", "server.files", "server.library", "server.projects", "server.register", "server.reports", "server.research", "infra.migrations"]
+depends_on = ["core.api", "server.base", "server.accounts", "server.storage", "server.jobs", "server.library", "server.history", "server.projects", "server.register", "server.reports", "server.research", "infra.migrations"]
 pytest = ["tests/audit-faults/"]
+pytest_through = [
+    "tests/audit-faults/test_detect.py",
+    "tests/audit-faults/test_repair.py",
+    "tests/audit-faults/test_review.py",
+    "tests/audit-faults/test_clean.py::test_v2_in_feet",
+    "tests/audit-faults/test_clean.py::test_v2_with_a_programme",
+    "tests/audit-faults/test_clean.py::test_v2_with_an_agents_kept_work",
+    "tests/audit-faults/test_clean.py::test_v2_with_rooms",
+    "tests/audit-faults/test_ready.py::test_b027_an_answered_value_is_named_as_answered_and_not_as_unverified",
+    "tests/audit-faults/test_ready.py::test_v31_a_programme_not_drawn_and_a_design_that_does_not_open",
+    "tests/audit-faults/test_ready.py::test_v31_broken_unverified_out_of_date_and_then_put_right",
+    "tests/audit-faults/test_runs.py::test_v22_a_check_that_fails_or_never_ends_stops_no_other",
+    "tests/audit-faults/test_runs.py::test_v22_a_design_that_changes_while_it_is_compared_is_looked_at_again_at_once",
+    "tests/audit-faults/test_runs.py::test_v24_switched_off_no_audit_runs_and_everything_else_goes_on",
+    "tests/audit-faults/test_runs.py::test_v29_an_application_fault_is_only_reported",
+    "tests/audit-faults/test_runs.py::test_v29_only_a_person_keeps",
+    "tests/audit-faults/test_runs.py::test_v36_no_job_carries_what_a_person_typed",
+    "tests/audit-faults/test_runs.py::test_v8_a_run_a_report_and_an_export_each_ask_for_an_audit",
+]
 
 [modules."server.research"]
-group = "server"
 # Rule sheet research through the gateway, every value checked against its source (B0.6
 # module I).
 paths = ["services/api/src/api/research/", "services/api/src/api/routes/research.py"]
-depends_on = ["server.gateway", "server.jobs", "server.files", "core.api", "server.reports", "server.app"]
-also_imports = ["agents.runtime"]
-pytest = ["tests/server/test_research.py", "tests/server/test_research_links.py", "tests/server/test_research_checks.py", "tests/server/test_ai_research.py"]
+depends_on = ["core.api", "server.base", "server.accounts", "server.storage", "server.gateway", "server.jobs", "server.reports", "agents.profiles"]
+pytest = [
+    "tests/server/test_research.py",
+    "tests/server/test_research_links.py",
+    "tests/server/test_research_checks.py",
+    "tests/server/test_research_search.py",
+]
+pytest_through = [
+    "tests/server/test_ai_research.py",
+    "tests/server/test_research_search.py::test_f61_a_large_bye_law_is_read_and_one_beyond_any_is_not",
+    "tests/server/test_research.py::test_a_document_upload_is_researched_from_its_own_text",
+    "tests/server/test_research.py::test_a_hostile_document_cannot_open_links_or_pass_a_short_quote",
+    "tests/server/test_research.py::test_an_unreadable_document_is_reported",
+    "tests/server/test_research.py::test_another_projects_upload_is_not_found",
+    "tests/server/test_research.py::test_v25_an_unreachable_model_fails_research_and_nothing_else",
+    "tests/server/test_research.py::test_v26_a_failing_source_check_is_retried_then_reported_beside_another_job",
+]
 
 [modules."agents.profiles"]
-group = "server"
 # Which agents there are, what each may use, and those a person adds (B0.7).
 paths = [
+    "services/api/src/api/agents/__init__.py",
     "services/api/src/api/agents/profiles.py",
     "services/api/src/api/agents/permissions.py",
     "services/api/src/api/agents/tools.py",
     "services/api/src/api/agents/core_tools.json",
-    "services/api/src/api/routes/agents.py",
+    "services/api/src/api/routes/agent_common.py",
     "packs/skills/",
 ]
-depends_on = ["core.api", "server.app", "server.accounts", "infra.migrations", "server.gateway", "server.projects"]
-also_imports = ["agents.runtime"]
-pytest = ["tests/agents/test_limits.py", "tests/agents/test_workspace.py", "tests/agents/test_views.py", "tests/agents/test_permissions.py"]
+depends_on = ["core.api", "server.base", "server.accounts", "infra.migrations", "server.gateway"]
+pytest = ["tests/modules/test_alone_agents_profiles.py"]
+pytest_through = [
+    "tests/agents/test_limits.py",
+    "tests/agents/test_workspace.py",
+    "tests/agents/test_views.py",
+    "tests/agents/test_permissions.py",
+]
 
 [modules."agents.runtime"]
-group = "server"
 # The runs of the agents: the engine, the team, the checkers, the tokens and the agent door
 # (B0.7).
 paths = [
     "services/api/src/api/agents/",
     "services/api/src/api/routes/agent_runs.py",
+    "services/api/src/api/routes/agents.py",
+    # Switching the AI of a project off stops its agents, and its words are theirs (B0.29).
+    "services/api/src/api/routes/ai.py",
+    "services/api/src/api/routes/privacy.py",
     "infra/migrations/0013_agents.sql",
     "tests/agents/",
     "tests/agent_kit.py",
 ]
-depends_on = ["agents.profiles", "agents.servers", "server.gateway", "server.jobs", "server.projects", "server.reports", "server.accounts", "server.audit", "core.api", "server.app", "server.register"]
-also_imports = ["agents.tool_server"]
+depends_on = ["agents.profiles", "agents.servers", "server.base", "server.accounts", "server.history", "server.gateway", "server.jobs", "server.projects", "server.reports", "server.audit", "core.api", "server.register"]
 pytest = ["tests/agents/"]
+pytest_through = [
+    "tests/agents/test_outside.py",
+    "tests/agents/test_door.py::test_v27_an_agents_token_opens_the_door_and_nothing_else",
+    "tests/agents/test_limits.py::test_b024_v23_what_is_open_while_switched_off",
+    "tests/agents/test_permissions.py::test_v5_an_outside_assistant_changes_no_setting",
+    "tests/agents/test_permissions.py::test_v5_an_outside_assistant_is_refused_every_tool_that_is_never_its_own",
+    "tests/agents/test_permissions.py::test_v5_what_the_table_shows_is_what_an_agent_is_offered",
+    "tests/agents/test_privacy.py::test_v7_a_change_made_just_before_ai_off_is_not_told_as_refused_alone",
+    "tests/agents/test_privacy.py::test_v7_a_connection_ends_cleanly_while_its_report_is_written_down",
+    "tests/agents/test_privacy.py::test_v7_ai_off_begins_nothing_new",
+    "tests/agents/test_privacy.py::test_v7_an_outside_assistant_is_shut_out_at_once",
+    "tests/agents/test_privacy.py::test_v7_an_outside_call_under_way_gets_no_answer_after_ai_off",
+    "tests/agents/test_privacy.py::test_v7_the_name_of_an_outside_assistant_goes_with_its_talk",
+    "tests/agents/test_ready.py::test_v32_the_agent_answers_the_list_and_changes_nothing",
+    "tests/agents/test_ready.py::test_v32_a_long_list_reaches_the_agent_whole_enough",
+    "tests/agents/test_ready.py::test_leak_the_list_is_of_the_callers_own_project",
+    "tests/agents/test_ready.py::test_v35_a_task_that_only_read_has_the_fingerprint_of_what_it_read",
+    "tests/agents/test_servers.py::test_v2_a_sign_in_is_found_nowhere_in_the_clear",
+    "tests/agents/test_servers.py::test_v6_an_allowed_tool_is_used_by_that_agent_alone",
+    "tests/agents/test_servers.py::test_v6_the_log_shows_all_that_was_sent_as_it_was_sent",
+    "tests/agents/test_workspace.py::test_v6_no_tool_and_no_token_reaches_a_workspace",
+]
 
 [modules."agents.tool_server"]
-group = "server"
 # Outside assistants over MCP (B0.7 R22): the connections and the one address they call.
 paths = [
     "services/api/src/api/agents/tool_server.py",
-    "services/api/src/api/agents/connections.py",
     "services/api/src/api/routes/tool_server.py",
     "tests/agents/test_outside.py",
 ]
-depends_on = ["agents.runtime", "agents.profiles", "server.accounts", "server.app", "server.projects"]
+depends_on = ["agents.runtime", "agents.profiles", "server.base", "server.accounts"]
 pytest = ["tests/agents/test_outside.py"]
 
 [modules."agents.servers"]
-group = "server"
 # The tool servers of a project (B0.29 R11 to R13): what a person allows of them, and the guarded
 # way out to them. The library's client stands behind `server_client.py`.
 paths = [
@@ -368,12 +494,46 @@ paths = [
     "tests/agents/test_servers.py",
     "tests/stranger_kit.py",
 ]
-depends_on = ["agents.profiles", "server.app", "server.accounts", "infra.migrations", "server.gateway", "server.projects", "server.research"]
-also_imports = ["agents.runtime"]
+depends_on = ["agents.profiles", "server.base", "server.accounts", "infra.migrations", "server.gateway", "server.research"]
 pytest = ["tests/agents/test_servers.py"]
+pytest_through = [
+    "tests/agents/test_servers.py::test_v2_a_sign_in_is_found_nowhere_in_the_clear",
+    "tests/agents/test_servers.py::test_v6_a_choice_may_be_a_number_or_nothing",
+    "tests/agents/test_servers.py::test_v6_a_choice_that_may_be_empty_may_be_left_empty",
+    "tests/agents/test_servers.py::test_v6_a_choice_that_was_refused_is_not_said_in_our_name",
+    "tests/agents/test_servers.py::test_v6_a_field_that_was_not_allowed_is_never_sent",
+    "tests/agents/test_servers.py::test_v6_a_figure_of_an_answer_cannot_be_pointed_to",
+    "tests/agents/test_servers.py::test_v6_a_hosted_server_never_reaches_beside_itself",
+    "tests/agents/test_servers.py::test_v6_a_redirect_to_another_address_is_not_followed",
+    "tests/agents/test_servers.py::test_v6_a_run_that_was_stopped_still_says_what_went_out",
+    "tests/agents/test_servers.py::test_v6_a_server_is_added_and_every_tool_starts_off",
+    "tests/agents/test_servers.py::test_v6_a_sign_in_that_comes_back_goes_no_further",
+    "tests/agents/test_servers.py::test_v6_a_sign_in_that_comes_back_in_another_writing_goes_no_further",
+    "tests/agents/test_servers.py::test_v6_a_slow_server_is_given_up",
+    "tests/agents/test_servers.py::test_v6_a_tool_that_changed_is_off_until_a_person_looks",
+    "tests/agents/test_servers.py::test_v6_a_very_long_answer_is_cut_and_an_endless_one_refused",
+    "tests/agents/test_servers.py::test_v6_an_agent_is_given_only_what_the_person_saw",
+    "tests/agents/test_servers.py::test_v6_an_allowed_tool_is_used_by_that_agent_alone",
+    "tests/agents/test_servers.py::test_v6_an_answer_is_not_lost_when_the_goodbye_is_slow",
+    "tests/agents/test_servers.py::test_v6_an_odd_tool_does_not_keep_the_others_out",
+    "tests/agents/test_servers.py::test_v6_an_order_and_false_figures_in_an_answer_change_nothing",
+    "tests/agents/test_servers.py::test_v6_another_server_under_the_same_name_is_not_given_the_old_ones_words",
+    "tests/agents/test_servers.py::test_v6_no_agent_reaches_these_addresses",
+    "tests/agents/test_servers.py::test_v6_no_log_of_the_server_holds_what_was_said",
+    "tests/agents/test_servers.py::test_v6_nothing_is_sent_twice",
+    "tests/agents/test_servers.py::test_v6_nothing_of_the_person_or_the_project_goes_along",
+    "tests/agents/test_servers.py::test_v6_packed_answers_and_nonsense_are_refused_in_our_own_words",
+    "tests/agents/test_servers.py::test_v6_signs_that_nobody_sees_and_the_database_cannot_hold_are_left_out",
+    "tests/agents/test_servers.py::test_v6_switched_off_on_its_way_nothing_is_sent",
+    "tests/agents/test_servers.py::test_v6_switched_off_or_removed_it_works_at_once_no_more",
+    "tests/agents/test_servers.py::test_v6_the_form_a_server_promises_for_its_answers_is_not_ours_to_check",
+    "tests/agents/test_servers.py::test_v6_the_form_is_one_that_the_provider_takes",
+    "tests/agents/test_servers.py::test_v6_the_log_shows_all_that_was_sent_as_it_was_sent",
+    "tests/agents/test_servers.py::test_v6_the_reason_is_that_of_the_call",
+    "tests/agents/test_servers.py::test_v6_two_server_processes_send_a_call_once",
+]
 
 [modules."agents.evals"]
-group = "server"
 # The scored tasks of the agents (B0.7, V10, V22): `just eval` keeps the record.
 paths = ["tests/agent-evals/"]
 depends_on = ["agents.runtime"]
@@ -545,19 +705,18 @@ e2e = ["tests/screens/massing.spec.ts", "tests/screens/no-graphics.spec.ts", "te
 # The web application's settings and build files (package.json, tsconfig.json, vite and lint
 # settings) and its browser test helpers: a change to them runs every quick test.
 paths = ["tools/", "crates/README.md", "services/README.md", "apps/web/"]
-depends_on = ["server.app", "server.files", "web.state"]
+depends_on = ["server.base", "server.files", "web.state"]
 pytest = ["tests/pipeline-faults", "tests/tools", "tests/web/server"]
 
 [modules."infra.localdb"]
 paths = ["tools/localdb/", "project-data/"]
 # B0.11 C5 (D-096): the register's check and rebuild use the server's register module.
-depends_on = ["server.register", "infra.migrations", "server.app", "server.files", "server.library", "server.projects", "server.reports"]
+depends_on = ["server.register", "infra.migrations", "server.base", "server.storage", "server.history", "server.files", "server.library", "server.projects", "server.reports"]
 pytest = ["tests/localdb"]
 
 [modules."infra.migrations"]
-group = "server"
 paths = ["infra/", "infra/migrations/", "services/api/src/api/migrate.py"]
-depends_on = ["server.app"]
+depends_on = ["server.base"]
 pytest = [
     "tests/server/test_migrations.py",
     "tests/server/test_register_tables.py",

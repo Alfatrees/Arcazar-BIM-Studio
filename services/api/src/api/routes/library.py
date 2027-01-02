@@ -6,10 +6,10 @@ from typing import Any
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from api import library, projects
+from api import library
 from api.errors import identity
-from api.routes import Signed
-from api.web import services
+from api.routes import Signed, services
+from api.rows import one
 
 router = APIRouter()
 
@@ -47,7 +47,7 @@ async def project_layers(request: Request, account: Signed, project: str) -> dic
     project = identity(project)
     svc = services(request)
     async with svc.db.tx(account.account, project) as c:
-        await projects.one(c, project)
+        await one(c, project)
         return await library.layers(c, svc.settings, project)
 
 
@@ -60,7 +60,7 @@ async def save_project(
     if svc.settings.library_off:
         raise library.unavailable()
     async with svc.db.tx(account.account, project) as c:
-        await projects.one(c, project)
+        await one(c, project)
         version = await library.save(
             c, account.account, account.user, project, body.file, body.text
         )
@@ -75,5 +75,5 @@ async def upgrade_preview(request: Request, account: Signed, project: str) -> di
     project = identity(project)
     svc = services(request)
     async with svc.db.tx(account.account, project) as c:
-        await projects.one(c, project)
+        await one(c, project)
         return await library.preview(c, svc.storage, svc.settings, project)

@@ -132,7 +132,7 @@ Each licence below was read on the library's own repository or package page. Nam
 | **[IfcOpenShell](https://github.com/IfcOpenShell/IfcOpenShell)** | Independent IFC checker: a validation report on our exports and on consultants' models | LGPL 3.0 | The standard open IFC toolkit | Validation only. Server only, used unmodified as a library. Never sent to the browser. From B3. |
 | **[openpyxl](https://openpyxl.readthedocs.io/)** | Writes and reads Excel files: area statements, bills of quantities, rate books | MIT | The usual Python library for Excel files | Default, from B0 |
 | **[python-docx](https://libraries.io/pypi/python-docx)** | Writes Word documents: project reports that the architect edits further | MIT | The usual Python library for Word files | Default, from B1 |
-| **[pdf-writer](https://github.com/typst/pdf-writer), [ttf-parser](https://github.com/harfbuzz/ttf-parser) and [subsetter](https://github.com/typst/subsetter)** | Write the PDF with its embedded fonts, in the Rust core (`crates/interop/`), not in Python | MIT or Apache 2.0 | Listed in `docs/libraries.md` | Default for PDF, from B0. They replaced ReportLab, which was removed on 2026-12-22 (D-155, D-159) |
+| **[pdf-writer](https://github.com/typst/pdf-writer), [read-fonts](https://github.com/googlefonts/fontations) and [subsetter](https://github.com/typst/subsetter)** | Write the PDF with its embedded fonts, in the Rust core (`crates/interop/`), not in Python | MIT or Apache 2.0 | Listed in `docs/libraries.md` | Default for PDF, from B0. They replaced ReportLab, which was removed on 2026-12-22 (D-155, D-159) |
 | **pypdf** | Reads PDF documents, such as bye-laws and briefs | BSD 3-Clause | Widely used for reading PDFs | Default, from B0 |
 | **PyO3** | Lets Python call the Rust core directly | MIT or Apache 2.0 | The standard bridge between Rust and Python | Default, from B0 |
 
@@ -161,7 +161,7 @@ Each licence below was read on the library's own repository or package page. Nam
 | **Display data** | Triangles and lines for the screen, with levels of detail and shared geometry for repeated units | earcut, then Three.js to draw | What to build for each view |
 | **Sections and hidden lines** | Cuts the model and resolves what is visible, as clean vector lines | Settled by the B2 prototype: an edge-projection library, or our own method | Cut logic, line weights, annotation |
 | **Spatial index** | Fast lookup by location for snapping and selection | rstar | A thin wrapper |
-| **File formats** | IFC, DXF, PDF, Excel, Word, glTF | web-ifc (browser import), IfcOpenShell (validation), pdf-writer with ttf-parser and subsetter (D-159), openpyxl, python-docx | The mapping between our model and each format; our own DXF reader and writer; our own IFC 4 writer |
+| **File formats** | IFC, DXF, PDF, Excel, Word, glTF | web-ifc (browser import), IfcOpenShell (validation), pdf-writer with read-fonts and subsetter (D-159), openpyxl, python-docx | The mapping between our model and each format; our own DXF reader and writer; our own IFC 4 writer |
 
 ### Rules for every library
 
@@ -393,7 +393,7 @@ Status words: **in use now** · **at phase or trigger** · **candidate (trial fi
 | Pydantic AI, with its DBOS integration | Not taken | MIT | The loop is our own, through the gateway (D-166) |
 | `mcp` (the Model Context Protocol's Python library) | In use now (B0.7) | MIT | Behind the tool server alone (D-170) |
 | Temporal | At trigger (upgrade path only) | MIT | If DBOS comes back and is outgrown |
-| pdf-writer, ttf-parser, subsetter | In use now (B0.8) | MIT or Apache-2.0 | The core writes the PDF (D-159). ReportLab and Pillow were removed |
+| pdf-writer, read-fonts, subsetter | In use now (B0.8) | MIT or Apache-2.0 | The core writes the PDF (D-159). ReportLab and Pillow were removed |
 | Base UI | Candidate | MIT (read 2026-12-24; what it brings, from the package record, MIT) | Inside `web.design` only, for dialogs, pop-ups, search lists and messages (D-172, D-178) |
 | LangGraph | Dropped | — | Not the engine and not a fallback |
 | OR-Tools CP-SAT, server-side | Not taken (D-189) | Apache-2.0, but its ready-built package holds parts under EPL-2.0, which our policy does not list | Tried in B0.16. Our own layout engine is used (D-217) |

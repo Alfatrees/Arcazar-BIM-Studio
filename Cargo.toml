@@ -30,7 +30,8 @@ subsetter = "=0.2.6"
 miniz_oxide = "=0.9.1"
 quick-xml = "=0.42.0"
 zip = { version = "=9.10.1", default-features = false, features = ["deflate"] }
-ttf-parser = { version = "=0.25.1", default-features = false, features = ["std"] }
+# The version that subsetter brings: one copy reads and cuts the fonts.
+read-fonts = { version = "=0.39.2", default-features = false, features = ["std"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

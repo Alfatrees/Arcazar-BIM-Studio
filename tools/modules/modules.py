@@ -6,6 +6,8 @@
     modules.py owner <file> ...                 JSON: the module that owns each file
     modules.py test <id> [--dry-run]            the module's tests, then the quick tests of every module it affects
     modules.py test <id> --own [--dry-run]      the module's own tests only (D-150: locally; dependents run on GitHub)
+    modules.py alone <id>                       a server module's own Python tests, while no module that
+                                                depends on it can be loaded (B1.22 R37)
 
 A module's own tests are its cargo, pytest, vitest and browser (e2e) tests. A module that
 depends on it runs its quick tests only (cargo, pytest, vitest), so a change to one module
@@ -14,6 +16,7 @@ proves its neighbours still work with it without running the whole suite.
 
 import argparse
 import json
+import os
 import re
 import shlex
 import shutil
@@ -102,13 +105,13 @@ def problems(mods: dict[str, Module]) -> list[str]:
                 out.append(f"{ident}: depends on {dep}, which is not in the register")
         for args in mod.get("cargo", []):
             out += cargo_problems(ident, args)
-        for p in mod.get("pytest", []):
-            if not (ROOT / p).exists():
+        for p in mod.get("pytest", []) + mod.get("pytest_through", []):
+            if not (ROOT / p.split("::")[0]).exists():
                 out.append(f"{ident}: test {p} does not exist")
         for p in mod.get("vitest", []) + mod.get("e2e", []):
             if not (WEB / p).exists():
                 out.append(f"{ident}: test {p} does not exist in apps/web")
-    out += loops(mods)
+    out += loops(mods) + against_order(mods)
     files = tracked()
     for f in files:
         if owner(mods, f) is None:
@@ -119,6 +122,36 @@ def problems(mods: dict[str, Module]) -> list[str]:
 def needs(mod: Module) -> list[str]:
     """Every module this one uses: in order, and the imports that run against the order."""
     return [*mod.get("depends_on", []), *mod.get("also_imports", [])]
+
+
+def python_tests(mod: Module) -> list[str]:
+    """All its Python tests. One named in `pytest_through` inside a file of `pytest` runs there."""
+    own: list[str] = mod.get("pytest", [])
+    folders = tuple(p for p in own if p.endswith("/"))
+    through = mod.get("pytest_through", [])
+    return own + [p for p in through if p.split("::")[0] not in own and not p.startswith(folders)]
+
+
+def below(mods: dict[str, Module], ident: str) -> set[str]:
+    """This module and every module it stands on, directly or through others."""
+    found, left = {ident}, [ident]
+    while left:
+        for dep in mods[left.pop()].get("depends_on", []):
+            if dep not in found:
+                found.add(dep)
+                left.append(dep)
+    return found
+
+
+def against_order(mods: dict[str, Module]) -> list[str]:
+    """The server and the agents have no ring (B1.22 R37): none of their modules may be let off
+    the order with `also_imports`, and the order itself has no loop."""
+    return [
+        f"{ident}: also_imports {', '.join(mod['also_imports'])}: a module of the server or the"
+        " agents may use only what is below it"
+        for ident, mod in mods.items()
+        if ident.startswith(("server.", "agents.")) and mod.get("also_imports")
+    ]
 
 
 def undeclared(mods: dict[str, Module], files: list[str], root: Path = ROOT) -> list[str]:
@@ -157,9 +190,9 @@ def loops(mods: dict[str, Module]) -> list[str]:
 
 def commands(mod: Module, quick: bool) -> list[str]:
     out = [f"cargo test --locked {a}" for a in mod.get("cargo", [])]
-    if mod.get("pytest"):
+    if python_tests(mod):
         # Speed budgets run in GitHub's Speed job only (D-157).
-        out.append('uv run pytest -q -m "not speed" ' + " ".join(mod["pytest"]))
+        out.append('uv run pytest -q -m "not speed" ' + " ".join(python_tests(mod)))
     if mod.get("vitest"):
         out.append("pnpm --dir apps/web exec vitest run " + " ".join(mod["vitest"]))
     if mod.get("e2e") and not quick:
@@ -170,13 +203,11 @@ def commands(mod: Module, quick: bool) -> list[str]:
 
 
 def affected(mods: dict[str, Module], idents: set[str]) -> list[str]:
-    """These modules, then every module that depends on them directly or through others, and every
-    module sharing a `group` with any of them (code that still imports each other), each once."""
+    """These modules, then every module that depends on them directly or through others, each
+    once."""
     found = set(idents)
     while True:
         more = {o for o, m in mods.items() if found & set(needs(m))}
-        groups = {mods[i].get("group") for i in found} - {None}
-        more |= {o for o, m in mods.items() if m.get("group") in groups}
         if more <= found:
             break
         found |= more
@@ -198,9 +229,12 @@ def quick_steps(
             (f"{ident}: cargo {a}", ["cargo", "test", "--locked", *shlex.split(a)])
             for a in mod.get("cargo", [])
         ]
-        if mod.get("pytest"):
+        if python_tests(mod):
             found.append(
-                (f"{ident}: pytest", ["uv", "run", "pytest", "-q", "-m", marker, *mod["pytest"]])
+                (
+                    f"{ident}: pytest",
+                    ["uv", "run", "pytest", "-q", "-m", marker, *python_tests(mod)],
+                )
             )
         if mod.get("vitest"):
             found.append(
@@ -221,7 +255,7 @@ def plan_tests(mods: dict[str, Module], ident: str, own: bool = False) -> list[s
     if own:
         return lines
     for other in affected(mods, {ident})[1:]:
-        lines += [f"# {other}: depends on {ident} or shares its group, quick tests"]
+        lines += [f"# {other}: depends on {ident}, quick tests"]
         lines += commands(mods[other], quick=True)
     return lines
 
@@ -237,6 +271,8 @@ def main() -> int:
     t.add_argument("ident")
     t.add_argument("--dry-run", action="store_true")
     t.add_argument("--own", action="store_true", help="the module's own tests only")
+    a = sub.add_parser("alone", help="a server module's Python tests, with only what it stands on")
+    a.add_argument("ident")
     args = parser.parse_args()
 
     if args.what == "check":
@@ -263,6 +299,18 @@ def main() -> int:
     if args.ident not in mods:
         print(f"{args.ident}: no such module in tools/modules/modules.toml", file=sys.stderr)
         return 1
+    if args.what == "alone":
+        tests = mods[args.ident].get("pytest", [])
+        if not tests:
+            print(f"{args.ident}: no Python tests that can run alone", file=sys.stderr)
+            return 1
+        return subprocess.run(
+            [sys.executable, "-m", "pytest", "-q", "-m", "not speed", *tests]
+            + [f"--deselect={p}" for p in mods[args.ident].get("pytest_through", [])],
+            cwd=ROOT,
+            env={**os.environ, "ARCAZAR_ALONE": args.ident},
+            check=False,
+        ).returncode
     lines = plan_tests(mods, args.ident, args.own)
     if args.dry_run:
         print("\n".join(lines))

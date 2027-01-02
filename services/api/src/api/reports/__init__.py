@@ -21,13 +21,15 @@ from api.config import Settings
 from api.core import CoreError, Model
 from api.db import Conn
 from api.errors import ApiError
-from api.history.store import open_model, option_row
+from api.history.store import open_model
 from api.jobs.queue import enqueue
-from api.jobs.worker import JobContext, JobFault
+from api.jobs.work import JobContext, JobFault
+from api.packed import packed
+from api.rows import option_row
 from api.storage import Storage, project_path
 
 MODULE = "web.reports"  # the operator's switch for reports, screen and server alike
-SHIPPED = Path(__file__).resolve().parents[5] / "packs" / "report-templates" / "feasibility-1"
+SHIPPED = packed("report-templates") / "feasibility-1"
 FRAME_VIEWS = ("plan", "axonometric")
 # A drawing's name in a failure's words.
 VIEW_NAMES = {"plan": "the plot plan", "axonometric": "the massing view"}

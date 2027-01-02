@@ -17,10 +17,10 @@ from api.agents import (
     tokens,
     tools,
 )
-from api.history.store import option_row
+from api.rows import option_row
 
 if TYPE_CHECKING:
-    from api.web import Services
+    from api.services import Services
 
 OPEN = 5  # connections of one project at once
 DAYS = 30  # the longest a token opens anything, if nobody ends the connection

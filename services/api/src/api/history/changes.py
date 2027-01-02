@@ -10,10 +10,11 @@ from api import library, register
 from api.core import CoreError, Model
 from api.db import Conn
 from api.errors import Invalid
-from api.history.store import append, open_model, option_row, store_state
+from api.history.store import append, open_model, store_state
+from api.rows import option_row
 
 if TYPE_CHECKING:
-    from api.web import Services
+    from api.services import Services
 
 
 async def make_change(

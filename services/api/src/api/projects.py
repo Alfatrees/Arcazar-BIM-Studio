@@ -6,19 +6,17 @@ two commands, stored with it or not at all (B0.26). Deleting asks for the projec
 removes its rows and its files, and keeps one audit record of the deletion.
 """
 
-import json
 import uuid
 from typing import Any
 
 from api import library, register
 from api.config import Settings
-from api.db import Conn, Database
-from api.errors import Invalid, NotFound
+from api.db import Database
+from api.errors import Invalid
 from api.history.cache import ModelCache
 from api.history.store import append, store_state
+from api.rows import COLUMNS, audit, one
 from api.storage import Storage, project_prefix
-
-COLUMNS = "project_id, project_number, name, location_summary, current_option, state, created_at"
 
 
 def shown(row: dict[str, Any]) -> dict[str, Any]:
@@ -33,19 +31,6 @@ def shown(row: dict[str, Any]) -> dict[str, Any]:
         "state": row["state"],
         "created_at": row["created_at"].isoformat(),
     }
-
-
-async def audit(
-    c: Conn, account: str, project: str | None, event: str, detail: dict[str, Any] | None = None
-) -> None:
-    await c.execute(
-        "INSERT INTO app.audit_log (account_id, project_id, event, detail)"
-        " VALUES ($1::uuid, $2::uuid, $3, $4::jsonb)",
-        account,
-        project,
-        event,
-        json.dumps(detail or {}),
-    )
 
 
 def first_commands(name: str, units: str) -> list[dict[str, Any]]:
@@ -130,15 +115,6 @@ async def listed(db: Database, account: str) -> list[dict[str, Any]]:
     async with db.tx(account, None) as c:
         rows = await c.fetch(f"SELECT {COLUMNS} FROM app.projects ORDER BY created_at, name")
     return [shown(r) for r in rows]
-
-
-async def one(c: Conn, project: str) -> dict[str, Any]:
-    row = await c.fetchrow(
-        f"SELECT {COLUMNS} FROM app.projects WHERE project_id = $1::uuid", project
-    )
-    if row is None:
-        raise NotFound()
-    return row
 
 
 async def update(

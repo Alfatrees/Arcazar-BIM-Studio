@@ -6,14 +6,14 @@ from typing import Any
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from api import approvals, library, projects, register, rule_sheets
+from api import approvals, library, register, rule_sheets
 from api.core import CoreError
 from api.errors import ApiError, NotFound, identity
 from api.history.changes import make_change, make_option
-from api.history.store import append, option_row, saved_and_after
-from api.routes import Signed
+from api.history.store import append, saved_and_after
+from api.routes import Signed, services
+from api.rows import one, option_row
 from api.storage import Damaged, Missing
-from api.web import services
 
 router = APIRouter()
 
@@ -181,7 +181,7 @@ async def attach_rule_sheet(
         raise rule_sheets.not_found() from None
     svc = services(request)
     async with svc.db.tx(account.account, project) as c:
-        await projects.one(c, project)
+        await one(c, project)
         command = await rule_sheets.attach_command(
             c, svc.settings, sheet, body.version, body.update, body.authority
         )

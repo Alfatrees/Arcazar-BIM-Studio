@@ -21,9 +21,8 @@ from api.audit.registry import OUR_REPAIR, PANEL, Finding
 from api.db import Conn
 from api.errors import ApiError
 from api.history.repair import option_from
-from api.history.store import option_row
-from api.routes import Signed
-from api.web import services
+from api.routes import Signed, services
+from api.rows import option_row
 
 log = logging.getLogger("api.audit")
 IDENTITY = re.compile(r"^[0-9a-f]{32}$")

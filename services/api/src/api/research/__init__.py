@@ -33,7 +33,7 @@ from typing import Any
 
 from api import gateway
 from api.core import CoreError, load_sheet
-from api.jobs.worker import JobContext, JobFault
+from api.jobs.work import JobContext, JobFault
 from api.research.sources import Unreadable, document_text, fetch, link_state, plain
 from api.storage import Missing, Storage, StorageError, project_path
 

@@ -106,10 +106,13 @@ The modules of the whole application, by layer, with the phase in which each arr
 
 | Id | Job | Arrives |
 | --- | --- | --- |
-| `server.app` | The server's frame: settings, the database connection, errors, start-up, the bridge to the core, and the module switches (14.2, item 6). Core calls on worker threads with Python's lock released (B0.13); hosts `core.authority` and one session and lock per open project (B0.14) | B0.4, switches from B0.6 |
+| `server.base` | What every server module stands on: settings, the database connection, errors, the bridge to the core, the packed files, and the rows of a project and an option. Core calls on worker threads with Python's lock released (B0.13) | B0.4, a module of its own from B1.22 |
+| `server.storage` | The one way to the files of projects, on this computer or in a cloud's store | B0.4, a module of its own from B1.22 |
+| `server.app` | The server's frame: start-up, the HTTP layer, the worker, and the one list of the server's parts (`parts.py`). It knows every module and no module knows it, so each can be loaded and tested without those that use it (B1.22 R37). The module switches (14.2, item 6); hosts `core.authority` and one session and lock per open project (B0.14) | B0.4, switches from B0.6 |
 | `server.accounts` | Sign-in, accounts and project isolation | B0.4 |
-| `server.projects` | Projects, the command store and saved states | B0.4 |
-| `server.files` | Uploads, exports and saved states in file storage. Stores a file before its record (built); write-once storage still to come (D-112); starts a sandboxed parser for every uploaded file | B0.4 |
+| `server.history` | The store of an option: its commands, its saved states and the rule results beside them | B0.4, a module of its own from B1.22 |
+| `server.projects` | Projects, changes, repair and the routes of the history | B0.4 |
+| `server.files` | Uploads and exports. Stores a file before its record (built); write-once storage still to come (D-112); starts a sandboxed parser for every uploaded file | B0.4 |
 | `server.jobs` | The job queue and workers. It is also the engine of the agents, and stays: DBOS was tried and not taken (D-166). A long search for layouts may run in it (D-189) | B0.4, grows in B0.7 |
 | `server.register` | The elements table, following the model (D-069) | B0.11 |
 | `server.library` | The office and project layers of the catalogue, the account's rule sheets and the governing bye-law of a place, then the shared library | B0.11, grows in B0.6, B0.20 and B3 |

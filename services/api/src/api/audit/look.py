@@ -270,7 +270,7 @@ class Look:
 
     async def report_again(self, report: str) -> reports.Again:
         """A report as the model gives it now, at the report's own change."""
-        from api.jobs.worker import JobFault
+        from api.jobs.work import JobFault
 
         if report not in self._again:
             answer = await self.core()

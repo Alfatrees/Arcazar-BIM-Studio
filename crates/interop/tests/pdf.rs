@@ -15,6 +15,53 @@ fn geist() -> Vec<u8> {
     std::fs::read(path).expect("the report font is in the template folder")
 }
 
+/// The 16-bit number at `at`.
+fn number(font: &[u8], at: usize) -> u16 {
+    u16::from_be_bytes([font[at], font[at + 1]])
+}
+
+/// Where a table of the font begins (OpenType specification, "Table directory").
+fn table(font: &[u8], tag: &[u8; 4]) -> usize {
+    (0..usize::from(number(font, 4)))
+        .map(|i| 12 + 16 * i)
+        .find(|&r| &font[r..r + 4] == tag)
+        .map(|r| usize::from(number(font, r + 8)) << 16 | usize::from(number(font, r + 10)))
+        .expect("the font has the table")
+}
+
+/// A letter's advance, read from the font's own tables by hand, so that no font library takes
+/// part in what the test expects: `cmap` format 4, then `hmtx`.
+fn advance_by_hand(font: &[u8], letter: char) -> u16 {
+    let code = u16::try_from(u32::from(letter)).expect("a letter of the first plane");
+    let cmap = table(font, b"cmap");
+    let sub = (0..usize::from(number(font, cmap + 2)))
+        .map(|i| cmap + 4 + 8 * i)
+        .map(|r| cmap + (usize::from(number(font, r + 4)) << 16 | usize::from(number(font, r + 6))))
+        .find(|&s| number(font, s) == 4)
+        .expect("a table of the common letters");
+    let twice = usize::from(number(font, sub + 6));
+    let segment = (0..twice / 2)
+        .find(|&i| number(font, sub + 14 + 2 * i) >= code)
+        .expect("a segment");
+    let start = number(font, sub + 16 + twice + 2 * segment);
+    assert!(start <= code, "the font lacks {letter}");
+    let delta = number(font, sub + 16 + 2 * twice + 2 * segment);
+    let at = sub + 16 + 3 * twice + 2 * segment;
+    let glyph = match number(font, at) {
+        0 => code.wrapping_add(delta),
+        offset => number(
+            font,
+            at + usize::from(offset) + 2 * usize::from(code - start),
+        )
+        .wrapping_add(delta),
+    };
+    let last = number(font, table(font, b"hhea") + 34) - 1;
+    number(
+        font,
+        table(font, b"hmtx") + 4 * usize::from(glyph.min(last)),
+    )
+}
+
 fn fonts() -> BTreeMap<String, Vec<u8>> {
     BTreeMap::from([("regular".to_string(), geist())])
 }
@@ -129,18 +176,13 @@ fn v31_a_font_not_used_is_not_embedded() {
 fn text_width_is_the_sum_of_the_font_advances() {
     // Width = Σ advance(glyph) / unitsPerEm × size (pt) × 25.4 / 72 (mm per point).
     let font = geist();
-    let face = ttf_parser::Face::parse(&font, 0).expect("font");
     let s = "Plot area 800.00 m²";
     let units: f64 = s
         .chars()
-        .map(|c| {
-            f64::from(
-                face.glyph_hor_advance(face.glyph_index(c).unwrap())
-                    .unwrap(),
-            )
-        })
+        .map(|c| f64::from(advance_by_hand(&font, c)))
         .sum();
-    let expected = units / f64::from(face.units_per_em()) * 9.0 * 25.4 / 72.0;
+    let per_em = f64::from(number(&font, table(&font, b"head") + 18));
+    let expected = units / per_em * 9.0 * 25.4 / 72.0;
     let got = pdf::text_width(&font, 9.0, s).expect("measured");
     assert!(
         (got - expected).abs() < 1e-9,
@@ -227,4 +269,30 @@ fn a_document_reads_from_json() {
     )
     .expect("read");
     assert!(pdf::write(&doc, &fonts()).is_ok());
+}
+
+#[test]
+fn a_font_without_a_size_of_its_letters_is_refused() {
+    // B1.22: 0 would give a text without end.
+    let mut font = geist();
+    let at = table(&font, b"head") + 18;
+    for units in [0_u16, 15, 16_385] {
+        font[at..at + 2].copy_from_slice(&units.to_be_bytes());
+        let error = pdf::text_width(&font, 9.0, "a").expect_err("refused");
+        assert_eq!(error.code, "core.interop.pdf_font");
+    }
+}
+
+#[test]
+fn a_letter_known_only_outside_unicode_counts_as_lacking() {
+    // Each record of the table of letters is given to the old Macintosh, which numbers its
+    // letters in another way.
+    let mut font = geist();
+    let cmap = table(&font, b"cmap");
+    for i in 0..usize::from(number(&font, cmap + 2)) {
+        let at = cmap + 4 + 8 * i;
+        font[at..at + 4].copy_from_slice(&[0, 1, 0, 0]);
+    }
+    let error = pdf::text_width(&font, 9.0, "a").expect_err("refused");
+    assert_eq!(error.code, "core.interop.pdf_glyph");
 }

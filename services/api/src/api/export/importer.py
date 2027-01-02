@@ -21,7 +21,7 @@ from api.core import CoreError, Model
 from api.db import Database
 from api.export import FORMAT
 from api.history.store import keep_texts, store_entry, store_state
-from api.projects import audit
+from api.rows import audit
 from api.storage import make_storage, project_path
 
 

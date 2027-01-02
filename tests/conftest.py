@@ -10,7 +10,7 @@ import pytest
 
 # The B0.4 test kit: PostgreSQL, the server and the test issuer (tests/server_kit.py).
 # The B0.7 kit beside it: the agents, with the fake model (tests/agent_kit.py).
-pytest_plugins = ["server_kit", "agent_kit", "provider_kit", "stranger_kit"]
+pytest_plugins = ["alone", "server_kit", "agent_kit", "provider_kit", "stranger_kit"]
 
 
 def pytest_configure(config: pytest.Config) -> None:

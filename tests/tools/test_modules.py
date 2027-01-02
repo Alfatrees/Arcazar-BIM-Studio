@@ -3,6 +3,7 @@ and `just test-module <id>` runs that module's tests and the quick tests of the 
 depend on it."""
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -133,3 +134,52 @@ def test_d157_a_module_run_leaves_the_speed_budgets_to_the_speed_job():
     assert done.returncode == 0, done.stderr
     pytest = [line for line in done.stdout.splitlines() if line.startswith("uv run pytest")]
     assert pytest == ['uv run pytest -q -m "not speed" services/hello/tests tests/core_py'], pytest
+
+
+def test_v16_the_server_and_the_agents_have_no_ring_and_a_new_one_is_refused(tmp_path):
+    # B1.22 R37: none is let off the order today, and the common group is gone.
+    sys.path.insert(0, str(ROOT / "tools" / "modules"))
+    import modules
+
+    mods = modules.load(REGISTER)
+    ours = {i: m for i, m in mods.items() if i.startswith(("server.", "agents."))}
+    assert ours and not any("also_imports" in m or "group" in m for m in ours.values())
+    # A ring planted in the order itself: both names are in the answer.
+    head = '[modules."server.storage"]\n'
+    done = run(
+        "check",
+        "--register",
+        str(planted(tmp_path, head, head + 'depends_on = ["server.projects"]\n')),
+    )
+    assert done.returncode == 1
+    said = [x for x in done.stdout.splitlines() if "dependency loop" in x]
+    assert any("server.storage" in x and "server.projects" in x for x in said), done.stdout
+    # And one written as an exception to the order.
+    done = run(
+        "check",
+        "--register",
+        str(planted(tmp_path, head, head + 'also_imports = ["server.projects"]\n')),
+    )
+    assert done.returncode == 1
+    (said,) = [x for x in done.stdout.splitlines() if "also_imports" in x]
+    assert "server.storage" in said and "server.projects" in said
+
+
+def test_v16_a_module_tested_alone_cannot_load_one_above_it(tmp_path):
+    asks = tmp_path / "test_asks.py"
+    asks.write_text(
+        "import pytest\n\n\n"
+        "def test_it():\n"
+        "    import api.approvals\n"
+        "    with pytest.raises(ImportError, match='server.approvals .* server.library'):\n"
+        "        import api.library\n"
+    )
+    done = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "-p", "alone", "-p", "no:cacheprovider", str(asks)],
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+        env={**os.environ, "ARCAZAR_ALONE": "server.approvals", "PYTHONPATH": str(ROOT / "tests")},
+        check=False,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr

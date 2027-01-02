@@ -13,7 +13,6 @@ import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
 from typing import Any
 
 from fastapi import FastAPI, Request, Response
@@ -21,47 +20,22 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from api.agents import connections, door, run_checks
-from api.agents import tokens as agent_tokens
-from api.agents.tool_server import ToolServer
+from api import parts
 from api.auth.tokens import JwksKeys, KeySource, KeysUnavailable, TokenError, Verifier
 from api.config import Settings
 from api.db import Database
 from api.errors import ApiError
 from api.history.cache import ModelCache
-from api.jobs.waker import Waker, make_waker
-from api.library import store_standard
-from api.storage import Storage, make_storage
+from api.jobs.waker import make_waker
+from api.services import MCP_PATH, PREFIX, Services
+from api.storage import make_storage
 
 log = logging.getLogger("api.request")
 fault = logging.getLogger("api.fault")
 
-PREFIX = "/api/v1"
 OPEN_PATHS = {f"{PREFIX}/health"}
 # The agent door (B0.7 R26): the only address an agent's token opens.
 AGENT_DOOR = re.compile(rf"^{PREFIX}/projects/[0-9a-f]{{32}}/agent/tools$")
-# The address of outside assistants (R22): the only one a connection's token opens.
-MCP_PATH = f"{PREFIX}/mcp"
-
-
-@dataclass
-class Services:
-    """What the routes use, one set per application."""
-
-    settings: Settings
-    db: Database
-    storage: Storage
-    verifier: Verifier
-    models: ModelCache
-    waker: Waker
-    # The fingerprint of the standard catalogue bundle built in, which a new project pins; kept
-    # in the file store at start (B0.14 R40).
-    standard: str = ""
-
-
-def services(request: Request) -> Services:
-    found: Services = request.app.state.services
-    return found
 
 
 def error_answer(
@@ -87,7 +61,8 @@ def error_answer(
 
 def create_app(settings: Settings, key_source: KeySource | None = None) -> FastAPI:
     """The server. `key_source` replaces the sign-in service's key address (tests)."""
-    run_checks.hand_in()
+    agents = next((p.agents() for p in parts.PARTS if p.agents), None)
+    outside_of = next((p.outside for p in parts.PARTS if p.outside), None)
     keys = key_source or JwksKeys(settings.jwks_url)
     svc = Services(
         settings=settings,
@@ -102,12 +77,13 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await svc.db.open()
         try:
-            svc.standard = await store_standard(svc.storage, settings)
-            outside = app.state.tool_server = ToolServer(
-                lambda who: door.offered(svc, who),
-                lambda who, name, arguments: door.use_outside(svc, who, name, arguments),
-                settings.hosts,
-            )
+            for part in parts.PARTS:
+                if part.standard is not None:
+                    svc.standard = await part.standard(svc.storage, settings)
+            if outside_of is None:
+                yield
+                return
+            outside = app.state.tool_server = outside_of(svc)
             async with outside.running():
                 yield
         finally:
@@ -137,8 +113,8 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
             try:
                 if scheme.lower() != "bearer" or not token:
                     raise TokenError("no token")
-                if agent_tokens.is_agents(token.strip()):
-                    found = await agent_tokens.caller(svc.db, token.strip())
+                if agents is not None and agents.is_agents(token.strip()):
+                    found = await agents.caller(svc.db, token.strip())
                     if found is None:
                         raise TokenError("unknown agent token")
                     path = request.url.path
@@ -160,8 +136,12 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
                 answer: Response = error_answer(
                     401, "not_signed_in", "Sign in to use this.", request_id
                 )
-                if request.url.path == MCP_PATH and agent_tokens.is_agents(token.strip()):
-                    ended = connections.token_invalid()
+                if (
+                    agents is not None
+                    and request.url.path == MCP_PATH
+                    and agents.is_agents(token.strip())
+                ):
+                    ended = agents.token_invalid()
                     answer = error_answer(401, ended.code, ended.message, request_id)
                 _log(request, answer.status_code, start)
                 return answer
@@ -235,52 +215,7 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
             )
         return error_answer(error.status_code, "http_error", "The request failed.", _rid(request))
 
-    from api.routes import (
-        account,
-        agent_runs,
-        agents,
-        ai,
-        approvals,
-        elements,
-        engine,
-        files,
-        governing,
-        history,
-        issues,
-        jobs,
-        library,
-        privacy,
-        projects,
-        reports,
-        research,
-        rule_sheets,
-        servers,
-        tool_server,
-    )
-
-    routes = (
-        account,
-        projects,
-        history,
-        elements,
-        files,
-        jobs,
-        issues,
-        library,
-        rule_sheets,
-        governing,
-        research,
-        reports,
-        approvals,
-        engine,
-        agents,
-        agent_runs,
-        ai,
-        servers,
-        privacy,
-        tool_server,
-    )
-    for module in routes:
+    for module in parts.routes():
         app.include_router(module.router, prefix=PREFIX)
     return app
 

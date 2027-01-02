@@ -38,12 +38,12 @@ from api.core import CoreError, Model
 from api.db import Conn
 from api.errors import ApiError, Invalid
 from api.history.changes import make_change, make_option
-from api.history.store import option_row
 from api.register import fresh
 from api.reports import begin
+from api.rows import option_row
 
 if TYPE_CHECKING:
-    from api.web import Services
+    from api.services import Services
 
 STALE = "core.authority.stale_base"
 REPORT_WAIT = 40  # seconds an outside call waits for a report

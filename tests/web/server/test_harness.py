@@ -68,6 +68,49 @@ def test_sign_in_accepts_capitals_spaces_and_hyphens(harness: Any) -> None:
     assert again["account"] == accounts["Prakash Rai"], "signing in again opens the same account"
 
 
+def test_v17_a_new_name_that_differs_only_in_capitals_is_refused(
+    server_env: ServerEnv, web: Path
+) -> None:
+    # B1.22 R38: also after a restart, when the name is known from the database alone.
+    people = server_env.cluster.dsn(server_env.database)
+
+    def program() -> TestClient:
+        return TestClient(build(server_env.settings(), server_env.issuer, web, people=people))
+
+    def refused(client: Any, person: str, known: str) -> None:
+        answer = client.post("/dev/sign-in", json={"person": person})
+        assert answer.status_code == 409, answer.text
+        assert f'"{known}" is known here' in answer.json()["error"]["message"]
+
+    with program() as client:
+        headers = sign_in(client, "Asha")
+        refused(client, "asha", "Asha")  # before her first call has made her account
+        asha = client.get("/api/v1/me", headers=headers).json()["account"]
+    with program() as client:
+        refused(client, "ASHA", "Asha")
+        again = client.get("/api/v1/me", headers=sign_in(client, "Asha")).json()
+        assert again["account"] == asha
+
+
+def test_v17_two_people_made_before_the_rule_both_reach_their_projects(
+    server_env: ServerEnv, web: Path
+) -> None:
+    people = server_env.cluster.dsn(server_env.database)
+    made = {}
+    # A program of its own for each, without the names: as before this package.
+    for person in ("Ravi", "ravi"):
+        with TestClient(build(server_env.settings(), server_env.issuer, web)) as client:
+            project = client.post(
+                "/api/v1/projects", headers=sign_in(client, person), json={"name": f"Of {person}"}
+            )
+            made[person] = project.json()["project"]["id"]
+    with TestClient(build(server_env.settings(), server_env.issuer, web, people=people)) as client:
+        for person, project in made.items():
+            listed = client.get("/api/v1/projects", headers=sign_in(client, person)).json()
+            assert [p["id"] for p in listed["projects"]] == [project]
+        assert client.post("/dev/sign-in", json={"person": "RAVI"}).status_code == 409
+
+
 def test_sign_in_refusal_names_the_rule_and_the_character(harness: Any) -> None:
     for person, character in [("Prakash!", "!"), ("Rai/2", "/"), ("Ada_Lovelace", "_")]:
         answer = harness.post("/dev/sign-in", json={"person": person})

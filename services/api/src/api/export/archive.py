@@ -19,7 +19,7 @@ from typing import Any
 
 from api.export import FORMAT
 from api.history.store import texts_of
-from api.jobs.worker import JobContext
+from api.jobs.work import JobContext
 from api.storage import project_path
 
 

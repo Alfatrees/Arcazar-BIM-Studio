@@ -10,10 +10,11 @@ from starlette.types import Receive, Scope, Send
 from api import agents
 from api.agents import connections
 from api.errors import NotFound, identity
-from api.projects import one
-from api.routes import Signed
-from api.routes.agent_runs import on, whole
-from api.web import MCP_PATH, PREFIX, services
+from api.routes import Signed, services
+from api.routes.agent_common import on
+from api.routes.agent_runs import whole
+from api.rows import one
+from api.services import MCP_PATH, PREFIX
 
 router = APIRouter()
 

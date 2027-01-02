@@ -77,8 +77,10 @@ def test_a_screen_module_runs_its_own_tests_alone(hook):
 def test_a_server_module_runs_its_own_tests_alone(hook):
     steps = names(hook.steps(["services/api/src/api/jobs/queue.py"]))
     assert steps == ["the module register", "server.jobs: pytest", "the secrets scan"]
-    group = {"server.app", "server.accounts", "server.projects", "server.files"}
-    assert group | {"infra.migrations"} <= dependents(hook, "server.jobs")
+    # What stands on the queue, and, since the server has no ring (B1.22 R37), nothing below it.
+    found = dependents(hook, "server.jobs")
+    assert {"server.app", "server.files", "server.reports", "server.audit"} <= found
+    assert not {"server.base", "server.accounts", "server.projects", "infra.migrations"} & found
 
 
 def test_a_core_module_runs_its_own_tests_alone(hook):

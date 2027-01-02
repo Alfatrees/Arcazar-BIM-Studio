@@ -5,9 +5,8 @@ from typing import Any
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from api.routes import Signed
+from api.routes import Signed, services
 from api.storage import StorageError
-from api.web import services
 
 router = APIRouter()
 

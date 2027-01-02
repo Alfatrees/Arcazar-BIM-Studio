@@ -13,11 +13,12 @@ from api.db import Conn
 from api.errors import ApiError
 from api.history import rule_results
 from api.history.changes import add_option
-from api.history.store import option_row, saved_and_after
+from api.history.store import saved_and_after
+from api.rows import option_row
 from api.storage import Storage, StorageError
 
 if TYPE_CHECKING:
-    from api.web import Services
+    from api.services import Services
 
 
 def not_restored(sequence: int) -> ApiError:

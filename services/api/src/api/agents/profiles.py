@@ -22,8 +22,9 @@ from api.agents import tools as toolbox
 from api.config import Settings
 from api.db import Conn
 from api.gateway import prices
+from api.packed import packed
 
-SHIPPED = Path(__file__).resolve().parents[5] / "packs" / "skills"
+SHIPPED = packed("skills")
 SUPERVISOR, WORKER, VERIFIER, CHECKER = "supervisor", "worker", "verifier", "checker"
 ROLES = (SUPERVISOR, WORKER, VERIFIER, CHECKER)
 PLAIN_METHOD = (

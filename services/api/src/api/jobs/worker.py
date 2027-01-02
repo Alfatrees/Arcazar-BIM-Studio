@@ -21,12 +21,13 @@ import json
 import logging
 import sys
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
-from typing import Any
 
+from api import parts
 from api.config import ConfigError, Settings
 from api.db import Conn, Database, Row
 from api.jobs.queue import texts_of
+from api.jobs.work import Ended as Ended
+from api.jobs.work import Ending, Handler, JobContext, JobFault, all_endings, ended
 from api.storage import Storage, make_storage
 
 log = logging.getLogger("api.worker")
@@ -35,114 +36,17 @@ TALKS_LOOK_S = 3600.0  # how often talks past their time are cleared away (B0.29
 LANE_FAULTS, LANE_PAUSE_S = 5, 0.5  # faults in a row before a lane gives up; the pause between
 
 
-@dataclass
-class JobContext:
-    """What a job handler gets: its job, and a connection already inside its project."""
-
-    job: str
-    account: str
-    project: str
-    kind: str
-    arguments: dict[str, Any]
-    attempt: int
-    conn: Conn
-    storage: Storage
-    settings: Settings
-    # The database, for work that must outlast the job's own transaction, such as the
-    # gateway's usage records (B0.6 module H).
-    db: Database | None = None
-    # What a person typed for the job (B0.9 R38).
-    texts: dict[str, str] = field(default_factory=dict)
-
-    async def fetch(self, sql: str, *args: Any) -> list[Row]:
-        return await self.conn.fetch(sql, *args)
-
-
-class JobFault(Exception):
-    """A job's own coded failure (B0.6 module I): its code and a message a person can act on
-    are recorded as the job's error, in place of the general one. `again`: false when it would
-    only come again, so that the job ends at once."""
-
-    def __init__(self, code: str, message: str, again: bool = True) -> None:
-        super().__init__(message)
-        self.code = code
-        self.message = message
-        self.again = again
-
-
 class JobLost(Exception):
     """This attempt no longer owns its job: its lease ran out and another worker claimed it."""
 
 
-# A handler returns the storage path of its result file, or None.
-Handler = Callable[[JobContext], Awaitable[str | None]]
-
-
 def default_handlers() -> dict[str, Handler]:
-    from api import audit
-    from api.agents import run_checks
-    from api.agents.engine import close_job, step_job
-    from api.export.archive import export_job
-    from api.reports import report_job
-    from api.research import research_job
-
-    run_checks.hand_in()
-    return {
-        "export": export_job,
-        "rules.research": research_job,
-        "report": report_job,
-        "agent.step": step_job,
-        "agent.close": close_job,
-        "audit.run": audit.run_job,
-        "audit.nightly": audit.run_job,
-        "audit.repair": audit.repair_job,
-    }
-
-
-@dataclass(frozen=True)
-class Ended:
-    """A job that is over: done, or failed with no attempt left."""
-
-    job: str
-    account: str
-    project: str
-    arguments: dict[str, Any]
-    failed: bool
-
-
-# Told that a job of its kind is over, in the transaction that records it (B0.7,
-# `server.jobs`), so the module a job belongs to never misses its end.
-Ending = Callable[[Conn, Ended], Awaitable[None]]
-
-
-def default_endings() -> dict[str, Ending]:
-    from api import audit
-    from api.agents.engine import close_ended, report_ended, step_ended
-
-    return {
-        "agent.step": step_ended,
-        "agent.close": close_ended,
-        "report": report_ended,
-        "audit.run": audit.run_ended,
-        "audit.nightly": audit.run_ended,
-        "audit.repair": audit.repair_ended,
-    }
-
-
-# Clears away what a job kept for its own next attempt, once its end is written down: when it is
-# done, or failed for good.
-Tidy = Callable[[Storage, str, str, str], Awaitable[None]]
-
-
-def default_tidies() -> dict[str, Tidy]:
-    from api.research import clear_answers
-
-    return {"rules.research": clear_answers}
+    return parts.handlers()
 
 
 async def _tidy(storage: Storage, row: Row) -> None:
     """What cannot be cleared away stays in the project's own folder; the job's end stands."""
-    tidy = default_tidies().get(row["kind"])
+    tidy = parts.tidies().get(row["kind"])
     if tidy is None:
         return
     try:
@@ -151,22 +55,11 @@ async def _tidy(storage: Storage, row: Row) -> None:
         log.warning("answers not cleared job=%s type=%s", row["job_id"], type(error).__name__)
 
 
-def _ended(row: Row, failed: bool) -> Ended:
-    arguments = row["arguments"]
-    return Ended(
-        row["job_id"],
-        row["account_id"],
-        row["project_id"],
-        json.loads(arguments) if isinstance(arguments, str) else arguments,
-        failed,
-    )
-
-
 async def run_pending(settings: Settings, handlers: dict[str, Handler] | None = None) -> int:
     """Runs jobs until none is waiting or running here, up to `job_lanes` side by side (B0.7
     R28). Returns the number of attempts made."""
     handlers = default_handlers() if handlers is None else handlers
-    endings = default_endings()
+    endings = all_endings()
     lanes = settings.job_lanes
     # Each running job holds a connection, and may need a few more for a moment.
     db = Database(settings.database_url, size=max(10, lanes * 4))
@@ -233,7 +126,7 @@ async def _expire(db: Database, storage: Storage, endings: dict[str, Ending]) ->
             return False
         if row["kind"] in endings:
             await c.set_context(row["account_id"], row["project_id"])
-            await endings[row["kind"]](c, _ended(row, True))
+            await endings[row["kind"]](c, ended(row, True))
     await _tidy(storage, row)
     return True
 
@@ -288,7 +181,7 @@ async def _attempt(
                 over,
             )
             if state == "failed" and claimed["kind"] in endings:
-                await endings[claimed["kind"]](c, _ended(claimed, True))
+                await endings[claimed["kind"]](c, ended(claimed, True))
         if state == "failed":
             await _tidy(storage, claimed)
 
@@ -334,45 +227,21 @@ async def _run_handler(
             # this attempt's writes.
             raise JobLost()
         if claimed["kind"] in endings:
-            await endings[claimed["kind"]](c, _ended(claimed, False))
+            await endings[claimed["kind"]](c, ended(claimed, False))
         await _tell_audit(c, claimed)
 
 
 async def _tell_audit(c: Conn, claimed: Row) -> None:
     """Tells the self-audit that a job is done. It never changes the job's outcome (B0.9)."""
-    from api import audit
-
     try:
         async with c.savepoint():
-            await audit.job_done(c, claimed["account_id"], claimed["project_id"], claimed["kind"])
+            for part in parts.work():
+                if part.job_done is not None:
+                    await part.job_done(
+                        c, claimed["account_id"], claimed["project_id"], claimed["kind"]
+                    )
     except Exception as error:
         log.warning("server.jobs.event_not_sent kind=%s %s", claimed["kind"], type(error).__name__)
-
-
-def stuck_after(settings: Settings) -> int:
-    """The seconds after its start at which a running job is stuck: an attempt is stopped at
-    `job_seconds`, so one that still runs at twice that is held by nobody."""
-    return settings.job_seconds * 2
-
-
-async def fail_stuck(c: Conn, settings: Settings, job: str) -> bool:
-    """Marks a job failed that is past its limit, and tells its module, as for any failed job
-    (B0.9, a kept repair). False when it is not stuck. A worker still busy with it can no longer
-    finish it: every final write asks for a job that is running."""
-    row = await c.fetchrow(
-        "UPDATE app.jobs SET state = 'failed', lease_until = NULL, finished_at = now(),"
-        " error = 'The job ran past its time limit and was ended.'"
-        " WHERE job_id = $1::uuid AND state = 'running'"
-        " AND started_at < clock_timestamp() - make_interval(secs => $2::integer) RETURNING *",
-        job,
-        stuck_after(settings),
-    )
-    if row is None:
-        return False
-    endings = default_endings()
-    if row["kind"] in endings:
-        await endings[row["kind"]](c, _ended(row, True))
-    return True
 
 
 async def _keep_lease(
@@ -398,12 +267,12 @@ async def _keep_lease(
 
 async def ask_what_is_due(settings: Settings) -> None:
     """Queues the self-audit that is due, if any (B0.9). A fault here stops nothing else."""
-    from api import audit
-
     db = Database(settings.database_url, size=1)
     try:
         await db.open()
-        await audit.queue_due(db, settings)
+        for part in parts.work():
+            if part.queue_due is not None:
+                await part.queue_due(db, settings)
     except Exception as error:
         log.warning("the audits that are due were not asked for type=%s", type(error).__name__)
     finally:
@@ -412,12 +281,12 @@ async def ask_what_is_due(settings: Settings) -> None:
 
 async def forget_old_talks(settings: Settings) -> None:
     """Deletes the words of talks past their time (B0.29 R15). A fault here stops nothing else."""
-    from api.agents import talks
-
     db = Database(settings.database_url, size=1)
     try:
         await db.open()
-        await talks.forget_due(db)
+        for part in parts.work():
+            if part.forget_due is not None:
+                await part.forget_due(db)
     except Exception as error:
         log.warning("old talks were not cleared away type=%s", type(error).__name__)
     finally:

@@ -7,15 +7,19 @@
 //! is never split. Nothing reads a clock or draws a random number: the same document and fonts
 //! give the same bytes every time (R31).
 //!
-//! pdf-writer, ttf-parser and subsetter are used only in this module (R21 as D-159 changes it).
+//! pdf-writer, read-fonts and subsetter are used only in this module (R21 as D-159 changes it).
 
 use std::collections::BTreeMap;
 use std::fmt;
 
 use pdf_writer::types::{CidFontType, FontFlags, SystemInfo, UnicodeCmap};
 use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref, Str};
+use read_fonts::tables::cmap::PlatformId;
+use read_fonts::tables::hmtx::Hmtx;
+use read_fonts::tables::os2::SelectionFlags;
+use read_fonts::types::NameId;
+use read_fonts::{FontRef, ReadError, TableProvider};
 use serde::Deserialize;
-use ttf_parser::Face;
 
 /// Points per mm.
 const PT_PER_MM: f64 = 72.0 / 25.4;
@@ -162,26 +166,106 @@ pub struct Document {
     pub pages: Vec<Page>,
 }
 
+/// A font's letters and measures, read from its tables once.
+struct Face<'a> {
+    font: FontRef<'a>,
+    widths: Hmtx<'a>,
+    units_per_em: u16,
+    /// Left, bottom, right and top of all its letters together.
+    bounds: [i16; 4],
+    ascender: i16,
+    descender: i16,
+    capital_height: i16,
+}
+
+impl<'a> Face<'a> {
+    fn read(data: &'a [u8]) -> Result<Self, ReadError> {
+        let font = FontRef::from_index(data, 0)?;
+        let head = font.head()?;
+        // The range of the OpenType specification. A font with none would give widths without end.
+        if !(16..=16_384).contains(&head.units_per_em()) {
+            return Err(ReadError::MalformedData(
+                "its units per em are out of range",
+            ));
+        }
+        let lines = font.hhea()?;
+        let (mut ascender, mut descender) = (lines.ascender().to_i16(), lines.descender().to_i16());
+        let mut capital_height = None;
+        if let Ok(os2) = font.os2() {
+            // The font says which of its heights count; where it gives none, the other ones do.
+            if os2
+                .fs_selection()
+                .contains(SelectionFlags::USE_TYPO_METRICS)
+            {
+                (ascender, descender) = (os2.s_typo_ascender(), os2.s_typo_descender());
+            } else {
+                let first = |found: [i16; 3]| found.into_iter().find(|&v| v != 0).unwrap_or(0);
+                let win = |v: u16| i16::try_from(v).unwrap_or(i16::MAX);
+                ascender = first([ascender, os2.s_typo_ascender(), win(os2.us_win_ascent())]);
+                descender = first([
+                    descender,
+                    os2.s_typo_descender(),
+                    -win(os2.us_win_descent()),
+                ]);
+            }
+            capital_height = os2.s_cap_height();
+        }
+        Ok(Self {
+            widths: font.hmtx()?,
+            units_per_em: head.units_per_em(),
+            bounds: [head.x_min(), head.y_min(), head.x_max(), head.y_max()],
+            ascender,
+            descender,
+            capital_height: capital_height.unwrap_or(ascender),
+            font,
+        })
+    }
+
+    fn glyph(&self, letter: char) -> Option<u16> {
+        let cmap = self.font.cmap().ok()?;
+        cmap.encoding_records()
+            .iter()
+            // The tables of Unicode: the others number their letters in another way.
+            .filter(|r| match r.platform_id() {
+                PlatformId::Unicode => true,
+                PlatformId::Windows => matches!(r.encoding_id(), 1 | 10),
+                _ => false,
+            })
+            .filter_map(|r| r.subtable(cmap.offset_data()).ok())
+            .filter_map(|table| table.map_codepoint(letter))
+            // Glyph 0 is the box drawn for a letter that is not there.
+            .find(|glyph| glyph.to_u32() != 0)
+            .and_then(|glyph| u16::try_from(glyph.to_u32()).ok())
+    }
+
+    /// The font's name in a document.
+    fn postscript_name(&self) -> Option<String> {
+        let names = self.font.name().ok()?;
+        names
+            .name_record()
+            .iter()
+            .filter(|n| n.name_id() == NameId::POSTSCRIPT_NAME && n.is_unicode())
+            .find_map(|n| Some(n.string(names.string_data()).ok()?.chars().collect()))
+    }
+}
+
 fn parse<'a>(name: &str, data: &'a [u8]) -> Result<Face<'a>, PdfError> {
-    Face::parse(data, 0).map_err(|e| font_error(name, e))
+    Face::read(data).map_err(|e| font_error(name, e))
 }
 
 /// The glyph of each letter of `text`, or the error naming the first letter the font lacks.
 fn glyphs(face: &Face<'_>, name: &str, text: &str) -> Result<Vec<(char, u16)>, PdfError> {
     text.chars()
         .map(|c| {
-            face.glyph_index(c)
-                .map(|g| (c, g.0))
+            face.glyph(c)
+                .map(|g| (c, g))
                 .ok_or_else(|| glyph_error(name, c, text))
         })
         .collect()
 }
 
 fn advance(face: &Face<'_>, glyph: u16) -> f64 {
-    f64::from(
-        face.glyph_hor_advance(ttf_parser::GlyphId(glyph))
-            .unwrap_or(0),
-    )
+    f64::from(face.widths.advance(glyph.into()).unwrap_or(0))
 }
 
 fn width_mm(face: &Face<'_>, name: &str, size_pt: f64, text: &str) -> Result<f64, PdfError> {
@@ -189,7 +273,7 @@ fn width_mm(face: &Face<'_>, name: &str, size_pt: f64, text: &str) -> Result<f64
         .iter()
         .map(|&(_, g)| advance(face, g))
         .sum();
-    Ok(units / f64::from(face.units_per_em()) * size_pt / PT_PER_MM)
+    Ok(units / f64::from(face.units_per_em) * size_pt / PT_PER_MM)
 }
 
 /// The width of `text` set in `font` (TrueType bytes) at `size_pt`, in mm: the sum of the
@@ -495,13 +579,10 @@ pub fn write(document: &Document, fonts: &BTreeMap<String, Vec<u8>>) -> Result<V
         let letter = |k: usize| char::from(b'A' + u8::try_from(k % 26).unwrap_or(0));
         let postscript = u
             .face
-            .names()
-            .into_iter()
-            .find(|n| n.name_id == ttf_parser::name_id::POST_SCRIPT_NAME && n.is_unicode())
-            .and_then(|n| n.to_string())
+            .postscript_name()
             .unwrap_or_else(|| "Font".to_string());
         let base = format!("ARCAZ{}+{postscript}", letter(index));
-        let upem = f64::from(u.face.units_per_em());
+        let upem = f64::from(u.face.units_per_em);
         #[allow(clippy::cast_possible_truncation)]
         let per_mille = |v: f64| (v / upem * 1000.0) as f32;
         let system = SystemInfo {
@@ -531,22 +612,20 @@ pub fn write(document: &Document, fonts: &BTreeMap<String, Vec<u8>>) -> Result<V
         cid_font.widths().consecutive(0, widths);
         cid_font.finish();
 
-        let b = u.face.global_bounding_box();
+        let [left, bottom, right, top] = u.face.bounds;
         pdf.font_descriptor(descriptor)
             .name(Name(base.as_bytes()))
             .flags(FontFlags::NON_SYMBOLIC)
             .bbox(Rect::new(
-                per_mille(f64::from(b.x_min)),
-                per_mille(f64::from(b.y_min)),
-                per_mille(f64::from(b.x_max)),
-                per_mille(f64::from(b.y_max)),
+                per_mille(f64::from(left)),
+                per_mille(f64::from(bottom)),
+                per_mille(f64::from(right)),
+                per_mille(f64::from(top)),
             ))
             .italic_angle(0.0)
-            .ascent(per_mille(f64::from(u.face.ascender())))
-            .descent(per_mille(f64::from(u.face.descender())))
-            .cap_height(per_mille(f64::from(
-                u.face.capital_height().unwrap_or(u.face.ascender()),
-            )))
+            .ascent(per_mille(f64::from(u.face.ascender)))
+            .descent(per_mille(f64::from(u.face.descender)))
+            .cap_height(per_mille(f64::from(u.face.capital_height)))
             .stem_v(80.0)
             .font_file2(file);
 

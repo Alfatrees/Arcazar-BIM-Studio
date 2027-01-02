@@ -10,18 +10,18 @@ history, as the one `rules.attach`, `rules.govern` or `rules.update` command it 
 import json
 import logging
 from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
 from api import core
 from api.config import Settings
 from api.db import Conn
 from api.errors import ApiError
+from api.packed import packed
 from api.rule_sheets import UNAVAILABLE, _json, guarded, not_found, problem
 
 log = logging.getLogger("api.governing")
 
-PACK = Path(__file__).resolve().parents[4] / "packs" / "rule-sheets"
+PACK = packed("rule-sheets")
 SHEETS = PACK / "up"
 PLACE_UNKNOWN = "server.library.place_unknown"
 NO_RULES = "server.library.no_rules"

@@ -37,9 +37,9 @@ from api.agents.profiles import Agent
 from api.core import Model
 from api.db import Conn
 from api.gateway import privacy
-from api.history.store import option_row
-from api.jobs.worker import Ended, JobContext
+from api.jobs.work import Ended, JobContext
 from api.register import fresh
+from api.rows import option_row
 
 log = logging.getLogger("api.fault")
 

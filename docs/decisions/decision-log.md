@@ -4275,3 +4275,16 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 1. The tests listed in `docs/status/B1.md` under "Old tests that become wrong" get the new expected values that the table gives, each in its own package. The two functions nobody uses go with their tests. No other old test is covered: one that is not in the list is asked for by name.
 2. Nothing is paid for the installer. B1.23 makes an unsigned installer, which costs nothing. The owner buys a certificate later if he needs one, and is not asked about it again before that.
 **Consequences.** `docs/status/B1.md`, B1.23.
+
+## D-228: The server stands in layers, and its frame alone knows every module
+
+**Date.** 2027-01-02. **Package.** B1.22. **Decided** by Claude, carrying out R37 of its specification.
+**Context.** Sixteen modules of the server and the agents imported each other in a ring (backlog 37), so a change to one counted as a change to all, and none could be tested alone. What caused it: every route took its services from the file that imports every route; the worker, which knows every kind of job, also held what a job is; and small questions ("is this project mine?") lived in large modules.
+**Decision.**
+1. `server.base`, `server.storage` and `server.history` become modules of their own, below the others. The plan's module map names them.
+2. `services/api/src/api/parts.py` is the one list of the server's parts. The web server and the worker are put together from it. No module imports them.
+3. In the register a module of the server or the agents may not have `also_imports`, a loop in the order fails the check with its names, and the key `group` is gone. The screens keep their `also_imports` for now.
+4. `just test-alone <module>` runs a module's own tests while nothing above it can be loaded. `pytest_through` names its tests that need a module above it; they run with the module as before, only not alone.
+5. Nothing that the server answers changes. Old names that tests and programs import stay where they were.
+**Changed check.** One test of `tests/pipeline-faults/test_before_commit.py` listed the ring as the modules that depend on `server.jobs`. It now lists those that do and those that no longer may. One test of `crates/interop/tests/pdf.rs` measured with ttf-parser, which leaves with R39; it now reads the font's tables by hand. Prakash approved both by name on 2027-01-02 ("Yes, change both").
+**Supersedes.** D-080, for the server.

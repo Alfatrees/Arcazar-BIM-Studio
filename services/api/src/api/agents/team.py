@@ -14,12 +14,12 @@ from api.agents.profiles import Agent
 from api.config import Settings
 from api.core import CoreError
 from api.db import Conn
-from api.history.store import option_row
 from api.jobs.queue import enqueue
 from api.register import fresh
+from api.rows import option_row
 
 if TYPE_CHECKING:
-    from api.web import Services
+    from api.services import Services
 
 OPEN = ("running", "waiting")
 SUPERVISOR = "supervisor"

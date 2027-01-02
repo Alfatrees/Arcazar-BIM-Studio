@@ -25,9 +25,10 @@ from typing import Any, Protocol
 
 import jwt
 
+from api.config import SIGN_IN_SERVICES
+
 ALGORITHMS = ["RS256"]
 LEEWAY_SECONDS = 30
-SIGN_IN_SERVICES = ("cognito", "identity-platform")
 KEY_FETCH_THREADS = 2
 KEY_FETCH_TIMEOUT_SECONDS = 5
 

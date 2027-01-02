@@ -475,7 +475,7 @@ EDGES
 | OR-Tools CP-SAT | A layout problem | Candidate layouts for the core to judge | Not taken (D-189) | Apache-2.0; its ready-built package holds EPL-2.0 parts | No exception to D-003 is needed |
 | PyO3 0.30.1 | — | The Python binding | In use now | MIT or Apache-2.0 | None. The name of the call that releases the GIL in this version is to be confirmed (U-13) |
 | Three.js, behind our renderer interface | Buffers | WebGL2 drawing | In use now | MIT | None |
-| pdf-writer, ttf-parser, subsetter | The template's fonts | PDF output with only the letters used | In use, in `core.interop` only (D-159) | MIT or Apache-2.0 | New: in place of a PDF library on the server |
+| pdf-writer, read-fonts, subsetter | The template's fonts | PDF output with only the letters used | In use, in `core.interop` only (D-159) | MIT or Apache-2.0 | New: in place of a PDF library on the server |
 | krilla, harfrust | — | Text shaping for drawing sheets, if the writer in use is not enough | Candidates | Unverified (U-33) | Read before any use |
 
 **Core connection list.** Rows are cited as "connection N of section 5.1".
@@ -3285,7 +3285,7 @@ Every library sits behind our own interface in `core.interop`. Every licence is 
 | --- | --- | --- | --- | --- | --- | --- |
 | DXF | In (survey, old plans, underlays) and out (drawings) | Own reader and writer | Reads and writes DXF | In use now | Own code | None. The reader is fuzzed and runs sandboxed for uploads |
 | DWG | Undecided | None yet | — | Route decided at B2 entry | LibreDWG is GPL-3.0, forbidden. `acadrust` is MPL-2.0, a candidate only after its provenance is read | No DWG is claimed |
-| PDF | Out (vector) | Own writer on pdf-writer, ttf-parser and subsetter (D-159); krilla and harfrust stay candidates for text shaping | Writes PDF | In use since B0.8 (the report); drawing sheets later | MIT or Apache-2.0; the candidates unverified (U-33) | Read a candidate before any use |
+| PDF | Out (vector) | Own writer on pdf-writer, read-fonts and subsetter (D-159); krilla and harfrust stay candidates for text shaping | Writes PDF | In use since B0.8 (the report); drawing sheets later | MIT or Apache-2.0; the candidates unverified (U-33) | Read a candidate before any use |
 | PDF and DWG sheets from consultants | In, as files in the drawing register | None: stored and referenced, not parsed | — | B2 | — | New (path 1 below) |
 | IFC 4 | In (browser) | web-ifc, in an isolated worker | Reads IFC | B3 | MPL-2.0, unmodified and isolated | Named: browser import |
 | IFC 4 | Validation only (server) | IfcOpenShell | Reads IFC | B3 | LGPL, unmodified, server only | Named: "validation only" narrows plan 11 |
