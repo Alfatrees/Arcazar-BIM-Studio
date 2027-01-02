@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """The two guards that run every night (B0.17).
 
-    daily_guards.py settings [--here]   FF-08: the repository's settings at GitHub are still on
-    daily_guards.py advisories          FF-06: no known fault in the locked libraries
+    daily_guards.py settings [--all | --here]   FF-08: the repository's settings are still on
+    daily_guards.py advisories                  FF-06: no known fault in the locked libraries
 
-GitHub's own key, which the nightly run uses, may not read every setting. A setting it may not
-read is printed as "cannot be read". With `--here` (the owner's sign-in on this computer) that is
-a failure too. A fault is accepted only in `accepted.json`, with a reason and the last day it
+Not every key may read every setting. One it may not read is printed as "cannot be read". With
+`--all` (the nightly run, which holds the owner's read-only key) that is a failure. So it is with
+`--here` (before a merge), but for a setting that the newest nightly reading found on, at most
+30 hours ago (D-224): a cloud session may not read them all itself. A fault is accepted only in `accepted.json`, with a reason and the last day it
 holds; a withdrawn version is never accepted. A source that does not answer is a failure.
 """
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -28,6 +30,9 @@ REPOSITORY = "repos/Alfatrees/Arcazar-BIM-Studio"
 ACCEPTED = Path(__file__).parent / "accepted.json"
 UNREADABLE = object()
 RENEW_BEFORE = timedelta(days=30)
+# One night to the next, and the hours by which GitHub may start a nightly run late.
+FRESH = timedelta(hours=30)
+JOB = "Repository settings"
 # How long a known fault may stay accepted, in days, by its severity (INV-13). No other word is
 # taken, so a slip of the pen never gives a critical fault 90 days.
 LONGEST = {"critical": 2, "high": 7, "moderate": 90, "low": 90, "info": 90, "unmaintained": 90}
@@ -59,6 +64,33 @@ def _github(path: str) -> Any:
     if done.returncode == 0:
         return json.loads(done.stdout) if done.stdout.strip() else {}
     return None if "HTTP 404" in done.stderr else UNREADABLE
+
+
+def _log(job: int) -> str:
+    """What a job printed; nothing when it cannot be read."""
+    return _run("gh", "api", f"{REPOSITORY}/actions/jobs/{job}/logs").stdout
+
+
+def read_at_night(read: Read, log: Callable[[int], str], commit: str, now: datetime) -> set[str]:
+    """The settings that the newest finished nightly reading found on. It counts when it is fresh,
+    passed, and ran on main or on the very commit that is here."""
+    runs = read("/actions/workflows/nightly.yml/runs?per_page=20")
+    for run in _get(runs, "workflow_runs") if isinstance(runs, dict) else []:
+        if run["head_branch"] != "main" and run["head_sha"] != commit:
+            continue
+        jobs = read(f"/actions/runs/{run['id']}/jobs?per_page=100")
+        if not isinstance(jobs, dict):
+            return set()
+        for job in jobs["jobs"]:
+            if job["name"] != JOB or job["status"] != "completed":
+                continue
+            if (
+                job["conclusion"] != "success"
+                or now - datetime.fromisoformat(job["completed_at"]) > FRESH
+            ):
+                return set()
+            return set(re.findall(r"^\S+Z   on {14}(.+?)\s*$", log(job["id"]), re.M))
+    return set()
 
 
 def _get(answer: Any, *keys: str) -> Any:
@@ -112,8 +144,15 @@ def _limit(answer: Any, today: date) -> Any:
     return until - today > RENEW_BEFORE
 
 
-def settings_findings(read: Read, here: bool, today: date, root: Path) -> list[str]:
-    """What is off. What cannot be read is printed, and is a finding only with `here`."""
+def settings_findings(
+    read: Read,
+    here: bool,
+    today: date,
+    root: Path,
+    night: Callable[[], set[str]] = set,
+) -> list[str]:
+    """What is off. What cannot be read is printed, and is a finding only with `here`, unless
+    the nightly reading found it on."""
 
     def equals(value: Any, *wanted: Any) -> Any:
         return UNREADABLE if value is UNREADABLE else value in wanted
@@ -159,8 +198,11 @@ def settings_findings(read: Read, here: bool, today: date, root: Path) -> list[s
         ),
     ]  # fmt: skip
     findings = []
+    at_night = night() if here and any(state is UNREADABLE for _, state in parts) else set()
     for name, state in parts:
         word = "cannot be read" if state is UNREADABLE else "on" if state else "off"
+        if state is UNREADABLE and name in at_night:
+            word = "on, last night"
         print(f"  {word:15} {name}")
         if word == "off" or (here and word == "cannot be read"):
             findings.append(f"{name}: {word}")
@@ -263,11 +305,21 @@ def advisory_findings(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("guard", choices=["settings", "advisories"])
-    parser.add_argument("--here", action="store_true")
+    which = parser.add_mutually_exclusive_group()
+    which.add_argument("--all", action="store_true")
+    which.add_argument("--here", action="store_true")
     args = parser.parse_args()
-    today = datetime.now(UTC).date()
+    now = datetime.now(UTC)
+    today = now.date()
     if args.guard == "settings":
-        return report("settings", settings_findings(_github, args.here, today, ROOT))
+
+        def night() -> set[str]:
+            commit = _run("git", "rev-parse", "HEAD").stdout.strip()
+            return read_at_night(_github, _log, commit, now) if args.here else set()
+
+        return report(
+            "settings", settings_findings(_github, args.all or args.here, today, ROOT, night)
+        )
     return report(
         "known faults",
         advisory_findings(

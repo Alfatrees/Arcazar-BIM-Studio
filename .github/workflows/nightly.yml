@@ -17,17 +17,17 @@ jobs:
   checks:
     uses: ./.github/workflows/checks.yml
 
-  # FF-08: the protections of the repository. This key may not read them all; `just merge` does,
-  # with the owner's sign-in.
+  # FF-08: the protections of the repository, all of them, with the owner's key that may only
+  # read them. `just merge` trusts this reading for 30 hours (D-224).
   settings:
     name: Repository settings
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup
-      - run: just settings
+      - run: just settings --all
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.SETTINGS_READ_KEY }}
 
   # FF-06: known faults in the locked libraries.
   advisories:

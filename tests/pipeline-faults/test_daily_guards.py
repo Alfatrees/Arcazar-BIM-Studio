@@ -148,6 +148,99 @@ def test_the_public_answer_without_the_security_part_cannot_be_read(capsys):
     assert capsys.readouterr().out.count("cannot be read") == 3
 
 
+NOW = datetime(2026, 12, 24, 12, 0, tzinfo=UTC)
+PRINTED = """2026-12-24T01:24:20.1234567Z   on              secret scanning
+2026-12-24T01:24:20.1234568Z   cannot be read  code scanning
+2026-12-24T01:24:20.1234569Z   off             push protection
+"""
+
+
+def _night(log: str = PRINTED, commit: str = "other", **job: Any) -> set[str]:
+    """What the nightly reading vouches for, with one run and its job changed as planted."""
+    run = {"id": 7, "head_branch": job.pop("branch", "main"), "head_sha": "abc"}
+    made = {
+        "id": 9,
+        "name": "Repository settings",
+        "status": "completed",
+        "conclusion": "success",
+        "completed_at": "2026-12-24T01:24:25Z",
+        **job,
+    }
+    answers = {
+        "/actions/workflows/nightly.yml/runs?per_page=20": {"workflow_runs": [run]},
+        "/actions/runs/7/jobs?per_page=100": {"jobs": [made]},
+    }
+    return guards.read_at_night(
+        lambda path: answers.get(path, guards.UNREADABLE), lambda _: log, commit, NOW
+    )
+
+
+def test_a_setting_unread_here_is_taken_from_a_fresh_nightly_reading(capsys):
+    assert _night() == {"secret scanning"}
+    answers = _with("", "security_and_analysis", value=guards.UNREADABLE)
+    found = guards.settings_findings(
+        lambda path: answers.get(path, guards.UNREADABLE), True, TODAY, guards.ROOT, _night
+    )
+    assert found == [
+        "push protection: cannot be read",
+        "Dependabot security updates: cannot be read",
+    ]
+    assert "on, last night  secret scanning" in capsys.readouterr().out
+
+
+def test_a_setting_that_is_off_here_stays_off_whatever_the_night_said():
+    answers = _with("", "security_and_analysis", "secret_scanning", "status", value="disabled")
+    answers["/code-scanning/default-setup"] = guards.UNREADABLE
+    found = guards.settings_findings(
+        lambda path: answers.get(path, guards.UNREADABLE),
+        True,
+        TODAY,
+        guards.ROOT,
+        lambda: {"secret scanning", "code scanning"},
+    )
+    assert found == ["secret scanning: off"]
+
+
+@pytest.mark.parametrize(
+    "planted",
+    [
+        {"completed_at": "2026-12-23T05:59:00Z"},
+        {"conclusion": "failure"},
+        {"conclusion": "cancelled"},
+        {"status": "in_progress", "conclusion": None},
+        {"name": "Another job"},
+        {"branch": "elsewhere"},
+        {"log": ""},
+    ],
+)
+def test_an_old_red_or_foreign_nightly_reading_vouches_for_nothing(planted):
+    assert _night(**planted) == set()
+
+
+def test_a_reading_on_the_commit_to_be_merged_counts():
+    assert _night(branch="elsewhere", commit="abc") == {"secret scanning"}
+
+
+def test_a_newer_red_reading_is_not_passed_over_for_an_older_green_one():
+    jobs = [
+        {
+            "id": n,
+            "name": "Repository settings",
+            "status": "completed",
+            "conclusion": conclusion,
+            "completed_at": "2026-12-24T01:24:25Z",
+        }
+        for n, conclusion in ((1, "failure"), (2, "success"))
+    ]
+    runs = [{"id": n, "head_branch": "main", "head_sha": "abc"} for n in (1, 2)]
+    answers: dict[str, Any] = {
+        "/actions/workflows/nightly.yml/runs?per_page=20": {"workflow_runs": runs},
+        "/actions/runs/1/jobs?per_page=100": {"jobs": jobs[:1]},
+        "/actions/runs/2/jobs?per_page=100": {"jobs": jobs[1:]},
+    }
+    assert guards.read_at_night(answers.__getitem__, lambda _: PRINTED, "", NOW) == set()
+
+
 @pytest.mark.parametrize(("days", "count"), [(29, 1), (30, 1), (31, 0), (-1, 1)])
 def test_the_interaction_limit_is_renewed_in_time(days, count):
     until = datetime(2026, 12, 24, 12, tzinfo=UTC) + timedelta(days=days)
@@ -335,5 +428,6 @@ def test_a_source_that_does_not_answer_is_a_failure(which, bad):
 
 def test_both_guards_run_every_night(root):
     nightly = (root / ".github" / "workflows" / "nightly.yml").read_text(encoding="utf-8")
-    assert "just settings" in nightly
+    assert "just settings --all" in nightly
+    assert "GH_TOKEN: ${{ secrets.SETTINGS_READ_KEY }}" in nightly
     assert "just advisories" in nightly
