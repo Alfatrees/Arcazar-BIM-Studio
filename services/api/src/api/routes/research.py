@@ -10,8 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from api.agents import refuse_off
 from api.errors import NotFound, identity
 from api.jobs.queue import enqueue
-from api.routes import Signed
-from api.web import services
+from api.routes import Signed, services
 
 router = APIRouter()
 

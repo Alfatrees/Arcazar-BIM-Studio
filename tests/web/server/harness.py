@@ -27,6 +27,7 @@ folders left by a forced stop are removed at the next start.
 """
 
 import argparse
+import asyncio
 import base64
 import dataclasses
 import json
@@ -88,10 +89,17 @@ TOKEN_SECONDS = 12 * 3600
 MODEL = Path(__file__).with_name("model.json")
 
 
-def build(settings: Any, issuer: Any, web: Path | None, admin: str | None = None) -> Asgi:
+def build(
+    settings: Any,
+    issuer: Any,
+    web: Path | None,
+    admin: str | None = None,
+    people: str | None = None,
+) -> Asgi:
     """The harness application: the real server under `/api/`, the development routes, and the
     web application. `settings` are the server's; `issuer` is a `LocalIssuer`. `admin` is the way
-    into a throw-away database, for the planted faults; without it none can be planted."""
+    into a throw-away database, for the planted faults; without it none can be planted. `people` is
+    the way to the names of everyone known, which the server's own login cannot read."""
     from api.accounts import sign_in
     from api.auth.tokens import TokenError
     from api.errors import ApiError, identity
@@ -140,6 +148,20 @@ def build(settings: Any, issuer: Any, web: Path | None, admin: str | None = None
             return f"{PERSON_RULE} A space at the end is not allowed."
         return None
 
+    signed_in: set[str] = set()
+
+    def known_as(person: str) -> str | None:
+        """The known name that `person` differs from only in capitals, if `person` itself is not
+        known (B1.22 R38). Two such people made before this rule are both known, and sign in."""
+        names = set(signed_in)
+        if people is not None:
+            found = run_sql(
+                people, "SELECT subject FROM app.users WHERE lower(subject) = $1", person.lower()
+            )
+            names |= {row["subject"] for row in found}
+        alike = sorted(n for n in names if n.lower() == person.lower())
+        return alike[0] if alike and person not in alike else None
+
     def refusal(status: int, code: str, message: str) -> JSONResponse:
         return JSONResponse({"error": {"code": code, "message": message}}, status_code=status)
 
@@ -148,6 +170,15 @@ def build(settings: Any, issuer: Any, web: Path | None, admin: str | None = None
         refused = person_refusal(body.person)
         if refused is not None:
             return refusal(422, "invalid_person", refused)
+        known = await asyncio.to_thread(known_as, body.person)
+        if known is not None:
+            return refusal(
+                409,
+                "person_known",
+                f'"{known}" is known here, and differs only in capitals. Sign in as "{known}",'
+                " or choose another name.",
+            )
+        signed_in.add(body.person)
         # The account is found by the name itself (the token's subject); the address only has to
         # be a valid one, so its spaces become hyphens.
         token = issuer.token(
@@ -311,8 +342,6 @@ def build(settings: Any, issuer: Any, web: Path | None, admin: str | None = None
     async def planted(request: Request, body: PlantBody) -> Response:
         """B0.9: a new project of the signed-in person with the faults of its section 8, each
         planted as the server's tests plant it, in the order given."""
-        import asyncio
-
         if admin is None:
             return refusal(404, "no_faults", "Faults are planted in a throw-away database only.")
         token = request.headers.get("authorization", "").partition(" ")[2]
@@ -361,8 +390,6 @@ HANGING: set[str] = set()
 
 def plant_checks(project: str) -> None:
     """A check of the self-audit that raises and one that never ends, for `project` alone."""
-    import asyncio
-
     from api.audit import registry
 
     async def raises(look: Any) -> Any:
@@ -554,7 +581,6 @@ def run_jobs(settings: Any, pause_s: float = 1.0) -> None:
     """Asks for the self-audits that are due and runs waiting jobs, then looks again after `pause_s`, until the program ends. A failure
     of one round is logged by type and the next round goes on: a job's own fault is already
     recorded on the job by the worker."""
-    import asyncio
     import logging
 
     from api.jobs.worker import ask_what_is_due, run_pending
@@ -635,7 +661,7 @@ def main() -> int:
         )
         return 2
     database = None if options.local else Database()
-    admin = None
+    admin = people = None
     try:
         # B0.8 module E: the jobs (reports, research) run here, as the worker's own login, as
         # the worker runs beside the server in a deployment (D-037).
@@ -643,7 +669,7 @@ def main() -> int:
             settings = database.settings()
             seal = base64.b64encode(os.urandom(32)).decode()
             worker_url = database.cluster.dsn(database.name, "arcazar_worker")
-            admin = database.cluster.dsn(database.name)
+            admin = people = database.cluster.dsn(database.name)
             # B0.29: a key typed in a test reaches this stand-in and never a real provider.
             settings = dataclasses.replace(settings, provider_url=Provider().url)
         else:
@@ -654,6 +680,7 @@ def main() -> int:
             # B0.29 R4: from the computer's own secret store.
             seal = localdb.seal_key()
             worker_url = local.dsn("arcazar_worker")
+            people = local.dsn()
         # B0.7 module D: the agents work with the scripted test model, which the screen names as
         # such. It calls nothing outside this computer and costs nothing.
         settings = dataclasses.replace(
@@ -670,7 +697,7 @@ def main() -> int:
             settings = dataclasses.replace(
                 settings, ai_provider="claude-code", run_tokens=1_500_000, ai_seconds=300.0
             )
-        app = build(settings, LocalIssuer(ISSUER, AUDIENCE), options.web, admin)
+        app = build(settings, LocalIssuer(ISSUER, AUDIENCE), options.web, admin, people)
         threading.Thread(
             target=run_jobs,
             # A check that never ends is given up soon, so that V22 does not wait a minute.

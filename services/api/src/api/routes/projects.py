@@ -7,8 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from api import projects
 from api.errors import identity
-from api.routes import Signed
-from api.web import services
+from api.routes import Signed, services
+from api.rows import one
 
 router = APIRouter()
 
@@ -59,7 +59,7 @@ async def create_project(request: Request, account: Signed, body: NewProject) ->
 async def open_project(request: Request, account: Signed, project: str) -> dict[str, Any]:
     project = identity(project)
     async with services(request).db.tx(account.account, project) as c:
-        return {"project": projects.shown(await projects.one(c, project))}
+        return {"project": projects.shown(await one(c, project))}
 
 
 @router.patch("/projects/{project}")

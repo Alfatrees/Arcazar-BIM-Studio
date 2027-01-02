@@ -10,9 +10,8 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from api.agents import AgentError, ailog, servers, talks, team
 from api.errors import NotFound, identity
 from api.gateway import privacy, spending
-from api.projects import one
-from api.routes import Signed
-from api.web import services
+from api.routes import Signed, services
+from api.rows import one
 
 router = APIRouter()
 

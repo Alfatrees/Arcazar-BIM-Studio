@@ -18,11 +18,10 @@ from api.core import Model
 from api.db import Conn
 from api.errors import ApiError, NotFound, identity
 from api.gateway import ledger, spending
-from api.history.store import option_row
-from api.projects import one
 from api.register import fresh
-from api.routes import Signed
-from api.web import services
+from api.routes import Signed, services
+from api.routes.agent_common import TEXT, on
+from api.rows import one, option_row
 
 router = APIRouter()
 FORGOTTEN = "A talk whose words were deleted"
@@ -30,9 +29,6 @@ FRAME = [80.0, 60.0]  # the drawing of an option's card, mm
 
 
 # Any text but the one character that the database cannot hold.
-TEXT = r"^[^\x00]*$"
-
-
 class Asked(BaseModel):
     model_config = ConfigDict(extra="forbid")
     blocks: int | None = Field(None, ge=1, le=6)
@@ -76,11 +72,6 @@ class CallBody(BaseModel):
     call: int = Field(ge=1, le=1_000)
     tool: str = Field(min_length=1, max_length=100)
     arguments: dict[str, Any]
-
-
-def on(request: Request, account: Signed) -> None:
-    if agents.is_off(services(request).settings, account.account):
-        raise agents.switched_off()
 
 
 def _run(value: str) -> str:

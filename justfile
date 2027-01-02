@@ -132,6 +132,10 @@ pictures *args: build-wasm
 test-module id *flags:
     uv run python tools/modules/modules.py test {{ id }} {{ flags }}
 
+# A server module's own Python tests, while no module that depends on it can be loaded (B1.22).
+test-alone id:
+    uv run python tools/modules/modules.py alone {{ id }}
+
 modules:
     uv run python tools/modules/modules.py check
 

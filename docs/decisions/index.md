@@ -225,3 +225,4 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-225 | 2027-01-02 | B1.22 and B1.3 begin before the owner's last looks at B1.31 |  |
 | D-226 | 2027-01-02 | A share of 0 that can be bought stands where the sheet gives nothing above the base |  |
 | D-227 | 2027-01-02 | The named old tests may be changed, and no certificate is bought |  |
+| D-228 | 2027-01-02 | The server stands in layers, and its frame alone knows every module |  |

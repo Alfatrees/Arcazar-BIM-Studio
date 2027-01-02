@@ -10,9 +10,8 @@ from urllib.parse import quote
 from fastapi import APIRouter, Query, Request, Response
 
 from api.errors import ApiError, NotFound, identity
-from api.routes import Signed
+from api.routes import Signed, services
 from api.storage import project_path
-from api.web import services
 
 router = APIRouter()
 

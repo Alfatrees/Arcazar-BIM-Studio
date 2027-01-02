@@ -219,8 +219,8 @@ class Local:
         again inside that transaction, as the server's rebuild route does, so a change stored
         since `options` was read is included and none lands half-way (review of the close)."""
         from api.db import Database
-        from api.history.store import option_row
         from api.library import store_standard
+        from api.rows import option_row
         from api.storage import make_storage
 
         settings = self.settings(issuer="local", audience="local")

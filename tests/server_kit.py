@@ -359,6 +359,75 @@ def create_project(caller: Caller, name: str) -> str:
     return project
 
 
+@dataclass
+class BareProject:
+    """A project with its option, written straight into the database: for the tests of a module
+    that stands below the one that makes projects (B1.22 R37)."""
+
+    account: str
+    person: str
+    project: str
+    option: str
+
+
+def bare_project(env: ServerEnv) -> BareProject:
+    made = BareProject(*(secrets.token_hex(16) for _ in range(4)))
+    env.admin(
+        "INSERT INTO app.users (account_id, user_id, subject, email, display_name)"
+        " VALUES ($1::uuid, $2::uuid, $3, '', '')",
+        made.account,
+        made.person,
+        made.person,
+    )
+    env.admin(
+        "INSERT INTO app.projects (account_id, project_id, name, location_summary, current_option)"
+        " VALUES ($1::uuid, $2::uuid, 'Bare', '', $3::uuid)",
+        made.account,
+        made.project,
+        made.option,
+    )
+    env.admin(
+        "INSERT INTO app.options (account_id, project_id, option_id, name)"
+        " VALUES ($1::uuid, $2::uuid, $3::uuid, 'Main')",
+        made.account,
+        made.project,
+        made.option,
+    )
+    return made
+
+
+def in_project(env: ServerEnv, at: BareProject, work: Callable[[Any], Any]) -> Any:
+    """Runs `work(connection)` inside the project, as the server does; returns its answer."""
+    from api.db import Database
+
+    async def go() -> Any:
+        db = Database(env.settings().database_url)
+        await db.open()
+        try:
+            async with db.tx(at.account, at.project) as c:
+                return await work(c)
+        finally:
+            await db.close()
+
+    return asyncio.run(go())
+
+
+def pinned_project(env: ServerEnv, at: BareProject) -> Any:
+    """Pins the standard catalogue to the project; returns the store and the empty model."""
+    from api import library
+    from api.storage import make_storage
+
+    settings = env.settings()
+    storage = make_storage(settings.storage, "")
+
+    async def make(c: Any) -> Any:
+        standard = await library.store_standard(storage, settings)
+        await library.pin_new(c, at.account, at.project, standard)
+        return await library.open_pinned(c, storage, at.project, at.option)
+
+    return storage, in_project(env, at, make)
+
+
 def approve(caller: Caller, project: str, option: str | None = None) -> str:
     """A person's approval of the rebuild of the elements table (B0.13 R16); returns its id."""
     body = {"action": "register.rebuild", **({"option": option} if option else {})}

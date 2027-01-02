@@ -16,13 +16,14 @@ from functools import lru_cache
 from typing import Any
 
 from api.governing import PACK
+from api.packed import packed
 from api.rule_sheets import problem
 
 log = logging.getLogger("api.questions")
 
 QUESTIONS = PACK / "questions" / "up.json"
 LISTED_ORDERS = PACK / "orders.json"
-ORDERS = PACK.parents[1] / "data" / "packs" / "orders"
+ORDERS = packed("orders")
 ORDER_NOT_FOUND = "server.library.order_not_found"
 
 J = dict[str, Any]

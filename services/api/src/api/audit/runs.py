@@ -12,7 +12,7 @@ from api.db import Conn, Database
 from api.jobs.queue import enqueue
 
 if TYPE_CHECKING:
-    from api.jobs.worker import Ended, JobContext
+    from api.jobs.work import Ended, JobContext
 
 MODULE = "server.audit"
 # The keys of the project's locks: one audit at a time, and one asking for an audit.

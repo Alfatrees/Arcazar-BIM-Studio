@@ -7,7 +7,12 @@ from fastapi import Depends, Request
 
 from api.accounts import Account, sign_in
 from api.errors import ApiError
-from api.web import services
+from api.services import Services
+
+
+def services(request: Request) -> Services:
+    found: Services = request.app.state.services
+    return found
 
 
 async def session(request: Request) -> Account:

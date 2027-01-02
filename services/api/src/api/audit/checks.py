@@ -20,7 +20,7 @@ from api.audit.registry import (
 from api.core import CoreError, engine_version
 from api.errors import ApiError
 from api.history import repair as history
-from api.jobs.worker import fail_stuck, stuck_after
+from api.jobs.work import fail_stuck, stuck_after
 from api.register import Requester
 
 TABLE = "elements table"

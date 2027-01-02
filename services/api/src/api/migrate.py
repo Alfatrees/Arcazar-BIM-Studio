@@ -22,8 +22,9 @@ from pathlib import Path
 from typing import Any
 
 from api.db import connect
+from api.packed import packed
 
-FOLDER = Path(__file__).resolve().parents[4] / "infra" / "migrations"
+FOLDER = packed("migrations")
 
 # The runner's one advisory lock, a fixed key ("Arcz" in ASCII). Held for the whole run.
 LOCK_KEY = 0x4172637A

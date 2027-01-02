@@ -24,12 +24,12 @@ from api.db import Conn, LockTimeout, Row
 from api.errors import ApiError
 from api.history.store import append, now_ms
 from api.jobs.queue import enqueue
-from api.jobs.worker import JobFault
+from api.jobs.work import JobFault
 from api.storage import Storage, StorageError
 
 if TYPE_CHECKING:
-    from api.jobs.worker import Ended, JobContext
-    from api.web import Services
+    from api.jobs.work import Ended, JobContext
+    from api.services import Services
 
 GONE = "The fault is gone. Nothing had to be repaired"
 STEP_WORDS = {

@@ -14,7 +14,7 @@ geom2d = { path = "../geom2d" }
 # switches it on for the server.
 pdf-writer = { workspace = true, optional = true }
 subsetter = { workspace = true, optional = true }
-ttf-parser = { workspace = true, optional = true }
+read-fonts = { workspace = true, optional = true }
 # The tables (B0.15): `files` reads and writes them; without it only their types are there.
 miniz_oxide = { workspace = true, optional = true }
 quick-xml = { workspace = true, optional = true }
@@ -23,7 +23,7 @@ schemars = { workspace = true, optional = true }
 
 [features]
 default = ["pdf", "files"]
-pdf = ["dep:pdf-writer", "dep:subsetter", "dep:ttf-parser"]
+pdf = ["dep:pdf-writer", "dep:subsetter", "dep:read-fonts"]
 files = ["dep:miniz_oxide", "dep:quick-xml"]
 schema = ["dep:schemars"]
 

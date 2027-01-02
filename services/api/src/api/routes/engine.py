@@ -9,8 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from api import core
 from api.errors import ApiError, NotFound, identity
-from api.routes import Signed
-from api.web import services
+from api.routes import Signed, services
 
 router = APIRouter()
 

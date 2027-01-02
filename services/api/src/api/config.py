@@ -8,13 +8,14 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from api.auth.seal import key_of
-from api.auth.tokens import SIGN_IN_SERVICES
 from api.jobs.waker import valid as waker_valid
 
 # The AI providers the environment may name: none, or the fake model of the tests (B0.6). The
 # owner's own Claude plan, "claude-code", is not among them: only the start command on this
 # computer switches it on (B0.25).
 AI_PROVIDERS = ("", "fake")
+# The sign-in services whose ID tokens are accepted.
+SIGN_IN_SERVICES = ("cognito", "identity-platform")
 HERE = ("127.0.0.1", "localhost", "::1")
 
 
