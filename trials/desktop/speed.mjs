@@ -6,7 +6,9 @@
  *
  * The same data folder, page and size in both; each is measured twice, in turn, for eight seconds.
  */
-import { join } from "node:path";
+import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 import {
   WINDOWS,
@@ -17,6 +19,7 @@ import {
   open,
   server,
   sleep,
+  until,
 } from "./app.mjs";
 
 const [, data, evidence, ...rest] = process.argv.slice(2);
@@ -67,6 +70,9 @@ async function measure(page, address, project) {
   await page.getByRole("menuitemradio", { name: "3D", exact: true }).click();
   const view = page.locator("[data-view3d][data-ready]");
   await view.waitFor({ timeout: 300_000 });
+  // A browser that cannot draw the model is quick at showing nothing.
+  const refused = page.getByText("This browser cannot draw the 3D view");
+  if (await refused.isVisible()) throw new Error("the 3D view is not drawn");
   await sleep(5000);
   const box = await view.boundingBox();
   const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
@@ -106,25 +112,52 @@ async function measure(page, address, project) {
   });
   return {
     median: gaps[Math.floor(gaps.length / 2)],
+    mean: gaps.reduce((sum, g) => sum + g, 0) / gaps.length,
     frames: gaps.length,
     size,
     drawn,
   };
 }
 
+/**
+ * Edge as a person's click starts it. Playwright's own start changes how Edge draws: once with a
+ * slower way, once with none at all, so neither may stand beside the window.
+ */
+async function edge_() {
+  const profile = join(evidence, "..", `edge-${Date.now()}`);
+  const edge = spawn(
+    join(
+      process.env["ProgramFiles(x86)"],
+      "Microsoft/Edge/Application/msedge.exe",
+    ),
+    [
+      "--remote-debugging-port=0",
+      `--user-data-dir=${resolve(profile)}`,
+      "--no-first-run",
+      "--start-maximized",
+      "about:blank",
+    ],
+    { stdio: "ignore" },
+  );
+  const told = await until("Edge", () =>
+    readFileSync(join(profile, "DevToolsActivePort"), "utf-8"),
+  );
+  const browser = await chromium.connectOverCDP(
+    `http://127.0.0.1:${told.split("\n")[0]}`,
+  );
+  return { browser, stop: () => edge.kill() };
+}
+
 async function inBrowser(size, project, name) {
   const { address, stop } = await server(data);
-  const browser = await chromium.launch(
-    WINDOWS
-      ? {
-          channel: "msedge",
-          headless: false,
-          // Playwright gives Edge a slower way to draw; this is the one that the window takes.
-          ignoreDefaultArgs: ["--enable-unsafe-swiftshader"],
-          args: ["--start-maximized", "--use-angle=d3d11"],
-        }
-      : { executablePath: process.env.ARCAZAR_CHROMIUM },
-  );
+  const { browser, stop: stopBrowser } = WINDOWS
+    ? await edge_()
+    : {
+        browser: await chromium.launch({
+          executablePath: process.env.ARCAZAR_CHROMIUM,
+        }),
+        stop: () => undefined,
+      };
   const page = await besides(browser, {
     viewport: { width: size[0], height: size[1] },
     deviceScaleFactor: size[2],
@@ -132,6 +165,7 @@ async function inBrowser(size, project, name) {
   const found = await measure(page, address, project);
   await page.screenshot({ path: join(evidence, `${name}.png`) });
   await browser.close();
+  stopBrowser();
   await stop();
   return found;
 }
@@ -159,9 +193,12 @@ for (const turn of [1, 2]) {
 }
 const middle = (all) => all.reduce((sum, m) => sum + m.median, 0) / all.length;
 const ratio = middle(window_) / middle(edge);
+// Two ways to draw cannot be compared.
+const ways = new Set([...window_, ...edge].map((m) => m.drawn));
+const alike = ways.size === 1 && !ways.has("unknown");
 end(
   evidence,
   "speed.json",
-  { boxes: BOXES, window: window_, edge, ratio },
-  ratio <= 1.1,
+  { boxes: BOXES, window: window_, edge, ratio, drawn_alike: alike },
+  alike && ratio <= 1.1,
 );

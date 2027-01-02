@@ -149,7 +149,9 @@ def test_v8_a_name_in_windows_older_letters_is_read(
     monkeypatch.setattr("localdb.folder.sys.platform", "win32")
     monkeypatch.setattr("localdb.folder.subprocess.run", windows)
     only_this_person(tmp_path)
-    assert "*S-1-5-21-7-8-9-1001:(OI)(CI)F" in asked[1]
+    # What stood on the folder itself goes first, such as the administrators.
+    assert asked[1][-1] == "/reset"
+    assert "*S-1-5-21-7-8-9-1001:(OI)(CI)F" in asked[2]
 
 
 @pytest.mark.database

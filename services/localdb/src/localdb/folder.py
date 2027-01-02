@@ -164,16 +164,18 @@ def only_this_person(folder: Path) -> None:
     ).stdout
     person = told.strip().rsplit(b",", 1)[1].strip(b'"').decode("ascii")
     everything = "(OI)(CI)F"
-    done = subprocess.run(
-        ["icacls", str(folder), "/inheritance:r"]
-        + ["/grant:r", f"*{person}:{everything}", "/grant:r", f"*S-1-5-18:{everything}"],
-        capture_output=True,
-        check=False,
-    )
-    if done.returncode != 0:
-        raise FolderError(
-            "bad_place", "This folder cannot hold your projects: its rights cannot be set."
-        )
+    # First back to what it inherits: below a folder that hands nothing down, Windows names the
+    # administrators on the new folder itself, and ending the inheritance would leave them there.
+    for change in (
+        ["/reset"],
+        ["/inheritance:r", "/grant:r", f"*{person}:{everything}"]
+        + ["/grant:r", f"*S-1-5-18:{everything}"],
+    ):
+        done = subprocess.run(["icacls", str(folder), *change], capture_output=True, check=False)
+        if done.returncode != 0:
+            raise FolderError(
+                "bad_place", "This folder cannot hold your projects: its rights cannot be set."
+            )
 
 
 def _free(port: int) -> bool:

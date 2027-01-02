@@ -65,12 +65,14 @@ const unsent = (page, n) =>
   page.locator(
     `[data-control="top-bar.top-bar.save-state"][data-unsent="${n}"]`,
   );
+const siteButton = (page) =>
+  page.locator(".rail").getByRole("button", { name: /^Site/ });
 const plan = (page) => page.locator("[data-plan][data-ready]");
 
 async function sides(page, address) {
   await page.goto(`${address}/projects/${project}`);
   await plan(page).waitFor({ timeout: 60_000 });
-  await page.locator(".rail").getByRole("button", { name: /^Site/ }).click();
+  await siteButton(page).click();
   await side(page, "Side").waitFor();
 }
 
@@ -84,6 +86,8 @@ async function change(page, role, ms = 30_000) {
   await page.reload();
   await answer;
   await plan(page).waitFor({ timeout: ms });
+  // A page that is read anew opens without its panels.
+  if (!(await side(page, role).isVisible())) await siteButton(page).click();
   await side(page, role).waitFor();
   return side(page, role).isChecked();
 }
@@ -167,6 +171,9 @@ try {
 
   const file = join(homedir(), "Downloads", "arcazar-trial.txt");
   rmSync(file, { force: true });
+  // Playwright takes every download to itself; this gives them back to the window.
+  const control = await (await looked("pages")).newBrowserCDPSession();
+  await control.send("Browser.setDownloadBehavior", { behavior: "default" });
   await page.evaluate(() => {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob(["kept"]));
@@ -296,6 +303,10 @@ try {
     false,
     String(error).split("\n").slice(0, 4).join(" "),
   );
+  await pages()
+    .then(([p]) => p.screenshot({ path: join(evidence, "fault.png") }))
+    .catch(() => undefined);
+  await closeAll().catch(() => undefined);
 }
 check("no program of ours is left", leftOver() === 0, leftOver());
 end(
