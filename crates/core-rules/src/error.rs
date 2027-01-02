@@ -43,7 +43,7 @@ impl RuleError {
     pub fn no_rule(key: &str) -> Self {
         Self::new(
             "no_rule",
-            format!("No rule on this sheet applies to {key} for this site"),
+            format!("No rule of this sheet applies to {key} for this site"),
         )
     }
 
