@@ -14,6 +14,7 @@ use std::fmt;
 
 use pdf_writer::types::{CidFontType, FontFlags, SystemInfo, UnicodeCmap};
 use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref, Str};
+use read_fonts::tables::cmap::PlatformId;
 use read_fonts::tables::hmtx::Hmtx;
 use read_fonts::tables::os2::SelectionFlags;
 use read_fonts::types::NameId;
@@ -181,6 +182,12 @@ impl<'a> Face<'a> {
     fn read(data: &'a [u8]) -> Result<Self, ReadError> {
         let font = FontRef::from_index(data, 0)?;
         let head = font.head()?;
+        // The range of the OpenType specification. A font with none would give widths without end.
+        if !(16..=16_384).contains(&head.units_per_em()) {
+            return Err(ReadError::MalformedData(
+                "its units per em are out of range",
+            ));
+        }
         let lines = font.hhea()?;
         let (mut ascender, mut descender) = (lines.ascender().to_i16(), lines.descender().to_i16());
         let mut capital_height = None;
@@ -215,8 +222,20 @@ impl<'a> Face<'a> {
     }
 
     fn glyph(&self, letter: char) -> Option<u16> {
-        let found = self.font.cmap().ok()?.map_codepoint(letter)?;
-        u16::try_from(found.to_u32()).ok()
+        let cmap = self.font.cmap().ok()?;
+        cmap.encoding_records()
+            .iter()
+            // The tables of Unicode: the others number their letters in another way.
+            .filter(|r| match r.platform_id() {
+                PlatformId::Unicode => true,
+                PlatformId::Windows => matches!(r.encoding_id(), 1 | 10),
+                _ => false,
+            })
+            .filter_map(|r| r.subtable(cmap.offset_data()).ok())
+            .filter_map(|table| table.map_codepoint(letter))
+            // Glyph 0 is the box drawn for a letter that is not there.
+            .find(|glyph| glyph.to_u32() != 0)
+            .and_then(|glyph| u16::try_from(glyph.to_u32()).ok())
     }
 
     /// The font's name in a document.

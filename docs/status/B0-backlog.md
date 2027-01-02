@@ -39,7 +39,7 @@ Sorted again on 2 January 2027 for the new plan (D-213). Every number from 1 to 
 | B1.18 | 21, 167 | No work lost |
 | B1.19 | 179 | Templates |
 | B1.31 | 8, 38, 58, 74, 146, 149 | The pipeline, mended before several sessions merge side by side (D-220) |
-| B1.22 | 37, 41, 97, 139a | The server's start, its modules and libraries. 139a, the letter-reading library, is replaced first of all: its last day is 23 March 2027 |
+| B1.22 | 37, 41, 97, 139a | The server's start, its modules and libraries. 139a, the letter-reading library, is replaced (done 2027-01-02, D-228) |
 | B1.23 | 17, 35, 120 | The installed application: start-up time, background work, files left behind |
 | B1.21 | 1, 2, 3, 4, 5, 6, 7, 14, 15, 69, 76, 86, 104, 139b | Tools of the build and the pipeline; each may be repaired earlier, with the first change that touches it |
 | B1.20, only if hosting is ordered | 19, 20, 31, 33, 59, 127b, 128a, 138a, 164 | What only a hosted service needs |

@@ -270,3 +270,29 @@ fn a_document_reads_from_json() {
     .expect("read");
     assert!(pdf::write(&doc, &fonts()).is_ok());
 }
+
+#[test]
+fn a_font_without_a_size_of_its_letters_is_refused() {
+    // B1.22: 0 would give a text without end.
+    let mut font = geist();
+    let at = table(&font, b"head") + 18;
+    for units in [0_u16, 15, 16_385] {
+        font[at..at + 2].copy_from_slice(&units.to_be_bytes());
+        let error = pdf::text_width(&font, 9.0, "a").expect_err("refused");
+        assert_eq!(error.code, "core.interop.pdf_font");
+    }
+}
+
+#[test]
+fn a_letter_known_only_outside_unicode_counts_as_lacking() {
+    // Each record of the table of letters is given to the old Macintosh, which numbers its
+    // letters in another way.
+    let mut font = geist();
+    let cmap = table(&font, b"cmap");
+    for i in 0..usize::from(number(&font, cmap + 2)) {
+        let at = cmap + 4 + 8 * i;
+        font[at..at + 4].copy_from_slice(&[0, 1, 0, 0]);
+    }
+    let error = pdf::text_width(&font, 9.0, "a").expect_err("refused");
+    assert_eq!(error.code, "core.interop.pdf_glyph");
+}

@@ -28,7 +28,6 @@ FORGOTTEN = "A talk whose words were deleted"
 FRAME = [80.0, 60.0]  # the drawing of an option's card, mm
 
 
-# Any text but the one character that the database cannot hold.
 class Asked(BaseModel):
     model_config = ConfigDict(extra="forbid")
     blocks: int | None = Field(None, ge=1, le=6)

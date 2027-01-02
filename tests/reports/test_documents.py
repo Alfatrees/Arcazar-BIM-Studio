@@ -490,6 +490,21 @@ def test_v21_the_pdf_crates_are_used_only_in_the_core_writer():
     assert found == []
 
 
+def test_b122_the_crate_that_reads_letters_is_used_only_in_the_core_writer():
+    # B1.22 R39: read-fonts stands where ttf-parser stood, under the same rule as the crates above.
+    writer = ROOT / "crates/interop/src/pdf.rs"
+    assert "read_fonts::" in writer.read_text(encoding="utf-8")
+    for path in (ROOT / "crates").rglob("*.rs"):
+        if "target" not in path.parts and path != writer and "tests" not in path.parts:
+            assert "read_fonts" not in path.read_text(encoding="utf-8"), path
+    declared = [
+        path.parent.name
+        for path in (ROOT / "crates").glob("*/Cargo.toml")
+        if "read-fonts" in path.read_text(encoding="utf-8")
+    ]
+    assert declared == ["interop"]
+
+
 def test_v21_the_libraries_are_imported_only_inside_the_documents_interface():
     found = []
     for path in (ROOT / "services").rglob("*.py"):

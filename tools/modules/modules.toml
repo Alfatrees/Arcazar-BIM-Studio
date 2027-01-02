@@ -163,6 +163,15 @@ paths = [
 ]
 depends_on = ["core.api", "server.storage"]
 pytest = ["tests/server/test_packed.py", "tests/modules/test_alone_base.py"]
+pytest_through = [
+    "tests/server/test_signin.py",
+    "tests/server/test_key_fetch.py",
+    "tests/server/test_faults.py",
+    "tests/server/test_no_secrets.py",
+    "tests/server/test_jobs.py",
+    "tests/server/test_ai_state.py",
+    "tests/isolation/",
+]
 
 [modules."server.storage"]
 # The one way to the files of projects: on this computer's disk, or in a cloud's store.
@@ -183,7 +192,22 @@ paths = [
     "services/api/src/api/routes/engine.py",
 ]
 depends_on = ["core.api", "server.base", "server.storage", "server.accounts", "server.approvals", "server.library", "server.history", "server.register", "server.projects", "server.jobs", "server.files", "server.gateway", "server.reports", "server.research", "server.audit", "agents.profiles", "agents.servers", "agents.runtime", "agents.tool_server"]
-pytest = ["tests/server/test_faults.py", "tests/server/test_no_secrets.py", "tests/server/test_speed.py", "tests/server/test_jobs.py", "tests/server/test_hard_use.py", "tests/server/test_switches.py"]
+pytest = [
+    "tests/server/test_faults.py",
+    "tests/server/test_no_secrets.py",
+    "tests/server/test_speed.py",
+    "tests/server/test_jobs.py",
+    "tests/server/test_hard_use.py",
+    "tests/server/test_switches.py",
+    "tests/server/test_signin.py",
+    "tests/server/test_key_fetch.py",
+    "tests/server/test_register_speed.py",
+    "tests/isolation/",
+    "tests/agents/test_door.py",
+    "tests/agents/test_outside.py",
+    "tests/web/server",
+    "tests/localdb",
+]
 
 [modules."server.accounts"]
 # Who asks, and what every route is given: the signed-in account and the server's services.
