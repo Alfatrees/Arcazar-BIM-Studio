@@ -102,6 +102,9 @@ server, job = start()
 first = server.took
 project = server("POST", "/projects", {"name": "Forced"})["project"]["id"]
 answered: list[tuple[int, str]] = []  # the sequence of each change, and the state after it
+# What is known to be there: the last change that was answered, or what the last start showed.
+there = server("GET", f"/projects/{project}/state")
+known: tuple[int, str] = (there["sequence"], there["state_hash"])
 n, starts, after, faults, times = 0, [], [], [], []
 began = time.monotonic()
 for turn in range(options.rounds):
@@ -119,7 +122,8 @@ for turn in range(options.rounds):
         sent = time.monotonic()
         try:
             told = server("POST", f"/projects/{project}/commands", {"command": rename(n)})
-            answered.append((told["sequence"], told["state_hash"]))
+            known = (told["sequence"], told["state_hash"])
+            answered.append(known)
             times.append(time.monotonic() - sent)
         except OSError, ValueError:
             going = False
@@ -131,7 +135,7 @@ for turn in range(options.rounds):
     server, job = start()
     starts.append(server.took)
     state = server("GET", f"/projects/{project}/state")
-    last, kept = answered[-1]
+    last, kept = known
     extra = state["sequence"] - last
     after.append(extra)
     # One change more may be there: written, and its answer cut. Never one fewer.
@@ -139,6 +143,7 @@ for turn in range(options.rounds):
         faults.append(f"round {turn}: {last} was answered, {state['sequence']} is there")
     elif extra == 0 and state["state_hash"] != kept:
         faults.append(f"round {turn}: another state at {last}")
+    known = (state["sequence"], state["state_hash"])
 checked = server("GET", f"/projects/{project}/state")["sequence"]
 server.close()
 ordered = sorted(times)

@@ -4289,6 +4289,24 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Changed check.** One test of `tests/pipeline-faults/test_before_commit.py` listed the ring as the modules that depend on `server.jobs`. It now lists those that do and those that no longer may. One test of `crates/interop/tests/pdf.rs` measured with ttf-parser, which leaves with R39; it now reads the font's tables by hand. Prakash approved both by name on 2027-01-02 ("Yes, change both").
 **Supersedes.** D-080, for the server.
 
+## D-229: The window is Tauri, the database is our own build, and the data folder keeps its own address
+
+**Date.** 2027-01-02. **Package.** B1.22. **Decided** by Claude, from the proofs of its specification (P1 to P4 and P8), run on GitHub's standard Windows machine.
+**Context.** D-213 chose a Tauri window with Electron as the way back, if Windows' own web component drew slower than Edge or the programs behind the window could be left alone. The figures stand in the log of B1.22, section 7.
+**Decision.**
+1. **The window is Tauri 2.** @@SPEED@@
+2. **PostgreSQL is built by us** from its official sources, with zlib as the only library beside it. No file of it is GPL or LGPL. Flex and Bison are tools of the building machine and are not shipped. Each of its programs is told to read names as UTF-8, so a folder with Hindi letters works.
+3. **One Job of Windows holds every program of ours.** When the window ends, for whatever reason, nothing is left behind. The shell starts one program, the server; the server starts and stops the database itself.
+4. **A data folder keeps one address.** The port of the screens, 20,000 to 49,151, is chosen once and stands in the folder's `settings.json`, because the browser keeps what was not sent by address. A taken one is said and never changed. The port of the database is its own affair and may change.
+5. **A folder a person has worked in is never made anew.** If it is gone, they are asked where it is. A folder that already holds other files is refused, since its rights are set to one person. `arcazar.json` marks a data folder, with a format number and, until the first start is done, the word `unfinished`; only such a folder is ever emptied.
+6. **A copy of the present projects is offered at the first start only**, into a new folder.
+7. **The page may call five commands of the shell**, not four: a code for signing in, an outside link, a folder shown, a new window, and its answer about closing. What the start is doing is read by the start screen alone, which is the shell's own page.
+8. **A link to the outside opens in the person's browser with `http` too**, not with `https` only: some authorities' pages have nothing else.
+9. **Jobs get five seconds when the application closes**, not ten, so that all of it has ended within the ten seconds of R20. A job that is cut is taken up again at the next start.
+10. The packed files keep their one setting, `ARCAZAR_RESOURCES`. The error for a database that does not write safely is `infra.localdb.not_durable`, where it is found.
+**Alternatives considered.** Electron: about 100 MB more, and a second browser to keep up to date. PostgreSQL's ready-made Windows files: they carry LGPL libraries. A free port at each start: unsent changes would be lost to the page.
+**Consequences.** `apps/desktop/`, `services/localdb/`, `services/api/src/api/desktop.py`, `.github/workflows/desktop.yml`. Adodbapi, an LGPL part that one library brings along, is left out of the folder; so are SQLite, bzip2 and Python's window toolkit.
+
 ## D-230: A page's core reads the server's own text, and a project brings its earlier catalogue
 
 **Date.** 2027-01-02. **Package.** B1.22. **Decided** by Claude, carrying out R31 of its specification (saved projects open with the same state hash).

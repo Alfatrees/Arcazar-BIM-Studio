@@ -18,8 +18,9 @@ on:
 permissions:
   contents: read
 
+# A newer commit ends the smoke test of an older one, and not its trials, which take an hour.
 concurrency:
-  group: desktop-${{ github.ref }}
+  group: desktop-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 env:

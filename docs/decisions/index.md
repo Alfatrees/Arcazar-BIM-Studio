@@ -226,4 +226,5 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-226 | 2027-01-02 | A share of 0 that can be bought stands where the sheet gives nothing above the base |  |
 | D-227 | 2027-01-02 | The named old tests may be changed, and no certificate is bought |  |
 | D-228 | 2027-01-02 | The server stands in layers, and its frame alone knows every module |  |
+| D-229 | 2027-01-02 | The window is Tauri, the database is our own build, and the data folder keeps its own address |  |
 | D-230 | 2027-01-02 | A page's core reads the server's own text, and a project brings its earlier catalogue |  |
