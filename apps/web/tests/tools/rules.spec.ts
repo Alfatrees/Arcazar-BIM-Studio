@@ -672,11 +672,22 @@ test("review of B0.20 module D: a read that fails is tried again from the panel"
   await openPrepared(page, "plot");
   await typePin(page, ...LUCKNOW);
   await inStep(page);
-  await page.route("**/governing*", (r) => r.abort());
+  // The server is out of reach until the person presses Try again. The page asks by itself too,
+  // after each change that is stored: an answer before the press would take the button away
+  // under the pointer (B1.31 R25, the failure of 2026-12-25).
+  let reach = false;
+  await page.exposeFunction("pressed", () => {
+    reach = true;
+  });
+  await page.route("**/governing*", (r) => (reach ? r.continue() : r.abort()));
   await openRules(page);
   const retry = panel(page).getByRole("button", { name: "Try again" });
   await expect(retry).toBeVisible();
-  await page.unroute("**/governing*");
+  await retry.evaluate((b) => {
+    b.addEventListener("pointerdown", () => {
+      (window as unknown as { pressed: () => void }).pressed();
+    });
+  });
   await retry.click();
   await settled(page);
   await expect(retry).toHaveCount(0);

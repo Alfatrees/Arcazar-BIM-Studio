@@ -8,6 +8,10 @@
 # pytest  test files or folders
 # vitest  paths inside apps/web for the unit tests of the screens
 # e2e     browser test files inside apps/web; run by the module itself, never for a dependent
+# depends_on    the modules this one uses, without a loop
+# also_imports  what its code uses against that order, so that the two form a loop (B1.31 R20):
+#               a change there tests this module too. None may be added for new code; each is
+#               a place to be untangled.
 # group   modules whose code still imports each other in a loop: a change to one tests them all
 #         (D-080). Breaking the server's loops is in the backlog; then the group goes.
 
@@ -33,12 +37,15 @@ cargo = ["-p tessellate"]
 paths = ["crates/core-model/"]
 # The catalogue is compiled into the model crate: a change to it tests the whole crate.
 # The rule commands validate and compute through core.rules (B0.6, D-147 item 8).
-depends_on = ["core.geometry", "core.spatial", "core.catalogue", "core.units", "core.rules"]
+depends_on = ["core.geometry", "core.spatial", "core.catalogue", "core.units", "core.rules", "data.templates"]
+also_imports = ["core.planning"]
 cargo = ["-p core-model"]
 pytest = ["tests/model"]
 
 [modules."core.catalogue"]
 paths = ["crates/core-model/src/catalogue.rs", "crates/core-model/src/catalogue/", "crates/core-model/examples/ids.rs", "tests/catalogue/"]
+depends_on = ["core.geometry"]
+also_imports = ["core.model"]
 cargo = ["-p core-model --lib --test catalogue --test spaces --test layers --test ids"]
 pytest = ["tests/catalogue"]
 
@@ -47,20 +54,21 @@ pytest = ["tests/catalogue"]
 # own test checks every file there is listed, so that test runs here too.
 paths = ["crates/core-model/catalogue/templates/", "crates/core-model/src/templates/", "crates/core-model/tests/templates.rs"]
 depends_on = ["core.catalogue"]
+also_imports = ["core.model"]
 cargo = ["-p core-model --test templates --test catalogue"]
 
 [modules."core.planning"]
 # Planning read-outs of B0.12: totals, adjacency score, column conflicts, grid proposals,
 # snapping and the six layout checks. Computes only; changes nothing.
 paths = ["crates/core-model/src/planning/", "crates/core-model/tests/planning.rs", "crates/core-model/tests/planning_minimums.rs", "crates/core-model/tests/planning_overlap.rs", "crates/core-model/tests/programme_table.rs", "tests/programme/"]
-depends_on = ["core.model", "core.geometry", "core.catalogue", "data.templates", "core.rules", "core.interop"]
+depends_on = ["core.model", "core.geometry", "core.catalogue", "data.templates", "core.rules", "core.interop", "core.units"]
 cargo = ["-p core-model --test planning --test planning_minimums --test planning_overlap --test programme_table --test programme_comparison"]
 
 [modules."core.graph"]
 # The design graph of B0.14 (D-133): seven stored links read from the model, three computed
 # by the D-102 rule of core.planning, and the layouts of the planning tests it is checked on.
 paths = ["crates/core-graph/", "tests/planning/layouts/"]
-depends_on = ["core.model", "core.geometry", "core.planning"]
+depends_on = ["core.model", "core.geometry", "core.planning", "core.catalogue"]
 cargo = ["-p core-graph"]
 
 [modules."core.authority"]
@@ -117,7 +125,7 @@ pytest = ["tests/dxf", "tests/core_py/test_pdf_writer.py"]
 [modules."core.api"]
 # B0.12 (V16): one request file, run through Python and through WebAssembly in Node.
 paths = ["crates/core-api/", "crates/core-cli/", "crates/core-py/", "crates/core-wasm/", "services/hello/", "tests/core_py/", "tests/fixtures/planning-contract.json", "apps/web/src/planning-contract.test.ts", "tests/fixtures/rules-contract.json", "apps/web/src/rules-contract.test.ts"]
-depends_on = ["core.geometry", "core.tessellate", "core.model", "core.graph", "core.authority", "core.interop", "core.planning", "core.units", "core.rules"]
+depends_on = ["core.geometry", "core.tessellate", "core.model", "core.graph", "core.authority", "core.interop", "core.planning", "core.units", "core.rules", "core.catalogue", "core.drawings", "core.lod", "data.templates"]
 cargo = ["-p core-api", "-p core-cli", "-p core-wasm"]
 # B0.13 V19: Python's lock released; its timing tests run in `just bench-server`.
 pytest = ["services/hello/tests", "tests/core_py"]
@@ -149,12 +157,14 @@ paths = [
     "services/api/src/api/routes/engine.py",
 ]
 depends_on = ["core.api"]
+also_imports = ["agents.profiles", "agents.runtime", "agents.servers", "agents.tool_server", "server.accounts", "server.approvals", "server.audit", "server.files", "server.gateway", "server.jobs", "server.library", "server.projects", "server.register", "server.reports", "server.research"]
 pytest = ["tests/server/test_faults.py", "tests/server/test_no_secrets.py", "tests/server/test_speed.py"]
 
 [modules."server.accounts"]
 group = "server"
 paths = ["services/api/src/api/accounts.py", "services/api/src/api/auth/", "services/api/src/api/routes/account.py"]
 depends_on = ["server.app"]
+also_imports = ["server.files"]
 pytest = ["tests/server/test_signin.py", "tests/server/test_key_fetch.py", "tests/isolation"]
 
 [modules."server.library"]
@@ -171,6 +181,7 @@ paths = [
     "services/api/src/api/governing.py",
 ]
 depends_on = ["server.app", "server.accounts", "server.approvals", "core.api", "data.rule_sheets", "infra.migrations"]
+also_imports = ["server.files", "server.projects"]
 pytest = [
     "tests/server/test_library.py",
     "tests/server/test_pin.py",
@@ -187,7 +198,8 @@ paths = [
     "services/api/src/api/routes/history.py",
     "services/api/src/api/routes/governing.py",
 ]
-depends_on = ["server.app", "server.accounts", "server.register", "server.library"]
+depends_on = ["server.app", "server.accounts", "server.register", "server.library", "server.approvals"]
+also_imports = ["server.files"]
 pytest = [
     "tests/server/test_projects.py",
     "tests/server/test_reopen.py",
@@ -213,6 +225,7 @@ paths = [
     "services/api/src/api/routes/register_tools.py",
 ]
 depends_on = ["server.app", "server.accounts", "server.approvals", "server.library", "core.api", "infra.migrations"]
+also_imports = ["server.projects"]
 pytest = [
     "tests/server/test_register.py",
     "tests/server/test_register_tables.py",
@@ -227,12 +240,13 @@ group = "server"
 # (B0.13 R16, R17, D-079).
 paths = ["services/api/src/api/approvals.py", "services/api/src/api/routes/approvals.py"]
 depends_on = ["server.app", "server.accounts", "infra.migrations"]
+also_imports = ["server.projects"]
 pytest = ["tests/server/test_approvals.py"]
 
 [modules."server.files"]
 group = "server"
 paths = ["services/api/src/api/storage/", "services/api/src/api/export/", "services/api/src/api/routes/files.py"]
-depends_on = ["server.app", "server.accounts", "server.projects"]
+depends_on = ["server.app", "server.accounts", "server.projects", "server.jobs", "server.library"]
 pytest = [
     "tests/server/test_storage.py",
     "tests/server/test_uploads_are_data.py",
@@ -244,6 +258,7 @@ pytest = [
 group = "server"
 paths = ["services/api/src/api/jobs/", "services/api/src/api/routes/jobs.py"]
 depends_on = ["server.app", "server.accounts"]
+also_imports = ["agents.runtime", "server.audit", "server.files", "server.reports", "server.research"]
 pytest = ["tests/server/test_jobs.py"]
 
 [modules."server.gateway"]
@@ -253,6 +268,7 @@ group = "server"
 # A person's key, its caps and the choice of a model (B0.29 part 1).
 paths = ["services/api/src/api/gateway/", "services/api/src/api/routes/ai.py", "infra/migrations/0019_ai_settings.sql", "tests/provider_kit.py"]
 depends_on = ["server.app", "server.accounts", "infra.migrations"]
+also_imports = ["agents.runtime"]
 pytest = [
     "tests/server/test_gateway.py",
     "tests/server/test_own_plan.py",
@@ -273,7 +289,7 @@ paths = [
     "packs/report-templates/",
     "tests/reports/",
 ]
-depends_on = ["core.api", "server.jobs", "server.files", "server.projects", "server.accounts"]
+depends_on = ["core.api", "server.jobs", "server.files", "server.projects", "server.accounts", "server.app"]
 pytest = ["tests/reports/"]
 
 [modules."server.audit"]
@@ -294,7 +310,8 @@ group = "server"
 # Rule sheet research through the gateway, every value checked against its source (B0.6
 # module I).
 paths = ["services/api/src/api/research/", "services/api/src/api/routes/research.py"]
-depends_on = ["server.gateway", "server.jobs", "server.files", "core.api", "server.reports"]
+depends_on = ["server.gateway", "server.jobs", "server.files", "core.api", "server.reports", "server.app"]
+also_imports = ["agents.runtime"]
 pytest = ["tests/server/test_research.py", "tests/server/test_research_links.py", "tests/server/test_research_checks.py", "tests/server/test_ai_research.py"]
 
 [modules."agents.profiles"]
@@ -308,7 +325,8 @@ paths = [
     "services/api/src/api/routes/agents.py",
     "packs/skills/",
 ]
-depends_on = ["core.api", "server.app", "server.accounts", "infra.migrations"]
+depends_on = ["core.api", "server.app", "server.accounts", "infra.migrations", "server.gateway", "server.projects"]
+also_imports = ["agents.runtime"]
 pytest = ["tests/agents/test_limits.py", "tests/agents/test_workspace.py", "tests/agents/test_views.py", "tests/agents/test_permissions.py"]
 
 [modules."agents.runtime"]
@@ -322,7 +340,8 @@ paths = [
     "tests/agents/",
     "tests/agent_kit.py",
 ]
-depends_on = ["agents.profiles", "agents.servers", "server.gateway", "server.jobs", "server.projects", "server.reports", "server.accounts", "server.audit", "core.api"]
+depends_on = ["agents.profiles", "agents.servers", "server.gateway", "server.jobs", "server.projects", "server.reports", "server.accounts", "server.audit", "core.api", "server.app", "server.register"]
+also_imports = ["agents.tool_server"]
 pytest = ["tests/agents/"]
 
 [modules."agents.tool_server"]
@@ -334,7 +353,7 @@ paths = [
     "services/api/src/api/routes/tool_server.py",
     "tests/agents/test_outside.py",
 ]
-depends_on = ["agents.runtime", "agents.profiles", "server.accounts"]
+depends_on = ["agents.runtime", "agents.profiles", "server.accounts", "server.app", "server.projects"]
 pytest = ["tests/agents/test_outside.py"]
 
 [modules."agents.servers"]
@@ -349,7 +368,8 @@ paths = [
     "tests/agents/test_servers.py",
     "tests/stranger_kit.py",
 ]
-depends_on = ["agents.profiles", "server.app", "server.accounts", "infra.migrations"]
+depends_on = ["agents.profiles", "server.app", "server.accounts", "infra.migrations", "server.gateway", "server.projects", "server.research"]
+also_imports = ["agents.runtime"]
 pytest = ["tests/agents/test_servers.py"]
 
 [modules."agents.evals"]
@@ -363,6 +383,7 @@ pytest = ["tests/agent-evals/"]
 
 [modules."web.design"]
 paths = ["apps/web/src/design/", "apps/web/lint/", "apps/web/src/format.ts", "apps/web/src/format.test.ts"]
+also_imports = ["web.state"]
 vitest = ["src/design", "src/format.test.ts"]
 e2e = ["tests/screens/design-system.spec.ts", "tests/screens/new-look.spec.ts", "tests/screens/themes.spec.ts", "tests/screens/drawings.spec.ts", "tests/screens/parts.spec.ts"]
 
@@ -374,13 +395,15 @@ paths = [
     "apps/web/src/core-check.ts",
     "apps/web/src/worker-check.ts",
 ]
-depends_on = ["core.api", "server.projects"]
+depends_on = ["core.api", "server.projects", "web.design"]
+also_imports = ["web.shell"]
 vitest = ["src/state", "src/core.test.ts"]
 e2e = ["tests/screens/offline.spec.ts", "tests/screens/unsent-change.spec.ts", "tests/screens/worker.spec.ts", "tests/tools/switch.spec.ts", "tests/screens/hello.spec.ts", "tests/screens/save-retry.spec.ts", "tests/screens/engine-handshake.spec.ts"]
 
 [modules."web.shell"]
 paths = ["apps/web/src/main.tsx", "apps/web/src/app/", "apps/web/src/auth/", "apps/web/src/shell/", "apps/web/src/panels/", "apps/web/src/views/"]
 depends_on = ["web.design", "web.state", "server.accounts", "web.properties", "web.map", "web.plot", "web.canvas", "web.view3d", "web.programme", "web.planning", "web.rules", "web.reports", "web.chat", "web.issues"]
+also_imports = ["web.elements"]
 vitest = ["src/shell", "src/auth", "src/views"]
 e2e = [
     "tests/screens/foundation.spec.ts",
@@ -417,7 +440,8 @@ e2e = [
 paths = ["apps/web/src/agents/", "apps/web/tests/tools/arcazar-ai.spec.ts", "apps/web/tests/screens/ai-switch.spec.ts", "apps/web/tests/screens/outside-assistant.spec.ts", "apps/web/tests/screens/new-chat.spec.ts", "apps/web/tests/screens/new-settings.spec.ts", "apps/web/tests/screens/agents-page.spec.ts", "apps/web/tests/screens/new-permissions.spec.ts", "apps/web/tests/screens/new-servers.spec.ts", "apps/web/tests/screens/new-privacy.spec.ts", "apps/web/tests/screens/new-keys.spec.ts", "apps/web/tests/screens/new-all-settings.spec.ts"]
 # The Arcazar AI panel (B0.7 module D): Work, Team and Log, and its two settings. In an error
 # boundary of its own, off with its switch.
-depends_on = ["web.design", "web.state", "agents.runtime", "agents.tool_server"]
+depends_on = ["web.design", "web.state", "agents.runtime", "agents.tool_server", "web.properties", "web.rules"]
+also_imports = ["web.shell"]
 e2e = ["tests/tools/arcazar-ai.spec.ts", "tests/screens/ai-switch.spec.ts", "tests/screens/outside-assistant.spec.ts", "tests/screens/new-chat.spec.ts", "tests/screens/new-settings.spec.ts", "tests/screens/agents-page.spec.ts", "tests/screens/new-permissions.spec.ts", "tests/screens/new-servers.spec.ts", "tests/screens/new-privacy.spec.ts", "tests/screens/new-keys.spec.ts", "tests/screens/new-all-settings.spec.ts"]
 vitest = ["src/agents"]
 
@@ -425,7 +449,8 @@ vitest = ["src/agents"]
 paths = ["apps/web/src/programme/", "apps/web/tests/tools/programme.spec.ts"]
 # The Programme panel (B0.12 module E): Area schedule, Room list, Area targets and the
 # Adjacency matrix. Opened by the Program tools of the ribbon; off with its session switch.
-depends_on = ["web.design", "web.state", "web.properties", "core.api"]
+depends_on = ["web.design", "web.state", "web.properties", "core.api", "web.chat"]
+also_imports = ["web.shell"]
 vitest = ["src/shell/commands.test.ts", "src/programme"]
 e2e = ["tests/tools/programme.spec.ts"]
 
@@ -434,6 +459,7 @@ paths = ["apps/web/src/planning/", "apps/web/tests/tools/planning.spec.ts", "app
 # Rooms, grids and conflict markers on the plan, the Room, Promote to Room and Grid tools, and
 # the planning checks panel (B0.12 module F). Its own error boundary; off with its session switch.
 depends_on = ["web.design", "web.state", "web.properties", "core.api"]
+also_imports = ["web.canvas", "web.shell"]
 vitest = ["src/shell/commands.test.ts", "src/planning"]
 e2e = ["tests/tools/planning.spec.ts", "tests/tools/rooms-by-hand.spec.ts"]
 
@@ -443,7 +469,8 @@ paths = ["apps/web/src/rules/", "apps/web/tests/tools/rules.spec.ts", "apps/web/
 # library, update, research), the envelope on the plan and in 3D, the limits on the figures card
 # and the live check of a dragged block (B0.6 module J). Its own error boundaries; off with its
 # session switch or the operator's switch (`GET /switches`).
-depends_on = ["web.design", "web.state", "web.view3d", "core.api", "server.library", "server.research", "server.accounts"]
+depends_on = ["web.design", "web.state", "web.view3d", "core.api", "server.library", "server.research", "server.accounts", "web.properties"]
+also_imports = ["web.canvas", "web.shell"]
 vitest = ["src/rules", "src/shell/commands.test.ts", "src/shell/switches.test.ts"]
 e2e = ["tests/tools/rules.spec.ts", "tests/screens/rules-switch.spec.ts", "tests/screens/rules-hand-and-script.spec.ts"]
 
@@ -452,7 +479,8 @@ paths = ["apps/web/src/reports/", "apps/web/tests/tools/reports.spec.ts", "apps/
 # The Reports panel (B0.8 module E): Make report, the list (being made, ready, failed with its
 # reason, out of date), the PDF and spreadsheet downloads; its own error boundary; off with the
 # operator's switch. Uses server.reports' routes only.
-depends_on = ["web.design", "web.state", "server.reports"]
+depends_on = ["web.design", "web.state", "server.reports", "web.properties"]
+also_imports = ["web.shell"]
 vitest = ["src/shell/commands.test.ts", "src/shell/switches.test.ts"]
 e2e = ["tests/tools/reports.spec.ts", "tests/screens/reports-switch.spec.ts"]
 
@@ -460,7 +488,8 @@ e2e = ["tests/tools/reports.spec.ts", "tests/screens/reports-switch.spec.ts"]
 paths = ["apps/web/src/issues/", "apps/web/tests/screens/issues.spec.ts"]
 # The Issues panel (B0.9): the badge, the issues with Fix and report, Ready to submit, the repair
 # log, and the switch of the self-audit in Settings. Each in its own error boundary.
-depends_on = ["web.design", "web.state", "web.rules", "web.reports", "web.chat", "server.audit"]
+depends_on = ["web.design", "web.state", "web.rules", "web.reports", "web.chat", "server.audit", "web.properties"]
+also_imports = ["web.shell"]
 vitest = ["src/issues", "src/shell/commands.test.ts"]
 e2e = ["tests/screens/issues.spec.ts"]
 
@@ -468,7 +497,7 @@ e2e = ["tests/screens/issues.spec.ts"]
 paths = ["apps/web/src/elements/"]
 # The Elements table, a tab of the Properties panel: the stored register's rows, edits through
 # the register's route, its own error boundary and the register's switch (B0.11 D2, D-098).
-depends_on = ["web.design", "web.state", "web.properties", "web.plot", "server.register", "core.units"]
+depends_on = ["web.design", "web.state", "web.properties", "web.plot", "server.register", "core.units", "web.shell"]
 vitest = ["src/elements"]
 e2e = ["tests/tools/elements-table.spec.ts"]
 
@@ -476,18 +505,21 @@ e2e = ["tests/tools/elements-table.spec.ts"]
 paths = ["apps/web/src/panels/Properties.tsx", "apps/web/src/panels/Properties.test.ts", "apps/web/src/panels/SelectionProperties.tsx", "apps/web/src/panels/RoomProperties.tsx", "apps/web/src/panels/propertyCommits.ts", "apps/web/src/panels/propertyCommits.test.ts", "apps/web/src/panels/ElementQuestions.tsx", "apps/web/src/panels/PanelBoundary.tsx", "apps/web/src/panels/planted.test.ts", "apps/web/src/panels/plain.ts", "apps/web/src/panels/plain.test.ts"]
 # B0.11 D1 (D-097): levels, questions and Confirm; values shown and read through core.units.
 depends_on = ["web.design", "web.state", "core.api", "core.units"]
+also_imports = ["web.canvas", "web.chat", "web.shell"]
 vitest = ["src/panels"]
 e2e = ["tests/tools/typed-values.spec.ts", "tests/tools/element-questions.spec.ts"]
 
 [modules."web.map"]
 paths = ["apps/web/src/map/"]
-depends_on = ["web.design"]
+depends_on = ["web.design", "web.state", "web.view3d"]
+also_imports = ["web.plot"]
 vitest = ["src/map"]
 e2e = ["tests/tools/map.spec.ts"]
 
 [modules."web.plot"]
 paths = ["apps/web/src/plot-entry/"]
-depends_on = ["web.design", "web.state", "web.map"]
+depends_on = ["web.design", "web.state", "web.map", "web.properties"]
+also_imports = ["web.canvas", "web.shell"]
 vitest = ["src/plot-entry"]
 pytest = ["tests/web/test_derive_misclosure.py"]
 e2e = ["tests/tools/plot-typed.spec.ts", "tests/tools/plot-trace.spec.ts", "tests/tools/plot-corners.spec.ts", "tests/tools/plot-dxf.spec.ts"]
@@ -495,13 +527,15 @@ e2e = ["tests/tools/plot-typed.spec.ts", "tests/tools/plot-trace.spec.ts", "test
 [modules."web.canvas"]
 paths = ["apps/web/src/concept-canvas/", "apps/web/src/annotations/", "apps/web/tests/screens/annotations.spec.ts"]
 # The plan, and its annotations in their own error boundary (B0.21).
-depends_on = ["web.design", "web.state", "web.planning", "web.rules"]
+depends_on = ["web.design", "web.state", "web.planning", "web.rules", "web.plot", "web.properties", "web.view3d"]
+also_imports = ["web.shell"]
 vitest = ["src/concept-canvas", "src/annotations"]
 e2e = ["tests/tools/plan.spec.ts", "tests/tools/sketch.spec.ts", "tests/screens/canvas-screens.spec.ts", "tests/screens/smooth.spec.ts", "tests/screens/annotations.spec.ts"]
 
 [modules."web.view3d"]
 paths = ["apps/web/src/viewport3d/"]
-depends_on = ["web.design", "web.state"]
+depends_on = ["web.design", "web.state", "web.planning", "web.properties"]
+also_imports = ["web.canvas", "web.shell"]
 vitest = ["src/viewport3d"]
 e2e = ["tests/screens/massing.spec.ts", "tests/screens/no-graphics.spec.ts", "tests/screens/large.spec.ts"]
 
@@ -511,12 +545,13 @@ e2e = ["tests/screens/massing.spec.ts", "tests/screens/no-graphics.spec.ts", "te
 # The web application's settings and build files (package.json, tsconfig.json, vite and lint
 # settings) and its browser test helpers: a change to them runs every quick test.
 paths = ["tools/", "crates/README.md", "services/README.md", "apps/web/"]
+depends_on = ["server.app", "server.files", "web.state"]
 pytest = ["tests/pipeline-faults", "tests/tools", "tests/web/server"]
 
 [modules."infra.localdb"]
-paths = ["tools/localdb/"]
+paths = ["tools/localdb/", "project-data/"]
 # B0.11 C5 (D-096): the register's check and rebuild use the server's register module.
-depends_on = ["server.register"]
+depends_on = ["server.register", "infra.migrations", "server.app", "server.files", "server.library", "server.projects", "server.reports"]
 pytest = ["tests/localdb"]
 
 [modules."infra.migrations"]

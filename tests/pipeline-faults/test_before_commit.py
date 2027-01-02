@@ -57,45 +57,40 @@ def test_documents_alone_run_the_pack_check_and_the_secrets_scan(hook):
     ]
 
 
-# D-077, corrected by D-080: a change inside known modules runs the quick tests of those modules,
-# of every module that depends on them directly or through others, and of every module in the same
-# group (modules whose code still imports each other). The register is checked on every change but
-# documents alone.
-def test_a_screen_module_runs_its_tests_and_every_dependent(hook):
+# D-221 item 4, in place of D-077: a change inside known modules runs the quick tests of those
+# modules. The modules that depend on them, which these tests asked for until D-222, are tested by
+# the full suite on the pull request and by `just test-module`; `dependents` shows that they are
+# still known. The register is checked on every change but documents alone.
+def dependents(hook, ident):
+    mods = hook.modules.load(hook.modules.REGISTER)
+    return set(hook.modules.affected(mods, {ident})) - {ident}
+
+
+def test_a_screen_module_runs_its_own_tests_alone(hook):
     steps = names(hook.steps(["apps/web/src/map/MapView.tsx", "docs/a.md"]))
     assert steps[0] == "the module register" and steps[-1] == "the secrets scan"
-    # web.plot uses the map; web.shell docks both, so it is a dependent through web.plot too.
-    for step in ["web.map: vitest", "web.plot: vitest", "web.plot: pytest", "web.shell: vitest"]:
-        assert step in steps
+    assert "web.map: vitest" in steps
+    assert {s.split(":")[0] for s in steps[1:-1]} == {"web.map"}
+    assert {"web.plot", "web.shell"} <= dependents(hook, "web.map")
 
 
-def test_a_server_module_runs_its_whole_group(hook):
+def test_a_server_module_runs_its_own_tests_alone(hook):
     steps = names(hook.steps(["services/api/src/api/jobs/queue.py"]))
-    for module in [
-        "server.app",
-        "server.accounts",
-        "server.projects",
-        "server.files",
-        "server.jobs",
-        "infra.migrations",
-    ]:
-        assert f"{module}: pytest" in steps
+    assert steps == ["the module register", "server.jobs: pytest", "the secrets scan"]
+    group = {"server.app", "server.accounts", "server.projects", "server.files"}
+    assert group | {"infra.migrations"} <= dependents(hook, "server.jobs")
 
 
-def test_a_core_module_runs_every_dependent(hook):
+def test_a_core_module_runs_its_own_tests_alone(hook):
     steps = names(hook.steps(["crates/core-model/src/command.rs"]))
-    for step in [
-        "core.model: cargo -p core-model",
-        "core.model: pytest",
-        "core.api: cargo -p core-api",
-        "web.state: vitest",
-    ]:
-        assert step in steps
+    assert steps[1:-1] == ["core.model: cargo -p core-model", "core.model: pytest"]
+    assert {"core.api", "web.state"} <= dependents(hook, "core.model")
 
 
-def test_the_catalogue_runs_the_model_crate_it_lives_in(hook):
+def test_the_catalogue_runs_its_own_tests_of_the_model_crate(hook):
     steps = names(hook.steps(["crates/core-model/src/catalogue.rs"]))
-    assert "core.model: cargo -p core-model" in steps and "core.api: cargo -p core-api" in steps
+    assert any(s.startswith("core.catalogue: cargo -p core-model") for s in steps)
+    assert {"core.model", "core.api"} <= dependents(hook, "core.catalogue")
 
 
 def test_two_modules_run_each_test_once(hook):

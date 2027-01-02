@@ -58,7 +58,7 @@ A desktop application for architects that takes a building project from a first 
 
 Run from the repository root. `just` alone lists them all.
 
-Needed on the computer before `just setup`: git, just, rustup, uv, Node 24.21.0, pnpm, gitleaks and the GitHub command-line tool (`gh`, signed in). On Windows also the C++ workload of Visual Studio. Versions are in `docs/libraries.md`. In a cloud session the setup of B1.31 installs these.
+Needed on the computer before `just setup`: git, just, rustup, uv, Node 24.21.0, pnpm, gitleaks and the GitHub command-line tool (`gh`, signed in). On Windows also the C++ workload of Visual Studio. Versions are in `docs/libraries.md`. In a cloud session `bash tools/cloud/start.sh` installs these, and opens the real database; run it first, in every session.
 
 | Command | Does |
 | --- | --- |
@@ -71,6 +71,7 @@ Needed on the computer before `just setup`: git, just, rustup, uv, Node 24.21.0,
 | `just test-module <id> [--own]`, `just modules` | One module's tests, then the quick tests of the modules that depend on it (`--own`: the module's own tests only, the local run of D-150); the check of the module register (D-076) |
 | `just decision-index` | Writes the one-line index of decisions, `docs/decisions/index.md` (D-150) |
 | `just test-all` | Everything, with browser tests and the slow fault tests |
+| `just data-open`, `just data-check`, `just data-figures`, `just data-publish` | The owner's real projects in `project-data/`: open them here, compare every figure, write the figures anew, publish a searched backup (B1.31) |
 | `just licences`, `just forbidden`, `just secrets`, `just register`, `just skipped` | The licence check, forbidden source scan, secrets scan, register check and skipped-test check |
 | `just size` | Compressed size of the core's WebAssembly file |
 | `just pack-check`, `just next-package`, `just status-report` | The pack scripts |

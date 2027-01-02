@@ -1,0 +1,27 @@
+# FF-08: the protections of the repository, all of them, read every night with the owner's key that
+# may only read them, and tried again when this reading itself changes. `just merge` trusts a
+# reading for 30 hours (D-224). A fork gets no key, and nothing here runs for a request of a stranger.
+name: settings
+
+on:
+  schedule:
+    - cron: "15 20 * * *" # 01:45 in India
+  push:
+    paths:
+      - ".github/workflows/settings.yml"
+      - "tools/daily-guards/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  settings:
+    name: Repository settings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup
+      - run: just settings --all
+        env:
+          GH_TOKEN: ${{ secrets.SETTINGS_READ_KEY }}

@@ -58,6 +58,7 @@ from server_kit import (  # noqa: E402 - the test kit is found through the path 
     ISSUER,
     ROLES,
     Cluster,
+    Guard,
     _free_port,
     _pg_bin,
     new_database,
@@ -320,6 +321,11 @@ def build(settings: Any, issuer: Any, web: Path | None, admin: str | None = None
             plant_checks(project)
         return JSONResponse({"project": project})
 
+    @dev.get("/dev/hanging/{project}")
+    async def hanging(project: str) -> Response:
+        """Whether the planted check that never ends has begun in this project."""
+        return JSONResponse(project in HANGING)
+
     if web is not None:
         root = web.resolve()
 
@@ -349,6 +355,10 @@ def build(settings: Any, issuer: Any, web: Path | None, admin: str | None = None
     return app
 
 
+# The projects whose planted check that never ends has begun.
+HANGING: set[str] = set()
+
+
 def plant_checks(project: str) -> None:
     """A check of the self-audit that raises and one that never ends, for `project` alone."""
     import asyncio
@@ -362,6 +372,7 @@ def plant_checks(project: str) -> None:
 
     async def never(look: Any) -> Any:
         if look.project == project:
+            HANGING.add(project)
             await asyncio.sleep(3600)
         return []
 
@@ -427,6 +438,7 @@ class Database:
     def __init__(self) -> None:
         _remove_stale_folders()
         self.folder = Path(tempfile.mkdtemp(prefix=FOLDER_PREFIX))
+        self.guard = Guard(self.folder)
         self.port = _free_port()
         exe = ".exe" if sys.platform == "win32" else ""
         bindir = _pg_bin()
@@ -520,6 +532,7 @@ class Database:
         self.log.close()
         if not keep_log:
             remove_folder(self.folder)
+        self.guard.done()
 
 
 def _remove_stale_folders() -> None:

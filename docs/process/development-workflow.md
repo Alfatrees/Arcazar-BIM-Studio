@@ -58,7 +58,7 @@ There are no other planning files. Anything that would otherwise become a new do
 
 ## Step 4. Build
 
-- Work through the tasks in order. After each task: run the relevant tests (tier 1), format, lint, and commit with a message that names the task. The commit check runs the quick tests of the modules touched (D-221, from B1.31 on; until then also those of the modules that depend on them, D-077). The modules that depend on them are tested once, on the pull request.
+- Work through the tasks in order. After each task: run the relevant tests (tier 1), format, lint, and commit with a message that names the task. The commit check runs the quick tests of the modules touched (D-221). The modules that depend on them are tested once, on the pull request.
 - **Agent parity (D-150).** Every new capability ships in one pull request as its core command, its agent tool (the same command through the connector server, the same checks, author mark and undo, with a test that screen and agent make the same change) and a short skill beside it. Its screen may start thin.
 - Build module by module, as the specification divides the package into the modules of `docs/core-build-plan/14-modules.md`, each with its contract card (D-076). A module's code stays inside the paths the module register gives it (`tools/modules/modules.toml`); a new file is added to the register in the same commit. A module reaches another only through that module's interface, never into its data.
 - Fixing a fault: reproduce it with a test in the module where it lies, fix it there, and run `just test-module <id>`. If the fix changes the module's interface, update its contract card and run `just test-module` for each module that depends on it.

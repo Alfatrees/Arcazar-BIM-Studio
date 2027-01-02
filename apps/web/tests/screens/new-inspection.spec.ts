@@ -350,6 +350,17 @@ for (const theme of ["Light", "Dark"] as const) {
     const look = (place: string) => async (name: string) => {
       const said = `${place}: ${name}`;
       const read = async (state: string) => {
+        // The colours it comes to rest in, not one on the way there (B1.31 R25, the failure of
+        // 2027-01-01: Structure in focus, 4.08 while its ground was still fading).
+        await at.evaluate((e) =>
+          Promise.all(
+            document
+              .getAnimations()
+              .filter((a) => a instanceof CSSTransition)
+              .filter((a) => (a.effect as KeyframeEffect).target?.contains(e))
+              .map((a) => a.finished.catch(() => undefined)),
+          ),
+        );
         const c = await contrastOf(page);
         // A grey tool that is planned or not possible now is exempt, as in WCAG 1.4.3; its
         // reason stands in the words beside it, which are measured by axe below.

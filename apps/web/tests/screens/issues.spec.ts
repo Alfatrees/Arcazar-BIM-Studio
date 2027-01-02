@@ -212,7 +212,13 @@ test("V22: edits are saved while two checks of the audit fail", async ({ page })
     const list = (await answer.json()) as { audit: { last: { state: string } | null } };
     return list.audit.last?.state ?? "none";
   };
-  await expect.poll(running, { timeout: 30_000 }).toBe("running");
+  // The look has come to the check that never ends: everything else is looked at. An edit made
+  // before the elements table was held against the design rightly leaves that check not run, and
+  // one issue fewer is then found (B1.31 R25, the failure of 2026-12-30).
+  const hanging = async () =>
+    (await (await page.request.get(`/dev/hanging/${who.project}`)).json()) as boolean;
+  await expect.poll(hanging, { timeout: 30_000 }).toBe(true);
+  expect(await running()).toBe("running");
   for (const name of ["Edited", "Edited twice"]) {
     await apply(page, {
       name: "object.set_parameter",

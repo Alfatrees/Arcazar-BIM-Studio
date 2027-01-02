@@ -3,6 +3,9 @@
 # checks and the heavy jobs its changed files need (D-066); a push to main, a push to a branch
 # with an open pull request, and the opening of a pull request run every job. Merging needs
 # every required check green (`just merge`).
+# Nothing is tested twice (D-221, B1.31 R27, R28): a pull request of documents alone runs the short
+# checks, and main, when it holds exactly the files of a green pull request, runs the main guard
+# alone. `tools/changes/green.py` decides; what it cannot read counts as not tested.
 name: checks
 
 on:
@@ -28,6 +31,8 @@ env:
 jobs:
   format:
     name: Format
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.owes != 'none' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -44,7 +49,10 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      checks: read
+      "statuses": read
     outputs:
+      owes: ${{ steps.sort.outputs.owes }}
       lint: ${{ steps.sort.outputs.lint }}
       build: ${{ steps.sort.outputs.build }}
       unit: ${{ steps.sort.outputs.unit }}
@@ -69,7 +77,13 @@ jobs:
           if [ "$EVENT" != "push" ] || [ "$GITHUB_REF" = "refs/heads/main" ]; then full=yes; fi
           if [ "$full" = no ] && [ -n "$(gh pr list --head "$GITHUB_REF_NAME" --state open --json number --jq '.[].number')" ]; then full=yes; fi
           if [ "$full" = yes ]; then
-            python3 tools/changes/changes.py --full --files --github-output "$GITHUB_OUTPUT"
+            owes=$(python3 tools/changes/green.py mode) || owes=full
+            echo "owes=$owes" >> "$GITHUB_OUTPUT"
+            if [ "$owes" = full ]; then
+              python3 tools/changes/changes.py --full --files --github-output "$GITHUB_OUTPUT"
+            else
+              python3 tools/changes/changes.py --files docs/ --github-output "$GITHUB_OUTPUT"
+            fi
             exit 0
           fi
           # The files changed since the last push, or since main for a new branch.
@@ -149,6 +163,22 @@ jobs:
           gitleaks: true
           postgres: true
       - run: just test-db
+
+  real-database:
+    # B1.31 R6 (D-220): the owner's real projects are restored, brought up to date by the
+    # migrations of this change, and opened; a figure that differs is named and fails the check.
+    name: Real database
+    needs: changes
+    if: needs.changes.outputs.database == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+          python-workspace: true
+          postgres: true
+      - run: just data-check
 
   slow:
     name: Slow geometry, model and tooling tests
@@ -240,7 +270,7 @@ jobs:
   test:
     # Green when every part passed, or was skipped because this push did not need it.
     name: Tests
-    needs: [changes, unit, database, slow, browser, timing]
+    needs: [changes, unit, database, real-database, slow, browser, timing]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -254,9 +284,10 @@ jobs:
           if changes["result"] != "success":
               sys.exit("the change sorter did not succeed")
           bad = []
-          for part in ("unit", "database", "slow", "browser", "timing"):
+          for part in ("unit", "database", "real-database", "slow", "browser", "timing"):
               result = needs[part]["result"]
-              wanted = changes["outputs"].get(part) == "true"
+              # The real database is checked whenever the database tests are.
+              wanted = "true" in map(changes["outputs"].get, (part, part.removeprefix("real-")))
               if result == "success" or (result == "skipped" and not wanted):
                   continue
               bad.append(part + " is " + result)
@@ -321,6 +352,8 @@ jobs:
 
   skipped:
     name: Skipped-test check
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.owes != 'none' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -329,6 +362,8 @@ jobs:
 
   licences:
     name: Licence check
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.owes != 'none' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -342,6 +377,8 @@ jobs:
 
   forbidden:
     name: Forbidden source scan
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.owes != 'none' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -350,6 +387,8 @@ jobs:
 
   secrets:
     name: Secrets scan
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.owes != 'none' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -362,6 +401,8 @@ jobs:
 
   register:
     name: Register check
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.owes != 'none' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -370,12 +411,15 @@ jobs:
 
   pack-check:
     name: Pack check
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.owes != 'none' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup
       - run: just pack-check
       - run: just modules
+      - run: just decision-index --check
 
   main-guard:
     name: Main guard
@@ -387,6 +431,7 @@ jobs:
       contents: read
       pull-requests: read
       checks: read
+      "statuses": read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

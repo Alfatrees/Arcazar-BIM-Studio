@@ -128,8 +128,20 @@ test("a design that does not open is opened as it was one change earlier", async
 test("a project whose answer is damaged says so, and opens on Try again", async ({ page }) => {
   await openNew(page, "block");
   const project = page.url();
-  const state = "**/api/v1/projects/*/state*";
-  await page.route(state, async (route) => {
+  // The first answer is damaged. Every later one is the server's own, held until the button is
+  // pressed: the page also looks again by itself.
+  let press = () => {};
+  const pressed = new Promise<void>((done) => {
+    press = done;
+  });
+  let damaged = false;
+  await page.route("**/api/v1/projects/*/state*", async (route) => {
+    if (damaged) {
+      await pressed;
+      await route.continue();
+      return;
+    }
+    damaged = true;
     const answer = await route.fetch();
     const body = (await answer.json()) as Record<string, unknown>;
     await route.fulfill({ response: answer, json: { ...body, saved_state: { damaged: true } } });
@@ -137,18 +149,6 @@ test("a project whose answer is damaged says so, and opens on Try again", async 
   await page.goto(project);
   const failed = page.locator('[data-page="failed"]');
   await expect(failed.getByRole("alert")).toContainText(/could not be opened/i);
-  // From here the server's own answer, held until the button is pressed: the page also looks
-  // again by itself.
-  let press = () => {};
-  const pressed = new Promise<void>((done) => {
-    press = done;
-  });
-  await page.unrouteAll({ behavior: "wait" });
-  await keepInside(page);
-  await page.route(state, async (route) => {
-    await pressed;
-    await route.continue();
-  });
   await within(failed, "Try again").click();
   press();
   await frame(page).waitFor();

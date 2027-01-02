@@ -4,8 +4,6 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 SKIP_DIRS = {
     ".git",
     "node_modules",
@@ -112,6 +110,8 @@ def front_matter(path: Path) -> dict[str, Any]:
     end = text.find("\n---\n", 4)
     if end < 0:
         return {}
+    import yaml  # here, so that a pipeline step without our packages can read the lists above
+
     meta = yaml.safe_load(text[4:end])
     return meta if isinstance(meta, dict) else {}
 

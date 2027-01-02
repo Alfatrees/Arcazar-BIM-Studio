@@ -253,8 +253,8 @@ test("the tools at the head: each works on what is chosen, or is grey with its p
   await clickAt(page, [18, 23]);
   const tools = panel(page).getByRole("toolbar", { name: "Tools for what is chosen" });
   const before = await names(page);
-  const count = await tools.getByRole("button").count();
-  expect(count).toBe(9);
+  const count = 9;
+  await expect(tools.getByRole("button")).toHaveCount(count);
   for (let i = 0; i < count; i++) {
     const tool = tools.getByRole("button").nth(i);
     const id = await tool.getAttribute("data-control");

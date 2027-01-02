@@ -22,6 +22,7 @@ then `pg_config` or the PATH.
 
 import argparse
 import base64
+import hashlib
 import json
 import os
 import secrets
@@ -66,6 +67,8 @@ def _long(path: Path) -> Path:
     return Path(long_form(str(path.resolve()))) if os.name == "nt" else path
 
 
+# The core's refusal of a project saved before B0.14 (D-115).
+OLD_FORMAT = "core.model.old_format"
 REPOSITORY = Path(__file__).resolve().parents[2]
 # PostgreSQL's programs kept with the application (D-068): bin, lib and share of PostgreSQL 18.
 BUNDLED_PG_BIN = REPOSITORY / "data" / "postgresql" / "bin"
@@ -217,12 +220,15 @@ class Local:
         since `options` was read is included and none lands half-way (review of the close)."""
         from api.db import Database
         from api.history.store import option_row
+        from api.library import store_standard
         from api.storage import make_storage
 
         settings = self.settings(issuer="local", audience="local")
         db = Database(settings.database_url)
         await db.open()
         storage = make_storage(settings.storage, settings.s3_region)
+        # As the server does at its start: the built-in catalogue is kept, for what has none.
+        await store_standard(storage, settings)
         out = []
         try:
             for o in options:
@@ -234,12 +240,32 @@ class Local:
             await db.close()
         return out
 
+    def pin_projects(self) -> None:
+        """Records the catalogue of each project that has none, as the server does when a person
+        next opens it (D-137, D-138; B1.31 R15)."""
+        import asyncio
+
+        from api import library
+
+        async def pin(c: Any, storage: Any, o: dict[str, Any]) -> None:
+            await library.pin_of(c, o["project"].replace("-", ""))
+
+        self.start()
+        asyncio.run(self._each(pin, self._options()))
+
     async def _drift(self, options: list[dict[str, Any]]) -> list[str]:
         from api import register
+        from api.errors import ApiError
 
         async def compare(c: Any, storage: Any, o: dict[str, Any]) -> list[str]:
             p, opt = o["project"].replace("-", ""), o["option"].replace("-", "")
-            model = await register.fresh(c, storage, p, opt, o["last"])
+            try:
+                model = await register.fresh(c, storage, p, opt, o["last"])
+            except ApiError as refusal:
+                # A project of an old format (D-115) is named, and the others are still checked.
+                if refusal.code != OLD_FORMAT:
+                    raise
+                return [f"{OLD_FORMAT}: Project {p}, option {opt}: {refusal.message}"]
             want = {r["element"]: r for r in await model.elements()}
             have = {r["element"]: r for r in await register.stored_rows(c, p, opt)}
             found = []
@@ -466,7 +492,14 @@ class Local:
             raise
         (folder / "backup.json").write_text(
             json.dumps(
-                {"migrations": self.status().get("migrations", []), "postgres_major": MAJOR},
+                {
+                    "migrations": self.status().get("migrations", []),
+                    "postgres_major": MAJOR,
+                    "sha256": {
+                        part: hashlib.sha256((folder / part).read_bytes()).hexdigest()
+                        for part in ("arcazar.dump", "files.zip")
+                    },
+                },
                 indent=1,
             ),
             encoding="utf-8",
@@ -593,8 +626,6 @@ class Local:
 
 def _digest(rows: dict[str, Any]) -> str:
     """A fingerprint of an option's rows, to compare a whole table at once."""
-    import hashlib
-
     text = json.dumps(rows, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(text.encode()).hexdigest()
 

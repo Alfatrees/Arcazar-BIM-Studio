@@ -119,7 +119,9 @@ test("V15: a project's address keeps its sign-in in a new tab, and opens after s
   // A second tab of the same browser: the project, with no sign-in screen.
   const second = await context.newPage();
   await second.goto(address);
-  await expect(second.locator("[data-shell-ready]")).toBeVisible();
+  // A new tab loads the application and its core once more: as long as elsewhere a project may
+  // take to open (B1.31 R25, the failure of 2026-12-21).
+  await expect(second.locator("[data-shell-ready]")).toBeVisible({ timeout: 20_000 });
   await expect(second).toHaveURL(address);
   await expect(second.getByRole("button", { name: "Switch project" })).toContainText(
     "Tabbed house",

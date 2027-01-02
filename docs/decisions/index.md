@@ -219,3 +219,9 @@ later records that say "Supersedes D-n" and may not show a record that is supers
 | D-219 | 2027-01-02 | What counts as done, and who checks |  |
 | D-220 | 2027-01-02 | Built in the cloud, several packages at once, on the real database |  |
 | D-221 | 2027-01-02 | No work twice, every repair with an end, one approval for the plan |  |
+| D-222 | 2027-01-02 | The tests of the commit check follow D-221, and the real database is part of "Tests" |  |
+| D-223 | 2027-01-02 | How the unsteady tests are mended, and which documents count as code |  |
+| D-224 | 2027-01-02 | A read-only key reads GitHub's settings every night, and a merge trusts a fresh reading |  |
+| D-225 | 2027-01-02 | B1.22 and B1.3 begin before the owner's last looks at B1.31 |  |
+| D-226 | 2027-01-02 | A share of 0 that can be bought stands where the sheet gives nothing above the base |  |
+| D-227 | 2027-01-02 | The named old tests may be changed, and no certificate is bought |  |

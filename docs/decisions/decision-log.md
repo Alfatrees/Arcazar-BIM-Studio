@@ -4218,3 +4218,60 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 10. **A run in stages (B1.13) may use 1,500,000 tokens on the person's subscription too,** after he has seen the estimate and said yes. It was 150,000, and a full run needs about 792,000. It costs no money beyond the subscription.
 **Supersedes.** D-200 item 3 and D-131 item 1 as to the run of main; D-077 as to dependent modules at a commit; D-166 as to the tokens of a run in stages.
 **Consequences.** Plan § 12.2 and § 12.9; `docs/process/`; B1.3, B1.6, B1.10, B1.11, B1.13, B1.18, B1.19, B1.21, B1.23, B1.26, B1.28 and B1.31.
+
+## D-222: The tests of the commit check follow D-221, and the real database is part of "Tests"
+
+**Date.** 2027-01-02. **Package.** B1.31. **Decided** by Claude, carrying out D-221 item 4 and D-220 item 5, both decided by Prakash.
+**Context.** Since D-077 the check before a commit also ran the tests of every module that depends on the changed one. D-221 item 4 moves those to the pull request. Four tests in `tests/pipeline-faults/test_before_commit.py` still asked for the old behaviour. The specification of B1.31 expected no old test to change.
+**Decision.**
+1. Four tests get the new expected value and a name that says it: a screen module, a server module, a core module and the catalogue each run their own tests alone. Each also asserts that the module register still knows the modules that depend on them, which the full suite tests on the pull request.
+2. The list of parts in `tests/pipeline-faults/test_pipeline_parts.py` gains "real-database". "Tests", which GitHub already requires, cannot pass without it, so no setting of GitHub changes.
+**Supersedes.** D-077 and D-080 as to what those four tests ask.
+**Consequences.** No test is dropped. `tools/hooks/before_commit.py`, `.github/workflows/checks.yml`.
+
+## D-223: How the unsteady tests are mended, and which documents count as code
+
+**Date.** 2027-01-02. **Package.** B1.31. **Decided** by Claude, carrying out R25 of its specification (each unsteady test explained and mended, no check weakened) and D-221 item 4. The owner is told of item 1 and can choose otherwise.
+**Context.** Nine browser tests failed now and then. The reasons are in the log of B1.31. The review of the package asked that changed tests be recorded, and found documents which tests read.
+**Decision.**
+1. Ten browser tests (two of them found on the pull request itself, and one by looking for the same pattern) wait for the state they speak of before they act, and keep every assertion. One waiting time changes: in `signin.spec.ts` a second tab may take 20 s to open the application, as the first tab may everywhere, where the general 5 s applied before. It is a wait for the page to load and no limit of the specification.
+2. A change of a document that a test reads, or of `.claude/settings.json`, runs the full suite. `READ_BY_TESTS` in `tools/changes/changes.py` lists them, and a test fails when one is missing from it.
+3. "Pack check" also fails when the index of decisions is out of date, so that a pull request of documents alone finds it.
+**Consequences.** `apps/web/tests/`, `tools/changes/changes.py`, `justfile`.
+
+## D-224: A read-only key reads GitHub's settings every night, and a merge trusts a fresh reading
+
+**Date.** 2027-01-02. **Package.** B1.31. **Decided** by Prakash, who chose "Read-only key, stored in GitHub" on a card.
+**Context.** `just merge` refuses while a protection of the repository is off. A cloud session may not read eight of them, so it could merge nothing. The nightly run could not read them either.
+**Decision.**
+1. The owner makes one key that may only read the administration settings of this repository. It stands in GitHub's store of secrets as `SETTINGS_READ_KEY`, and nowhere else. It costs nothing.
+2. A small workflow of its own reads every setting with it each night, and again when the reading itself changes. It fails when one is off or cannot be read. Before, an unread setting was only named. A key that has lapsed therefore shows the next morning.
+3. Before a merge, a setting that the machine cannot read counts as on when the newest finished nightly reading passed, is at most 30 hours old, and printed that setting as on. It must have run on main, or on a commit that the checked out one holds. A setting that the machine reads as off stays off.
+**Supersedes.** D-190 item 2.
+**Alternatives considered.** Merging with the eight named as unread: a looser check. The owner merging by hand: every pull request would wait.
+**Consequences.** `tools/daily-guards/daily_guards.py`, `.github/workflows/settings.yml`, plan 15 § 19.6 and FF-08. The danger that D-190 named, a stronger key in a public repository, is held small: runs from forks get no secret, and the key can change nothing.
+
+## D-225: B1.22 and B1.3 begin before the owner's last looks at B1.31
+
+**Date.** 2027-01-02. **Package.** B1.31, B1.22, B1.3. **Decided** by Prakash: "keep working through the whole plan and don't stop at every moment for these", "continue without stopping", in answer to a list that named what was still open in B1.31 and said that B1.22 and B1.3 could start only once it is settled.
+**Context.** After the merge of B1.31 four things wait for the owner alone: the budget of Codespaces (V10), the try from another computer and a phone (V9), a 0 in the bye-law check (V16), and a word on the seven projects of old formats (V2).
+**Decision.**
+1. B1.22 and B1.3 begin when B1.31 is merged, and do not wait for these four. B1.31 stays open until they are settled.
+2. No check is loosened by this. The seven old projects stay stored and refused (D-115).
+3. What the owner alone can do is gathered in one list for the whole plan, and the work goes round it.
+**Consequences.** `docs/status/B1.md`.
+
+## D-226: A share of 0 that can be bought stands where the sheet gives nothing above the base
+
+**Date.** 2027-01-02. **Package.** B1.31. **Decided** by Prakash ("yes to both"), on Claude's question whether the bye-law check may accept a 0 where no extra floor area can be purchased.
+**Context.** D-211 item 5 put a 0 where the table of a use prints no more than the base. No table prints that 0, so `just rule-sources` named 35 rows in 14 sheets and ended with an error. The values were right and the check could not know it.
+**Decision.** The check accepts a 0 for `far.purchasable.share` without finding it in the quotation only when the same sheet gives no ratio above the base on the roads of that row, for any kind of area. Everything else about the row is checked as before: its quotation, page, clause and hash. A 0 beside a higher ratio, or beside "no restriction", fails as before. Two sheets, the two petrol pumps, have a base and no greatest ratio at all; their 0 is accepted as well.
+**Changed check.** `tools/rule-sources/rule_sources.py`, with planted cases in `tests/pipeline-faults/test_rule_sources.py`. No value of a sheet is changed.
+
+## D-227: The named old tests may be changed, and no certificate is bought
+
+**Date.** 2027-01-02. **Package.** B1.3, B1.12, B1.23, B1.24, B1.25, B2.9. **Decided** by Prakash: "yes to both" for the old tests, and "do not get the Microsoft installer certificate ... only focus on building the application for now".
+**Decision.**
+1. The tests listed in `docs/status/B1.md` under "Old tests that become wrong" get the new expected values that the table gives, each in its own package. The two functions nobody uses go with their tests. No other old test is covered: one that is not in the list is asked for by name.
+2. Nothing is paid for the installer. B1.23 makes an unsigned installer, which costs nothing. The owner buys a certificate later if he needs one, and is not asked about it again before that.
+**Consequences.** `docs/status/B1.md`, B1.23.

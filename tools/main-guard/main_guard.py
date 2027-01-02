@@ -26,6 +26,8 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "changes"))
+import green as proof  # noqa: E402
 from common import report, required_checks  # noqa: E402
 
 GREEN = {"success", "skipped", "neutral"}
@@ -63,6 +65,14 @@ def combine(runs: Any) -> dict[str, str | None]:
     return combined
 
 
+def short_was_enough(pull: Mapping[str, Any]) -> bool:
+    """Whether the pull request owed the short checks alone (D-221), by the rules of `just merge`."""
+    try:
+        return proof.short_is_enough(proof.github, pull["number"], pull["head"]["sha"]) is not None
+    except OSError, KeyError, TypeError, ValueError:
+        return False
+
+
 def from_github(commit: str) -> dict[str, Any] | None:
     """What GitHub knows about the pull request that brought `commit` to main."""
     repo = os.environ["GITHUB_REPOSITORY"]
@@ -82,7 +92,9 @@ def from_github(commit: str) -> dict[str, Any] | None:
         ".check_runs[] | [.name, .conclusion] | @json",
     ).splitlines()
     runs = combine(map(json.loads, lines))
-    green = all_green(runs, pull["merged_at"])
+    green = all_green(runs, pull["merged_at"]) or (
+        all(c in GREEN for c in runs.values()) and short_was_enough(pull)
+    )
     return {"number": pull["number"], "merged": True, "checks": "green" if green else "red"}
 
 

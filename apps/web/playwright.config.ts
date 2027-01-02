@@ -52,7 +52,13 @@ export default defineConfig({
       caret: "hide",
     },
   },
-  use: { baseURL: `http://localhost:${port}` },
+  use: {
+    baseURL: `http://localhost:${port}`,
+    // A cloud machine has a browser of its own (B1.31); elsewhere Playwright's is used.
+    launchOptions: process.env.ARCAZAR_CHROMIUM
+      ? { executablePath: process.env.ARCAZAR_CHROMIUM }
+      : {},
+  },
   projects: [
     // Every browser test but the timing ones (D-066) and the pictures, which run on their own.
     { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: APART },

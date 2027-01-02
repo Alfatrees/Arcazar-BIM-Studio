@@ -4,13 +4,15 @@
  * here: its answer is the snapped outline below, a refusal, or no answer at all.
  */
 import { readFile } from "node:fs/promises";
-import { beforeAll, describe, expect, test } from "vitest";
-import { createShellStore } from "../shell/store.js";
+import { beforeAll, describe, expect, test, vi } from "vitest";
+import { control } from "../shell/commands.js";
+import { afterHold, createShellStore } from "../shell/store.js";
+import type { RawCommand } from "../state/generated/core-api.js";
 import type { ModelTools } from "../state/modelContext.js";
 import { loadUnits } from "../state/units.js";
 import type { Vertex } from "./rooms.js";
 import { usePlanning } from "./store.js";
-import { gridCommand, placeDragged, roomCommand } from "./tools.js";
+import { gridCommand, placeDragged, PLACING, roomCommand, sendPlaced } from "./tools.js";
 
 beforeAll(async () => {
   await loadUnits(await readFile(new URL("../wasm/core_wasm_bg.wasm", import.meta.url)));
@@ -130,6 +132,94 @@ describe("a dragged room waits for the core's snap (B0.18 T22)", () => {
       expect(shell.getState().status).toBe("Ready");
       expect(shell.getState().held?.owner).toBe("web.planning.drag.new");
     }
+  });
+});
+
+describe("a click whose command the core works out (B1.31, backlog 146)", () => {
+  const room: RawCommand = { name: "space.place", version: 1, args: {} };
+  const start = (wait?: number) => {
+    const shell = createShellStore(memoryStorage());
+    const sent: string[] = [];
+    const undo = vi.fn();
+    shell
+      .getState()
+      .setProject(
+        { id: "p", name: "A1" },
+        { undo, redo: vi.fn(), switchTo: vi.fn(), allProjects: vi.fn() },
+      );
+    const click = (name: string, make: () => Promise<RawCommand>) =>
+      sendPlaced(
+        shell,
+        PLACING,
+        make,
+        () => {
+          sent.push(name);
+          return Promise.resolve(true);
+        },
+        wait,
+      );
+    return { shell, sent, undo, click };
+  };
+
+  test("an Undo pressed before the room is sent waits and says why; the room is sent", async () => {
+    const { shell, sent, undo, click } = start();
+    let answer: (c: RawCommand) => void = () => undefined;
+    const placed = click("room", () => new Promise((ok) => (answer = ok)));
+    shell.getState().use(control("top-bar.top-bar.undo"));
+    expect(undo).not.toHaveBeenCalled();
+    expect(shell.getState().status).toBe("Wait: the room is still being placed.");
+    answer(room);
+    expect(await placed).toBe(true);
+    expect(sent).toEqual(["room"]);
+    shell.getState().use(control("top-bar.top-bar.undo"));
+    expect(undo).toHaveBeenCalledOnce();
+  });
+
+  test("the next click and every other change go after it, in order", async () => {
+    const { shell, sent, click } = start();
+    let answer: (c: RawCommand) => void = () => undefined;
+    const first = click("first", () => new Promise((ok) => (answer = ok)));
+    const second = click("second", () => Promise.resolve(room));
+    const other = afterHold(shell, () => {
+      sent.push("other");
+      return Promise.resolve();
+    });
+    answer(room);
+    await Promise.all([first, second, other]);
+    expect(sent[0]).toBe("first");
+    expect([...sent].sort()).toEqual(["first", "other", "second"]);
+    expect(shell.getState().held).toBeNull();
+  });
+
+  test("a refusal and a core that never answers place nothing and let Undo go", async () => {
+    const { shell, sent, click } = start(50);
+    await expect(click("a", () => Promise.reject(new Error("no")))).rejects.toThrow("no");
+    expect(shell.getState().held).toBeNull();
+    const never = click("b", () => new Promise(() => undefined));
+    await expect(never).rejects.toThrow("web.planning.place_timeout");
+    expect(shell.getState().held).toBeNull();
+    expect(sent).toEqual([]);
+  });
+
+  test("another project opened while a click waits for the one before it: neither is sent", async () => {
+    const { shell, sent, click } = start();
+    let answer: (c: RawCommand) => void = () => undefined;
+    const first = click("first", () => new Promise((ok) => (answer = ok)));
+    const second = click("second", () => Promise.resolve(room));
+    shell.getState().setProject({ id: "q", name: "A2" }, null);
+    answer(room);
+    expect(await Promise.all([first, second])).toEqual([null, null]);
+    expect(sent).toEqual([]);
+  });
+
+  test("another project opened meanwhile: nothing is sent", async () => {
+    const { shell, sent, click } = start();
+    let answer: (c: RawCommand) => void = () => undefined;
+    const placed = click("room", () => new Promise((ok) => (answer = ok)));
+    shell.getState().setProject({ id: "q", name: "A2" }, null);
+    answer(room);
+    expect(await placed).toBeNull();
+    expect(sent).toEqual([]);
   });
 });
 
