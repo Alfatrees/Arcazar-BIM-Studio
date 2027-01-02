@@ -287,7 +287,7 @@ describe("the installed application", () => {
 
   test("it is chosen in the shell's window alone", () => {
     expect(chosenSignIn().name).not.toBe("desktop");
-    vi.stubGlobal("arcazar", shell);
+    vi.stubGlobal("arcazarShell", shell);
     expect(chosenSignIn().name).toBe("desktop");
     vi.unstubAllGlobals();
   });

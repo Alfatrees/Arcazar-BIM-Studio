@@ -17,8 +17,12 @@ const PORT = 9333;
 const found = {};
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const ours = () => {
-  const told = execFileSync("tasklist", ["/fo", "csv", "/nh"], { encoding: "utf-8" });
-  return told.split("\n").filter((l) => /^"(Arcazar|python|postgres)\.exe"/i.test(l)).length;
+  const told = execFileSync("tasklist", ["/fo", "csv", "/nh"], {
+    encoding: "utf-8",
+  });
+  return told
+    .split("\n")
+    .filter((l) => /^"(Arcazar|python|postgres)\.exe"/i.test(l)).length;
 };
 
 function start() {
@@ -92,7 +96,7 @@ try {
   await page.keyboard.press("Enter");
   await list(page).waitFor();
   await page.screenshot({ path: join(evidence, "2-projects.png") });
-  found.bridge = await page.evaluate(() => Object.keys(window.arcazar));
+  found.bridge = await page.evaluate(() => Object.keys(window.arcazarShell));
   found.three_d = await page.evaluate(() => {
     const gl = document.createElement("canvas").getContext("webgl2");
     return gl === null ? null : gl.getParameter(gl.VERSION);
@@ -109,11 +113,11 @@ try {
   await page.keyboard.press("Control+Shift+N");
   const two = await pages(2);
   found.two_windows = two.length;
-  await until("the second window signed in", () =>
-    list(two[1]).isVisible(),
-  );
+  await until("the second window signed in", () => list(two[1]).isVisible());
   // A second start of the program brings the first forward and ends.
-  const second = spawn(join(program, "Arcazar.exe"), ["--data", data], { stdio: "ignore" });
+  const second = spawn(join(program, "Arcazar.exe"), ["--data", data], {
+    stdio: "ignore",
+  });
   found.second_start_ended = await new Promise((done) => {
     second.on("exit", () => done(true));
     setTimeout(() => done(false), 15_000);

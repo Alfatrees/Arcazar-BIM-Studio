@@ -492,7 +492,7 @@ fn on_window(window: &tauri::Window, event: &WindowEvent) {
                 .entry(window.label().to_owned())
                 .or_insert_with(Instant::now);
             if let Some(page) = window.app_handle().get_webview_window(window.label()) {
-                let _ = page.eval("window.arcazar.asked()");
+                let _ = page.eval("window.arcazarShell.asked()");
             }
         }
         WindowEvent::Destroyed => {

@@ -47,9 +47,32 @@ jobs:
           name: postgresql
           path: made/postgresql
 
+  shell:
+    name: The window's program
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: apps/desktop/shell/target
+          key: shell-${{ hashFiles('rust-toolchain.toml', 'apps/desktop/shell/Cargo.lock') }}
+      - run: |
+          cargo clippy --locked --release -- -D warnings
+          cargo test --locked --release
+          cargo build --locked --release
+        working-directory: apps/desktop/shell
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: shell
+          path: apps/desktop/shell/target/release/arcazar.exe
+
   folder:
     name: The folder
-    needs: postgresql
+    needs: [postgresql, shell]
     runs-on: windows-2025
     timeout-minutes: 45
     steps:
@@ -65,16 +88,11 @@ jobs:
           path: made/postgresql
       - run: just build-wasm
       - run: pnpm --dir apps/web run build
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          path: apps/desktop/shell/target
-          key: shell-${{ hashFiles('rust-toolchain.toml', 'apps/desktop/shell/Cargo.lock') }}
-      - run: |
-          cargo clippy --locked --release -- -D warnings
-          cargo test --locked --release
-          cargo build --locked --release
-        working-directory: apps/desktop/shell
-      - run: uv run python apps/desktop/pack.py made/Arcazar --postgresql made/postgresql --shell apps/desktop/shell/target/release/arcazar.exe
+          name: shell
+          path: made/shell
+      - run: uv run python apps/desktop/pack.py made/Arcazar --postgresql made/postgresql --shell made/shell/arcazar.exe
       - name: P8, every file with its licence
         run: uv run python apps/desktop/inventory.py made/Arcazar --out made/inventory.json
       - if: always()
@@ -134,6 +152,27 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: evidence-p3
+          path: evidence
+
+  speed:
+    name: P3, the window against Edge
+    needs: folder
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: arcazar
+          path: here
+      - run: |
+          tar -xf here/arcazar.zip -C here
+          npm install --prefix here/kit --no-save --ignore-scripts playwright-core@1.65.2
+          node here/kit/speed.mjs "$PWD/here/Arcazar" "$env:USERPROFILE/Arcazar trial" "$PWD/evidence"
+          exit $LASTEXITCODE
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: evidence-p3-speed
           path: evidence
 
   forced:

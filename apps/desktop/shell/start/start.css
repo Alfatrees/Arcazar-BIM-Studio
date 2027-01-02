@@ -11,28 +11,16 @@
   font-weight: 600;
 }
 :root {
-  --bg: #2b2829;
-  --text: #f1eeef;
-  --muted: #bbb4b7;
-  --field: #141213;
-  --hair: #5a5356;
-  --sel: #ea6a9f;
-  --sel-ink: #141213;
-  --warn: #ff9478;
-  color-scheme: dark;
-}
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #e6e3e4;
-    --text: #1c1a1b;
-    --muted: #4d4649;
-    --field: #f6f4f5;
-    --hair: #aaa2a6;
-    --sel: #b3245f;
-    --sel-ink: #ffffff;
-    --warn: #b0300c;
-    color-scheme: light;
-  }
+  /* Light, as the screens open (D-207). */
+  --bg: #e6e3e4;
+  --text: #1c1a1b;
+  --muted: #4d4649;
+  --field: #f6f4f5;
+  --hair: #aaa2a6;
+  --sel: #b3245f;
+  --sel-ink: #ffffff;
+  --warn: #b0300c;
+  color-scheme: light;
 }
 * {
   box-sizing: border-box;

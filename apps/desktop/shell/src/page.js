@@ -3,7 +3,7 @@
   if (window.top !== window) return;
   const call = (name, values) => window.__TAURI_INTERNALS__.invoke(name, values);
   let mayClose = () => Promise.resolve(true);
-  window.arcazar = Object.freeze({
+  window.arcazarShell = Object.freeze({
     sessionCode: () => call("session_code"),
     openOutside: (url) => call("open_outside", { url }),
     showFolder: (which) => call("show_folder", { which }),

@@ -136,14 +136,9 @@ def keep(env: dict[str, str], full: Path, target: Path) -> None:
     for name in PROGRAMS:
         program = target / "bin" / f"{name}.exe"
         shutil.copy(full / "bin" / program.name, program)
-        run(
-            env,
-            "mt",
-            "-nologo",
-            "-manifest",
-            HERE / "utf8.manifest",
-            f"-updateresource:{program};#1",
-        )
+        # Meson's programs carry no manifest, so there is none to update: ours is put in.
+        ours = HERE / "utf8.manifest"
+        run(env, "mt", "-nologo", "-manifest", ours, f"-outputresource:{program};#1")
     shutil.copy(full / "bin" / "libpq.dll", target / "bin")
     redist = Path(env["VCToolsRedistDir"]) / "x64"
     for name in RUNTIME:

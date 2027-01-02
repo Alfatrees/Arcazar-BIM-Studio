@@ -1,6 +1,6 @@
 /**
  * What the window of the installed application gives its page (B1.22): the shell of `apps/desktop`
- * puts it at `window.arcazar` before the page begins. In a browser there is none, and the page
+ * puts it at `window.arcazarShell` before the page begins. In a browser there is none, and the page
  * works as it always did. No other file of the page reads it from the window.
  */
 
@@ -20,5 +20,5 @@ export interface DesktopShell {
 
 /** The shell, or null in a browser. */
 export function theShell(): DesktopShell | null {
-  return (globalThis as { arcazar?: DesktopShell }).arcazar ?? null;
+  return (globalThis as { arcazarShell?: DesktopShell }).arcazarShell ?? null;
 }

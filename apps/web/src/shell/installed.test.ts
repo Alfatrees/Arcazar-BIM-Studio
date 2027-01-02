@@ -15,7 +15,7 @@ const unsent = (n: number) => {
 afterEach(() => {
   unsent(0);
   vi.useRealTimers();
-  delete (globalThis as { arcazar?: unknown }).arcazar;
+  delete (globalThis as { arcazarShell?: unknown }).arcazarShell;
 });
 
 test("a window with nothing to save closes at once", async () => {
@@ -46,7 +46,7 @@ test("Ctrl+Shift+N opens a window on the same page, and in a browser nothing is 
   expect(installedWindow()).toBeUndefined();
   const newWindow = vi.fn(() => Promise.resolve());
   const shell = { newWindow, onClosing: vi.fn() } as unknown as DesktopShell;
-  (globalThis as { arcazar?: DesktopShell }).arcazar = shell;
+  (globalThis as { arcazarShell?: DesktopShell }).arcazarShell = shell;
   const page = new EventTarget();
   vi.stubGlobal("window", page);
   vi.stubGlobal("location", { pathname: "/projects/p1" });
