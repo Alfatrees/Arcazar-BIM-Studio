@@ -14,16 +14,15 @@ mkdirSync(evidence, { recursive: true });
 const found = { opened: 0, refused_in_words: 0, faults: [] };
 const plan = (page) => page.locator("[data-plan][data-ready]");
 
-/** What a picture of the map, which the page may ask for, answers. */
+/** What the map's own server, the only address outside that the page may ask, answers. */
 const outside = (page) =>
-  page.evaluate(
-    () =>
-      new Promise((done) => {
-        const tile = new Image();
-        tile.onload = () => done("reached");
-        tile.onerror = () => done("not reached");
-        tile.src = `https://tile.openstreetmap.org/0/0/0.png?${Math.random()}`;
-      }),
+  page.evaluate(() =>
+    fetch("https://tiles.openfreemap.org/styles/positron", {
+      cache: "no-store",
+    }).then(
+      (answer) => (answer.ok ? "reached" : `answered ${answer.status}`),
+      () => "not reached",
+    ),
   );
 
 function cut() {

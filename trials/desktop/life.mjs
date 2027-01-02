@@ -18,6 +18,7 @@ import { createServer } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import {
+  FAMILY,
   looked,
   closeAll,
   end,
@@ -48,12 +49,6 @@ const check = (name, good, seen) => {
   );
 };
 
-/** Our programs and every one they started. */
-const FAMILY = `$all = Get-CimInstance Win32_Process;
-  $ours = @($all | Where-Object Name -eq 'Arcazar.exe' | ForEach-Object ProcessId);
-  do { $n = $ours.Count; $ours = @($all | Where-Object { $ours -contains $_.ParentProcessId -or
-    $ours -contains $_.ProcessId } | ForEach-Object ProcessId | Sort-Object -Unique)
-  } while ($ours.Count -gt $n);`;
 const lines = (text) => text.split(/\r?\n/).filter((l) => l.trim() !== "");
 
 const outline = [

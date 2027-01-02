@@ -9,7 +9,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { createHmac, randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { chromium } from "playwright-core";
 
@@ -36,12 +36,29 @@ export async function until(what, get, ms = 60_000) {
 export const list = (page) => page.getByLabel("New project name");
 
 export function powershell(command) {
+  // Started from the newer PowerShell, the older one would look for its modules in the wrong place.
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([name]) => name.toLowerCase() !== "psmodulepath",
+    ),
+  );
   return execFileSync(
     "powershell",
     ["-NoProfile", "-NonInteractive", "-Command", command],
-    { encoding: "utf-8", stdio: ["ignore", "pipe", "inherit"] },
+    { encoding: "utf-8", env, stdio: ["ignore", "pipe", "inherit"] },
   ).trim();
 }
+
+/**
+ * PowerShell that puts our programs and every one they started in `$ours`. The database is
+ * started by a program that has ended, so it is found by its place in our folder.
+ */
+export const FAMILY = `$all = Get-CimInstance Win32_Process;
+  $ours = @($all | Where-Object { $_.ExecutablePath -and
+    $_.ExecutablePath.StartsWith('${resolve(program)}\\', 'OrdinalIgnoreCase') } | ForEach-Object ProcessId);
+  do { $n = $ours.Count; $ours = @($all | Where-Object { $ours -contains $_.ParentProcessId -or
+    $ours -contains $_.ProcessId } | ForEach-Object ProcessId | Sort-Object -Unique)
+  } while ($ours.Count -gt $n);`;
 
 /** How many programs of ours run, with the window's own. */
 export function ours() {

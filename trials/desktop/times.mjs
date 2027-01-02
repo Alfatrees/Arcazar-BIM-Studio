@@ -8,7 +8,7 @@
  */
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { WINDOWS, end, list, open, powershell, sleep } from "./app.mjs";
+import { FAMILY, WINDOWS, end, list, open, powershell, sleep } from "./app.mjs";
 
 const [, data, evidence, ...rest] = process.argv.slice(2);
 mkdirSync(evidence, { recursive: true });
@@ -16,28 +16,33 @@ const IDLE_S = Number(rest[rest.indexOf("--idle") + 1] || 300) || 300;
 const found = { later_starts_s: [], closings_s: [] };
 const seconds = (from) => (Date.now() - from) / 1000;
 
-/** The private working sets of our programs and of every program they started, in MB. */
+/**
+ * The private working sets of our programs and of every program they started, in MB, and what
+ * they have asked of Windows altogether.
+ */
 function memory() {
   const told = powershell(
-    `$all = Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name;
-     $ours = @($all | Where-Object Name -eq 'Arcazar.exe' | ForEach-Object ProcessId);
-     do { $n = $ours.Count; $ours = @($all | Where-Object { $ours -contains $_.ParentProcessId -or
-       $ours -contains $_.ProcessId } | ForEach-Object ProcessId | Sort-Object -Unique)
-     } while ($ours.Count -gt $n);
+    `${FAMILY}
      Get-CimInstance Win32_PerfRawData_PerfProc_Process |
        Where-Object { $ours -contains $_.IDProcess } |
-       ForEach-Object { "$($_.Name -replace '#.*', '') $($_.WorkingSetPrivate)" }`,
+       ForEach-Object { "$($_.Name -replace '#.*', '') $($_.WorkingSetPrivate) $($_.PrivateBytes)" }`,
   );
   const sums = {};
+  const total = [0, 0];
   for (const line of told.split(/\r?\n/)) {
-    const [name, bytes] = line.trim().split(" ");
-    sums[name] = (sums[name] ?? 0) + Number(bytes) / 1024 ** 2;
+    const [name, ...bytes] = line.trim().split(" ");
+    const [held, asked] = bytes.map((b) => Number(b) / 1024 ** 2);
+    const sum = (sums[name] ??= { programs: 0, held: 0, asked: 0 });
+    sum.programs++;
+    sum.held += held;
+    sum.asked += asked;
+    total[0] += held;
+    total[1] += asked;
   }
-  const all = Object.values(sums).reduce((a, b) => a + b, 0);
   return {
-    all: Math.round(all),
+    all: Math.round(total[0]),
+    asked_of_windows: Math.round(total[1]),
     by_program: sums,
-    programs: told.split("\n").length,
   };
 }
 
@@ -72,5 +77,6 @@ end(
   found,
   found.first_start_s <= 30 &&
     found.later_start_median_s <= 8 &&
-    (!WINDOWS || found.memory_mb.all <= 1200),
+    (!WINDOWS ||
+      (found.memory_mb.all <= 1200 && found.memory_mb.by_program.postgres)),
 );

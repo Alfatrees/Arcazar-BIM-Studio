@@ -116,7 +116,13 @@ async function inBrowser(size, project, name) {
   const { address, stop } = await server(data);
   const browser = await chromium.launch(
     WINDOWS
-      ? { channel: "msedge", headless: false, args: ["--start-maximized"] }
+      ? {
+          channel: "msedge",
+          headless: false,
+          // Playwright gives Edge a slower way to draw; this is the one that the window takes.
+          ignoreDefaultArgs: ["--enable-unsafe-swiftshader"],
+          args: ["--start-maximized", "--use-angle=d3d11"],
+        }
       : { executablePath: process.env.ARCAZAR_CHROMIUM },
   );
   const page = await besides(browser, {
