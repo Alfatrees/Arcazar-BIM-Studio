@@ -228,6 +228,7 @@ size: build-wasm
 # Check the front matter and references of the pack
 pack-check:
     uv run python tools/pack-check/pack_check.py
+    uv run python tools/decision-index/decision_index.py --check
 
 # List the work packages that can start now
 next-package:

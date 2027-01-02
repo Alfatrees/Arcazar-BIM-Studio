@@ -922,11 +922,12 @@ export function PlanView() {
       return;
     }
     const block = hit;
+    const { choice } = usePlanning.getState();
     if (units !== null)
       sendPlaced(
         shellStore,
         PLACING_GRID,
-        () => gridCommand(tools, newId(), block, snapped(at), units, snapOn),
+        () => gridCommand(tools, newId(), block, snapped(at), units, snapOn, choice),
         (c) => run(c),
       ).catch(failed);
   };

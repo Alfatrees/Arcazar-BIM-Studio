@@ -23,6 +23,18 @@ PYTHON = ("services/", "infra/migrations/")
 PYTHON_FILES = {"pyproject.toml", "uv.lock"}
 WEB = ("apps/web/", "tests/web/")
 
+# Documents that tests read, and the settings that start the checks of a session: a change of them
+# can break a test, so it is no change of documents alone (B1.31, review).
+READ_BY_TESTS = (
+    ".claude/settings.json",
+    "docs/core-build-plan/05-model-and-library.md",
+    "docs/core-build-plan/07-layers-and-review.md",
+    "docs/core-build-plan/09-interface.md",
+    "docs/design/screens/",
+    "docs/specs/B0/B0.14-model-core-once.md",
+    "docs/specs/B0/B0.18-tryout-repairs-and-sitting.md",
+)
+
 # Which areas each heavy job serves. A change to tooling runs every one.
 JOBS = {
     "lint": {"rust", "python", "web"},
@@ -41,9 +53,11 @@ JOBS = {
 def area(path: str) -> str:
     """The area of one changed file: docs, rust, python, web or tooling. The agents' skills and
     prompts, in `packs/`, are code although they are written as documents (B1.31 R28)."""
-    if path.startswith("packs/"):
+    if path.startswith(("packs/", *READ_BY_TESTS)):
         return "tooling"
-    if path.endswith(".md") or path.startswith(("docs/", ".claude/")):
+    if (path.endswith(".md") and not path.startswith("tests/")) or path.startswith(
+        ("docs/", ".claude/")
+    ):
         return "docs"
     if path.startswith(RUST) or path in RUST_FILES:
         return "rust"

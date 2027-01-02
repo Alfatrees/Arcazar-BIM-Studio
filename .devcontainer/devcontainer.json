@@ -1,0 +1,15 @@
+// The application on the real projects, from any computer (B1.31 R12): GitHub Codespaces, on its
+// smallest machine. The address is private: only the person signed in to GitHub who opened it
+// reaches it. Nothing here costs money within GitHub's free hours (R14; docs/process/session-protocol.md).
+{
+  "name": "Arcazar BIM Studio",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "hostRequirements": { "cpus": 2 },
+  "onCreateCommand": "bash .devcontainer/create.sh",
+  "postStartCommand": "bash .devcontainer/open.sh",
+  "forwardPorts": [4173],
+  "portsAttributes": {
+    "4173": { "label": "Arcazar BIM Studio", "onAutoForward": "openBrowser" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" }
+}

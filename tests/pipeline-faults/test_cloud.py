@@ -4,6 +4,7 @@ cloud machine and its documents (V1, V16). GitHub is played by a small record of
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -176,6 +177,39 @@ def test_v17_documents_alone_owe_the_short_checks():
 @pytest.mark.parametrize("path", ["packs/agents/skills/x/SKILL.md", "packs/agents/prompts/a.md"])
 def test_v17_a_skill_or_a_prompt_is_code(path):
     assert of_pull(GitHub({"a": []}, [path])) == "full"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "docs/core-build-plan/05-model-and-library.md",
+        "docs/design/screens/a.png",
+        "tests/reference-sites/site-1.md",
+        ".claude/settings.json",
+    ],
+)
+def test_v17_a_document_that_a_test_reads_is_code(path):
+    assert of_pull(GitHub({"a": []}, [path])) == "full"
+
+
+def test_v17_every_document_that_a_test_reads_is_known():
+    """A test that reads a document would otherwise be broken by a change of documents alone."""
+    # Two that the short checks read themselves ("Pack check"), and one that is only named.
+    short_checks = {"docs/decisions/decision-log.md", "docs/decisions/index.md"}
+    short_checks.add("docs/records/B0/B0.14.log.md")
+    reads = re.compile(r"(?:include_str!|import\.meta\.url|ROOT\b)")
+    found = set()
+    for folder in ("tests", "crates", "apps/web/src", "apps/web/tests", "services"):
+        for file in (ROOT / folder).rglob("*"):
+            if file.suffix not in (".py", ".rs", ".ts", ".tsx") or "node_modules" in file.parts:
+                continue
+            for line in file.read_text(encoding="utf-8").splitlines():
+                if reads.search(line):
+                    said = line.replace('" / "', "/")
+                    found |= set(re.findall(r"docs/[\w./-]+[\w/]", said))
+    there = {path for path in found if (ROOT / path).exists()}
+    assert "docs/core-build-plan/09-interface.md" in there
+    assert {p for p in there - short_checks if green.area(p) == "docs"} == set()
 
 
 def test_v17_documents_after_a_full_green_run_owe_the_short_checks():

@@ -178,9 +178,10 @@ export function sendPlaced<T>(
   send: (command: RawCommand) => Promise<T>,
   wait = SNAP_WAIT_MS,
 ): Promise<T | null> {
+  const project = shell.getState().project;
   return afterHold(shell, async () => {
+    if (shell.getState().project !== project) return null;
     const owner = `web.planning.click.${String(++drags)}`;
-    const project = shell.getState().project;
     shell.getState().hold(owner, why);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<never>((_, fail) => {
@@ -375,8 +376,9 @@ export async function gridCommand(
   at: Point,
   units: ProjectUnits,
   snapOn: boolean,
+  choice = usePlanning.getState().choice,
 ): Promise<RawCommand> {
-  const { choice, grids, choose } = usePlanning.getState();
+  const { grids, choose } = usePlanning.getState();
   const across = bayValues("Bays across", "across", choice, units);
   const along = bayValues("Bays along", "along", choice, units);
   const start = await tools.query<GridStart>("grid.start", { block, at, across, along });

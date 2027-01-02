@@ -201,6 +201,17 @@ describe("a click whose command the core works out (B1.31, backlog 146)", () => 
     expect(sent).toEqual([]);
   });
 
+  test("another project opened while a click waits for the one before it: neither is sent", async () => {
+    const { shell, sent, click } = start();
+    let answer: (c: RawCommand) => void = () => undefined;
+    const first = click("first", () => new Promise((ok) => (answer = ok)));
+    const second = click("second", () => Promise.resolve(room));
+    shell.getState().setProject({ id: "q", name: "A2" }, null);
+    answer(room);
+    expect(await Promise.all([first, second])).toEqual([null, null]);
+    expect(sent).toEqual([]);
+  });
+
   test("another project opened meanwhile: nothing is sent", async () => {
     const { shell, sent, click } = start();
     let answer: (c: RawCommand) => void = () => undefined;

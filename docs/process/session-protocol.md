@@ -14,6 +14,8 @@ A session remembers nothing of the one before. Everything it needs is in files. 
 
 ## At the start
 
+In a cloud machine run `bash tools/cloud/start.sh` first: it installs the tools and opens the real database (B1.31).
+
 1. Read `docs/status/<current phase>.md`: the table of packages, the hand-off note and the open questions.
 2. If the package you were started for is `in-progress`, open its log and continue from the first unticked task. Do not restart it. Leave the packages of other sessions alone: several are in progress at once (D-220).
 3. If you were given no package, propose the next `ready` one that no session holds.
@@ -55,3 +57,16 @@ Waiting on owner: <questions or inputs, or "nothing">
 ## When blocked
 
 Set the package to `blocked` in the status file, write the stop condition that was met and what would unblock it, and tell the owner. Do not move on to another package without his say.
+
+## Opening the application from any computer
+
+GitHub Codespaces opens it on the real projects, in the browser, with nothing installed (B1.31 R12; `.devcontainer/`).
+
+1. On the page of the repository, signed in to GitHub: Code, Codespaces, Create codespace on main. The first start prepares the machine; later starts take a minute or two.
+2. The application opens by itself, or from the tab Ports, port 4173. Its address is private: GitHub shows it only to the person who made the codespace. Never set the port to public.
+3. Sign in to the application with the name of the test person whose projects are wanted.
+4. Afterwards stop the codespace. One left alone stops by itself after 30 minutes.
+
+It is for looking and trying, not for building. What is changed there stays in that codespace; only `just data-publish` and a commit bring it into the repository.
+
+**No charge.** A personal account has a free allowance each month; the smallest machine, with two processors, uses it slowest. With no way of paying on file, GitHub stops when it is used up. With one on file, the budget for Codespaces must be 0 with "stop usage" on: GitHub, Settings, Billing and licensing, Budgets and alerts.

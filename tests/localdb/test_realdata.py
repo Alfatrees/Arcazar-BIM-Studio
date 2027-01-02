@@ -26,10 +26,12 @@ SOURCE = json.loads((ROOT / "project-data/source.json").read_text(encoding="utf-
 KEY = "sk-" + "ant-" + "Ab3_" * 10
 PASSWORD = "pass" + "word: " + "quartz-" + "lamp-77"
 TOKEN = "gh" + "p_" + "Zy9" * 12
+AGENT = "arcazar_" + "agent_" + "Qr7-" * 10
 PLANTED = {
     "key": (KEY, "a key of an AI provider"),
     "password": (PASSWORD, "a password"),
     "token": (TOKEN, "a token of GitHub"),
+    "agent token": (AGENT, "a token of an agent"),
 }
 
 
@@ -201,6 +203,19 @@ def test_a_damaged_backup_is_named_and_nothing_is_made(
     assert not db.home.exists()
 
 
+@pytest.mark.parametrize("left", ["data/PG_VERSION", "files/report.pdf"])
+def test_a_database_without_its_settings_is_never_removed(
+    left: str, kept: Path, tmp_path: Path
+) -> None:
+    db = realdata.Local(tmp_path / "home")
+    there = (db.data if left.startswith("data") else db.files) / Path(left).name
+    there.parent.mkdir(parents=True)
+    there.write_bytes(b"work")
+    with pytest.raises(realdata.LocalError, match="Nothing was changed"):
+        realdata.open_here(db, kept)
+    assert there.read_bytes() == b"work"
+
+
 def test_a_half_made_copy_is_taken_away(
     kept: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -277,6 +292,30 @@ def test_v6_a_planted_secret_stops_the_publication_and_is_not_repeated(
     assert said.endswith("Take it out and publish again.")
     assert secret not in said
     assert _folder(kept) == before
+
+
+@pytest.mark.parametrize("what", PLANTED)
+@pytest.mark.parametrize("before", ["My key:\n", "a\tb\t", "line\r\n", 'he said "', "C:\\new\\"])
+def test_v6_a_secret_is_found_wherever_it_stands_in_json(what: str, before: str) -> None:
+    secret, kind = PLANTED[what]
+    once = json.dumps({"note": before + secret})
+    for text in (before + secret, once, json.dumps({"inside": once})):
+        assert kind in realdata.found_keys(text), text
+
+
+def test_work_done_during_a_publication_counts_as_newer(
+    machine: Any, kept: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    done = realdata.figures
+
+    def meanwhile(copy: Any) -> Any:
+        run_sql(machine.dsn(), "UPDATE app.projects SET name = name || ', changed'")
+        return done(copy)
+
+    monkeypatch.setattr(realdata, "figures", meanwhile)
+    realdata.publish(machine, kept, newer=lambda: False)
+    opened = json.loads((machine.home / realdata.OPENED).read_text(encoding="utf-8"))
+    assert opened["content"] != realdata.content(machine)
 
 
 def test_v6_the_real_data_holds_no_key_and_is_published_without_token_hashes(

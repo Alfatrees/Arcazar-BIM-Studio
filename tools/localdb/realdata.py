@@ -54,6 +54,7 @@ TABLES = (
 KEYS = {
     "a key of an AI provider": r"\bsk-(?:ant-|proj-|or-)?[A-Za-z0-9_-]{20,}",
     "a key of Google": r"\bAIza[A-Za-z0-9_-]{35}",
+    "a token of an agent": r"\barcazar_agent_[A-Za-z0-9_-]{20,}",
     "a token of GitHub": r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,})",
     "a key of Amazon": r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b",
     "a token of Slack": r"\bxox[abeoprs]-[A-Za-z0-9-]{10,}",
@@ -67,8 +68,11 @@ KEYS = {
 
 
 def found_keys(text: str) -> list[str]:
-    """What kinds of key stand in the text, never the key itself."""
-    return [name for name, pattern in KEYS.items() if re.search(pattern, text)]
+    """What kinds of key stand in the text, never the key itself. The text is read as it is, and as
+    the person wrote it: in JSON, also inside other JSON, a new line is written as a backslash and
+    an n, which would hide the start of a key, and quotes carry a backslash."""
+    written = re.sub(r"\\+[nrtbf]", " ", text).replace("\\", "")
+    return [n for n, pattern in KEYS.items() if any(re.search(pattern, t) for t in (text, written))]
 
 
 def readings(name: str, data: bytes) -> Iterator[tuple[str, str]]:
@@ -107,8 +111,7 @@ def search(db: Local) -> list[str]:
         for row in _sql(
             dsn, f"SELECT t.ctid::text AS at, to_jsonb(t)::text AS text FROM app.{table} t"
         ):
-            # As stored, and as the person wrote it: inside JSON, quotes carry a backslash.
-            for kind in {*found_keys(row["text"]), *found_keys(row["text"].replace("\\", ""))}:
+            for kind in found_keys(row["text"]):
                 found.append(f"{kind} in the table {table}, row {row['at']}")
     for table in ("ai_keys", "tool_servers"):
         for row in _sql(dsn, f"SELECT count(*) AS n FROM app.{table} WHERE sealed IS NOT NULL"):
@@ -179,7 +182,12 @@ def content(db: Local) -> str:
 
 def fill(db: Local, folder: Path) -> None:
     """A new database in the empty home of `db`, from the backup, brought up to date. A half-made
-    one is taken away."""
+    one is taken away; what stood there before is not."""
+    if db.data.exists() or (db.files.exists() and any(db.files.iterdir())):
+        raise LocalError(
+            f"infra.localdb.settings_missing: There is a database at {db.home} without its"
+            " settings. Nothing was changed."
+        )
     try:
         db.init()
         db.restore(folder)
@@ -200,9 +208,10 @@ def bring_up_to_date(db: Local) -> list[str]:
     return applied
 
 
-def note_opened(db: Local, backup: str) -> None:
+def note_opened(db: Local, backup: str, work: str | None = None) -> None:
+    """`work`: the fingerprint that goes with the backup, when it is not that of this moment."""
     (db.home / OPENED).write_text(
-        json.dumps({"backup": backup, "content": content(db)}, indent=1), encoding="utf-8"
+        json.dumps({"backup": backup, "content": work or content(db)}, indent=1), encoding="utf-8"
     )
 
 
@@ -368,6 +377,8 @@ def publish(
             "infra.localdb.repository_newer: The repository has a newer backup than the one you"
             " began from. Open it first."
         )
+    # Before the backup: what is done in the application from here on counts as newer work.
+    work = content(db)
     made = db.backup()
     with tempfile.TemporaryDirectory(prefix="arcazar-publish-") as scratch:
         copy = Local(Path(scratch) / "home")
@@ -388,7 +399,7 @@ def publish(
             shutil.copyfile(clean / part, folder / part)
     changed = differences(read_figures(folder), found)
     write_figures(folder, found)
-    note_opened(db, identity(folder))
+    note_opened(db, identity(folder), work)
     return [f"{emptied} hashes of tokens emptied in the copy.", *changed]
 
 
