@@ -91,6 +91,37 @@ def found_in(value: Any, key: str, unit: str, quote: str) -> bool:
     return unit == "fraction" and round(value * 100, 6) in nums
 
 
+def nothing_to_buy(sheet: dict[str, Any], row: dict[str, Any]) -> bool:
+    """Whether the sheet gives no ratio above the base on the roads of this row: the share that
+    can be bought is then 0, which no table prints (D-226)."""
+
+    def rows(key: str) -> list[dict[str, Any]]:
+        found: list[dict[str, Any]] = []
+        for v in sheet["values"]:
+            if v["key"] == key:
+                found += v.get("rows", [v])
+        return found
+
+    def meet(a: dict[str, Any], b: dict[str, Any]) -> bool:
+        """Whether one plot can stand in both rows."""
+        (low, high), (least, most) = (r.get("road_width") or (None, None) for r in (a, b))
+        classes = {r["area_class"] for r in (a, b) if r.get("area_class")}
+        return (
+            len(classes) < 2
+            and (high is None or least is None or least < high)
+            and (most is None or low is None or low < most)
+        )
+
+    base = rows("far.base")
+    return bool(base) and all(
+        most["value"] == b["value"]
+        for most in rows("far.max")
+        if meet(most, row)
+        for b in base
+        if meet(b, row) and meet(b, most)
+    )
+
+
 def read_pages(path: Path) -> dict[int, str]:
     raw = path.read_text(encoding="utf-8")
     return {
@@ -172,6 +203,7 @@ def main() -> int:
             h: Any,
             source: str = "S1",
             quotes: Any = quotes,
+            unprinted: bool = False,
         ) -> None:
             if not h or not page:
                 fails.append(f"{where}: no quotation hash or page")
@@ -188,7 +220,7 @@ def main() -> int:
                 fails.append(f"{where}: quotation not on printed page {page}: {q['text'][:60]}")
             if q["clause"] not in [c.strip() for c in clause.split(";")]:
                 fails.append(f"{where}: quotation cited for {q['clause']}, value for {clause}")
-            if not found_in(value, key, unit, q["text"]):
+            if not unprinted and not found_in(value, key, unit, q["text"]):
                 fails.append(f"{where}: value {value} not in its quotation: {q['text'][:60]}")
 
         for v in sheet["values"]:
@@ -206,6 +238,9 @@ def main() -> int:
                         r.get("page", v.get("page")),
                         r.get("quote_sha256", v.get("quote_sha256")),
                         r.get("source", v["source"]),
+                        unprinted=v["key"] == "far.purchasable.share"
+                        and r["value"] == 0
+                        and nothing_to_buy(sheet, r),
                     )
                     by = r.get("amended_by")
                     clause = r.get("clause", v["clause"])

@@ -4257,6 +4257,21 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Context.** After the merge of B1.31 four things wait for the owner alone: the budget of Codespaces (V10), the try from another computer and a phone (V9), a 0 in the bye-law check (V16), and a word on the seven projects of old formats (V2).
 **Decision.**
 1. B1.22 and B1.3 begin when B1.31 is merged, and do not wait for these four. B1.31 stays open until they are settled.
-2. No check is loosened by this. The bye-law check goes on naming the 35 sheets until the owner says otherwise. The seven old projects stay stored and refused (D-115).
+2. No check is loosened by this. The seven old projects stay stored and refused (D-115).
 3. What the owner alone can do is gathered in one list for the whole plan, and the work goes round it.
 **Consequences.** `docs/status/B1.md`.
+
+## D-226: A share of 0 that can be bought stands where the sheet gives nothing above the base
+
+**Date.** 2027-01-02. **Package.** B1.31. **Decided** by Prakash ("yes to both"), on Claude's question whether the bye-law check may accept a 0 where no extra floor area can be purchased.
+**Context.** D-211 item 5 put a 0 where the table of a use prints no more than the base. No table prints that 0, so `just rule-sources` named 35 rows in 14 sheets and ended with an error. The values were right and the check could not know it.
+**Decision.** The check accepts a 0 for `far.purchasable.share` without finding it in the quotation only when the same sheet gives no ratio above the base on the roads of that row, for any kind of area. Everything else about the row is checked as before: its quotation, page, clause and hash. A 0 beside a higher ratio, or beside "no restriction", fails as before. Two sheets, the two petrol pumps, have a base and no greatest ratio at all; their 0 is accepted as well.
+**Changed check.** `tools/rule-sources/rule_sources.py`, with planted cases in `tests/pipeline-faults/test_rule_sources.py`. No value of a sheet is changed.
+
+## D-227: The named old tests may be changed, and no certificate is bought
+
+**Date.** 2027-01-02. **Package.** B1.3, B1.12, B1.23, B1.24, B1.25, B2.9. **Decided** by Prakash: "yes to both" for the old tests, and "do not get the Microsoft installer certificate ... only focus on building the application for now".
+**Decision.**
+1. The tests listed in `docs/status/B1.md` under "Old tests that become wrong" get the new expected values that the table gives, each in its own package. The two functions nobody uses go with their tests. No other old test is covered: one that is not in the list is asked for by name.
+2. Nothing is paid for the installer. B1.23 makes an unsigned installer, which costs nothing. The owner buys a certificate later if he needs one, and is not asked about it again before that.
+**Consequences.** `docs/status/B1.md`, B1.23.
