@@ -111,6 +111,13 @@ export interface ServerState {
   state_hash: string;
 }
 
+/** The same with the parts for the core as one JSON text, which is handed on as it is. Read and
+ * written here, 4.0 would become 4, and the core would give another hash than the server's. A
+ * project on an earlier catalogue than the one in this page's core brings its own (B1.22 R31). */
+export interface ServerText extends Omit<ServerState, "saved_state" | "entries"> {
+  model: string;
+}
+
 /** The server's answer to a command, undo or redo: the entry it stored and the hash after it. */
 export interface ServerChange {
   sequence: number;
@@ -902,7 +909,7 @@ export interface ProjectServer {
   /** The first message of a project's link: the page's engine version, refused with
    * `core.api.engine_mismatch` when the server's core does not work with it (B0.14 R18). */
   handshake(project: string, engine: string): Promise<unknown>;
-  state(project: string): Promise<ServerState>;
+  state(project: string): Promise<ServerState | ServerText>;
   /** One command, made on `base`, the state the browser last saw (B0.14 R29). */
   command(project: string, command: RawCommand, client: string, base?: Base): Promise<ServerChange>;
   undo(project: string, step: StepTarget): Promise<ServerChange>;
@@ -920,13 +927,52 @@ function logQuery(wanted: AiLogWanted, after?: string): string {
   return new URLSearchParams(asked.map(([k, v]) => [k, String(v)])).toString();
 }
 
+/** The installed application on this computer (B1.22 R34). */
+export interface ThisComputerInfo {
+  folder: string;
+  /** What the folder holds, and what its disk has free, in bytes. */
+  bytes: number;
+  free: number;
+  /** None when it runs from the sources. */
+  version: string | null;
+  address: string;
+}
+
 /** The server's routes for a signed-in person. */
 export class ServerClient implements ProjectServer {
   constructor(
-    private readonly token: string,
+    private token: string,
     private readonly fetcher: Fetcher = (u, i) => fetch(u, i),
     private readonly base = "/api/v1",
+    /** Gets a new token when the server no longer takes this one, where no person is needed for
+     * it: the installed application, whose server may have been started again (B1.22 R22). */
+    private readonly renew?: () => Promise<string>,
   ) {}
+
+  private renewing: Promise<string> | null = null;
+
+  /** One request with the token; once more with a new one, if this one has ended. */
+  private async send(
+    path: string,
+    init: Omit<RequestInit, "headers"> & { headers?: Record<string, string> } = {},
+  ): Promise<Response> {
+    const used = this.token;
+    const ask = () =>
+      this.fetcher(this.base + path, {
+        ...init,
+        headers: { Authorization: `Bearer ${this.token}`, ...init.headers },
+      });
+    const answer = await ask();
+    if (answer.status !== 401 || this.renew === undefined) return answer;
+    if (this.token === used) {
+      // Several requests may hear of it at once: they wait for the one new token.
+      this.renewing ??= this.renew().finally(() => {
+        this.renewing = null;
+      });
+      this.token = await this.renewing;
+    }
+    return ask();
+  }
 
   /** The option each project is open on, from the moment its state is read. Every later request
    * of the page names it: the current option may be moved from another tab, or by keeping an
@@ -973,10 +1019,11 @@ export class ServerClient implements ProjectServer {
     return this.call("POST", `/projects/${project}/handshake`, { engine });
   }
 
-  async state(project: string): Promise<ServerState> {
+  async state(project: string): Promise<ServerText> {
     const { option } = this.on(project);
-    const query = option === undefined ? "" : `?option=${option}`;
-    const state = await this.call<ServerState>("GET", `/projects/${project}/state${query}`);
+    const query = option === undefined ? "" : `&option=${option}`;
+    const path = `/projects/${project}/state?text=true${query}`;
+    const state = await this.call<ServerText>("GET", path);
     this.options.set(project, state.option);
     return state;
   }
@@ -1098,6 +1145,16 @@ export class ServerClient implements ProjectServer {
     ).job.id;
   }
 
+  /** Keeps the name of the one person of the installed application (B1.22 R9); the kept name. */
+  async rename(name: string): Promise<string> {
+    return (await this.call<{ name: string }>("PUT", "/desktop/person", { name })).name;
+  }
+
+  /** Where the person's work stands on this computer, in the installed application (B1.22 R34). */
+  async computer(): Promise<ThisComputerInfo> {
+    return this.call<ThisComputerInfo>("GET", "/desktop/computer");
+  }
+
   /** One job of the project. */
   async job(project: string, job: string): Promise<JobRecord> {
     return (await this.call<{ job: JobRecord }>("GET", `/projects/${project}/jobs/${job}`)).job;
@@ -1123,9 +1180,7 @@ export class ServerClient implements ProjectServer {
   private async file(path: string): Promise<Blob> {
     let answer: Response;
     try {
-      answer = await this.fetcher(this.base + path, {
-        headers: { Authorization: `Bearer ${this.token}` },
-      });
+      answer = await this.send(path);
     } catch {
       throw new ServerError(0, "no_connection", "The server cannot be reached.");
     }
@@ -1478,14 +1533,10 @@ export class ServerClient implements ProjectServer {
   private async call<T>(method: string, path: string, body?: unknown): Promise<T> {
     let answer: Response;
     try {
-      answer = await this.fetcher(this.base + path, {
+      answer = await this.send(path, {
         method,
-        headers: {
-          Authorization: `Bearer ${this.token}`,
-          ...(body === undefined || body instanceof File
-            ? {}
-            : { "Content-Type": "application/json" }),
-        },
+        headers:
+          body === undefined || body instanceof File ? {} : { "Content-Type": "application/json" },
         body: body === undefined ? undefined : body instanceof File ? body : JSON.stringify(body),
       });
     } catch {

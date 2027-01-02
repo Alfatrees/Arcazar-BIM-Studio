@@ -77,6 +77,7 @@ Needed on the computer before `just setup`: git, just, rustup, uv, Node 24.21.0,
 | `just pack-check`, `just next-package`, `just status-report` | The pack scripts |
 | `just check` | Everything the pipeline runs, locally; only when the pipeline cannot run something or is unavailable (D-131). `just check --failed` runs only what failed. |
 | `just merge <number>` | The only way to merge a pull request. Refuses one that is not green. Never push to main. |
+| `just desktop`, `just desktop-pack` | On Windows: the window of the installed application from the sources; the folder that runs by itself (B1.22). GitHub's Windows machine runs both for a session, by `desktop.yml` |
 | `just web`, `just server` | Run the web application and the server locally |
 
 ## Writing for the owner

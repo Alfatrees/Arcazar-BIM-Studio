@@ -7,7 +7,9 @@ import { useEffect, useState } from "react";
 
 import { Icon, IconButton } from "../../design/controls.js";
 import type { IconName } from "../../design/icons.js";
+import { theShell } from "../../auth/shell.js";
 import type { MenuItem } from "../../design/Menu.js";
+import { openNewWindow } from "../installed.js";
 import { PlainButton } from "../../design/parts.js";
 import { Tabs } from "../../design/Tabs.js";
 import { tooltip } from "../../design/Tooltip.js";
@@ -119,6 +121,16 @@ function settingsItems(onSettings: () => void): MenuItem[] {
   const help = laterOnNew(control("settings.application.help-and-what-is-new"));
   return [
     { id: "settings", label: "Settings", onSelect: onSettings },
+    ...(theShell() === null
+      ? []
+      : [
+          {
+            id: "new-window",
+            label: "New window",
+            hint: "Ctrl+Shift+N",
+            onSelect: openNewWindow,
+          },
+        ]),
     ...themesOf(s.newScreen).map((t, i) => ({
       id: t,
       label: THEME_NAMES[t],

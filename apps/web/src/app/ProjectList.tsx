@@ -66,9 +66,11 @@ export function ProjectList({ server, session, open, onSignOut, onSignedOut }: P
           <Button tone="quiet" onClick={openByeLaws}>
             Bye-laws
           </Button>
-          <Button tone="quiet" onClick={onSignOut}>
-            Sign out
-          </Button>
+          {session.provider !== "desktop" && (
+            <Button tone="quiet" onClick={onSignOut}>
+              Sign out
+            </Button>
+          )}
         </div>
         <h1 id="projects-title" className="entry-title">
           Your projects

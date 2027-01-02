@@ -5,7 +5,30 @@
 import { FormRow, Notice, TextInput } from "../design/parts.js";
 import { useState } from "react";
 import { Button, Brand } from "../design/controls.js";
-import type { Session, SignIn } from "../auth/signIn.js";
+import type { Session, SignIn, SignInName } from "../auth/signIn.js";
+
+/** What the screen says for each way of signing in. */
+const WORDS: Record<SignInName, { title: string; lead: string; field: string; act: string }> = {
+  development: {
+    title: "Sign in",
+    lead: "Development sign-in: name a test person. Each test person has an account of their own. The real sign-in arrives with the deployment.",
+    field: "Test person",
+    act: "Sign in",
+  },
+  "identity-platform": {
+    title: "Sign in",
+    lead: "Sign in with your account.",
+    field: "Test person",
+    act: "Sign in",
+  },
+  // The first start of the installed application (B1.22 R9).
+  desktop: {
+    title: "Welcome",
+    lead: "What is your name? It stands on your reports, and you can change it in Settings. Arcazar will not ask again.",
+    field: "Your name",
+    act: "Open Arcazar",
+  },
+};
 
 interface SignInProps {
   provider: SignIn;
@@ -18,6 +41,7 @@ export function SignInScreen({ provider, notice, onSignedIn }: SignInProps) {
   const [person, setPerson] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const words = WORDS[provider.name];
   const submit = async () => {
     setBusy(true);
     setError(null);
@@ -33,13 +57,9 @@ export function SignInScreen({ provider, notice, onSignedIn }: SignInProps) {
       <section className="entry-card" aria-labelledby="sign-in-title">
         <Brand />
         <h1 id="sign-in-title" className="entry-title">
-          Sign in
+          {words.title}
         </h1>
-        <p className="entry-lead">
-          {provider.name === "development"
-            ? "Development sign-in: name a test person. Each test person has an account of their own. The real sign-in arrives with the deployment."
-            : "Sign in with your account."}
-        </p>
+        <p className="entry-lead">{words.lead}</p>
         {notice !== null && <Notice>{notice}</Notice>}
         <form
           className="entry-form"
@@ -48,7 +68,7 @@ export function SignInScreen({ provider, notice, onSignedIn }: SignInProps) {
             void submit();
           }}
         >
-          <FormRow label="Test person">
+          <FormRow label={words.field}>
             {" "}
             <TextInput
               value={person}
@@ -60,7 +80,7 @@ export function SignInScreen({ provider, notice, onSignedIn }: SignInProps) {
             />
           </FormRow>
           <Button type="submit" tone="accent" ready={!busy}>
-            Sign in
+            {words.act}
           </Button>
         </form>
         {error !== null && <Notice role="alert">{error}</Notice>}

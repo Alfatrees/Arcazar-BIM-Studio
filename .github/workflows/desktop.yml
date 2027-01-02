@@ -1,0 +1,294 @@
+# The application for Windows (B1.22): our own PostgreSQL, the folder that can be moved, and the
+# proofs of section 5 of its specification, on GitHub's standard Windows machine, which is the
+# reference machine. The trials run when one of its own parts changes. On each pull request that
+# can change the program, the folder is made and its window is opened and used once: the smoke test.
+name: desktop
+
+on:
+  pull_request:
+    paths-ignore: ["docs/**", "project-data/**", "**/*.md"]
+  push:
+    # On main too: what it keeps there, PostgreSQL above all, every pull request can use.
+    branches: [main, "claude/**"]
+    paths:
+      - ".github/workflows/desktop.yml"
+      - "apps/desktop/**"
+      - "trials/desktop/**"
+
+permissions:
+  contents: read
+
+# A newer commit ends the smoke test of an older one, and not its trials, which take an hour.
+concurrency:
+  group: desktop-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  postgresql:
+    name: Our own PostgreSQL
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - id: kept
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: made/postgresql
+          key: postgresql-${{ hashFiles('apps/desktop/postgresql/**') }}
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+      - if: steps.kept.outputs.cache-hit != 'true'
+        # Tools of the builder alone; none is shipped.
+        run: |
+          choco install winflexbison3 --no-progress -y
+          uv run --no-project --with meson==1.13.1 --with ninja==1.13.2 python apps/desktop/postgresql/build.py made/postgresql
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: postgresql
+          path: made/postgresql
+
+  shell:
+    name: The window's program
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: apps/desktop/shell/target
+          key: shell-${{ hashFiles('rust-toolchain.toml', 'apps/desktop/shell/Cargo.lock') }}
+      # Not Windows' own shell, which goes on after a program that failed.
+      - shell: bash
+        run: |
+          cargo clippy --locked --release -- -D warnings
+          cargo test --locked --release
+          cargo build --locked --release
+        working-directory: apps/desktop/shell
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: shell
+          path: apps/desktop/shell/target/release/arcazar.exe
+
+  folder:
+    name: The folder
+    needs: [postgresql, shell]
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+          cargo-tools: wasm-bindgen@0.2.130
+          node: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: postgresql
+          path: made/postgresql
+      - run: just build-wasm
+      - run: pnpm --dir apps/web run build
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: shell
+          path: made/shell
+      - run: uv run python apps/desktop/pack.py made/Arcazar --postgresql made/postgresql --shell made/shell/arcazar.exe
+      - name: P8, every file with its licence
+        run: uv run python apps/desktop/inventory.py made/Arcazar --out made/inventory.json
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: inventory
+          path: made/inventory.json
+      - run: |
+          New-Item -ItemType Directory made/kit | Out-Null
+          Copy-Item trials/desktop/* made/kit
+          tar -a -cf made/arcazar.zip -C made Arcazar kit
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: arcazar
+          path: made/arcazar.zip
+          compression-level: 0
+
+  moved:
+    name: P1, moved to another machine
+    if: github.event_name == 'push'
+    needs: folder
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: arcazar
+          path: here
+      - run: |
+          tar -xf here/arcazar.zip -C here
+          powershell -NoProfile -ExecutionPolicy Bypass -File here/kit/prove.ps1 here/Arcazar here/kit evidence
+          exit $LASTEXITCODE
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: evidence-p1
+          path: evidence
+
+  window:
+    name: The window${{ matrix.also }}
+    needs: folder
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { machine: windows-2025, also: "" }
+          # Our programs run translated there. What it finds is information and stops nothing.
+          - { machine: windows-11-arm, also: " on Windows 11, for information" }
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: arcazar
+          path: here
+      - continue-on-error: ${{ matrix.also != '' }}
+        run: |
+          tar -xf here/arcazar.zip -C here
+          npm install --prefix here/kit --no-save --ignore-scripts playwright-core@1.65.2
+          node here/kit/window.mjs "$PWD/here/Arcazar" "$env:USERPROFILE/Arcazar trial" "$PWD/evidence"
+          exit $LASTEXITCODE
+      - if: always()
+        run: |
+          if (Test-Path "$env:USERPROFILE/Arcazar trial/logs") { Copy-Item -Recurse "$env:USERPROFILE/Arcazar trial/logs" evidence }
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: evidence-${{ matrix.machine }}
+          path: evidence
+
+  trials:
+    name: ${{ matrix.what }}
+    if: github.event_name == 'push'
+    needs: folder
+    runs-on: windows-2025
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { script: speed, what: "P3, the window against Edge" }
+          - { script: kept, what: "An hour of closings, each with a kept change" }
+          - { script: times, what: "Times and memory" }
+          - { script: life, what: "What listens, outside links, a halt, a failed start" }
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: arcazar
+          path: here
+      - run: |
+          tar -xf here/arcazar.zip -C here
+          npm install --prefix here/kit --no-save --ignore-scripts playwright-core@1.65.2
+          node here/kit/${{ matrix.script }}.mjs "$PWD/here/Arcazar" "$env:USERPROFILE/Arcazar trial" "$PWD/evidence"
+          exit $LASTEXITCODE
+      - if: always()
+        run: |
+          if (Test-Path "$env:USERPROFILE/Arcazar trial/logs") { Copy-Item -Recurse "$env:USERPROFILE/Arcazar trial/logs" evidence }
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: evidence-${{ matrix.script }}
+          path: evidence
+
+  old:
+    name: The real and the saved projects, without internet
+    if: github.event_name == 'push'
+    needs: folder
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+          python-workspace: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: arcazar
+          path: here
+      - run: |
+          tar -xf here/arcazar.zip -C here
+          npm install --prefix here/kit --no-save --ignore-scripts playwright-core@1.65.2
+          $env:ARCAZAR_PG_BIN = "$PWD/here/Arcazar/postgresql/bin"
+          uv run --no-sync python trials/desktop/as_person.py uv run --no-sync python trials/desktop/real.py here/Arcazar "$env:USERPROFILE/real" evidence
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node here/kit/old.mjs "$PWD/here/Arcazar" "$env:USERPROFILE/real/folders.json" "$PWD/evidence"
+          exit $LASTEXITCODE
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: evidence-old
+          path: evidence
+
+  forced:
+    name: P4, every program ended by force, 100 times
+    if: github.event_name == 'push'
+    needs: folder
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: arcazar
+          path: here
+      - run: |
+          tar -xf here/arcazar.zip -C here
+          New-Item -ItemType Directory evidence | Out-Null
+          here/Arcazar/python/python.exe -I -X utf8 here/kit/forced.py "$PWD/here/Arcazar" "$env:USERPROFILE/Arcazar trial" "$PWD/evidence/forced.json"
+          exit $LASTEXITCODE
+      - name: The disk taken away, 10 times
+        if: always()
+        run: |
+          @"
+          create vdisk file="$PWD\trial.vhdx" maximum=6000 type=expandable
+          attach vdisk
+          create partition primary
+          format fs=ntfs quick
+          assign letter=X
+          "@ | Set-Content -Encoding ascii make.diskpart
+          diskpart /s make.diskpart
+          here/Arcazar/python/python.exe -I -X utf8 here/kit/forced.py "$PWD/here/Arcazar" "X:/Arcazar" "$PWD/evidence/disk.json" --rounds 10 --disk "$PWD\trial.vhdx"
+          exit $LASTEXITCODE
+      - if: always()
+        run: Copy-Item -Recurse "$env:USERPROFILE/Arcazar trial/logs" evidence -ErrorAction SilentlyContinue
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: evidence-p4
+          path: evidence
+
+  database:
+    name: P8, the database tests with our own PostgreSQL
+    if: github.event_name == 'push'
+    needs: postgresql
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+          cargo-tools: wasm-bindgen@0.2.130,cargo-deny@0.22.3
+          node: true
+          python-workspace: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: postgresql
+          path: made/postgresql
+      - run: |
+          $env:ARCAZAR_PG_BIN = "$PWD/made/postgresql/bin"
+          uv run --no-sync python trials/desktop/as_person.py just test-db
+          exit $LASTEXITCODE

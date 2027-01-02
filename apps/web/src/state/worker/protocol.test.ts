@@ -84,6 +84,44 @@ describe("the worker protocol", () => {
     direct.free();
   });
 
+  test("B1.22 R31: the server's own text of a model opens with the server's hash", async () => {
+    // A grid keeps its bays as 4.0, which this page would write as 4: another hash.
+    const box = "0193b500000070008000000000000001";
+    const centre = [15, 20];
+    const shape = { box: { centre, width: 10, depth: 10, rotation: 0, floor_height: 3 } };
+    const w = start();
+    await w.open({ project: PROJECT, option: OPTION });
+    for (const [name, version, args] of [
+      ["sketch.add", 1, { id: box, parent: "site", label: "Box", shape }],
+      ["object.set_parameter", 1, { id: box, name: "floors", value: 1 }],
+      ["sketch.promote", 2, { id: box, kind: "block" }],
+      [
+        "grid.set",
+        1,
+        {
+          id: "0193b500000070008000000000000002",
+          block: box,
+          origin: [10, 15],
+          across: [4, 4],
+          along: [5],
+        },
+      ],
+    ] as const)
+      await apply(w, { name, version, args });
+    // What the server sends: the core's text, in which the numbers stand as the core wrote them.
+    const direct = core.openProject(JSON.stringify({ project: PROJECT, option: OPTION }));
+    for (const e of await w.query<Entry[]>("history", { from: 1, limit: 10 }))
+      direct.apply(JSON.stringify({ command: e.command, author: e.author, time: e.time }));
+    const saved = /^\{"ok":(.*)\}$/s.exec(direct.saveState())?.[1] ?? "";
+    const model = `{"saved_state":${saved},"entries":[]}`;
+    expect(model).toContain("[4.0,4.0]");
+    const page = start();
+    await page.openText(PROJECT, OPTION, model);
+    expect(await page.stateHash()).toBe(direct.stateHash());
+    expect(await w.stateHash()).toBe(direct.stateHash());
+    direct.free();
+  });
+
   test("display data comes back as typed arrays with its index", async () => {
     const w = start();
     await w.open({ project: PROJECT, option: OPTION });

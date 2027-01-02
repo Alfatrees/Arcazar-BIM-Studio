@@ -1,0 +1,172 @@
+{
+ "about": "The plot, the made rule sheet TEST-A and the block of the self-audit's tests.",
+ "plot": {
+  "name": "site.set_plot",
+  "version": 1,
+  "args": {
+   "outline": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     30,
+     0,
+     0
+    ],
+    [
+     30,
+     40,
+     0
+    ],
+    [
+     0,
+     40,
+     0
+    ]
+   ],
+   "edges": [
+    {
+     "role": "front",
+     "road_width": 12.0
+    },
+    {
+     "role": "side"
+    },
+    {
+     "role": "rear"
+    },
+    {
+     "role": "side"
+    }
+   ]
+  }
+ },
+ "sheet": {
+  "format": 1,
+  "header": {
+   "id": "TEST-A",
+   "version": "1",
+   "test_only": true,
+   "country": "XX",
+   "state": "Test",
+   "regulatory_family": "TEST",
+   "authority": "Synthetic test authority",
+   "use_type": "test",
+   "building_category": "test",
+   "instrument": "Synthetic test sheet",
+   "edition": "test",
+   "edition_date": "2026-01-01",
+   "researched": "2026-12-20",
+   "sources": [
+    {
+     "id": "T",
+     "title": "Synthetic test source, stands for no authority",
+     "url": "https://example.invalid/test"
+    }
+   ],
+   "instrument_notes": [],
+   "not_expressed": []
+  },
+  "values": [
+   {
+    "key": "setback.front",
+    "unit": "m",
+    "value": 6,
+    "clause": "T-setback.front",
+    "source": "T",
+    "adoption": "statutory",
+    "assurance": "A3",
+    "status": "verified",
+    "read": "2026-12-20",
+    "recheck_due": "2027-12-20"
+   },
+   {
+    "key": "setback.rear",
+    "unit": "m",
+    "value": 3,
+    "clause": "T-setback.rear",
+    "source": "T",
+    "adoption": "statutory",
+    "assurance": "A3",
+    "status": "verified",
+    "read": "2026-12-20",
+    "recheck_due": "2027-12-20"
+   },
+   {
+    "key": "setback.side",
+    "unit": "m",
+    "value": 3,
+    "clause": "T-setback.side",
+    "source": "T",
+    "adoption": "statutory",
+    "assurance": "A3",
+    "status": "verified",
+    "read": "2026-12-20",
+    "recheck_due": "2027-12-20"
+   },
+   {
+    "key": "far.base",
+    "unit": "ratio",
+    "value": 1.5,
+    "clause": "T-far.base",
+    "source": "T",
+    "adoption": "statutory",
+    "assurance": "A3",
+    "status": "verified",
+    "read": "2026-12-20",
+    "recheck_due": "2027-12-20"
+   },
+   {
+    "key": "coverage.max",
+    "unit": "fraction",
+    "value": 0.4,
+    "clause": "T-coverage.max",
+    "source": "T",
+    "adoption": "statutory",
+    "assurance": "A3",
+    "status": "verified",
+    "read": "2026-12-20",
+    "recheck_due": "2027-12-20"
+   },
+   {
+    "key": "height.max",
+    "unit": "m",
+    "value": 15,
+    "clause": "T-height.max",
+    "source": "T",
+    "adoption": "statutory",
+    "assurance": "A3",
+    "status": "verified",
+    "read": "2026-12-20",
+    "recheck_due": "2027-12-20"
+   }
+  ]
+ },
+ "commands": [
+  {
+   "name": "block.add",
+   "version": 2,
+   "args": {
+    "id": "0193d0000000700080000000000000b1",
+    "parent": "site",
+    "name": "A1",
+    "footprint": {
+     "box": {
+      "centre": [
+       15.0,
+       20.0
+      ],
+      "width": 20.0,
+      "depth": 20.0,
+      "rotation": 0.0
+     }
+    },
+    "floors": 2,
+    "floor_height": 3.0,
+    "base_level": 0.0
+   }
+  }
+ ]
+}

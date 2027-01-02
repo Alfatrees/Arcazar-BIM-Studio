@@ -126,3 +126,18 @@ def test_rust_allow_list_is_the_same_as_the_policy(root):
     deny = tomllib.loads((root / "deny.toml").read_text(encoding="utf-8"))
     expected = policy["allowed"] + policy["allowed_with_exception"]
     assert sorted(deny["licenses"]["allow"]) == sorted(expected)
+
+
+def test_the_window_has_the_same_allow_list_and_names_each_exception(root):
+    """B1.22 R3: the window of the installed application is checked with a list of its own."""
+    import tomllib
+
+    shell = tomllib.loads((root / "apps/desktop/shell/deny.toml").read_text(encoding="utf-8"))
+    core = tomllib.loads((root / "deny.toml").read_text(encoding="utf-8"))
+    assert sorted(shell["licenses"]["allow"]) == sorted(core["licenses"]["allow"])
+    for exception in shell["licenses"]["exceptions"]:
+        assert exception["allow"] == ["MPL-2.0"], exception
+        assert exception["crate"] in (root / "docs/libraries.md").read_text(encoding="utf-8")
+    assert "apps/desktop/shell/Cargo.toml --locked check bans licenses sources" in (
+        root / "justfile"
+    ).read_text(encoding="utf-8")

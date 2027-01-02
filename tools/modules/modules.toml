@@ -190,9 +190,15 @@ paths = [
     "services/api/src/api/parts.py",
     "services/api/src/api/jobs/worker.py",
     "services/api/src/api/routes/engine.py",
+    # The installed application's start, who may call it, and the screens it sends (B1.22).
+    "services/api/src/api/desktop.py",
+    "services/api/src/api/guard.py",
+    "services/api/src/api/pages.py",
+    "services/api/src/api/routes/desktop.py",
 ]
-depends_on = ["core.api", "server.base", "server.storage", "server.accounts", "server.approvals", "server.library", "server.history", "server.register", "server.projects", "server.jobs", "server.files", "server.gateway", "server.reports", "server.research", "server.audit", "agents.profiles", "agents.servers", "agents.runtime", "agents.tool_server"]
+depends_on = ["infra.localdb", "core.api", "server.base", "server.storage", "server.accounts", "server.approvals", "server.library", "server.history", "server.register", "server.projects", "server.jobs", "server.files", "server.gateway", "server.reports", "server.research", "server.audit", "agents.profiles", "agents.servers", "agents.runtime", "agents.tool_server"]
 pytest = [
+    "tests/server/test_desktop.py",
     "tests/server/test_faults.py",
     "tests/server/test_no_secrets.py",
     "tests/server/test_speed.py",
@@ -708,8 +714,15 @@ paths = ["tools/", "crates/README.md", "services/README.md", "apps/web/"]
 depends_on = ["server.base", "server.files", "web.state"]
 pytest = ["tests/pipeline-faults", "tests/tools", "tests/web/server"]
 
+# The application for Windows: its own database programs, the folder that can be moved, and the
+# proofs of B1.22. Built and run on GitHub's Windows machine by .github/workflows/desktop.yml.
+[modules."infra.desktop"]
+paths = ["apps/desktop/", "trials/desktop/"]
+depends_on = ["server.app", "infra.localdb"]
+pytest = ["tests/desktop"]
+
 [modules."infra.localdb"]
-paths = ["tools/localdb/", "project-data/"]
+paths = ["services/localdb/", "tools/localdb/", "project-data/"]
 # B0.11 C5 (D-096): the register's check and rebuild use the server's register module.
 depends_on = ["server.register", "infra.migrations", "server.base", "server.storage", "server.history", "server.files", "server.library", "server.projects", "server.reports"]
 pytest = ["tests/localdb"]

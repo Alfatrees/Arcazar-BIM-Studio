@@ -2,8 +2,10 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   chosenSignIn,
+  desktopSignIn,
   developmentSignIn,
   identityPlatformSignIn,
+  NameNeeded,
   SessionKeeper,
 } from "./signIn.js";
 
@@ -246,5 +248,47 @@ describe("the provider a build uses (B0.5 review)", () => {
     expect(chosenSignIn().name).toBe("development");
     vi.stubEnv("VITE_SIGN_IN", "something else");
     expect(chosenSignIn().name).toBe("identity-platform");
+  });
+});
+
+describe("the installed application", () => {
+  const shell = {
+    sessionCode: () => Promise.resolve("code-1"),
+    openOutside: () => Promise.resolve(),
+    showFolder: () => Promise.resolve(),
+    newWindow: () => Promise.resolve(),
+    onClosing: () => undefined,
+  };
+  const answering = (status: number, body: unknown, asked: string[] = []) =>
+    desktopSignIn(shell, (_, init) => {
+      asked.push(typeof init?.body === "string" ? init.body : "");
+      return Promise.resolve(new Response(JSON.stringify(body), { status }));
+    });
+
+  test("a window signs in with the shell's code, and a name goes along at the first start", async () => {
+    const asked: string[] = [];
+    const provider = answering(200, { token: "t", name: "प्रकाश" }, asked);
+    expect(await provider.signIn("")).toEqual({
+      person: "प्रकाश",
+      key: "this-computer",
+      token: "t",
+      provider: "desktop",
+    });
+    await provider.signIn("Asha");
+    expect(asked).toEqual(['{"code":"code-1"}', '{"code":"code-1","name":"Asha"}']);
+  });
+
+  test("the first start asks for the name, and a refusal is said in the server's words", async () => {
+    const named = { error: { code: "server.accounts.name_needed", message: "What is your name?" } };
+    await expect(answering(409, named).signIn("")).rejects.toBeInstanceOf(NameNeeded);
+    const used = { error: { code: "server.accounts.code_refused", message: "Close it." } };
+    await expect(answering(401, used).signIn("")).rejects.toThrow("Close it.");
+  });
+
+  test("it is chosen in the shell's window alone", () => {
+    expect(chosenSignIn().name).not.toBe("desktop");
+    vi.stubGlobal("arcazarShell", shell);
+    expect(chosenSignIn().name).toBe("desktop");
+    vi.unstubAllGlobals();
   });
 });

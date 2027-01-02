@@ -15,6 +15,12 @@ from api.jobs.waker import valid as waker_valid
 # computer switches it on (B0.25).
 AI_PROVIDERS = ("", "fake")
 # The sign-in services whose ID tokens are accepted.
+# Which application runs (B1.22 R7). It decides how people sign in, which addresses and AI modes are
+# offered and where the data stand:
+#   desktop      installed, for the one person of this computer (`python -m api.desktop`)
+#   development  the start commands of the repository and the tests, which make `Settings` in code
+#   hosted       every server that reads its settings from its environment
+EDITIONS = ("desktop", "development", "hosted")
 SIGN_IN_SERVICES = ("cognito", "identity-platform")
 HERE = ("127.0.0.1", "localhost", "::1")
 
@@ -41,6 +47,7 @@ class Settings:
     `sign_in`: which service's ID tokens are accepted, `cognito` (the default) or
     `identity-platform` (D-037). `job_waker`: empty, or the Cloud Run job to start when a job is
     queued (`api.jobs.waker`). `job_seconds`: the longest one job attempt may run.
+    `edition`: one of `EDITIONS`.
     `secrets`: the values that must never appear in a log or an answer (V12).
     """
 
@@ -124,18 +131,25 @@ class Settings:
     hosts: tuple[str, ...] = ("127.0.0.1:*", "localhost:*")
     # The folder of the built-in agents; empty, the shipped `packs/skills`.
     skills: str = ""
+    edition: str = "development"
 
     def __post_init__(self) -> None:
-        """A person's own plan serves that person, on their own computer (B0.25 R6). A real
-        server always has a sign-in service's address, which `from_env` asks for."""
+        """A person's own plan serves that person, on their own computer (B0.25 R6), and is not
+        offered in the installed application (D-219)."""
+        if self.edition not in EDITIONS:
+            raise ConfigError("the edition must be desktop, development or hosted")
+        if self.ai_provider == "claude-code" and self.edition == "desktop":
+            raise ConfigError("the installed application does not offer a person's own AI plan")
         if self.ai_provider == "claude-code" and not self.own_computer:
             raise ConfigError("a person's own Claude plan works on their own computer only")
 
     @property
     def own_computer(self) -> bool:
-        """Whether the server runs on the computer of the person it serves."""
+        """Whether the server runs on the computer of the person it serves. The edition says so;
+        settings that name another place take it back, and never give it."""
         return (
-            not self.jwks_url
+            self.edition != "hosted"
+            and not self.jwks_url
             and self.storage.startswith("local:")
             and urlsplit(self.database_url).hostname in HERE
         )
@@ -189,6 +203,7 @@ class Settings:
             hosts=_hosts(env),
             skills=env.get("ARCAZAR_SKILLS", ""),
             seal_key=_seal_key(env),
+            edition="hosted",
         )
 
 
@@ -246,6 +261,15 @@ def _seal_key(env: Mapping[str, str]) -> str:
             key_of(value)
     except ValueError:
         raise ConfigError("the setting ARCAZAR_SEAL_KEY must be 32 bytes in base 64") from None
+    return value
+
+
+def forwarded_address(env: Mapping[str, str] | None = None) -> str:
+    """`ARCAZAR_FORWARDED_ADDRESS`: one whole address through which a development machine is
+    reached, as https://name-4173.app.github.dev. Only the development start reads it."""
+    value = (os.environ if env is None else env).get("ARCAZAR_FORWARDED_ADDRESS", "").lower()
+    if value and not re.fullmatch(r"https://[a-z0-9.-]+(:\d+)?", value):
+        raise ConfigError("the setting ARCAZAR_FORWARDED_ADDRESS must be as https://a.example.com")
     return value
 
 

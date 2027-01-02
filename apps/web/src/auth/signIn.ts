@@ -11,14 +11,18 @@
  * tab tells every tab to end its session.
  */
 
+import { theShell, type DesktopShell } from "./shell.js";
+
 /** A signed-in session: who, and the token the server checks. */
 export interface Session {
   person: string;
+  /** What this person's own choices are kept under; their name when it is not given. */
+  key?: string;
   token: string;
   provider: SignInName;
 }
 
-export type SignInName = "development" | "identity-platform";
+export type SignInName = "development" | "identity-platform" | "desktop";
 
 /** A way of signing in. `signIn` rejects with an `Error` whose message a person can act on. */
 export interface SignIn {
@@ -66,9 +70,49 @@ export function identityPlatformSignIn(): SignIn {
   };
 }
 
-/** The provider this build uses: the deployment's, unless the build names the development one
+/** The server does not know the person's name yet: it is the first start. */
+export class NameNeeded extends Error {}
+
+/** The one person of this computer (B1.22 R9, R10). The shell gives a code, which the server takes
+ * once. `person` is their name at the first start, and is empty from then on. */
+export function desktopSignIn(
+  shell: DesktopShell,
+  fetcher: Fetcher = (u, i) => fetch(u, i),
+): SignIn {
+  return {
+    name: "desktop",
+    async signIn(person) {
+      const code = await shell.sessionCode();
+      let answer: Response;
+      try {
+        answer = await fetcher("/api/v1/desktop/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(person === "" ? { code } : { code, name: person }),
+        });
+      } catch {
+        throw new Error("Arcazar's own server did not answer. Try again in a moment.");
+      }
+      const body = (await answer.json()) as {
+        token?: string;
+        name?: string;
+        error?: { code: string; message: string };
+      };
+      if (body.error?.code === "server.accounts.name_needed")
+        throw new NameNeeded(body.error.message);
+      if (!answer.ok || body.token === undefined || body.name === undefined)
+        throw new Error(body.error?.message ?? "This window could not sign in.");
+      // The name may change; what the person has chosen stays theirs.
+      return { person: body.name, key: "this-computer", token: body.token, provider: "desktop" };
+    },
+  };
+}
+
+/** The provider this build uses: the installed application's in its own window, and otherwise the deployment's, unless the build names the development one
  * (`VITE_SIGN_IN=development`). Only the test harness's build does (B0.5 review). */
 export function chosenSignIn(): SignIn {
+  const shell = theShell();
+  if (shell !== null) return desktopSignIn(shell);
   return import.meta.env.VITE_SIGN_IN === "development"
     ? developmentSignIn()
     : identityPlatformSignIn();

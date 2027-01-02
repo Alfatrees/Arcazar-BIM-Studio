@@ -1,0 +1,16 @@
+[project]
+name = "localdb"
+version = "0.0.0"
+description = "The private database and the folder of files of one computer (B0.10, B1.22)."
+requires-python = "==3.14.*"
+dependencies = [
+    "api",
+    "keyring==25.7.0",
+]
+
+[tool.uv.sources]
+api = { workspace = true }
+
+[build-system]
+requires = ["uv_build==0.13.13"]
+build-backend = "uv_build"

@@ -1,0 +1,32 @@
+# The window of the installed application (B1.22). A workspace of its own: it is built on Windows
+# alone, and the core never depends on it.
+[package]
+name = "arcazar"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[workspace]
+
+[build-dependencies]
+tauri-build = { version = "=2.8.1", default-features = false }
+
+[dependencies]
+tauri = { version = "=2.13.1", default-features = false, features = ["wry", "custom-protocol", "common-controls-v6", "dynamic-acl"] }
+tauri-plugin-single-instance = "=2.5.5"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+# The one-time codes (R10).
+hmac = "=0.13.0"
+sha2 = "=0.11.3"
+getrandom = "=0.4.4"
+# The question for a folder, and a plain message where no window can open.
+rfd = { version = "=0.18.0", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[profile.release]
+strip = true
+lto = "thin"

@@ -1,0 +1,14 @@
+{
+  "identifier": "page",
+  "description": "The screens, which our own server sends from this computer",
+  "windows": ["page-*"],
+  "local": false,
+  "remote": { "urls": ["http://127.0.0.1:*"] },
+  "permissions": [
+    "allow-session-code",
+    "allow-open-outside",
+    "allow-show-folder",
+    "allow-new-window",
+    "allow-may-close"
+  ]
+}

@@ -34,6 +34,7 @@ export const PART_NAMES: Record<string, string> = {
   talks: "History and memory",
   privacy: "Privacy",
   log: "Log",
+  computer: "This computer",
 };
 
 const at = (part: string, id: string | undefined, name: string, words: string): SettingEntry => ({
@@ -107,6 +108,14 @@ export const SETTINGS_LIST: readonly SettingEntry[] = [
   at("log", undefined, "Everything the agents did", "log record activity errors calls audit"),
 ];
 
+/** Of the installed application alone (B1.22 R34). */
+export const ON_THIS_COMPUTER = at(
+  "computer",
+  undefined,
+  "This computer",
+  "folder files data disk size space free where version address log program",
+);
+
 const plain = (text: string) =>
   text
     .toLowerCase()
@@ -121,7 +130,10 @@ const EMPTY = new Set(
 
 /** The settings that hold every word looked for, at the beginning of one of theirs; those found by
  * their name first. */
-export function findSettings(asked: string): SettingEntry[] {
+export function findSettings(
+  asked: string,
+  list: readonly SettingEntry[] = SETTINGS_LIST,
+): SettingEntry[] {
   const typed = plain(asked);
   const said = typed.filter((w) => !EMPTY.has(w));
   const wanted = said.length > 0 ? said : typed;
@@ -130,8 +142,8 @@ export function findSettings(asked: string): SettingEntry[] {
     const words = plain(text);
     return wanted.every((w) => words.some((x) => x.startsWith(w)));
   };
-  const named = SETTINGS_LIST.filter((s) => holds(s.name));
-  const others = SETTINGS_LIST.filter(
+  const named = list.filter((s) => holds(s.name));
+  const others = list.filter(
     (s) => !named.includes(s) && holds(`${s.name} ${s.words} ${PART_NAMES[s.part] ?? ""}`),
   );
   return [...named, ...others];

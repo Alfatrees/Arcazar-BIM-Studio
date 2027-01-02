@@ -15,7 +15,15 @@ import { useAgentDrafts } from "../agents/agentDrafts.js";
 import { useChatChoice } from "../agents/chatChoice.js";
 import { useInvitation } from "../agents/store.js";
 import { useAnnotations, useSheetChoice } from "../annotations/store.js";
-import { chosenSignIn, SESSION_CHANNEL, SessionKeeper, type Session } from "../auth/signIn.js";
+import { theShell } from "../auth/shell.js";
+import { installedWindow } from "../shell/installed.js";
+import {
+  chosenSignIn,
+  NameNeeded,
+  SESSION_CHANNEL,
+  SessionKeeper,
+  type Session,
+} from "../auth/signIn.js";
 import { ServerClient } from "../state/server.js";
 import { ByeLaws } from "../rules/ByeLaws.js";
 import { Order } from "../rules/Order.js";
@@ -52,7 +60,21 @@ export function App() {
     setOpening((n) => n + 1);
   }, []);
   const server = useMemo(
-    () => (session === null ? null : new ServerClient(session.token)),
+    () =>
+      session === null
+        ? null
+        : new ServerClient(
+            session.token,
+            undefined,
+            undefined,
+            session.provider !== "desktop"
+              ? undefined
+              : async () => {
+                  const again = await chosenSignIn().signIn("");
+                  keeper.keep(again);
+                  return again.token;
+                },
+          ),
     [session],
   );
   const go = (to: string, replace = false) => {
@@ -72,10 +94,11 @@ export function App() {
   // Each person's own annotations (B0.21).
   useEffect(() => {
     if (session === null) return;
-    useAnnotations.getState().signedIn(session.person);
-    useSheetChoice.getState().signedIn(session.person);
-    useInvitation.getState().signedIn(session.person);
-    useChatChoice.getState().signedIn(session.person);
+    const who = session.key ?? session.person;
+    useAnnotations.getState().signedIn(who);
+    useSheetChoice.getState().signedIn(who);
+    useInvitation.getState().signedIn(who);
+    useChatChoice.getState().signedIn(who);
   }, [session]);
   useEffect(() => {
     useInvitation.setState({
@@ -83,7 +106,24 @@ export function App() {
     });
   }, [server]);
   useEffect(() => {
-    if (asking) {
+    if (asking && theShell() !== null) {
+      // The installed application: each window signs in by itself, and a person is asked only
+      // for their name, at the first start (B1.22 R9).
+      chosenSignIn()
+        .signIn("")
+        .then(
+          (s) => {
+            keeper.keep(s);
+            setSession(s);
+          },
+          (e: unknown) => {
+            if (!(e instanceof NameNeeded)) setNotice(e instanceof Error ? e.message : String(e));
+          },
+        )
+        .finally(() => {
+          setAsking(false);
+        });
+    } else if (asking) {
       void keeper.handOver(undefined, setSession).then((handed) => {
         if (handed !== null) setSession(handed);
         setAsking(false);
@@ -98,6 +138,7 @@ export function App() {
       go("/sign-in");
     });
   }, []);
+  useEffect(installedWindow, []);
   useEffect(() => {
     const back = () => {
       setPath(location.pathname);

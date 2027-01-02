@@ -5,7 +5,7 @@
  * of B0.29: its settings in groups by whom they belong to, an address for each part, a search by
  * everyday words, planned ones always shown, and on a narrow page the list behind one button.
  */
-import { Checkbox, ListItem, Notice, TextInput } from "../design/parts.js";
+import { Checkbox, FormRow, ListItem, Notice, TextInput } from "../design/parts.js";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnnotationSettings, LabelSettings } from "../annotations/AnnotationSettings.js";
 import { ANNOTATION_SETTINGS } from "../annotations/AnnotationSwitch.js";
@@ -14,6 +14,7 @@ import { openAgents } from "../agents/agentsPath.js";
 import { ModelSettings } from "../agents/ModelSettings.js";
 import { AuditSettings } from "../issues/AuditSettings.js";
 import type { ServerClient } from "../state/server.js";
+import { theShell } from "../auth/shell.js";
 import type { Session } from "../auth/signIn.js";
 import { Button, Brand, Icon, SegmentedControl } from "../design/controls.js";
 import { PlannedTools, useOnScreen } from "../design/planned.js";
@@ -22,12 +23,14 @@ import { PanelBoundary } from "../panels/PanelBoundary.js";
 import { useFrameSizes } from "./frame/measure.js";
 import { controls, laterOf, type Control } from "./commands.js";
 import { focusAt, Setting, SettingsPart } from "./Setting.js";
-import { findSettings, PART_NAMES } from "./settingsList.js";
+import { findSettings, ON_THIS_COMPUTER, PART_NAMES, SETTINGS_LIST } from "./settingsList.js";
 import { FIRST_PART } from "./settingsPath.js";
 import { THEME_NAMES, themesOf } from "./store.js";
+import { ThisComputer } from "./ThisComputer.js";
 import { shellStore, useShell } from "./useShell.js";
 
-type Section = "appearance" | "units" | "account" | "notifications" | "model" | "limits";
+type Section =
+  "appearance" | "units" | "account" | "notifications" | "model" | "limits" | "computer";
 
 const SECTION_OF: Record<string, Section> = {
   "settings.appearance": "appearance",
@@ -145,7 +148,15 @@ const GROUPS: [string, Row[]][] = [
   ],
   ["Office", registered("Office")],
 ];
-const WORKING = new Set(GROUPS.flatMap(([, rows]) => rows).flatMap((r) => r.part ?? []));
+/** The installed application has one part more (B1.22 R34). */
+const GROUPS_INSTALLED = GROUPS.map(([name, rows]): [string, Row[]] => [
+  name,
+  name === "Application"
+    ? [...rows, { id: "computer", label: ON_THIS_COMPUTER.name, part: "computer" }]
+    : rows,
+]);
+const partsOf = (groups: [string, Row[]][]) =>
+  new Set(groups.flatMap(([, rows]) => rows).flatMap((r) => r.part ?? []));
 
 const OF_A_PROJECT = new Set(["talks", "privacy", "knowledge"]);
 
@@ -201,7 +212,9 @@ function useNamedSetting(part: string, project: string | null) {
 }
 
 function NewSettings({ onBack, account, server, project = null, part, onPart }: SettingsProps) {
-  const at = WORKING.has(part) ? part : FIRST_PART;
+  const installed = theShell() !== null;
+  const groups = installed ? GROUPS_INSTALLED : GROUPS;
+  const at = partsOf(groups).has(part) ? part : FIRST_PART;
   const [listed, setListed] = useState(false);
   const [sought, setSought] = useState("");
   const narrow = useFrameSizes().width < NARROW;
@@ -227,7 +240,10 @@ function NewSettings({ onBack, account, server, project = null, part, onPart }: 
     else open.current(PART_OF[section] ?? section, undefined, true);
   });
   useAskedFor(show);
-  const found = findSettings(sought);
+  const found = findSettings(
+    sought,
+    installed ? [...SETTINGS_LIST, ON_THIS_COMPUTER] : SETTINGS_LIST,
+  );
   const row = (r: Row) => (
     <ListItem
       key={r.id}
@@ -243,7 +259,7 @@ function NewSettings({ onBack, account, server, project = null, part, onPart }: 
       <span className="settings-phase">{r.later ?? ""}</span>
     </ListItem>
   );
-  const name = GROUPS.flatMap(([, rows]) => rows).find((r) => r.part === at)?.label;
+  const name = groups.flatMap(([, rows]) => rows).find((r) => r.part === at)?.label;
   return (
     <PlannedTools.Provider value={true}>
       <div className="settings" data-shell-ready data-narrow={narrow}>
@@ -313,7 +329,7 @@ function NewSettings({ onBack, account, server, project = null, part, onPart }: 
             </div>
           ) : (
             (!narrow || listed) &&
-            GROUPS.map(([group, rows]) => (
+            groups.map(([group, rows]) => (
               <div key={group} role="group" aria-label={group}>
                 <h2 className="settings-group">{group}</h2>
                 {rows.map(row)}
@@ -394,7 +410,8 @@ function Page({
   server: ServerClient | undefined;
 }) {
   if (section === "units") return <Units />;
-  if (section === "account") return <Account account={account} />;
+  if (section === "computer") return <ThisComputer server={server} />;
+  if (section === "account") return <Account account={account} server={server} />;
   if (section === "notifications") return <AuditSettings server={server} />;
   if (section === "model" || section === "limits")
     return <ModelSettings part={section} server={server} />;
@@ -546,12 +563,70 @@ function Units() {
   );
 }
 
-function Account({ account }: { account: AccountInfo | undefined }) {
+/** The name of the one person of the installed application (B1.22 R9, R34). */
+function YourName({ name, server }: { name: string; server: ServerClient }) {
+  const [typed, setTyped] = useState(name);
+  const [said, setSaid] = useState<string | null>(null);
+  return (
+    <form
+      className="entry-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        server.rename(typed).then(
+          (kept) => {
+            setTyped(kept);
+            setSaid("Kept. New reports carry this name once Arcazar is opened again.");
+          },
+          (e: unknown) => {
+            setSaid(e instanceof Error ? e.message : String(e));
+          },
+        );
+      }}
+    >
+      <FormRow label="Your name">
+        {" "}
+        <TextInput
+          value={typed}
+          required
+          onChange={(e) => {
+            setTyped(e.target.value);
+            setSaid(null);
+          }}
+        />
+      </FormRow>
+      <Button type="submit" tone="chip">
+        Keep this name
+      </Button>
+      {said !== null && <Notice>{said}</Notice>}
+    </form>
+  );
+}
+
+function Account({
+  account,
+  server,
+}: {
+  account: AccountInfo | undefined;
+  server: ServerClient | undefined;
+}) {
   if (account === undefined) {
     return (
       <>
         <h1 className="settings-title">Account</h1>
         <p className="settings-lead">Nobody is signed in.</p>
+      </>
+    );
+  }
+  if (account.session.provider === "desktop" && server !== undefined) {
+    return (
+      <>
+        <h1 className="settings-title">Account</h1>
+        <p className="settings-lead">
+          Arcazar on this computer is yours alone, so there is nothing to sign in to.
+        </p>
+        <section className="settings-card">
+          <YourName name={account.session.person} server={server} />
+        </section>
       </>
     );
   }

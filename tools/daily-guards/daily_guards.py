@@ -329,7 +329,14 @@ def main() -> int:
     return report(
         "known faults",
         advisory_findings(
-            _run("cargo", "deny", "--locked", "--format", "json", "check", "advisories").stderr,
+            # The core's libraries, and those of the window of the installed application.
+            "".join(
+                _run(
+                    *("cargo", "deny", "--manifest-path", f"{folder}Cargo.toml", "--locked"),
+                    *("--format", "json", "check", "advisories"),
+                ).stderr
+                for folder in ("", "apps/desktop/shell/")
+            ),
             _run("uv", "audit", "--locked", "--output-format", "json").stdout,
             _run("pnpm", "audit", "--json").stdout,
             json.loads(ACCEPTED.read_text(encoding="utf-8")),
