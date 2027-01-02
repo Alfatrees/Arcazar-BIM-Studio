@@ -43,3 +43,22 @@ def test_the_500_command_script_reopens_with_the_reference_hash(person):
     model = core_py.Project.open(json.dumps(request))
     assert model.state_hash() == REFERENCE
     assert state["state_hash"] == REFERENCE
+
+
+def test_the_model_as_text_opens_with_the_servers_hash(person):
+    """B1.22 R31: a page's core gets the numbers as the core wrote them, 4.0 and not 4."""
+    import core_py
+
+    a = person("subject-a")
+    project = create_project(a, "Grid")
+    fixture = ROOT / "apps" / "web" / "tests" / "fixtures" / "grid-rooms.json"
+    for command in json.loads(fixture.read_text("utf-8"))["commands"]:
+        a.ok("POST", f"/projects/{project}/commands", json={"command": command})
+    told = a.ok("GET", f"/projects/{project}/state?text=true")
+    parts = a.ok("GET", f"/projects/{project}/state")
+    assert "saved_state" not in told and "entries" not in told
+    assert json.loads(told["model"]) == {k: parts[k] for k in ("saved_state", "entries")}
+    assert "[4.0, 4.0]" in told["model"]
+    named = json.dumps({"project": project, "option": told["option"]})
+    model = core_py.Project.open(f"{named[:-1]}, {told['model'][1:]}")
+    assert model.state_hash() == told["state_hash"] == parts["state_hash"]

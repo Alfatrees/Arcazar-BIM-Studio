@@ -178,6 +178,13 @@ async def opening(c: Conn, storage: Storage, project: str) -> dict[str, Any]:
     return {"bundle": await bundle_of(storage, fingerprint), "pin": fingerprint}
 
 
+async def earlier_bundle(c: Conn, storage: Storage, project: str) -> dict[str, Any]:
+    """`{bundle, pin}` for a project that stands on another bundle than the one built into the
+    core of this release, and nothing for the others: a page's core has that one itself."""
+    pinned = await opening(c, storage, project)
+    return {} if pinned["pin"] == (await standard_bundle())["fingerprint"] else pinned
+
+
 async def open_pinned(
     c: Conn,
     storage: Storage,

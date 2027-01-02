@@ -93,6 +93,12 @@ export class CoreWorker {
     return this.json({ op: "open", request: JSON.stringify(request) });
   }
 
+  /** The same from the server's own text of the model, which is not read on the way. */
+  openText(project: string, option: string, model: string): Promise<OpenAnswer> {
+    const named = JSON.stringify({ project, option });
+    return this.json({ op: "open", request: `${named.slice(0, -1)},${model.slice(1)}` });
+  }
+
   apply(request: ApplyRequest): Promise<ApplyAnswer> {
     return this.json({ op: "apply", request: JSON.stringify(request) });
   }

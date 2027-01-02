@@ -307,6 +307,28 @@ def server_with(server_env, issuer, bundle, tmp_path, name):
         yield Caller(client, issuer.token("pin-bundles", email="bundles@example.org"))
 
 
+def test_a_page_gets_the_earlier_catalogue_of_an_older_project(server_env, issuer, tmp_path):
+    """B1.22 R31: a project that stands on another catalogue than the one built into the page's
+    core brings that one with it; before, the page could not open it after an update."""
+    import core_py
+
+    with server_with(server_env, issuer, bundle_with(3.9), tmp_path, "earlier") as before:
+        project = create_project(before, "Made on an earlier catalogue")
+    with server_with(server_env, issuer, {"files": shipped()["files"]}, tmp_path, "present") as now:
+        told = now.ok("GET", f"/projects/{project}/state?text=true")
+        new = create_project(now, "Made today")
+        assert "bundle" not in json.loads(
+            now.ok("GET", f"/projects/{new}/state?text=true")["model"]
+        )
+    model = json.loads(told["model"])
+    assert model["pin"] != shipped()["fingerprint"] and model["bundle"] == bundle_with(3.9)
+    named = {"project": project, "option": told["option"]}
+    opened = core_py.Project.open(json.dumps({**named, **model}))
+    assert opened.state_hash() == told["state_hash"]
+    with pytest.raises(ValueError, match="never computed from another catalogue"):
+        core_py.Project.open(json.dumps({**named, "saved_state": model["saved_state"]}))
+
+
 def stored_bundles(server_env) -> set[str]:
     folder = server_env.storage / "ref" / "catalogue"
     return {p.stem for p in folder.glob("*.json")} if folder.exists() else set()

@@ -233,10 +233,18 @@ DOES_NOT_OPEN = (
 
 @router.get("/projects/{project}/state")
 async def state(
-    request: Request, account: Signed, project: str, option: str | None = None
+    request: Request,
+    account: Signed,
+    project: str,
+    option: str | None = None,
+    text: bool = False,
 ) -> dict[str, Any]:
     """The latest saved state and the entries after it, for the current option or the one
-    asked for, with the state hash the core computes from them."""
+    asked for, with the state hash the core computes from them.
+
+    With `text` they come as one text, `model`, which a page hands to its core as it is. A page
+    that reads numbers would write 4.0 as 4, and its core would give another hash (B1.22 R31). A
+    project that stands on an earlier catalogue than the one in the page's core brings its own."""
     project = identity(project)
     svc = services(request)
     async with svc.db.tx(account.account, project) as c:
@@ -248,16 +256,17 @@ async def state(
             model = await library.open_pinned(
                 c, svc.storage, project, row["option_id"], saved_state, entries
             )
+            earlier = await library.earlier_bundle(c, svc.storage, project) if text else {}
         except (CoreError, Damaged, Missing) as error:
             # Said as what it is: the page would otherwise wait for a server that is not down,
             # and never show the project's issues (B0.9 R34).
             raise ApiError(409, "does_not_open", DOES_NOT_OPEN) from error
+    held = {"saved_state": saved_state, "entries": entries}
     return {
         "option": row["option_id"],
         "sequence": row["last_sequence"],
         "saved_sequence": saved,
-        "saved_state": saved_state,
-        "entries": entries,
+        **({"model": json.dumps({**held, **earlier}, ensure_ascii=False)} if text else held),
         "state_hash": await model.state_hash(),
     }
 

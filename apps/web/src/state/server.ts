@@ -111,6 +111,13 @@ export interface ServerState {
   state_hash: string;
 }
 
+/** The same with the parts for the core as one JSON text, which is handed on as it is. Read and
+ * written here, 4.0 would become 4, and the core would give another hash than the server's. A
+ * project on an earlier catalogue than the one in this page's core brings its own (B1.22 R31). */
+export interface ServerText extends Omit<ServerState, "saved_state" | "entries"> {
+  model: string;
+}
+
 /** The server's answer to a command, undo or redo: the entry it stored and the hash after it. */
 export interface ServerChange {
   sequence: number;
@@ -902,7 +909,7 @@ export interface ProjectServer {
   /** The first message of a project's link: the page's engine version, refused with
    * `core.api.engine_mismatch` when the server's core does not work with it (B0.14 R18). */
   handshake(project: string, engine: string): Promise<unknown>;
-  state(project: string): Promise<ServerState>;
+  state(project: string): Promise<ServerState | ServerText>;
   /** One command, made on `base`, the state the browser last saw (B0.14 R29). */
   command(project: string, command: RawCommand, client: string, base?: Base): Promise<ServerChange>;
   undo(project: string, step: StepTarget): Promise<ServerChange>;
@@ -1012,10 +1019,11 @@ export class ServerClient implements ProjectServer {
     return this.call("POST", `/projects/${project}/handshake`, { engine });
   }
 
-  async state(project: string): Promise<ServerState> {
+  async state(project: string): Promise<ServerText> {
     const { option } = this.on(project);
-    const query = option === undefined ? "" : `?option=${option}`;
-    const state = await this.call<ServerState>("GET", `/projects/${project}/state${query}`);
+    const query = option === undefined ? "" : `&option=${option}`;
+    const path = `/projects/${project}/state?text=true${query}`;
+    const state = await this.call<ServerText>("GET", path);
     this.options.set(project, state.option);
     return state;
   }

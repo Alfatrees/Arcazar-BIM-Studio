@@ -482,12 +482,16 @@ export class ProjectLink {
       await this.dropIfStored();
       const state = await this.o.server.state(this.o.project);
       if (this.closed) return;
-      const opened = await this.o.worker.open({
-        project: this.o.project,
-        option: state.option,
-        saved_state: state.saved_state,
-        entries: state.entries,
-      });
+      const { project, worker } = this.o;
+      const opened =
+        "saved_state" in state
+          ? await worker.open({
+              project,
+              option: state.option,
+              saved_state: state.saved_state,
+              entries: state.entries,
+            })
+          : await worker.openText(project, state.option, state.model);
       this.option = state.option;
       this.serverEpoch = opened.epoch;
       this.serverSequence = state.sequence;
