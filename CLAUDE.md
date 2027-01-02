@@ -43,6 +43,7 @@ A desktop application for architects that takes a building project from a first 
 | Checks every change must pass | `docs/process/quality-gates.md` |
 | Engineering rules in full | `docs/process/engineering-rules.md` |
 | How a session starts and ends | `docs/process/session-protocol.md` |
+| The owner's general rules, for every session | `.claude/rules/general.md` |
 | Decisions already taken | `docs/decisions/index.md` (one line each), then the record in `docs/decisions/decision-log.md` |
 | Libraries in use and their licences | `docs/libraries.md` |
 | Product and design reference | `docs/core-build-plan/` (read only the part a work package points to) |
