@@ -4234,7 +4234,7 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 **Date.** 2027-01-02. **Package.** B1.31. **Decided** by Claude, carrying out R25 of its specification (each unsteady test explained and mended, no check weakened) and D-221 item 4. The owner is told of item 1 and can choose otherwise.
 **Context.** Nine browser tests failed now and then. The reasons are in the log of B1.31. The review of the package asked that changed tests be recorded, and found documents which tests read.
 **Decision.**
-1. Ten browser tests (three of them found on the pull request itself) wait for the state they speak of before they act, and keep every assertion. One waiting time changes: in `signin.spec.ts` a second tab may take 20 s to open the application, as the first tab may everywhere, where the general 5 s applied before. It is a wait for the page to load and no limit of the specification.
+1. Ten browser tests (two of them found on the pull request itself, and one by looking for the same pattern) wait for the state they speak of before they act, and keep every assertion. One waiting time changes: in `signin.spec.ts` a second tab may take 20 s to open the application, as the first tab may everywhere, where the general 5 s applied before. It is a wait for the page to load and no limit of the specification.
 2. A change of a document that a test reads, or of `.claude/settings.json`, runs the full suite. `READ_BY_TESTS` in `tools/changes/changes.py` lists them, and a test fails when one is missing from it.
 3. "Pack check" also fails when the index of decisions is out of date, so that a pull request of documents alone finds it.
 **Consequences.** `apps/web/tests/`, `tools/changes/changes.py`, `justfile`.
