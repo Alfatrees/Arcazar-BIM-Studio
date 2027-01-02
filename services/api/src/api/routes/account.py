@@ -51,4 +51,7 @@ async def switches(request: Request, account: Signed) -> dict[str, Any]:
         who, _, module = pair.partition(":")
         if who == mine and module not in off:
             off.append(module)
+    if settings.edition == "desktop":
+        # The page then has the parts that only the installed application has (B1.22).
+        return {"off": off, "edition": "desktop"}
     return {"off": off}

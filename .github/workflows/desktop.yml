@@ -1,0 +1,130 @@
+# The application for Windows (B1.22): our own PostgreSQL, the folder that can be moved, and the
+# proofs of section 5 of its specification, on GitHub's standard Windows machine, which is the
+# reference machine. It runs when one of its own parts changes.
+name: desktop
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - ".github/workflows/desktop.yml"
+      - "apps/desktop/**"
+      - "trials/desktop/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  postgresql:
+    name: Our own PostgreSQL
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - id: kept
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: made/postgresql
+          key: postgresql-${{ hashFiles('apps/desktop/postgresql/**') }}
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+      - if: steps.kept.outputs.cache-hit != 'true'
+        # Tools of the builder alone; none is shipped.
+        run: |
+          choco install winflexbison3 --no-progress -y
+          uv run --no-project --with meson==1.13.1 --with ninja==1.13.2 python apps/desktop/postgresql/build.py made/postgresql
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: postgresql
+          path: made/postgresql
+
+  folder:
+    name: The folder
+    needs: postgresql
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup
+        with:
+          rust: true
+          cargo-tools: wasm-bindgen@0.2.130
+          node: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: postgresql
+          path: made/postgresql
+      - run: just build-wasm
+      - run: pnpm --dir apps/web run build
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: apps/desktop/shell/target
+          key: shell-${{ hashFiles('rust-toolchain.toml', 'apps/desktop/shell/Cargo.lock') }}
+      - run: |
+          cargo clippy --locked --release -- -D warnings
+          cargo test --locked --release
+          cargo build --locked --release
+        working-directory: apps/desktop/shell
+      - run: python apps/desktop/pack.py made/Arcazar --postgresql made/postgresql --shell apps/desktop/shell/target/release/arcazar.exe
+      - run: |
+          New-Item -ItemType Directory made/kit | Out-Null
+          Copy-Item trials/desktop/* made/kit
+          tar -a -cf made/arcazar.zip -C made Arcazar kit
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: arcazar
+          path: made/arcazar.zip
+          compression-level: 0
+
+  moved:
+    name: P1, moved to another machine
+    needs: folder
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: arcazar
+          path: here
+      - run: |
+          tar -xf here/arcazar.zip -C here
+          powershell -NoProfile -ExecutionPolicy Bypass -File here/kit/prove.ps1 here/Arcazar here/kit evidence
+          exit $LASTEXITCODE
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: evidence-p1
+          path: evidence
+
+  window:
+    name: P3, the window
+    needs: folder
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: arcazar
+          path: here
+      - run: |
+          tar -xf here/arcazar.zip -C here
+          npm install --prefix here/kit --no-save --ignore-scripts playwright-core@1.65.2
+          node here/kit/window.mjs "$PWD/here/Arcazar" "$env:USERPROFILE/Arcazar trial" "$PWD/evidence"
+          exit $LASTEXITCODE
+      - if: always()
+        run: |
+          if (Test-Path "$env:USERPROFILE/Arcazar trial/logs") { Copy-Item -Recurse "$env:USERPROFILE/Arcazar trial/logs" evidence }
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: evidence-p3
+          path: evidence

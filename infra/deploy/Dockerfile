@@ -14,7 +14,7 @@ ENV PATH="/root/.cargo/bin:${PATH}" UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_P
 WORKDIR /src
 COPY . /src
 RUN rustup show active-toolchain || rustup toolchain install
-RUN uv sync --locked --no-dev --package api --no-editable
+RUN uv sync --locked --no-dev --package api --extra cloud --no-editable
 
 FROM ghcr.io/astral-sh/uv:0.13.13-python3.14-trixie-slim
 RUN useradd --create-home --uid 10001 arcazar

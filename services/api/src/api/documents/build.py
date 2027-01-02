@@ -849,6 +849,11 @@ def _pdf(
 ) -> tuple[bytes, dict[str, int], dict[str, dict[str, Any]], int]:
     fonts = _fonts(template)
     lay = Layout(template, fonts)
+    # A name in a script that the report's font does not have is left out, and stops no report
+    # (B1.22 R9: a person's name may be in any script).
+    shown = lay.printable(author) == author
+    line = template["author_line"] if shown else template["author_line"].replace("by {name} ", "")
+    by = line.format(name=author if shown else "")
     names = _label_names(data)
     sections = {s["number"]: s for s in data["sections"]}
     texts = _figure_texts(data)
@@ -877,7 +882,7 @@ def _pdf(
                 for part in lay.wrap(str(project), "heading", lay.right - lay.margin):
                     lay.text(lay.margin, part, "heading")
                     lay.y -= lay.line
-                lay.text(lay.margin, template["author_line"].format(name=author), colour=MUTED)
+                lay.text(lay.margin, by, colour=MUTED)
                 lay.text(
                     lay.right, template["date_line"].format(date=date), colour=MUTED, align="end"
                 )
@@ -903,7 +908,7 @@ def _pdf(
         "project": str(project),
         "date": date,
         "record": record,
-        "author": template["author_line"].format(name=author),
+        "author": by,
     }
     count = len(lay.pages)
     pages = []
@@ -916,7 +921,7 @@ def _pdf(
         pages.append({"size_mm": size, "items": page})
     document = {
         "title": f"{template['title']} {project}".strip(),
-        "author": template["author_line"].format(name=author),
+        "author": by,
         "pages": pages,
     }
     try:

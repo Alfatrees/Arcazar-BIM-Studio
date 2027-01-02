@@ -490,6 +490,14 @@ def test_v21_the_pdf_crates_are_used_only_in_the_core_writer():
     assert found == []
 
 
+def test_b122_a_name_in_another_script_is_left_out_and_stops_no_report():
+    data, drawings = inputs(p1())
+    template = documents.load_template(TEMPLATE)
+    report = documents.build(data, drawings, template, author="प्रकाश", date=DATE)
+    words = " ".join(_pages(report.pdf))
+    assert "Prepared with Arcazar BIM Studio" in words and "?" not in words.split(DATE)[0]
+
+
 def test_b122_the_crate_that_reads_letters_is_used_only_in_the_core_writer():
     # B1.22 R39: read-fonts stands where ttf-parser stood, under the same rule as the crates above.
     writer = ROOT / "crates/interop/src/pdf.rs"

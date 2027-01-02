@@ -3,6 +3,7 @@ The routes take it from here; `api.web`, which knows every route, fills it (B1.2
 
 from dataclasses import dataclass
 
+from api.auth.this_computer import ThisComputer
 from api.auth.tokens import Verifier
 from api.config import Settings
 from api.db import Database
@@ -28,3 +29,5 @@ class Services:
     # The fingerprint of the standard catalogue bundle built in, which a new project pins; kept
     # in the file store at start (B0.14 R40).
     standard: str = ""
+    # The one person of the installed application; none in the other editions (B1.22).
+    this_computer: ThisComputer | None = None

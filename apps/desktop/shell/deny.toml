@@ -1,0 +1,36 @@
+# Licence check of the window's libraries (B1.22 R3). The allow list is that of the root's
+# `deny.toml`, and a test holds the three lists together. The rules there on the core's own
+# libraries do not touch this program, which has nothing of the core in it.
+
+[graph]
+targets = ["x86_64-pc-windows-msvc"]
+
+[licenses]
+version = 2
+allow = [
+    "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "BSL-1.0", "Zlib",
+    "Unicode-3.0", "Unicode-DFS-2016", "CC0-1.0", "0BSD", "PSF-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+]
+confidence-threshold = 0.9
+unused-allowed-license = "allow"
+# Brought by Tauri, unmodified, each a crate of its own (engineering rules, section 3; the risk
+# table of B1.22). The first four read the styles of a page, the last one finds the folders of
+# the computer.
+exceptions = [
+    { allow = ["MPL-2.0"], crate = "cssparser" },
+    { allow = ["MPL-2.0"], crate = "cssparser-macros" },
+    { allow = ["MPL-2.0"], crate = "dtoa-short" },
+    { allow = ["MPL-2.0"], crate = "selectors" },
+    { allow = ["MPL-2.0"], crate = "option-ext" },
+]
+
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

@@ -22,7 +22,7 @@
   },
   "own_packages": {
     "web": ["arcazar-workspace", "web"],
-    "python": ["arcazar-workspace", "hello", "core-py", "api"]
+    "python": ["arcazar-workspace", "hello", "core-py", "api", "localdb"]
   },
   "exceptions": [
     {

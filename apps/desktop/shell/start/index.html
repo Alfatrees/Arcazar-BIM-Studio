@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Arcazar BIM Studio</title>
+    <link rel="stylesheet" href="start.css" />
+    <script src="start.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1>
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M10 2L18 17H2z" />
+          <path class="bar" d="M6.5 11.5h7" />
+        </svg>
+        Arcazar BIM Studio
+      </h1>
+
+      <section id="ask" hidden>
+        <h2>Where should your projects be kept?</h2>
+        <p>
+          Everything you make stays in this folder on this computer. Choose a place on a drive that
+          is always there, not one that is shared or kept in step with the internet.
+        </p>
+        <p class="folder" data-folder></p>
+        <ul id="faults" role="alert"></ul>
+        <div class="buttons">
+          <button id="choose" type="button">Choose another folder</button>
+          <button id="use" type="button" class="accent">Use this folder</button>
+        </div>
+      </section>
+
+      <section id="doing" hidden>
+        <p id="step" role="status"></p>
+        <div class="line" aria-hidden="true"></div>
+      </section>
+
+      <section id="failed" hidden>
+        <h2>Arcazar did not start</h2>
+        <p id="message" role="alert"></p>
+        <div class="buttons">
+          <button id="log" type="button">Show the log</button>
+          <button id="again" type="button" class="accent">Try again</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

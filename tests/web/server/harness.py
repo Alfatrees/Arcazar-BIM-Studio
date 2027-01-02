@@ -637,6 +637,8 @@ def _localdb() -> Any:
 def main() -> int:
     import uvicorn
     from api.auth.local_issuer import LocalIssuer
+    from api.config import forwarded_address
+    from api.guard import Guard
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--port", type=int, default=4173)
@@ -660,6 +662,7 @@ def main() -> int:
             f"no web build at {options.web}: run `pnpm --dir apps/web run build`", file=sys.stderr
         )
         return 2
+    forwarded = forwarded_address()
     database = None if options.local else Database()
     admin = people = None
     try:
@@ -713,8 +716,14 @@ def main() -> int:
             threading.Thread(
                 target=open_when_ready, args=(url, options.port, webbrowser.open), daemon=True
             ).start()
+        # As in the installed application (B1.22 R11, R12), and by our other name here.
+        guarded = Guard(app, options.port, ("127.0.0.1", "localhost"), forwarded)
         uvicorn.run(
-            cast(Any, app), host="127.0.0.1", port=options.port, access_log=False, log_config=None
+            cast(Any, guarded),
+            host="127.0.0.1",
+            port=options.port,
+            access_log=False,
+            log_config=None,
         )
     finally:
         # The permanent database keeps running, with its data; `just db-stop` stops it.

@@ -1,0 +1,6 @@
+{
+  "identifier": "start",
+  "description": "The start screen, which is the shell's own page",
+  "windows": ["start"],
+  "permissions": ["allow-start-state", "allow-choose-folder", "allow-begin", "allow-show-folder"]
+}

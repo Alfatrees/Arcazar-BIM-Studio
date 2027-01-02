@@ -21,12 +21,14 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api import parts
+from api.auth.this_computer import ThisComputer
 from api.auth.tokens import JwksKeys, KeySource, KeysUnavailable, TokenError, Verifier
-from api.config import Settings
+from api.config import ConfigError, Settings
 from api.db import Database
 from api.errors import ApiError
 from api.history.cache import ModelCache
 from api.jobs.waker import make_waker
+from api.routes import desktop
 from api.services import MCP_PATH, PREFIX, Services
 from api.storage import make_storage
 
@@ -59,8 +61,17 @@ def error_answer(
     )
 
 
-def create_app(settings: Settings, key_source: KeySource | None = None) -> FastAPI:
-    """The server. `key_source` replaces the sign-in service's key address (tests)."""
+def create_app(
+    settings: Settings,
+    key_source: KeySource | None = None,
+    this_computer: ThisComputer | None = None,
+) -> FastAPI:
+    """The server. `key_source` replaces the sign-in service's key address (tests).
+    `this_computer` is the one person of the desktop edition, which has no such service."""
+    if (this_computer is not None) != (settings.edition == "desktop"):
+        raise ConfigError("only the desktop edition, and always it, has the person of its computer")
+    if this_computer is not None:
+        key_source = this_computer.issuer.key_source()
     agents = next((p.agents() for p in parts.PARTS if p.agents), None)
     outside_of = next((p.outside for p in parts.PARTS if p.outside), None)
     keys = key_source or JwksKeys(settings.jwks_url)
@@ -71,7 +82,9 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
         verifier=Verifier(settings.issuer, settings.audience, keys, settings.sign_in),
         models=ModelCache(),
         waker=make_waker(settings.job_waker),
+        this_computer=this_computer,
     )
+    open_paths = OPEN_PATHS | ({f"{PREFIX}/desktop/session"} if this_computer else set())
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -107,7 +120,7 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
         request.state.claims = None
         request.state.agent = None
         start = time.perf_counter()
-        if request.url.path not in OPEN_PATHS:
+        if request.url.path not in open_paths:
             header = request.headers.get("authorization", "")
             scheme, _, token = header.partition(" ")
             try:
@@ -217,6 +230,8 @@ def create_app(settings: Settings, key_source: KeySource | None = None) -> FastA
 
     for module in parts.routes():
         app.include_router(module.router, prefix=PREFIX)
+    if this_computer is not None:
+        app.include_router(desktop.router, prefix=PREFIX)
     return app
 
 

@@ -20,6 +20,7 @@ import contextlib
 import json
 import logging
 import sys
+import threading
 from collections.abc import Awaitable, Callable
 
 from api import parts
@@ -55,9 +56,13 @@ async def _tidy(storage: Storage, row: Row) -> None:
         log.warning("answers not cleared job=%s type=%s", row["job_id"], type(error).__name__)
 
 
-async def run_pending(settings: Settings, handlers: dict[str, Handler] | None = None) -> int:
+async def run_pending(
+    settings: Settings,
+    handlers: dict[str, Handler] | None = None,
+    stop: threading.Event | None = None,
+) -> int:
     """Runs jobs until none is waiting or running here, up to `job_lanes` side by side (B0.7
-    R28). Returns the number of attempts made."""
+    R28). Returns the number of attempts made. Once `stop` is set no further job is taken."""
     handlers = default_handlers() if handlers is None else handlers
     endings = all_endings()
     lanes = settings.job_lanes
@@ -70,7 +75,7 @@ async def run_pending(settings: Settings, handlers: dict[str, Handler] | None = 
     async def lane() -> None:
         nonlocal attempts, busy
         faults = 0
-        while True:
+        while stop is None or not stop.is_set():
             busy += 1
             try:
                 claimed = await _claim(db, storage, settings, endings)
@@ -299,17 +304,26 @@ async def _every(seconds: float, act: Callable[[], Awaitable[None]]) -> None:
         await asyncio.sleep(seconds)
 
 
-async def run_forever(settings: Settings, pause_seconds: float = 2.0) -> None:
+async def run_forever(
+    settings: Settings, pause_seconds: float = 2.0, stop: threading.Event | None = None
+) -> None:
+    """Runs until it is ended, or until `stop` is set and the jobs in hand are done."""
     async with asyncio.TaskGroup() as group:
-        group.create_task(_every(AUDIT_LOOK_S, lambda: ask_what_is_due(settings)))
-        group.create_task(_every(TALKS_LOOK_S, lambda: forget_old_talks(settings)))
-        await _run_rounds(settings, pause_seconds)
+        besides = [
+            group.create_task(_every(AUDIT_LOOK_S, lambda: ask_what_is_due(settings))),
+            group.create_task(_every(TALKS_LOOK_S, lambda: forget_old_talks(settings))),
+        ]
+        await _run_rounds(settings, pause_seconds, stop)
+        for task in besides:
+            task.cancel()
 
 
-async def _run_rounds(settings: Settings, pause_seconds: float) -> None:
-    while True:
+async def _run_rounds(
+    settings: Settings, pause_seconds: float, stop: threading.Event | None
+) -> None:
+    while stop is None or not stop.is_set():
         try:
-            await run_pending(settings)
+            await run_pending(settings, stop=stop)
         except Exception as error:
             # The database may be away for a while: the worker waits and looks again.
             log.warning("round of jobs failed type=%s", type(error).__name__)

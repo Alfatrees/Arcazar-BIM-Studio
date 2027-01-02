@@ -3,7 +3,7 @@ name = "arcazar-workspace"
 version = "0.0.0"
 description = "Workspace root for the Python side of Arcazar BIM Studio. Not a package."
 requires-python = "==3.14.*"
-dependencies = ["hello", "api"]
+dependencies = ["hello", "api[cloud]", "localdb"]
 
 [dependency-groups]
 dev = [
@@ -17,18 +17,18 @@ dev = [
     "moto[s3]==5.2.7",
     "anyio==4.16.0",
     "xmlschema==4.3.2",
-    "keyring==25.7.0",
 ]
 
 [tool.uv]
 package = false
 
 [tool.uv.workspace]
-members = ["services/hello", "services/api", "crates/core-py"]
+members = ["services/hello", "services/api", "services/localdb", "crates/core-py"]
 
 [tool.uv.sources]
 hello = { workspace = true }
 api = { workspace = true }
+localdb = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "services"]
@@ -83,6 +83,8 @@ ignore = ["E501"]
 "services/api/src/api/jobs/waker.py" = ["TID251"]
 "services/api/src/api/core.py" = ["TID251"]
 "services/api/src/api/__main__.py" = ["TID251"]
+"services/api/src/api/desktop.py" = ["TID251"]
+"services/api/src/api/pages.py" = ["TID251"]
 "services/hello/**" = ["TID251"]
 "tests/**" = ["TID251"]
 
@@ -90,6 +92,8 @@ ignore = ["E501"]
 python_version = "3.14"
 strict = true
 files = ["services", "tools"]
+# It runs the package of the same name, which is checked itself.
+exclude = ["^tools/localdb/localdb\\.py$"]
 mypy_path = "tools"
 
 # These libraries ship no type information; they are used only inside their wrapper modules,

@@ -1,0 +1,4 @@
+/target/
+/gen/
+# Put there by build.rs.
+/start/*.ttf

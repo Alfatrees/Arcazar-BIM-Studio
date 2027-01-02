@@ -185,6 +185,7 @@ types-check:
 # Licence check for all three ecosystems
 licences:
     cargo deny --locked check bans licenses sources
+    cargo deny --manifest-path apps/desktop/shell/Cargo.toml --locked check bans licenses sources
     uv run python tools/licence/licence.py web --dir .
     uv run python tools/licence/licence.py python
 
