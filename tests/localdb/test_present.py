@@ -161,9 +161,10 @@ async def _key(app: Any, settings: Any, account: str) -> str:
 
 @pytest.mark.database
 def test_v11_a_copy_that_is_not_wanted_or_cut_leaves_nothing(
-    old: tuple[Path, dict[str, Any]], new: Folder
+    old: tuple[Path, dict[str, Any]], new: Folder, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert not copy_from(new, old[0], lambda _: None)
+    assert not copy_from(new, old[0], lambda _: "")
     with pytest.raises(FolderError, match="not among those"):
         copy_from(new, old[0], lambda _: "0" * 32)
 
@@ -172,6 +173,10 @@ def test_v11_a_copy_that_is_not_wanted_or_cut_leaves_nothing(
 
     with pytest.raises(KeyboardInterrupt):
         copy_from(new, old[0], switched_off)
+    with monkeypatch.context() as nobody:
+        nobody.setattr("localdb.present.persons", lambda _: [])
+        with pytest.raises(FolderError, match="holds no project yet"):
+            copy_from(new, old[0], lambda _: None)
     assert not new.made() and not new.data.exists() and not new.files.exists()
     # The folder can still be the one of an ordinary first start, and is then not copied over.
     new.open()

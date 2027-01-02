@@ -279,6 +279,23 @@ try {
   await again.getByText("Life").first().waitFor({ timeout: 30_000 });
   check("the projects are there once it is whole", true);
   await closeAll();
+
+  // The folder moved away: it is asked for, and no empty one is made in its place.
+  const moved = `${data} moved`;
+  renameSync(data, moved);
+  start(data);
+  screen = await startScreen();
+  await screen
+    .getByRole("button", { name: "Show where it is" })
+    .waitFor({ timeout: 30_000 });
+  await screen.screenshot({ path: join(evidence, "moved.png") });
+  check("a folder that was moved is never made anew", !existsSync(data));
+  renameSync(moved, data);
+  await screen.getByRole("button", { name: "Try again" }).click();
+  [again] = await pages();
+  await again.getByText("Life").first().waitFor({ timeout: 30_000 });
+  check("the projects are there once the folder is back", true);
+  await closeAll();
 } catch (error) {
   check(
     "the trial came to its end",

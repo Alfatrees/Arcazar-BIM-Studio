@@ -37,6 +37,7 @@ RESOURCES = (
 NOT_SHIPPED = (
     "tcl include libs Scripts Lib/tkinter Lib/idlelib Lib/turtledemo Lib/test Lib/ensurepip"
     " Lib/venv Lib/pydoc_data DLLs/_tkinter.pyd Lib/turtle.py"
+    " DLLs/libtommath.dll DLLs/zlib1.dll"
     # SQLite and bzip2, whose licences are in no group of ours; nothing here uses them.
     " DLLs/_sqlite3.pyd DLLs/sqlite3.dll Lib/sqlite3 DLLs/_bz2.pyd"
 ).split()
@@ -62,7 +63,7 @@ def python(into: Path) -> Path:
             shutil.rmtree(part)
         else:
             part.unlink(missing_ok=True)
-    for library in (into / "DLLs").glob("t*8*.dll"):  # tcl86t.dll, tk86t.dll
+    for library in (into / "DLLs").glob("tcl*.dll"):  # tcl90.dll, tcl9tk90.dll
         library.unlink()
     shutil.rmtree(into / "Lib" / "site-packages")
     (into / "Lib" / "site-packages").mkdir()
@@ -95,6 +96,7 @@ def packages(exe: Path) -> None:
     # Of pywin32, which mcp needs for four of its modules: adodbapi is LGPL, and the rest is unused.
     for unused in ("adodbapi", "pythonwin", "isapi", "win32comext"):
         shutil.rmtree(site / unused, ignore_errors=True)
+    (site / ".lock").unlink(missing_ok=True)  # of uv itself
     # Programs that packages bring carry the builder's own paths; the application calls none.
     shutil.rmtree(site / "bin", ignore_errors=True)
     shutil.rmtree(site / "Scripts", ignore_errors=True)

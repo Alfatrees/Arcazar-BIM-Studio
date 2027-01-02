@@ -187,6 +187,9 @@ def test_the_pages_are_ours_and_nothing_beside_them(tmp_path: Path) -> None:
             assert "immutable" in held.headers["cache-control"]
             for path in ("/%2e%2e/secret.txt", "/x.js", "/dev/sign-in", "/assets/b.js"):
                 assert (await client.get(path)).status_code == 404
+            # Another computer on the network, and another place on this one, as Windows names them.
+            for path in ("/%5C%5Chost%5Cshare%5Cx.png", "/C:%5Cx.png", "//host/share/x.png"):
+                assert (await client.get(path)).status_code == 404
             assert (await client.post("/dev/sign-in")).status_code == 405
             assert (await client.get("/api/x")).text == "ours"
 
@@ -199,10 +202,12 @@ def test_the_pages_are_ours_and_nothing_beside_them(tmp_path: Path) -> None:
 class Started:
     """`python -m api.desktop`, started as the shell starts it."""
 
-    def __init__(self, data: Path, resources: Path, secret: bytes = SECRET) -> None:
+    def __init__(
+        self, data: Path, resources: Path, secret: bytes = SECRET, more: tuple[str, ...] = ()
+    ) -> None:
         self.secret = secret
         self.process = subprocess.Popen(
-            [sys.executable, "-m", "api.desktop", "--data", str(data)],
+            [sys.executable, "-m", "api.desktop", "--data", str(data), *more],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             env={**os.environ, "ARCAZAR_RESOURCES": str(resources)},
@@ -344,6 +349,33 @@ def test_v10_the_database_is_started_again_when_it_ends_by_itself(place: tuple[P
 
 
 @pytest.mark.database
+def test_v10_a_database_that_cannot_keep_its_port_ends_the_server(
+    place: tuple[Path, Path],
+) -> None:
+    """The server's own address of it would be the old one for ever; the shell starts it anew."""
+    data, resources = place
+    started = Started(data, resources)
+    started.until("ready")
+    first = (data / "pgdata/postmaster.pid").read_text().splitlines()
+    with socket.socket() as other:
+        os.kill(int(first[0]), signal.SIGKILL)
+        deadline = time.monotonic() + 10
+        while True:
+            try:
+                other.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                other.bind(("127.0.0.1", int(first[3])))
+                other.listen()
+                break
+            except OSError:
+                assert time.monotonic() < deadline
+                time.sleep(0.01)
+        assert started.process.wait(40) == 3
+    again = Started(data, resources)
+    assert again.until("ready")[-1]["state"] == "ready"
+    assert again.close() == 0
+
+
+@pytest.mark.database
 def test_v10_a_job_that_the_closing_cut_is_taken_up_at_once(place: tuple[Path, Path]) -> None:
     from localdb import _sql
     from localdb.folder import Folder
@@ -399,6 +431,26 @@ def test_a_start_without_its_secret_and_a_bad_place_are_said(
         check=True,
     )
     assert "folder of the program" in json.loads(asked_of.stdout)["faults"][0]
+
+
+def test_v5_a_folder_that_was_moved_is_never_made_anew(place: tuple[Path, Path]) -> None:
+    data, resources = place
+    started = Started(data, resources, more=("--kept",))
+    said = started.until("ready")[-1]
+    assert said["code"] == "infra.localdb.folder_gone" and str(data) in said["message"]
+    assert started.close() == 3 and not data.exists()
+
+
+@pytest.mark.database
+def test_v5_a_first_start_that_fails_leaves_its_reason_in_the_log(
+    place: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    data, resources = place
+    monkeypatch.setenv("ARCAZAR_PG_BIN", str(tmp_path))
+    started = Started(data, resources)
+    assert started.until("ready")[-1]["state"] == "failed"
+    assert started.close() == 3
+    assert (data / "logs/server.log").stat().st_size > 0
 
 
 @pytest.mark.database

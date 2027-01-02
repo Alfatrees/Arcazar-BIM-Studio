@@ -2,5 +2,5 @@
   "identifier": "start",
   "description": "The start screen, which is the shell's own page",
   "windows": ["start"],
-  "permissions": ["allow-start-state", "allow-choose-folder", "allow-copy-present", "allow-choose-person", "allow-begin", "allow-show-folder"]
+  "permissions": ["allow-start-state", "allow-choose-folder", "allow-copy-present", "allow-choose-person", "allow-begin", "allow-find-folder", "allow-no-copy", "allow-show-folder"]
 }

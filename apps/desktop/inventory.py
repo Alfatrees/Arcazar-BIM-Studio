@@ -32,7 +32,12 @@ PROGRAMS = {".exe", ".dll", ".pyd"}
 KNOWN = [
     (r"Arcazar\.exe", "Arcazar, with the crates of THIRD-PARTY-NOTICES.txt", OURS),
     (r".*/(vcruntime140(_1)?|msvcp140)\.dll", "Microsoft C++ runtime", MICROSOFT),
-    (r"postgresql/(bin|lib)/[a-z0-9_]+\.(exe|dll)", "PostgreSQL, with zlib", "PostgreSQL"),
+    (
+        r"postgresql/bin/((postgres|initdb|pg_ctl|pg_dump|pg_restore)\.exe|libpq\.dll)"
+        r"|postgresql/lib/(plpgsql|dict_snowball|libpqwalreceiver|[a-z0-9_]+_and_[a-z0-9_]+)\.dll",
+        "PostgreSQL, with zlib",
+        "PostgreSQL",
+    ),
     (r"python/(python|pythonw)\.exe", "Python", "PSF-2.0"),
     (r"python/python3(14)?\.dll", "Python", "PSF-2.0"),
     (r"python/DLLs/lib(crypto|ssl)-3[a-z0-9-]*\.dll", "OpenSSL", "Apache-2.0"),
@@ -47,7 +52,7 @@ PLACES = [
     (r"resources/.*", OURS, OURS),
     (r"(version|THIRD-PARTY-NOTICES)\.txt", OURS, OURS),
     (r"postgresql/.*", "PostgreSQL", "PostgreSQL"),
-    (r"python/(Lib/(?!site-packages/).*|LICENSE\.txt|[^/]*\.txt)", "Python", "PSF-2.0"),
+    (r"python/(Lib/(?!site-packages/).*|BUILD|LICENSE\.txt|[^/]*\.txt)", "Python", "PSF-2.0"),
 ]
 
 

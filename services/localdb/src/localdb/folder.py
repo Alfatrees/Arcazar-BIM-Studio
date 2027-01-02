@@ -158,10 +158,11 @@ def only_this_person(folder: Path) -> None:
     if sys.platform != "win32":
         folder.chmod(0o700)
         return
+    # The name before it is in Windows' older letters; the identity itself is plain.
     told = subprocess.run(
-        ["whoami", "/user", "/fo", "csv", "/nh"], capture_output=True, text=True, check=True
+        ["whoami", "/user", "/fo", "csv", "/nh"], capture_output=True, check=True
     ).stdout
-    person = told.strip().rsplit(",", 1)[1].strip('"')
+    person = told.strip().rsplit(b",", 1)[1].strip(b'"').decode("ascii")
     everything = "(OI)(CI)F"
     done = subprocess.run(
         ["icacls", str(folder), "/inheritance:r"]
@@ -203,12 +204,20 @@ class Folder(Local):
         self.mark = self.home / MARK
         self.log = self.home / "logs" / "database.log"
 
-    def open(self, step: Callable[[str], None] = lambda _: None) -> None:
+    def open(self, step: Callable[[str], None] = lambda _: None, *, kept: bool = False) -> None:
         """Makes the data folder at the first start, and starts its database with the newest
-        tables. `step` is told what is being done."""
+        tables. `step` is told what is being done. With `kept` a person has worked in this folder
+        before, so one that is gone is never made anew: their projects would seem lost."""
         if self._marked().get("format", 0) > FORMAT:
             raise self.newer()
         if not self.made():
+            if kept:
+                raise FolderError(
+                    "folder_gone",
+                    f"Your projects were in {self.home}, and they are not there now. If that"
+                    " folder was moved or renamed, show where it is. If it is on another drive,"
+                    " connect the drive and try again.",
+                )
             step("making")
             self.found()
             self.init()

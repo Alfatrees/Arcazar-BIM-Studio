@@ -63,10 +63,12 @@ fn python(program: &Path) -> Command {
 
 impl Server {
     /// Starts the server on `data` and gives each of its lines to `told`, on a thread of its own,
-    /// until it ends. With `copy_from` a new folder is filled from that of the earlier application.
+    /// until it ends. `kept` says that a person has worked in this folder before. With `copy_from`
+    /// a new folder is filled from that of the earlier application.
     pub fn start(
         program: &Path,
         data: &Path,
+        kept: bool,
         copy_from: Option<&Path>,
         secret: &Secret,
         job: &Job,
@@ -74,6 +76,9 @@ impl Server {
     ) -> Result<Self, String> {
         let mut command = python(program);
         command.arg("--data").arg(data);
+        if kept {
+            command.arg("--kept");
+        }
         if let Some(earlier) = copy_from {
             command.arg("--copy-from").arg(earlier);
         }

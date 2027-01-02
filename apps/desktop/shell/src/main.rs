@@ -40,6 +40,8 @@ struct StartState {
     folder: String,
     /// Whose projects stand in the earlier folder, where one of them must be chosen.
     persons: Vec<server::Person>,
+    /// The folder is not where it was: the person is asked to show it.
+    gone: bool,
 }
 
 /// Kept for this Windows person, outside the data folder: where that folder is.
@@ -64,6 +66,8 @@ struct Shell {
     closing: AtomicBool,
     /// Until this folder has started once.
     first: AtomicBool,
+    /// A person has worked in this folder before, so it is never made anew.
+    kept: AtomicBool,
     windows: AtomicU32,
     /// The windows that were asked whether they may close, and have not answered.
     asked: Mutex<HashMap<String, Instant>>,
@@ -83,6 +87,7 @@ impl Shell {
             message: message.to_owned(),
             folder: held(&self.data).display().to_string(),
             persons: Vec::new(),
+            gone: false,
         };
     }
 }
@@ -173,6 +178,29 @@ fn begin(app: AppHandle, shell: State<'_, Held>) {
     start_server(&app, &shell, None);
 }
 
+/// The folder was moved: the person shows where it is now. One that holds no projects is offered as
+/// a new folder, in the words of the first start.
+#[tauri::command]
+async fn find_folder(app: AppHandle, shell: State<'_, Held>) -> Result<(), String> {
+    let chosen = rfd::AsyncFileDialog::new()
+        .set_title("Where are your projects now? Choose their folder.")
+        .pick_folder()
+        .await;
+    if let Some(found) = chosen {
+        let folder = ours_in(found.path());
+        let there = folder.join("arcazar.json").is_file();
+        *held(&shell.data) = folder;
+        if there {
+            start_server(&app, &shell, None);
+        } else {
+            shell.first.store(true, SeqCst);
+            shell.kept.store(false, SeqCst);
+            shell.show("ask", "");
+        }
+    }
+    Ok(())
+}
+
 /// The first start with the projects of the earlier application, whose folder the person shows.
 #[tauri::command]
 async fn copy_present(app: AppHandle, shell: State<'_, Held>) -> Result<(), String> {
@@ -183,6 +211,18 @@ async fn copy_present(app: AppHandle, shell: State<'_, Held>) -> Result<(), Stri
     if let Some(earlier) = chosen {
         start_server(&app, &shell, Some(earlier.path()));
     }
+    Ok(())
+}
+
+/// None of the persons: the copy is taken away again, and the first start asks as before.
+#[tauri::command]
+async fn no_copy(shell: State<'_, Held>) -> Result<(), String> {
+    let running = held(&shell.server).take();
+    shell.show("database", "");
+    if let Some(mut running) = running {
+        running.stop(SERVER_STOPS);
+    }
+    shell.show("ask", "");
     Ok(())
 }
 
@@ -237,10 +277,11 @@ fn may_close(window: tauri::WebviewWindow, shell: State<'_, Held>, may: bool) {
 
 // Addresses outside.
 
-/// Opens an address of the internet in the person's ordinary browser (R24).
+/// Opens an address of the internet in the person's ordinary browser (R24). Some authorities' pages
+/// have no `https`.
 fn outside(url: &Url) -> Result<(), String> {
-    if url.scheme() != "https" {
-        return Err("only a safe address of the internet is opened".into());
+    if !matches!(url.scheme(), "https" | "http") {
+        return Err("only an address of the internet is opened".into());
     }
     open_with_windows(url.as_str().as_ref())
 }
@@ -304,13 +345,18 @@ fn start_server(app: &AppHandle, shell: &Held, copy_from: Option<&Path>) {
                 },
             );
             to_shell.first.store(false, SeqCst);
+            to_shell.kept.store(true, SeqCst);
             ready(&to_app, &to_shell, &address);
         }
-        Said::Failed { message, .. } => to_shell.show("failed", &message),
+        Said::Failed { code, message } => {
+            to_shell.show("failed", &message);
+            held(&to_shell.state).gone = code == "infra.localdb.folder_gone";
+        }
     };
     match Server::start(
         &shell.program,
         &data,
+        shell.kept.load(SeqCst),
         copy_from,
         &shell.secret,
         &shell.job,
@@ -351,7 +397,9 @@ fn ready(app: &AppHandle, shell: &Held, address: &str) {
 }
 
 /// Looks every half second whether the server still runs, and starts it again when it does not.
+/// Where that fails, the start screen comes back once with the reason.
 fn watch(app: &AppHandle, shell: &Held) {
+    let mut told = false;
     loop {
         std::thread::sleep(Duration::from_millis(500));
         if shell.closing.load(SeqCst) {
@@ -363,8 +411,15 @@ fn watch(app: &AppHandle, shell: &Held) {
                 ask_the_person(app, &label);
             }
         }
-        let ended = held(&shell.server).as_mut().is_some_and(Server::ended);
-        if !ended || held(&shell.state).step == "failed" {
+        if held(&shell.state).step == "failed" {
+            if !told {
+                let _ = open_start(app);
+            }
+            told = true;
+            continue;
+        }
+        told = false;
+        if !held(&shell.server).as_mut().is_some_and(Server::ended) {
             continue;
         }
         // It may just have said why, and its line is still on the way.
@@ -382,7 +437,6 @@ fn watch(app: &AppHandle, shell: &Held) {
         } else {
             restarts.clear();
             cannot_start(shell, "it stopped three times in ten minutes");
-            let _ = open_start(app);
         }
     }
 }
@@ -551,6 +605,8 @@ fn main() {
             copy_present,
             choose_person,
             begin,
+            find_folder,
+            no_copy,
             session_code,
             open_outside,
             show_folder,
@@ -560,9 +616,12 @@ fn main() {
         .on_window_event(on_window)
         .setup(move |app| {
             let handle = app.handle().clone();
-            let kept = named_data().or_else(|| read_place(&handle).map(|p| p.data));
-            let first = kept.is_none();
-            let data = match kept {
+            let named = named_data();
+            let place = read_place(&handle).map(|p| p.data);
+            let kept = place.is_some() && named.as_ref().is_none_or(|n| Some(n) == place.as_ref());
+            let known = named.or(place);
+            let first = known.is_none();
+            let data = match known {
                 Some(data) => data,
                 None => app.path().home_dir()?.join("Arcazar"),
             };
@@ -577,6 +636,7 @@ fn main() {
                 restarts: Mutex::default(),
                 closing: AtomicBool::new(false),
                 first: AtomicBool::new(first),
+                kept: AtomicBool::new(kept),
                 windows: AtomicU32::new(0),
                 asked: Mutex::default(),
             });

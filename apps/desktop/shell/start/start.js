@@ -56,7 +56,7 @@ function showPersons(persons) {
   );
 }
 
-function show({ step, message, folder, persons }) {
+function show({ step, message, folder, persons, gone }) {
   if (step === "persons" && the("persons").hidden) showPersons(persons);
   the("persons").hidden = step !== "persons";
   the("ask").hidden = step !== "ask";
@@ -65,10 +65,13 @@ function show({ step, message, folder, persons }) {
   if (step in WORDS && the("step").textContent !== WORDS[step]) {
     the("step").textContent = WORDS[step];
   }
+  the("find").hidden = !gone;
   if (step === "failed" && the("message").textContent !== message) {
     the("message").textContent = message;
   }
-  if (step === "ask" && !asked) {
+  // Again when it was shown in between that the folder is not there.
+  if (step !== "ask") asked = false;
+  else if (!asked) {
     asked = true;
     document.querySelector("[data-folder]").textContent = folder;
     void choose(folder);
@@ -78,6 +81,8 @@ function show({ step, message, folder, persons }) {
 the("choose").addEventListener("click", () => choose(null));
 the("copy").addEventListener("click", () => call("copy_present"));
 the("use").addEventListener("click", () => call("begin"));
+the("find").addEventListener("click", () => call("find_folder"));
+the("none").addEventListener("click", () => call("no_copy"));
 the("again").addEventListener("click", () => call("begin"));
 the("log").addEventListener("click", () => call("show_folder", { which: "logs" }));
 

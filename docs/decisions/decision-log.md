@@ -4288,3 +4288,14 @@ Also, T11 changes three modules that depend on one another: the pin is written b
 5. Nothing that the server answers changes. Old names that tests and programs import stay where they were.
 **Changed check.** One test of `tests/pipeline-faults/test_before_commit.py` listed the ring as the modules that depend on `server.jobs`. It now lists those that do and those that no longer may. One test of `crates/interop/tests/pdf.rs` measured with ttf-parser, which leaves with R39; it now reads the font's tables by hand. Prakash approved both by name on 2027-01-02 ("Yes, change both").
 **Supersedes.** D-080, for the server.
+
+## D-230: A page's core reads the server's own text, and a project brings its earlier catalogue
+
+**Date.** 2027-01-02. **Package.** B1.22. **Decided** by Claude, carrying out R31 of its specification (saved projects open with the same state hash).
+**Context.** Opening every real and every prepared project in the installed application showed two faults that a browser has as well. A project on an earlier catalogue opened on the server and was refused by the page, whose core knew only the catalogue built into it; so every update of the catalogue would have shut all earlier projects. And a project with a grid had another state hash on the page than on the server, because JavaScript reads `4.0` and writes `4`.
+**Decision.**
+1. `GET /projects/{id}/state?text=true` gives the saved state and the entries as one text, `model`. The page hands it to its core unread. Without `text` the answer is as before.
+2. That text also holds the catalogue (`bundle` and `pin`) of a project that stands on another one than this release's. Others are not sent it, since the page's core has it.
+3. No stored value and no stored hash changes.
+**Alternatives considered.** Writing whole numbers alike in the core: it would change the stored hashes of every project with a grid. Reading the numbers with their text in JavaScript: slower, and not in every browser.
+**Consequences.** `services/api/src/api/routes/history.py`, `services/api/src/api/library.py`, `apps/web/src/state/`. Backlog 103, the move of a project to a newer catalogue, stays as it is.

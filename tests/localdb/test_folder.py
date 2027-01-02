@@ -4,6 +4,7 @@ that needs no window."""
 import json
 import os
 import stat
+import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -19,6 +20,7 @@ from localdb.folder import (
     Folder,
     FolderError,
     disk_of,
+    only_this_person,
     place_faults,
 )
 
@@ -132,6 +134,22 @@ def test_v9_the_first_start_makes_a_folder_that_writes_safely(folder: Folder) ->
     steps.clear()
     folder.open(steps.append)
     assert steps == ["database", "tables"] and folder.read("screens_port") == port
+
+
+def test_v8_a_name_in_windows_older_letters_is_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[list[str]] = []
+
+    def windows(command: list[str], **_: object) -> subprocess.CompletedProcess[bytes]:
+        asked.append(command)
+        told = '"home\\josé","S-1-5-21-7-8-9-1001"\r\n'.encode("cp850")
+        return subprocess.CompletedProcess(command, 0, told, b"")
+
+    monkeypatch.setattr("localdb.folder.sys.platform", "win32")
+    monkeypatch.setattr("localdb.folder.subprocess.run", windows)
+    only_this_person(tmp_path)
+    assert "*S-1-5-21-7-8-9-1001:(OI)(CI)F" in asked[1]
 
 
 @pytest.mark.database

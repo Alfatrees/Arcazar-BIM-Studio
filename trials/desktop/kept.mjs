@@ -1,25 +1,39 @@
 /**
- * V3 and V10 of B1.22: 50 closings with a change that could not be sent. Each time the change is
+ * V3, V8 and V10 of B1.22: at least 50 closings, over an hour, with a change that could not be sent. Each time the change is
  * there at the next start, and is then sent; and no program of ours is left ten seconds after
- * the end of the closing.
+ * the end of the closing. After all of it no file of the program's folder has changed.
  *
- *   node kept.mjs <program folder> <empty data folder> <evidence folder> [--rounds 50]
+ *   node kept.mjs <program folder> <empty data folder> <evidence folder> [--rounds 50] [--minutes 60]
  */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { end, leftOver, make, open, server, until } from "./app.mjs";
 
-const [, data, evidence, ...rest] = process.argv.slice(2);
+const [program, data, evidence, ...rest] = process.argv.slice(2);
 mkdirSync(evidence, { recursive: true });
-const ROUNDS = Number(rest[rest.indexOf("--rounds") + 1] || 50) || 50;
+const given = (name, usual) => {
+  const at = rest.indexOf(name);
+  return at < 0 ? usual : Number(rest[at + 1]);
+};
+const ROUNDS = given("--rounds", 50);
+const UNTIL = Date.now() + given("--minutes", 60) * 60_000;
 const found = {
-  rounds: ROUNDS,
+  rounds: 0,
   kept: 0,
   sent: 0,
   left: 0,
   closings_s: [],
   faults: [],
 };
+/** Every file of the program's folder with its size and its date. */
+const files = () =>
+  new Map(
+    readdirSync(program, { recursive: true })
+      .map((name) => [name, statSync(join(program, name))])
+      .filter(([, s]) => s.isFile())
+      .map(([name, s]) => [name, `${s.size} ${s.mtimeMs}`]),
+  );
+const before = files();
 const outline = [
   [0, 0, 0],
   [30, 0, 0],
@@ -56,7 +70,8 @@ async function sides() {
 }
 
 let app = await sides();
-for (let n = 1; n <= ROUNDS; n++) {
+for (let n = 1; n <= ROUNDS || Date.now() < UNTIL; n++) {
+  found.rounds = n;
   const role = n % 2 === 1 ? "Rear" : "Side";
   await app.page.context().setOffline(true);
   await side(app.page, role).click();
@@ -80,5 +95,14 @@ for (let n = 1; n <= ROUNDS; n++) {
 await app.page.screenshot({ path: join(evidence, "kept.png") });
 found.closings_s.push((await app.close()) / 1000);
 if (leftOver() !== 0) found.left++;
-const good = found.kept === ROUNDS && found.sent === ROUNDS && found.left === 0;
+const after = files();
+found.files_of_the_program = before.size;
+found.changed = [...new Set([...before.keys(), ...after.keys()])].filter(
+  (name) => before.get(name) !== after.get(name),
+);
+const good =
+  found.kept === found.rounds &&
+  found.sent === found.rounds &&
+  found.left === 0 &&
+  found.changed.length === 0;
 end(evidence, "kept.json", found, good);

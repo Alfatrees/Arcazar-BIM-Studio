@@ -73,6 +73,8 @@ def test_v2_every_file_has_its_component_version_and_licence(folder: Path) -> No
         "readme.md",
         "python/DLLs/sqlite3.dll",
         "postgresql/bin/libintl-9.dll",
+        "postgresql/bin/libintl.dll",
+        "postgresql/lib/libiconv.dll",
         "python/Lib/helper.exe",
         "resources/tool.exe",
         f"{SITE}/stray.py",

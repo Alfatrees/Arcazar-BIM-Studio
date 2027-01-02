@@ -87,8 +87,11 @@ def copy_from(
         if folder.unknown_migrations():
             raise folder.newer()
         folder.migrate()
-        user = choose(persons(folder))
-        if user is None:
+        found = persons(folder)
+        if not found:
+            raise FolderError("no_projects", "The earlier application holds no project yet.")
+        user = choose(found)
+        if not user:
             folder.empty()
             return False
         folder.change(person=_become(folder, user))

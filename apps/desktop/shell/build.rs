@@ -5,6 +5,8 @@ const COMMANDS: &[&str] = &[
     "copy_present",
     "choose_person",
     "begin",
+    "find_folder",
+    "no_copy",
     "session_code",
     "open_outside",
     "show_folder",

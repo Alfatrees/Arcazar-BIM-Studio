@@ -49,9 +49,9 @@ from api.pages import with_pages
 from api.web import create_app
 
 FAILED = 3
-# How long the jobs in hand may take to reach their end when the application closes (R20). One
-# that is cut is taken up again at the next start.
-JOBS_END_S = 10.0
+# How long the jobs in hand may take to reach their end when the application closes, so that
+# everything has ended within ten seconds (R20). One that is cut is taken up at the next start.
+JOBS_END_S = 5.0
 # How often the database is looked at, and how often in ten minutes it is started again (R22).
 LOOK_S, RESTARTS, WITHIN_S = 2.0, 3, 600.0
 
@@ -165,9 +165,9 @@ def settings_of(folder: Any, port: int) -> Settings:
 
 
 def _watch(folder: Any, stop: threading.Event) -> None:
-    """Starts the database again when it has ended by itself."""
-    from localdb import LocalError
-
+    """Starts the database again when it has ended by itself. Where that does not help, this
+    program ends: the shell starts it anew, or tells the person what it said last."""
+    port = folder.read("port")
     began: list[float] = []
     while not stop.wait(LOOK_S):
         if folder.running():
@@ -176,13 +176,19 @@ def _watch(folder: Any, stop: threading.Event) -> None:
         began = [t for t in began if now - t < WITHIN_S]
         if len(began) >= RESTARTS:
             log.error("the database ended %s times in ten minutes", RESTARTS + 1)
+            error = could_not("the database stopped again and again", folder.home)
+            say("failed", code=error.code, message=error.message)
             os._exit(FAILED)
         began.append(now)
         log.warning("the database ended by itself; it is started again")
         try:
             folder.start()
-        except LocalError as error:
-            log.error("%s", error)
+        except Exception:
+            log.exception("the database could not be started again")
+            os._exit(FAILED)
+        if folder.read("port") != port:
+            log.warning("the database has another port now; the server starts anew")
+            os._exit(FAILED)
 
 
 def _logs(folder: Path) -> None:
@@ -196,7 +202,9 @@ def _logs(folder: Path) -> None:
     )
 
 
-def run(data: Path, secret: bytes, shell: Shell, copy_from: Path | None = None) -> None:
+def run(
+    data: Path, secret: bytes, shell: Shell, copy_from: Path | None = None, kept: bool = False
+) -> None:
     from localdb import LocalError, _sql, present
     from localdb.folder import Folder
     from localdb.present import Person
@@ -215,9 +223,11 @@ def run(data: Path, secret: bytes, shell: Shell, copy_from: Path | None = None) 
         # Before the database, so that two starts never meet in it.
         known = folder.made() and folder.settings_file.is_file()
         address = _bound(folder.read("screens_port")) if known else None
-        folder.open(say)
+        folder.open(say, kept=kept)
         address = address or _bound(folder.read("screens_port"))
     except LocalError as error:
+        if (data / "logs").is_dir():  # a first start that got no further has no log yet
+            _logs(data)
         log.error("%s", error)
         if code := getattr(error, "code", None):
             raise CannotStart(code, str(error)) from error
@@ -282,6 +292,7 @@ def main(argv: list[str] | None = None) -> int:
     what = parser.add_mutually_exclusive_group(required=True)
     what.add_argument("--data", type=Path, help="the data folder; made at the first start")
     what.add_argument("--place", type=Path, help="say what is wrong with this folder")
+    parser.add_argument("--kept", action="store_true", help="a person has worked in it before")
     parser.add_argument("--copy-from", type=Path, help="a folder of the earlier application")
     options = parser.parse_args(argv)
     if options.place is not None:
@@ -299,9 +310,11 @@ def main(argv: list[str] | None = None) -> int:
         say("failed", code="infra.desktop.cannot_start", message="The start was not complete.")
         return FAILED
     try:
-        run(options.data, secret, shell, options.copy_from)
+        run(options.data, secret, shell, options.copy_from, options.kept)
     except Exception as error:
         if not isinstance(error, CannotStart):
+            if (options.data / "logs").is_dir():
+                _logs(options.data)
             log.exception("the start failed")
             error = could_not("the part that keeps your work did not answer", options.data)
         say("failed", code=error.code, message=error.message)
